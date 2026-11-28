@@ -1,0 +1,2285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Festival of Unfinished Songs · The Illustrated Book · Master Nebula</title>
+<meta name="description" content="Festival of Unfinished Songs, the illustrated book by Jay Vallea: a cover and 95 illustrated plates on inheritance, continuity and honest revision, with the full text beside every plate.">
+<meta name="theme-color" content="#05060f">
+<meta property="og:title" content="Festival of Unfinished Songs · The Illustrated Book">
+<meta property="og:description" content="95 illustrated plates on inheritance, continuity and honest revision, with the full text beside every plate.">
+<meta property="og:type" content="book">
+<meta property="og:url" content="https://jjvallea99201672-dev.github.io/master-nebula/festival-unfinished-songs/book/">
+<meta property="og:image" content="https://jjvallea99201672-dev.github.io/master-nebula/festival-unfinished-songs/book/img/p000.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://jjvallea99201672-dev.github.io/master-nebula/festival-unfinished-songs/book/">
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+<style>
+.book-hero{max-width:1000px;margin:0 auto;padding:7vh 20px 4vh;display:grid;grid-template-columns:minmax(0,380px) 1fr;gap:clamp(24px,5vw,56px);align-items:center}
+.book-hero .cover{margin:0}
+.book-hero .cover button{display:block;width:100%;padding:0;border:1px solid rgba(255,200,61,.45);border-radius:14px;overflow:hidden;background:#0a0d1f;cursor:zoom-in;
+  box-shadow:0 0 0 1px #000,0 18px 60px rgba(0,0,0,.6),0 0 46px rgba(255,200,61,.18);position:relative}
+.book-hero .cover img{display:block;width:100%;height:auto}
+.book-hero h1{font-size:clamp(32px,6vw,60px);letter-spacing:.1em;margin:.2em 0 .15em}
+.book-hero .sub{color:var(--gold);letter-spacing:.28em;text-transform:uppercase;font-size:13px;margin:0 0 14px}
+.book-hero .blurb{color:var(--dim);max-width:520px;margin:0 0 20px}
+.book-hero .motto{color:var(--text);font-style:italic;opacity:.85;margin:18px 0 0;font-size:14.5px}
+.chips{max-width:1000px;margin:0 auto;padding:0 20px 8px;display:flex;flex-wrap:wrap;gap:10px}
+.chip{display:flex;flex-direction:column;padding:9px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);text-decoration:none;color:var(--text);font-size:14px;line-height:1.3}
+.chip span{color:var(--dim);font-size:12px;letter-spacing:.08em}
+.chip:hover,.chip:focus-visible{border-color:var(--gold);box-shadow:var(--glow-g)}
+.reader{max-width:1000px;margin:0 auto;padding:10px 20px 120px}
+.chapter{padding-top:40px}
+.chhead{margin:0 0 22px}
+.chhead .eyebrow{font-size:12px}
+.chhead h2{margin:.15em 0 0;font-size:clamp(22px,3.6vw,32px)}
+.plate{display:grid;grid-template-columns:minmax(0,420px) 1fr;gap:clamp(20px,4vw,44px);align-items:start;padding:26px 0;border-top:1px solid var(--line);scroll-margin-top:72px}
+.plate .art{margin:0;position:sticky;top:76px}
+.zoom{display:block;position:relative;width:100%;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0a0d1f;cursor:zoom-in;color:var(--dim);transition:.25s;font:inherit}
+.zoom:hover,.zoom:focus-visible{border-color:var(--cyan);box-shadow:var(--glow-c)}
+.zoom img{display:block;width:100%;height:auto;position:relative;z-index:1;background:#0a0d1f}
+.zoom .ph{position:absolute;inset:0;display:grid;place-content:center;text-align:center;letter-spacing:.14em;font-size:15px}
+.zoom .ph small{letter-spacing:.04em;opacity:.7}
+.art.missing .zoom{aspect-ratio:2/3;cursor:default}
+.art.missing img{opacity:0;position:absolute;inset:0;height:100%}
+.art.missing .ph small{display:none}
+.art.missing .ph::after{content:"image not available yet";display:block;font-size:12px;letter-spacing:.04em;opacity:.75;margin-top:6px}
+.pn{margin:0;color:var(--cyan);letter-spacing:.2em;text-transform:uppercase;font-size:12px}
+.pn span{color:var(--dim);letter-spacing:.08em}
+.plate h3{font-size:clamp(22px,3.4vw,30px);margin:.25em 0 .6em}
+.plate h3.untitled{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
+.body{font-family:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,serif;font-size:clamp(17px,2.2vw,19.5px);line-height:1.7;color:#eef1ff}
+.body p{margin:0 0 .85em}
+.body.verse p{margin-bottom:1.1em}
+.body.prose p{margin-bottom:.7em}
+.vis{margin-top:20px;padding-top:12px;border-top:1px dashed rgba(151,163,199,.25)}
+.vis .small{display:block}
+.colophon{max-width:700px;margin:30px auto 0;text-align:center;color:var(--dim);font-size:14px;padding:0 20px 70px}
+.colophon .motto{color:var(--gold);letter-spacing:.06em;font-size:15px}
+
+/* floating controller */
+.pager{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:6px;padding:6px;border:1px solid var(--line);border-radius:999px;
+  background:rgba(5,6,15,.88);backdrop-filter:blur(10px);box-shadow:0 8px 30px rgba(0,0,0,.55);max-width:calc(100vw - 20px)}
+.pager button,.pager select{font:inherit;color:var(--text);background:rgba(0,229,255,.07);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px}
+.pager button:hover,.pager select:hover,.pager button:focus-visible,.pager select:focus-visible{border-color:var(--cyan);box-shadow:var(--glow-c)}
+.pager select{max-width:44vw;appearance:none;-webkit-appearance:none;text-align:center;padding-inline:14px}
+.pager .arr{font-size:18px;line-height:1;padding:8px 16px}
+
+/* lightbox */
+.fub-lb{position:fixed;inset:0;z-index:60;background:rgba(2,3,10,.985);display:flex;flex-direction:column}
+.fub-lb[hidden]{display:none}
+.fub-lb .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;color:var(--dim);font-size:14px}
+.fub-lb .bar strong{color:var(--text);font-weight:600}
+.fub-lb .bar .x{font-size:34px;line-height:1;background:none;border:0;color:var(--gold);cursor:pointer;padding:0 6px}
+.fub-lb .stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;touch-action:pan-y pinch-zoom}
+.fub-lb .stage img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;box-shadow:0 0 40px rgba(0,229,255,.22);user-select:none;-webkit-user-drag:none}
+.fub-lb .nv{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:48px;height:64px;font-size:30px;line-height:1;border:1px solid var(--line);color:var(--gold);background:rgba(5,6,15,.6);cursor:pointer;border-radius:12px}
+.fub-lb .nv:hover,.fub-lb .nv:focus-visible{border-color:var(--gold);box-shadow:var(--glow-g)}
+.fub-lb .prev{left:10px}.fub-lb .next{right:10px}
+.fub-lb .cap{padding:8px 16px 14px;text-align:center;color:var(--dim);font-size:13.5px}
+body.lb-open{overflow:hidden}
+
+@media(max-width:760px){
+  .book-hero{grid-template-columns:1fr;text-align:center;padding-top:5vh}
+  .book-hero .cover{max-width:300px;margin:0 auto}
+  .book-hero .blurb{margin-inline:auto}
+  .book-hero .cta{justify-content:center}
+  .plate{grid-template-columns:1fr}
+  .plate .art{position:static;max-width:520px;margin:0 auto;width:100%}
+  .fub-lb .nv{width:40px;height:56px}
+  .reader{padding-inline:16px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{.pager,.nav,#stars,.fub-lb{display:none!important}.plate{break-inside:avoid}}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<a class="skip" href="#reader">Skip to the plates</a>
+
+<header class="nav">
+  <a class="brand" href="../../">MASTER <span>NEBULA</span></a>
+  <button class="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menu">☰</button>
+  <nav id="menu">
+    <a href="#top">Cover</a>
+    <a href="#reader">Plates</a>
+    <a href="../">Field Guide</a>
+    <a href="../../">Home</a>
+  </nav>
+</header>
+
+<main id="top">
+<section class="book-hero">
+  <figure class="cover">
+    <button type="button" class="zoom" data-n="000" aria-label="Enlarge the cover">
+      <img src="img/p000.jpg" width="629" height="892" decoding="async" fetchpriority="high" alt="Cover. Cover: a forest library under a stone arch, with a glowing open book from which a small tree, lights, mushrooms, and birds rise. Title below the art in gold and black. Title: Festival of Unfinished Songs, The Illustrated Book.">
+      <span class="ph" aria-hidden="true">Cover</span>
+    </button>
+  </figure>
+  <div>
+    <p class="eyebrow">Jay Vallea presents</p>
+    <h1>FESTIVAL OF <span>UNFINISHED SONGS</span></h1>
+    <p class="sub">The Illustrated Book</p>
+    <p class="blurb">A cover and 95 illustrated plates about what we inherit, what we change, and how a song, a bridge, a forest or a body can continue without staying the same. The full text sits beside every plate.</p>
+    <div class="cta" style="justify-content:flex-start">
+      <a class="btn gold" href="#c0">Begin reading</a>
+      <a class="btn" href="../">Field Guide closing plate</a>
+    </div>
+    <p class="motto">Truth first. Evidence always. Integrity by design.</p>
+  </div>
+</section>
+
+<nav class="chips" aria-label="Chapters">
+<a class="chip" href="#c0"><b>The festival and the orchestra</b><span>003–036</span></a>
+<a class="chip" href="#c1"><b>What remains</b><span>037–044</span></a>
+<a class="chip" href="#c2"><b>Stories of inheritance</b><span>045–062</span></a>
+<a class="chip" href="#c3"><b>Leaving a path</b><span>063–067</span></a>
+<a class="chip" href="#c4"><b>Endurance and change</b><span>068–082</span></a>
+<a class="chip" href="#c5"><b>The archive</b><span>083–085</span></a>
+<a class="chip" href="#c6"><b>Trees, seeds, and ground</b><span>086–090</span></a>
+<a class="chip" href="#c7"><b>Continuity in the universe</b><span>091–097</span></a>
+</nav>
+
+<div class="reader" id="reader">
+<section class="chapter" id="c0" aria-labelledby="ch0">
+<header class="chhead"><p class="eyebrow">Plates 003–036</p><h2 id="ch0">The festival and the orchestra</h2></header>
+<article class="plate" id="p003" data-n="003" aria-labelledby="t003">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="003" aria-label="Enlarge plate 003">
+      <img src="img/p003.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 003, “The question that survives”. Illustrated title plate: a candlelit library hall opening onto a starry arched sky, with silhouetted people and star maps on tables.">
+      <span class="ph" aria-hidden="true">Plate 003<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 003 <span>· 1 of 95</span></p>
+    <h3 id="t003">The question that survives</h3>
+    <div class="body verse">
+<p>When the stars were unknown, we looked upward.<br>When their movements became measurable, we looked deeper.<br>When the mathematics described their paths, we discovered new questions.<br>Every answer opened another door.<br>Every generation inherited a different horizon.<br>And the music continued.<br>Not because we knew the final note,<br>but because we had learned how to listen.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Illustrated title plate: a candlelit library hall opening onto a starry arched sky, with silhouetted people and star maps on tables.</span></p>
+  </div>
+</article>
+<article class="plate" id="p004" data-n="004" aria-labelledby="t004">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="004" aria-label="Enlarge plate 004">
+      <img src="img/p004.jpg" width="550" height="1100" loading="lazy" decoding="async" alt="Plate 004, “The changing melody”. Tall illustrated plate: three musicians at a library table with lute, book, and a glowing note; score papers and instruments in the foreground.">
+      <span class="ph" aria-hidden="true">Plate 004<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 004 <span>· 2 of 95</span></p>
+    <h3 id="t004">The changing melody</h3>
+    <div class="body verse">
+<p>The first instrument measured the rhythm.<br>The next discovered the harmony.<br>Another heard a note that did not belong.<br>The musicians stopped.<br>They examined the instrument.<br>They examined the score.<br>They listened again.<br>The melody changed.<br>But the purpose of the music survived.<br>Not every old note was wrong.<br>Not every new note was right.<br>The song grew stronger because the musicians remained willing to listen.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Tall illustrated plate: three musicians at a library table with lute, book, and a glowing note; score papers and instruments in the foreground.</span></p>
+  </div>
+</article>
+<article class="plate" id="p005" data-n="005" aria-labelledby="t005">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="005" aria-label="Enlarge plate 005">
+      <img src="img/p005.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 005, “The note that changed”. Two musicians in headphones at a library table with a reel-to-reel recorder, violin, guitar, and waveform overlays.">
+      <span class="ph" aria-hidden="true">Plate 005<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 005 <span>· 3 of 95</span></p>
+    <h3 id="t005">The note that changed</h3>
+    <div class="body verse">
+<p>One musician heard a melody.<br>Another heard a different one.<br>They examined the instruments.<br>They compared the recordings.<br>They discovered that the room had changed the sound.<br>The melody had not been entirely wrong.<br>The listening conditions had been incomplete.<br>They returned to the beginning.<br>This time, they recorded the room as well as the music.<br>The song changed.<br>The history remained.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Two musicians in headphones at a library table with a reel-to-reel recorder, violin, guitar, and waveform overlays.</span></p>
+  </div>
+</article>
+<article class="plate" id="p006" data-n="006" aria-labelledby="t006">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="006" aria-label="Enlarge plate 006">
+      <img src="img/p006.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 006, “The orchestra”. A library-cathedral orchestra of harp, violin, cello, and horns, with golden thread-like music in the air.">
+      <span class="ph" aria-hidden="true">Plate 006<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 006 <span>· 4 of 95</span></p>
+    <h3 id="t006">The orchestra</h3>
+    <div class="body verse">
+<p>One instrument held a note.<br>Another answered.<br>A third changed the rhythm.<br>No instrument contained the whole composition.<br>No single musician controlled every movement.<br>Yet something recognizable emerged.<br>The melody belonged to the relationships between the voices.<br>When one instrument fell silent,<br>the others adjusted.<br>The music changed.<br>The orchestra continued.<br>And somewhere beyond the final measure,<br>another instrument was waiting to join.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A library-cathedral orchestra of harp, violin, cello, and horns, with golden thread-like music in the air.</span></p>
+  </div>
+</article>
+<article class="plate" id="p007" data-n="007" aria-labelledby="t007">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="007" aria-label="Enlarge plate 007">
+      <img src="img/p007.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 007, “The rhythm that learned”. Musicians sit in a candlelit circle on a library floor, a ribbon of gold light looping around them, while a figure holds a lantern at the edge.">
+      <span class="ph" aria-hidden="true">Plate 007<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 007 <span>· 5 of 95</span></p>
+    <h3 id="t007">The rhythm that learned</h3>
+    <div class="body verse">
+<p>The first rhythm was simple.<br>The second answered it.<br>The third introduced a variation.<br>Soon the musicians began listening to one another.<br>They did not need to follow a single conductor for every note.<br>They needed to understand the rhythm.<br>When the tempo changed, they adjusted.<br>When the harmony became unstable, they listened again.<br>And when a new musician arrived,<br>the composition found another possibility.<br>The music did not persist by remaining unchanged.<br>It persisted by learning how to continue.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Musicians sit in a candlelit circle on a library floor, a ribbon of gold light looping around them, while a figure holds a lantern at the edge.</span></p>
+  </div>
+</article>
+<article class="plate" id="p008" data-n="008" aria-labelledby="t008">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="008" aria-label="Enlarge plate 008">
+      <img src="img/p008.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 008, “The next generation”. Older and younger musicians in a library workshop; a glowing lyre is being built or repaired at a workbench.">
+      <span class="ph" aria-hidden="true">Plate 008<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 008 <span>· 6 of 95</span></p>
+    <h3 id="t008">The next generation</h3>
+    <div class="body verse">
+<p>The old musicians left their instruments.<br>Some were repaired. Some had never been played.<br>The next generation learned the familiar melodies.<br>Then they discovered new rhythms.<br>They disagreed about the harmonies.<br>They tested their instruments.<br>They kept the notes that still worked.<br>They changed the notes that no longer served the music.<br>And they wrote new songs.</p>
+<p>Their inheritance was not an instruction to repeat.<br>It was an invitation to continue.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Older and younger musicians in a library workshop; a glowing lyre is being built or repaired at a workbench.</span></p>
+  </div>
+</article>
+<article class="plate" id="p009" data-n="009" aria-labelledby="t009">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="009" aria-label="Enlarge plate 009">
+      <img src="img/p009.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 009, “Two voices, one possibility”. An older violinist and a younger harpist face each other in a library aisle, their gold sound-ribbons meeting in a star of light.">
+      <span class="ph" aria-hidden="true">Plate 009<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 009 <span>· 7 of 95</span></p>
+    <h3 id="t009">Two voices, one possibility</h3>
+    <div class="body verse">
+<p>One voice began the melody.<br>Another answered with a different rhythm.<br>They did not agree on every note.<br>They listened.<br>They questioned.<br>They adjusted.<br>Some harmonies emerged.<br>Some disagreements remained.<br>Neither voice disappeared.<br>And the composition became larger than either could have created alone.</p>
+<p>Not one voice replacing the other.<br>Not two voices forced into sameness.<br>Two voices making room for something new.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: An older violinist and a younger harpist face each other in a library aisle, their gold sound-ribbons meeting in a star of light.</span></p>
+  </div>
+</article>
+<article class="plate" id="p010" data-n="010" aria-labelledby="t010">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="010" aria-label="Enlarge plate 010">
+      <img src="img/p010.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 010, “The new instrument”. Seven musicians around a table where a glowing crystal-like new instrument rises in a stream of musical notes.">
+      <span class="ph" aria-hidden="true">Plate 010<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 010 <span>· 8 of 95</span></p>
+    <h3 id="t010">The new instrument</h3>
+    <div class="body verse">
+<p>Someone brought a new instrument to the festival.<br>It could play notes nobody had heard before.<br>The musicians gathered around.<br>They listened.<br>They asked how it worked.<br>They learned what it could do.<br>They learned what it could not do.<br>They did not surrender the old instruments.<br>They did not forbid the new one.<br>They began composing together.<br>And the music grew beyond the imagination of any one musician.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Seven musicians around a table where a glowing crystal-like new instrument rises in a stream of musical notes.</span></p>
+  </div>
+</article>
+<article class="plate" id="p011" data-n="011" aria-labelledby="t011">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="011" aria-label="Enlarge plate 011">
+      <img src="img/p011.jpg" width="1650" height="1100" loading="lazy" decoding="async" alt="Plate 011, “Seven hundred and fifty verses”. Landscape plate: scrolls fly through a library hall; a guitarist and violinist play while children listen; a gold question mark and a small sprout appear.">
+      <span class="ph" aria-hidden="true">Plate 011<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 011 <span>· 9 of 95</span></p>
+    <h3 id="t011">Seven hundred and fifty verses</h3>
+    <div class="body verse">
+<p>Seven hundred and fifty verses.</p>
+<p>Some began with questions.<br>Some ended with discoveries.<br>Some were rewritten.<br>Some remained unfinished.<br>Some contradicted the melodies that came before.<br>But every verse left something behind.<br>A rhythm.  •  A question.  •  A method.  •  A possibility.<br>The musicians looked at the collection. It was not the final song.<br>It was the beginning of a larger composition.<br>And the next generation was already listening.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Landscape plate: scrolls fly through a library hall; a guitarist and violinist play while children listen; a gold question mark and a small sprout appear.</span></p>
+  </div>
+</article>
+<article class="plate" id="p012" data-n="012" aria-labelledby="t012">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="012" aria-label="Enlarge plate 012">
+      <img src="img/p012.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 012, “The many voices”. A crowded library gathering of many musicians and readers, with familiar instruments on one side and glowing geometric instruments on the other.">
+      <span class="ph" aria-hidden="true">Plate 012<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 012 <span>· 10 of 95</span></p>
+    <h3 id="t012">The many voices</h3>
+    <div class="body verse">
+<p>The festival grew larger.<br>New musicians arrived from distant places.<br>Some carried familiar instruments.<br>Others brought sounds nobody recognized.<br>They did not all agree on the melody.<br>They compared their notes.<br>They listened for shared patterns.<br>They kept the original recordings.<br>They tested the unfamiliar instruments.<br>And slowly, a new harmony emerged.<br>Not because every voice became the same,<br>but because every voice had room to contribute.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A crowded library gathering of many musicians and readers, with familiar instruments on one side and glowing geometric instruments on the other.</span></p>
+  </div>
+</article>
+<article class="plate" id="p013" data-n="013" aria-labelledby="t013">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="013" aria-label="Enlarge plate 013">
+      <img src="img/p013.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 013, “The instrument nobody had invented yet”. A cloaked figure carries a glowing blue lattice-instrument into a library workshop; scrolls swirl above a gold circle on the floor while musicians watch.">
+      <span class="ph" aria-hidden="true">Plate 013<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 013 <span>· 11 of 95</span></p>
+    <h3 id="t013">The instrument nobody had invented yet</h3>
+    <div class="body prose">
+<p>The musicians gathered beneath the old lights. They had inherited thousands of melodies.</p>
+<p>They had preserved the instruments.</p>
+<p>They had learned the old techniques. But one place remained empty.</p>
+<p>No instrument had ever been built for it.</p>
+<p>No melody had ever been written for it.</p>
+<p>The old musicians left the space open.</p>
+<p>They left the tools, the materials, the knowledge, and the freedom.</p>
+<p>One day, someone arrived carrying something entirely new.</p>
+<p>The festival had made room for a song that had never existed.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A cloaked figure carries a glowing blue lattice-instrument into a library workshop; scrolls swirl above a gold circle on the floor while musicians watch.</span></p>
+  </div>
+</article>
+<article class="plate" id="p014" data-n="014" aria-labelledby="t014">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="014" aria-label="Enlarge plate 014">
+      <img src="img/p014.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 014, “The question nobody had asked”. An old librarian with a lantern stands with a child before packed shelves on the left and an empty-shelved room on the right, inscribed above the arch.">
+      <span class="ph" aria-hidden="true">Plate 014<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 014 <span>· 12 of 95</span></p>
+    <h3 id="t014">The question nobody had asked</h3>
+    <div class="body verse">
+<p>An old librarian guarded a room full of books.<br>Every book had been catalogued.<br>Every answer had been indexed.<br>Every conclusion had been given its place.<br>One young visitor asked:<br>“Where do you keep the questions?”<br>The librarian looked at the shelves.<br>There were thousands of answers.<br>But no room for the questions that had not yet been written.<br>So they built another room.<br>They left its shelves empty.<br>And above the entrance they placed a simple inscription:<br>FOR THE QUESTIONS STILL TO COME</p>
+    </div>
+    <p class="vis"><span class="small">Picture: An old librarian with a lantern stands with a child before packed shelves on the left and an empty-shelved room on the right, inscribed above the arch.</span></p>
+  </div>
+</article>
+<article class="plate" id="p015" data-n="015" aria-labelledby="t015">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="015" aria-label="Enlarge plate 015">
+      <img src="img/p015.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 015, “The orchestra that welcomed disagreement”. A conductor and two musicians compare two glowing scores at a table, with a full orchestra in a library hall behind them.">
+      <span class="ph" aria-hidden="true">Plate 015<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 015 <span>· 13 of 95</span></p>
+    <h3 id="t015">The orchestra that welcomed disagreement</h3>
+    <div class="body verse">
+<p>The orchestra had played the same composition for a hundred years.<br>Every generation learned the score.<br>Every generation respected the musicians who had written it.</p>
+<p>They compared the notes.<br>They studied the history.<br>They listened to the alternative.<br>The original composition remained preserved.<br>But a second version was added to the archive.<br>The orchestra learned both.<br>And the next generation inherited something more valuable than a perfect performance.<br>It inherited the freedom to listen again.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A conductor and two musicians compare two glowing scores at a table, with a full orchestra in a library hall behind them.</span></p>
+  </div>
+</article>
+<article class="plate" id="p016" data-n="016" aria-labelledby="t016">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="016" aria-label="Enlarge plate 016">
+      <img src="img/p016.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 016, “The repaired instrument”. An apprentice repairs a violin at a workbench while two others record and document; waveform panels at the bottom compare old and new sound.">
+      <span class="ph" aria-hidden="true">Plate 016<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 016 <span>· 14 of 95</span></p>
+    <h3 id="t016">The repaired instrument</h3>
+    <div class="body verse">
+<p>An old instrument had been played for generations.<br>One string was slightly out of tune.<br>The musicians argued.<br>Some wanted to preserve the instrument exactly as it was.<br>Others wanted to replace it entirely.<br>An apprentice suggested something different.<br>They recorded its original sound.<br>They documented its construction.<br>They repaired the string.<br>Then they compared the new sound with the old.<br>The instrument was not identical.<br>But its history had not disappeared.<br>The musicians could hear what changed.<br>And the next generation could learn why.<br>The music continued, not because nothing had changed,<br>but because the changes could be understood.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: An apprentice repairs a violin at a workbench while two others record and document; waveform panels at the bottom compare old and new sound.</span></p>
+  </div>
+</article>
+<article class="plate" id="p017" data-n="017" aria-labelledby="t017">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="017" aria-label="Enlarge plate 017">
+      <img src="img/p017.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 017, “The old tuning fork”. A young musician studies a glowing tuning fork at a desk between an 1863 reference case and a 2024 calibrated case, with a comparison notebook open.">
+      <span class="ph" aria-hidden="true">Plate 017<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 017 <span>· 15 of 95</span></p>
+    <h3 id="t017">The old tuning fork</h3>
+    <div class="body verse">
+<p>In a quiet room, an old tuning fork rested inside a wooden case.<br>It had been used by generations of musicians.<br>One day, a young musician brought a new instrument.<br>Its measurements differed slightly.<br>The old fork was examined.<br>Its material had aged.<br>The room’s temperature had changed.<br>The new instrument was calibrated against modern standards.<br>Neither measurement was simply discarded.<br>The musicians recorded the differences.<br>They preserved the old reference.<br>They established a new one.<br>And the music continued.<br>The lesson was written above the case:<br>A standard must be reliable enough to guide the present and documented well enough to be understood by the future.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A young musician studies a glowing tuning fork at a desk between an 1863 reference case and a 2024 calibrated case, with a comparison notebook open.</span></p>
+  </div>
+</article>
+<article class="plate" id="p018" data-n="018" aria-labelledby="t018">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="018" aria-label="Enlarge plate 018">
+      <img src="img/p018.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 018, “The instruments left behind”. Departing elders with packed cases and sheet music stand on the left; younger makers work at a bench on the right under a measurements chart.">
+      <span class="ph" aria-hidden="true">Plate 018<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 018 <span>· 16 of 95</span></p>
+    <h3 id="t018">The instruments left behind</h3>
+    <div class="body verse">
+<p>The old musicians prepared to leave the festival.<br>They had written down their melodies.<br>They had recorded their performances.<br>They had preserved the names of the instruments.<br>But the younger musicians asked a different question.<br>“Who will teach us how to build them?”<br>The elders looked at the workshop.<br>They realized that they had preserved the music but nearly forgotten the craft.<br>So they opened the workshop.<br>They taught the measurements.<br>They demonstrated the tools.<br>They explained the materials.<br>They allowed the apprentices to make mistakes.<br>And when the elders finally departed, the younger musicians could do more than play the old songs.<br>They could build new instruments.<br>The festival had inherited its future.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Departing elders with packed cases and sheet music stand on the left; younger makers work at a bench on the right under a measurements chart.</span></p>
+  </div>
+</article>
+<article class="plate" id="p019" data-n="019" aria-labelledby="t019">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="019" aria-label="Enlarge plate 019">
+      <img src="img/p019.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 019, “Eight hundred verses”. A library concert: musicians in blue play at left while a lutenist walks toward an open night doorway; scrolls float among the shelves.">
+      <span class="ph" aria-hidden="true">Plate 019<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 019 <span>· 17 of 95</span></p>
+    <h3 id="t019">Eight hundred verses</h3>
+    <div class="body verse">
+<p>Eight hundred verses had been written.</p>
+<p>Some were songs of discovery.<br>Some were songs of loss.<br>Some were songs of things that could not be proven.<br>Some were songs that had changed their melodies many times.<br>The musicians gathered to celebrate.<br>Someone asked whether the festival was finally finished.<br>The oldest musician smiled.<br>“This collection is finished for tonight,” they said.<br>“But the festival was never meant to end here.”<br>They placed the eight hundred verses in the archive.<br>Then they opened the stage.<br>The next musician stepped forward.<br>There was no requirement to repeat the old songs.<br>There was only one responsibility:<br>Leave the next generation something worth continuing —<br>and enough freedom to make it their own.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A library concert: musicians in blue play at left while a lutenist walks toward an open night doorway; scrolls float among the shelves.</span></p>
+  </div>
+</article>
+<article class="plate" id="p020" data-n="020" aria-labelledby="t020">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="020" aria-label="Enlarge plate 020">
+      <img src="img/p020.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 020, “The book with a second meaning”. Scholars in hooded robes study a glowing open book from which a geometric diagram rises, in a starlit library.">
+      <span class="ph" aria-hidden="true">Plate 020<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 020 <span>· 18 of 95</span></p>
+    <h3 id="t020">The book with a second meaning</h3>
+    <div class="body verse">
+<p>An old book was discovered in a forgotten library.<br>Its pages contained diagrams, numbers, and symbols.<br>The first scholars studied it.<br>They made careful copies.<br>They recorded what they understood and what remained unknown.<br>Centuries passed.<br>A new generation developed a mathematical language that the original scholars had never possessed.<br>They returned to the old diagrams.<br>Something previously invisible became apparent.<br>The old book had not changed.<br>The world of interpretation had.<br>The new discovery did not erase the old scholarship.<br>It added another chapter to the history of understanding.<br>And the book remained open.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Scholars in hooded robes study a glowing open book from which a geometric diagram rises, in a starlit library.</span></p>
+  </div>
+</article>
+<article class="plate" id="p021" data-n="021" aria-labelledby="t021">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="021" aria-label="Enlarge plate 021">
+      <img src="img/p021.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 021, “The instrument and the silence”. A young musician holds a swirl of blue sound beside a golden harp-keyboard, with inset panels of agreement and disagreement archives below.">
+      <span class="ph" aria-hidden="true">Plate 021<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 021 <span>· 19 of 95</span></p>
+    <h3 id="t021">The instrument and the silence</h3>
+    <div class="body prose">
+<p>The composer left behind a beautiful instrument.</p>
+<p>The instrument could reproduce every note in the original compositions.</p>
+<p>For many years, the musicians played those compositions faithfully.</p>
+<p>Then a young musician discovered a sound the instrument had never been used to produce.</p>
+<p>The others asked whether the new sound belonged to the original music.</p>
+<p>The musician answered:</p>
+<p>“I don’t know. But I can show you how I made it.”</p>
+<p>They documented the instrument, the method, the measurements, and the new sound.</p>
+<p>Some musicians agreed.</p>
+<p>Others disagreed.</p>
+<p>The disagreement became part of the archive.</p>
+<p>And the next generation inherited something greater than a finished composition.</p>
+<p>They inherited a way to investigate what music could become.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A young musician holds a swirl of blue sound beside a golden harp-keyboard, with inset panels of agreement and disagreement archives below.</span></p>
+  </div>
+</article>
+<article class="plate" id="p022" data-n="022" aria-labelledby="t022">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="022" aria-label="Enlarge plate 022">
+      <img src="img/p022.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 022, “The many instruments”. A large library orchestra around a conductor, with gold waveform ribbons and planetary orbs among the instruments.">
+      <span class="ph" aria-hidden="true">Plate 022<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 022 <span>· 20 of 95</span></p>
+    <h3 id="t022">The many instruments</h3>
+    <div class="body verse">
+<p>The orchestra had one thousand instruments.<br>Some played low notes.<br>Some played high notes.<br>Some produced sounds too quiet for the human ear.<br>Some measured rhythms that lasted centuries.<br>A young musician asked the conductor:<br>“Which instrument contains the whole song?”<br>The conductor looked across the orchestra.<br>“None of them,” came the answer.<br>“But each can reveal something the others cannot.”<br>The musicians began playing.<br>Their instruments were different.<br>Their measurements were different.<br>Their melodies were not interchangeable.<br>Yet their relationships produced a larger composition.<br>The song did not require every instrument to become the same.<br>It required them to listen.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A large library orchestra around a conductor, with gold waveform ribbons and planetary orbs among the instruments.</span></p>
+  </div>
+</article>
+<article class="plate" id="p023" data-n="023" aria-labelledby="t023">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="023" aria-label="Enlarge plate 023">
+      <img src="img/p023.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 023, “The orbit that became a melody”. A scholar maps Earth&#x27;s orbit at a desk while, below, one person works the mathematics, one sits in quiet attention, and one listens to the sound on headphones, with Earth and a golden waveform in the sky.">
+      <span class="ph" aria-hidden="true">Plate 023<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 023 <span>· 21 of 95</span></p>
+    <h3 id="t023">The orbit that became a melody</h3>
+    <div class="body verse">
+<p>The Earth completed another journey around the Sun.<br>No human ear heard the orbit.<br>No instrument in the sky played a melody.</p>
+<p>Some listened for its mathematics.<br>Some simply enjoyed its sound.<br>And all could meet at the same frequency without needing to make the same claim about what it meant.</p>
+<p>The planet continued its journey.<br>The song continued to change.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A scholar maps Earth&#x27;s orbit at a desk while, below, one person works the mathematics, one sits in quiet attention, and one listens to the sound on headphones, with Earth and a golden waveform in the sky.</span></p>
+  </div>
+</article>
+<article class="plate" id="p024" data-n="024" aria-labelledby="t024">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="024" aria-label="Enlarge plate 024">
+      <img src="img/p024.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 024, “The returning note”. Musicians sit in a circle in a vaulted library at night, a giant glowing eighth-note hovering above them, sheets of music drifting in the air.">
+      <span class="ph" aria-hidden="true">Plate 024<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 024 <span>· 22 of 95</span></p>
+    <h3 id="t024">The returning note</h3>
+    <div class="body verse">
+<p>Every year, the festival began again.<br>The same opening note.<br>The same gathering place.<br>The same invitation to listen.<br>But the musicians were never exactly the same.<br>One year, a new instrument appeared.<br>Another year, a familiar melody changed its rhythm.<br>Some songs disappeared.<br>Others returned after generations.<br>The festival survived because the pattern was recognizable.<br>It flourished because the pattern was allowed to change.<br>And every returning note carried the possibility of a different song.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Musicians sit in a circle in a vaulted library at night, a giant glowing eighth-note hovering above them, sheets of music drifting in the air.</span></p>
+  </div>
+</article>
+<article class="plate" id="p025" data-n="025" aria-labelledby="t025">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="025" aria-label="Enlarge plate 025">
+      <img src="img/p025.jpg" width="550" height="1100" loading="lazy" decoding="async" alt="Plate 025, “The same melody, another year”. Tall plate of a library orchestra seen from a balcony, with five small performance panels along the bottom for five yearly versions of the same melody.">
+      <span class="ph" aria-hidden="true">Plate 025<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 025 <span>· 23 of 95</span></p>
+    <h3 id="t025">The same melody, another year</h3>
+    <div class="body verse">
+<p>The orchestra played the same melody every year.<br>The first performance was recorded.<br>The second performance followed the same notes.<br>The third introduced a different instrument.<br>The fourth slowed the final passage.<br>The fifth included a musician who had never heard the original.</p>
+<p>The melody returned.<br>But the first performance could never return with it.<br>The air had changed.<br>The instruments had aged.<br>The listeners carried different memories.<br>The music remained recognizable, but history continued.</p>
+<p>And that was the secret of the festival:<br>A melody can return without time going backward.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Tall plate of a library orchestra seen from a balcony, with five small performance panels along the bottom for five yearly versions of the same melody.</span></p>
+  </div>
+</article>
+<article class="plate" id="p026" data-n="026" aria-labelledby="t026">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="026" aria-label="Enlarge plate 026">
+      <img src="img/p026.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 026, “The travelling melody”. A ghostly singer and open score at lower left send a stream of notes toward a grand piano and a string trio at a night-lit library window.">
+      <span class="ph" aria-hidden="true">Plate 026<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 026 <span>· 24 of 95</span></p>
+    <h3 id="t026">The travelling melody</h3>
+    <div class="body verse">
+<p>A melody began as a voice.<br>Someone wrote it down.<br>Someone else played it on a piano.<br>Years later, a string quartet performed it in another country.<br>The instruments changed.<br>The room changed.<br>The language surrounding the song changed.<br>But something travelled.<br>Not the original air.<br>Not the original vibration.<br>Not the original musicians.<br>The relationships between the notes.<br>And when those relationships were recognized again,<br>the song continued.<br>Not unchanged.<br>Not untouched by history.<br>But still recognizable.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A ghostly singer and open score at lower left send a stream of notes toward a grand piano and a string trio at a night-lit library window.</span></p>
+  </div>
+</article>
+<article class="plate" id="p027" data-n="027" aria-labelledby="t027">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="027" aria-label="Enlarge plate 027">
+      <img src="img/p027.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 027, “The orchestra rebuilds”. A conductor faces an orchestra in a library; a shattered gold cello lies in the foreground at left, while a glowing blue horn is played at right.">
+      <span class="ph" aria-hidden="true">Plate 027<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 027 <span>· 25 of 95</span></p>
+    <h3 id="t027">The orchestra rebuilds</h3>
+    <div class="body verse">
+<p>One instrument broke.<br>The orchestra did not stop.<br>A replacement arrived.<br>The new instrument had a different voice.<br>The conductor adjusted the arrangement.<br>The music changed.<br>Another instrument eventually disappeared.<br>The orchestra learned to play without it.<br>The original performance could never be restored exactly.<br>But the music continued.<br>Not because every instrument survived.<br>Not because every note remained untouched.<br>Because the relationships between the musicians could be renewed.<br>And somewhere inside the changing arrangement, the unfinished song remained recognizable.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A conductor faces an orchestra in a library; a shattered gold cello lies in the foreground at left, while a glowing blue horn is played at right.</span></p>
+  </div>
+</article>
+<article class="plate" id="p028" data-n="028" aria-labelledby="t028">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="028" aria-label="Enlarge plate 028">
+      <img src="img/p028.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 028, “The musicians who listened”. A conductor leads a library orchestra, gold staff-lines of music swirling around the players; a cello lies in the lower right.">
+      <span class="ph" aria-hidden="true">Plate 028<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 028 <span>· 26 of 95</span></p>
+    <h3 id="t028">The musicians who listened</h3>
+    <div class="body verse">
+<p>The orchestra played.<br>One musician missed a note.<br>Another adjusted.<br>The rhythm shifted slightly.<br>The conductor noticed the change.<br>The next passage became quieter.<br>One instrument failed.<br>Another carried its part.<br>The performance was not identical to the score.<br>But it remained music.<br>Every correction changed what came next.<br>Every recovery preserved something that might otherwise have disappeared.<br>And the orchestra discovered that stability was not the absence of mistakes.<br>It was the ability to respond without losing the song.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A conductor leads a library orchestra, gold staff-lines of music swirling around the players; a cello lies in the lower right.</span></p>
+  </div>
+</article>
+<article class="plate" id="p029" data-n="029" aria-labelledby="t029">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="029" aria-label="Enlarge plate 029">
+      <img src="img/p029.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 029, “The orchestra without a conductor”. Musicians in blue sit in a circle around an empty conductor’s podium, with only a candle and a baton on the stand, under a starry library vault.">
+      <span class="ph" aria-hidden="true">Plate 029<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 029 <span>· 27 of 95</span></p>
+    <h3 id="t029">The orchestra without a conductor</h3>
+    <div class="body verse">
+<p>The conductor left the room.</p>
+<p>For a moment, the musicians stopped.<br>Then the percussionist began a quiet rhythm.<br>The bass followed.<br>The strings found a melody.<br>The wind instruments answered.<br>No musician knew the entire performance.<br>Each listened to the others.<br>The music became something the original score had never predicted.<br>It was not disorder.<br>It was not perfect.<br>It was an organization emerging from relationships.<br>And when the conductor returned, the orchestra had discovered another way to continue.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Musicians in blue sit in a circle around an empty conductor’s podium, with only a candle and a baton on the stand, under a starry library vault.</span></p>
+  </div>
+</article>
+<article class="plate" id="p030" data-n="030" aria-labelledby="t030">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="030" aria-label="Enlarge plate 030">
+      <img src="img/p030.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 030, “Nobody held the entire melody”. Five musicians sit in a circle of gold threads; an elder holds a scroll labeled opening, and a faint luminous figure stands at the right.">
+      <span class="ph" aria-hidden="true">Plate 030<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 030 <span>· 28 of 95</span></p>
+    <h3 id="t030">Nobody held the entire melody</h3>
+    <div class="body verse">
+<p>The first musician knew the opening.<br>The second knew the rhythm.<br>The third remembered the harmony.<br>The fourth knew when to pause.<br>No one held the entire melody.<br>Then one musician disappeared.<br>The others adjusted.<br>The music changed again.<br>The song was not stored in one person’s memory.<br>It existed in the relationships between them.<br>And when they played together, something larger than any individual musician appeared.<br>The unfinished song had become a shared inheritance.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Five musicians sit in a circle of gold threads; an elder holds a scroll labeled opening, and a faint luminous figure stands at the right.</span></p>
+  </div>
+</article>
+<article class="plate" id="p031" data-n="031" aria-labelledby="t031">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="031" aria-label="Enlarge plate 031">
+      <img src="img/p031.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 031, “The archive that listened”. A deep candlelit library aisle with an archivist at a desk in the distance and small archive cards along the bottom.">
+      <span class="ph" aria-hidden="true">Plate 031<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 031 <span>· 29 of 95</span></p>
+    <h3 id="t031">The archive that listened</h3>
+    <div class="body verse">
+<p>The archive contained a thousand songs.<br>Some had been recorded clearly.<br>Some had missing verses.<br>Some had several different endings.<br>One song had been attributed to the wrong musician.<br>Another had been dismissed and later rediscovered.</p>
+<p>The archivist did not erase the disagreements.<br>Instead, each version received its history.</p>
+<p>Who recorded it  •  When it was recorded<br>What was missing  •  What was corrected  •  What remained uncertain.</p>
+<p>The archive became more than a collection of finished answers.<br>It became a record of how understanding changed.<br>The songs were unfinished.<br>But their histories were finally being preserved.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A deep candlelit library aisle with an archivist at a desk in the distance and small archive cards along the bottom.</span></p>
+  </div>
+</article>
+<article class="plate" id="p032" data-n="032" aria-labelledby="t032">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="032" aria-label="Enlarge plate 032">
+      <img src="img/p032.jpg" width="550" height="1100" loading="lazy" decoding="async" alt="Plate 032, “The next generation”. Two young people write in a large open scorebook at a candlelit library table, with notes about missing verses and a preserved ‘beautiful mistake.’">
+      <span class="ph" aria-hidden="true">Plate 032<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 032 <span>· 30 of 95</span></p>
+    <h3 id="t032">The next generation</h3>
+    <div class="body verse">
+<p>The old musician left behind a book of songs.<br>Some melodies were complete. Some had missing verses.<br>Some contained notes that nobody understood.<br>The next generation studied the music.<br>They discovered that one melody had been written in the wrong key.<br>Another contained a beautiful mistake.<br>They corrected the first.<br>They preserved the second.<br>They wrote down what they had learned.<br>And they left several blank pages.<br>Not because the book was unfinished by accident.<br>Because they understood that the next generation deserved room to discover something new.<br>The inheritance was not a perfect songbook.<br>It was the freedom to keep making music.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Two young people write in a large open scorebook at a candlelit library table, with notes about missing verses and a preserved ‘beautiful mistake.’</span></p>
+  </div>
+</article>
+<article class="plate" id="p033" data-n="033" aria-labelledby="t033">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="033" aria-label="Enlarge plate 033">
+      <img src="img/p033.jpg" width="550" height="1100" loading="lazy" decoding="async" alt="Plate 033, “The library with open doors”. Elders teach children in a library with night-open doors; a board shows strong evidence and remaining uncertainty, and an empty shelf is reserved for future songs.">
+      <span class="ph" aria-hidden="true">Plate 033<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 033 <span>· 31 of 95</span></p>
+    <h3 id="t033">The library with open doors</h3>
+    <div class="body verse">
+<p>They built a library for the future.<br>Its walls were strong.<br>Its shelves were full.<br>Its records were carefully protected.</p>
+<p>But the builders understood something.</p>
+<p>A library without readers is only a room.<br>An archive without interpreters is only stored material.<br>A textbook without teachers is only ink.<br>So they left the doors open.<br>They taught children how to read the old books.<br>They taught them how to question the old experiments.<br>They showed them where the evidence was strong.<br>They showed them where uncertainty remained.<br>And they left the final shelf empty.<br>Not because knowledge had ended.<br>Because the future had not yet written its songs.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Elders teach children in a library with night-open doors; a board shows strong evidence and remaining uncertainty, and an empty shelf is reserved for future songs.</span></p>
+  </div>
+</article>
+<article class="plate" id="p034" data-n="034" aria-labelledby="t034">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="034" aria-label="Enlarge plate 034">
+      <img src="img/p034.jpg" width="550" height="1100" loading="lazy" decoding="async" alt="Plate 034, “The question that survived”. A child in a blue cloak looks up from a huge open book marked with a glowing question mark, in a library that opens onto a starry arch.">
+      <span class="ph" aria-hidden="true">Plate 034<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 034 <span>· 32 of 95</span></p>
+    <h3 id="t034">The question that survived</h3>
+    <div class="body verse">
+<p>They left behind a thousand answers.<br>Some were right.<br>Some were incomplete.<br>Some belonged to a world that no longer existed.<br>But on the final page, they wrote one question.<br>Not because they had failed.<br>Not because they had forgotten.<br>Because they understood that discovery was not a possession.<br>It was an inheritance.<br>And when the next generation opened the book,<br>they did not begin by defending the final page.<br>They began by reading the first.<br>Then they looked up.<br>And asked why.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A child in a blue cloak looks up from a huge open book marked with a glowing question mark, in a library that opens onto a starry arch.</span></p>
+  </div>
+</article>
+<article class="plate" id="p035" data-n="035" aria-labelledby="t035">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="035" aria-label="Enlarge plate 035">
+      <img src="img/p035.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 035, “The instrument and the sky”. A large brass telescope faces a circular night-sky window in a candlelit library, with two panels below about instruments, models, and uncertainty (42 ± 3).">
+      <span class="ph" aria-hidden="true">Plate 035<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 035 <span>· 33 of 95</span></p>
+    <h3 id="t035">The instrument and the sky</h3>
+    <div class="body verse">
+<p>The telescope looked into the darkness.</p>
+<p>It did not bring the stars into existence.<br>It gathered their light.<br>The mirror had a shape.<br>The detector had a threshold.<br>The atmosphere had a disturbance.<br>The numbers had uncertainty.<br>42 ± 3</p>
+<p>The astronomer had a model.<br>And the model had limits.<br>Yet something extraordinary happened.<br>The instruments improved.<br>The records survived.<br>The models changed.<br>The observations became clearer.</p>
+<p>The sky had never promised to fit the first explanation.<br>It only continued to be there.<br>And the questions continued.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A large brass telescope faces a circular night-sky window in a candlelit library, with two panels below about instruments, models, and uncertainty (42 ± 3).</span></p>
+  </div>
+</article>
+<article class="plate" id="p036" data-n="036" aria-labelledby="t036">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="036" aria-label="Enlarge plate 036">
+      <img src="img/p036.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 036, “The edge of the map”. Two mapmakers lean over a large table map of a known world, leaving the uncharted edge visible, with a lantern, compass, and night window behind them.">
+      <span class="ph" aria-hidden="true">Plate 036<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 036 <span>· 34 of 95</span></p>
+    <h3 id="t036">The edge of the map</h3>
+    <div class="body verse">
+<p>They drew a map of the known world.<br>Every mountain had a name.<br>Every river had a line.<br>Every road had a measured distance.<br>But at the edge, they stopped.<br>Not because the world stopped.<br>Not because the map was a failure.<br>Because the measurements ended there.<br>They wrote the date.<br>They recorded the instruments.<br>They marked the uncertainty.<br>They left the blank spaces visible.<br>And when another generation arrived,<br>it did not mistake the edge of the map for the edge of the universe.<br>It continued the drawing.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Two mapmakers lean over a large table map of a known world, leaving the uncharted edge visible, with a lantern, compass, and night window behind them.</span></p>
+  </div>
+</article>
+</section>
+<section class="chapter" id="c1" aria-labelledby="ch1">
+<header class="chhead"><p class="eyebrow">Plates 037–044</p><h2 id="ch1">What remains</h2></header>
+<article class="plate" id="p037" data-n="037" aria-labelledby="t037">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="037" aria-label="Enlarge plate 037">
+      <img src="img/p037.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 037, “What remains”. A library at night above a river shown in two seasons, summer and winter, with geometry diagrams of banks, source, and flow.">
+      <span class="ph" aria-hidden="true">Plate 037<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 037 <span>· 35 of 95</span></p>
+    <h3 id="t037">What remains</h3>
+    <div class="body verse">
+<p>The river changed its shape.<br>The water moved.<br>The banks eroded.<br>The seasons returned.<br>The river was never made of the same water twice.<br>Yet we could recognize its course.<br>We measured its flow.<br>We studied its source.<br>We learned the geometry of its banks.<br>We discovered that some relationships remained stable while others changed.<br>And eventually we understood:<br>Persistence was never the demand that nothing move.<br>It was the discovery of what could remain meaningful while everything moved.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A library at night above a river shown in two seasons, summer and winter, with geometry diagrams of banks, source, and flow.</span></p>
+  </div>
+</article>
+<article class="plate" id="p038" data-n="038" aria-labelledby="t038">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="038" aria-label="Enlarge plate 038">
+      <img src="img/p038.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 038, “The universe does not stand still”. A library opening onto a cosmic vault of galaxies, planets, and atoms, with crystals and a spiral of stars in the foreground.">
+      <span class="ph" aria-hidden="true">Plate 038<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 038 <span>· 36 of 95</span></p>
+    <h3 id="t038">The universe does not stand still</h3>
+    <div class="body verse">
+<p>The stars did not remain young.<br>The planets did not remain where they began.<br>The atoms did not remain in one arrangement.<br>The universe expanded.<br>Matter cooled.<br>Structures formed.<br>Old arrangements disappeared.<br>New arrangements emerged.<br>And beneath the changing appearances,<br>the laws continued to describe the relationships.<br>Not every question was answered.<br>Not every regime was understood.<br>But the story remained connected.<br>Persistence was not a frozen universe.<br>It was a universe whose changes could still be studied.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A library opening onto a cosmic vault of galaxies, planets, and atoms, with crystals and a spiral of stars in the foreground.</span></p>
+  </div>
+</article>
+<article class="plate" id="p039" data-n="039" aria-labelledby="t039">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="039" aria-label="Enlarge plate 039">
+      <img src="img/p039.jpg" width="825" height="1100" loading="lazy" decoding="async" alt="Plate 039, “The cost of remembering”. A library aisle under a star-filled sky, with streaks of light, open books, and gold network traces along the shelves.">
+      <span class="ph" aria-hidden="true">Plate 039<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 039 <span>· 37 of 95</span></p>
+    <h3 id="t039">The cost of remembering</h3>
+    <div class="body verse">
+<p>The universe did not keep a notebook.<br>It kept changing.<br>Stars burned.<br>Light travelled.<br>Matter rearranged itself.<br>Heat moved.<br>Patterns formed and disappeared.<br>Then something extraordinary happened.<br>Within a small part of that universe, matter learned to preserve patterns.<br>Cells remembered.<br>Brains remembered.<br>People made marks on stone.<br>They wrote books.<br>They built machines that could store millions of pages.<br>And each generation inherited something the previous one had struggled to preserve.<br>But every memory needed a place.<br>Every place needed care.<br>Every record needed someone who could read it.<br>Remembering was never free.<br>It was one of the ways the universe organized its own history.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A library aisle under a star-filled sky, with streaks of light, open books, and gold network traces along the shelves.</span></p>
+  </div>
+</article>
+<article class="plate" id="p040" data-n="040" aria-labelledby="t040">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="040" aria-label="Enlarge plate 040">
+      <img src="img/p040.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 040, “The universe remembers”. A library rotunda with a tree-ring and crystal lattice in the foreground, a deer at rest, and an astronomer at a desk under a starry dome.">
+      <span class="ph" aria-hidden="true">Plate 040<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 040 <span>· 38 of 95</span></p>
+    <h3 id="t040">The universe remembers</h3>
+    <div class="body verse">
+<p>The stone remembered through its structure.<br>The tree remembered through its rings.<br>The cell remembered through its molecules.<br>The animal remembered through experience.<br>The astronomer remembered through records.<br>Different materials.<br>Different mechanisms.<br>Different timescales.<br>But a common thread appeared.<br>The past could leave a mark on the present.<br>And the present could use that mark to prepare for the future.<br>One day, a creature looked at the stars.<br>It measured their light.<br>It calculated their distances.<br>It asked how they were born.<br>The universe had not stopped changing.<br>But now, within its changing matter, something was trying to understand the change.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A library rotunda with a tree-ring and crystal lattice in the foreground, a deer at rest, and an astronomer at a desk under a starry dome.</span></p>
+  </div>
+</article>
+<article class="plate" id="p041" data-n="041" aria-labelledby="t041">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="041" aria-label="Enlarge plate 041">
+      <img src="img/p041.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 041. A manifesto-style plate with no chapter subtitle: a chorus of silhouettes, a lute and violin in a wreath of branches, a metronome and open score in a night library.">
+      <span class="ph" aria-hidden="true">Plate 041<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 041 <span>· 39 of 95</span></p>
+    <h3 id="t041" class="untitled">Plate 041</h3>
+    <div class="body prose">
+<p>A memory keeps a fragment of yesterday.</p>
+<p>A lesson changes the rhythm of today.</p>
+<p>A prediction listens for tomorrow’s approaching footsteps.</p>
+<p>An organism keeps singing while its instruments are replaced.</p>
+<p>And when many voices gather, the song becomes larger than any one voice could have made.</p>
+<p>But a chorus can be wrong.</p>
+<p>So the instruments must be tuned, the notes must remain open to examination, and the song must be allowed to change.</p>
+<p>Persistence is not the promise that the song will never end.</p>
+<p>It is the possibility that something meaningful can continue, as the singers, instruments, and melody evolve.</p>
+<p>Truth first. Evidence always.</p>
+<p>Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A manifesto-style plate with no chapter subtitle: a chorus of silhouettes, a lute and violin in a wreath of branches, a metronome and open score in a night library.</span></p>
+  </div>
+</article>
+<article class="plate" id="p042" data-n="042" aria-labelledby="t042">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="042" aria-label="Enlarge plate 042">
+      <img src="img/p042.jpg" width="550" height="1100" loading="lazy" decoding="async" alt="Plate 042. A library hall in a storm: a singer leaves through an open door, others write and play at a table, a lutenist sits on the balcony, and someone repairs a broken window.">
+      <span class="ph" aria-hidden="true">Plate 042<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 042 <span>· 40 of 95</span></p>
+    <h3 id="t042" class="untitled">Plate 042</h3>
+    <div class="body prose">
+<p>The first singer leaves.</p>
+<p>The second inherits the melody.</p>
+<p>The third changes the instrument.</p>
+<p>The fourth repairs the hall where the music is played.</p>
+<p>Outside, the weather changes. Inside, the musicians adjust their breathing, their timing, and their arrangements.</p>
+<p>No performance is perfectly identical.</p>
+<p>No instrument lasts forever.</p>
+<p>Yet the melody continues because each generation receives something worth carrying forward, and enough of the structure survives to make the next performance possible.</p>
+<p>The music has a cost. It needs rooms, instruments, listeners, and hands willing to repair what breaks.</p>
+<p>And sometimes the melody must change to survive.</p>
+<p>Persistence is not a possession handed down untouched.</p>
+<p>It is a responsibility repeatedly renewed.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A library hall in a storm: a singer leaves through an open door, others write and play at a table, a lutenist sits on the balcony, and someone repairs a broken window.</span></p>
+  </div>
+</article>
+<article class="plate" id="p043" data-n="043" aria-labelledby="t043">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="043" aria-label="Enlarge plate 043">
+      <img src="img/p043.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 043. A candlelit library hall opens through burning stone arches onto a night forest fire; books and papers remain on the left, while new green shoots rise from burned ground on the right.">
+      <span class="ph" aria-hidden="true">Plate 043<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 043 <span>· 41 of 95</span></p>
+    <h3 id="t043" class="untitled">Plate 043</h3>
+    <div class="body prose">
+<p>The fire consumes the old branches.</p>
+<p>The warmth travels outward.</p>
+<p>The ash settles into the soil.</p>
+<p>The forest does not return to the exact arrangement that existed before the fire.</p>
+<p>Some trees are gone. Some seeds survive. Some spaces open to sunlight for the first time in years.</p>
+<p>A new pattern begins, but it does not erase the history that made it possible.</p>
+<p>The same universe supplies the matter, energy, and physical laws.</p>
+<p>The forms change.</p>
+<p>The conditions change.</p>
+<p>The old arrangement may never return.</p>
+<p>And yet, from what remains, another story can begin.</p>
+<p>Persistence is sometimes the endurance of a structure. Sometimes it is the inheritance of a pattern. And sometimes it is the capacity for new organization after an irreversible ending.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A candlelit library hall opens through burning stone arches onto a night forest fire; books and papers remain on the left, while new green shoots rise from burned ground on the right.</span></p>
+  </div>
+</article>
+<article class="plate" id="p044" data-n="044" aria-labelledby="t044">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="044" aria-label="Enlarge plate 044">
+      <img src="img/p044.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 044. Scholars and workers repair a stone footbridge inside a grand library hall; some inspect the foundations, others consult plans, and travelers with packs cross the span.">
+      <span class="ph" aria-hidden="true">Plate 044<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 044 <span>· 42 of 95</span></p>
+    <h3 id="t044" class="untitled">Plate 044</h3>
+    <div class="body prose">
+<p>THE FESTIVAL OF UNFINISHED SONGS</p>
+<p>A generation builds a bridge.</p>
+<p>Another generation crosses it.</p>
+<p>A third discovers that the foundations need repair.</p>
+<p>The fourth replaces the damaged supports, preserves the useful design, and changes what no longer works.</p>
+<p>None of them owns the entire future.</p>
+<p>Each receives a structure shaped by decisions made before their arrival.</p>
+<p>Some choices give them room to build. Others leave burdens that must first be understood and repaired.</p>
+<p>The greatest inheritance is not an instruction to repeat the past.</p>
+<p>It is the ability to examine what was received, preserve what remains valuable, correct what was mistaken, and create something better without pretending that history never happened.</p>
+<p>Persistence reaches beyond survival when it protects the possibility of a meaningful future.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Scholars and workers repair a stone footbridge inside a grand library hall; some inspect the foundations, others consult plans, and travelers with packs cross the span.</span></p>
+  </div>
+</article>
+</section>
+<section class="chapter" id="c2" aria-labelledby="ch2">
+<header class="chhead"><p class="eyebrow">Plates 045–062</p><h2 id="ch2">Stories of inheritance</h2></header>
+<article class="plate" id="p045" data-n="045" aria-labelledby="t045">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="045" aria-label="Enlarge plate 045">
+      <img src="img/p045.jpg" width="825" height="1100" loading="lazy" decoding="async" alt="Plate 045, “The first generation leaves a melody.”. Three scholars write and compare scores at a candlelit library table covered with archive papers, a documented disagreement, a change-log book, and stacked archive boxes.">
+      <span class="ph" aria-hidden="true">Plate 045<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 045 <span>· 43 of 95</span></p>
+    <h3 id="t045">The first generation leaves a melody.</h3>
+    <div class="body prose">
+<p>The next generation inherits the notes, but also the instruments, the unfinished arrangements, and the mistakes hidden in the old recordings.</p>
+<p>They do not burn the archive. They do not declare it perfect.</p>
+<p>They preserve the original, document the disagreement, test the alternatives, and make a revision.</p>
+<p>The next generation receives something better than a finished answer.</p>
+<p>It receives the ability to continue the investigation.</p>
+<p>And perhaps that is the deepest form of inheritance: not a command to believe, but the freedom and responsibility to examine.</p>
+<p>The most persistent systems are not those that never admit error.</p>
+<p>They are those that can correct error without destroying the evidence of their journey.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Three scholars write and compare scores at a candlelit library table covered with archive papers, a documented disagreement, a change-log book, and stacked archive boxes.</span></p>
+  </div>
+</article>
+<article class="plate" id="p046" data-n="046" aria-labelledby="t046">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="046" aria-label="Enlarge plate 046">
+      <img src="img/p046.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 046. Three researchers compare scores at a table beneath a 1937 wax-cylinder recording and a 1984 reel-to-reel tape, each case labeled with a discovered mistake.">
+      <span class="ph" aria-hidden="true">Plate 046<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 046 <span>· 44 of 95</span></p>
+    <h3 id="t046" class="untitled">Plate 046</h3>
+    <div class="body prose">
+<p>— an archive of sound, memory, and honest revision —</p>
+<p>The old recording remains in the archive.</p>
+<p>The new recording sounds different.</p>
+<p>The answer is that both are records of different moments, and neither should be mislabeled.</p>
+<p>The musicians compare the scores. They examine the instruments. They document the changes.</p>
+<p>They discover that one earlier performance contained a mistake, but also that a later arrangement introduced a new one.</p>
+<p>So they preserve both.</p>
+<p>They do not ask the archive to decide what is true.</p>
+<p>They ask the evidence.</p>
+<p>And when the next generation arrives, it inherits more than a melody. It inherits the history of how the melody was questioned, tested, revised, and carried forward.</p>
+<p>Integrity is not the absence of revision.</p>
+<p>It is the preservation of honesty through revision.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Three researchers compare scores at a table beneath a 1937 wax-cylinder recording and a 1984 reel-to-reel tape, each case labeled with a discovered mistake.</span></p>
+  </div>
+</article>
+<article class="plate" id="p047" data-n="047" aria-labelledby="t047">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="047" aria-label="Enlarge plate 047">
+      <img src="img/p047.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 047. Musicians and a child reconstruct a lost score around a table in a damaged library concert hall, with a reel-to-reel recorder, marked fragments, a harp, and two players in the background.">
+      <span class="ph" aria-hidden="true">Plate 047<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 047 <span>· 45 of 95</span></p>
+    <h3 id="t047" class="untitled">Plate 047</h3>
+    <div class="body prose">
+<p>The old orchestra hall has lost its original instruments.</p>
+<p>The surviving musicians disagree about the opening melody.</p>
+<p>One remembers the rhythm. Another has a fragment of the score.</p>
+<p>A third has a recording made decades later.</p>
+<p>They do not destroy the fragments to make one perfect version.</p>
+<p>They place them side by side.</p>
+<p>They mark the notes that agree. They circle the uncertain passages. They write down which parts were recovered and which were composed anew.</p>
+<p>Then they play.</p>
+<p>The performance is not identical to the first.</p>
+<p>It is not a fraud, either.</p>
+<p>It is a new performance carrying an honest account of its inheritance.</p>
+<p>And somewhere in the audience, a child hears a melody that might otherwise have disappeared.</p>
+<p>Persistence does not require pretending that nothing was lost. It requires making the most honest possible future from what remains.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Musicians and a child reconstruct a lost score around a table in a damaged library concert hall, with a reel-to-reel recorder, marked fragments, a harp, and two players in the background.</span></p>
+  </div>
+</article>
+<article class="plate" id="p048" data-n="048" aria-labelledby="t048">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="048" aria-label="Enlarge plate 048">
+      <img src="img/p048.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 048, “A young musician discovers a melody in an old notebook.”. A young musician transcribes a faded notebook at a library table while three elders listen with a drum, a score, and a wax-cylinder player; two version sheets compare surviving evidence and imagined passages.">
+      <span class="ph" aria-hidden="true">Plate 048<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 048 <span>· 46 of 95</span></p>
+    <h3 id="t048">A young musician discovers a melody in an old notebook.</h3>
+    <div class="body prose">
+<p>THE FESTIVAL OF UNFINISHED SONGS A young musician discovers a melody in an old notebook.</p>
+<p>Some pages are missing. The surviving notes have faded, and the original instrument is long gone.</p>
+<p>There is no complete recording.</p>
+<p>The musician asks the elders how the melody should sound.</p>
+<p>One remembers the rhythm. Another remembers the ending.</p>
+<p>A third has a fragment of a performance recorded by someone who is no longer alive.</p>
+<p>They disagree about several notes.</p>
+<p>The first contains only what the surviving evidence supports.</p>
+<p>The second explores what the missing passages might have been.</p>
+<p>Both are performed.</p>
+<p>The audience hears the difference between inheritance and imagination. Neither is discarded. Neither is misrepresented.</p>
+<p>And the melody continues, not because the past was perfectly recovered, but because the uncertainty was treated with care.</p>
+<p>The future does not need a flawless inheritance. It needs an honest one.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A young musician transcribes a faded notebook at a library table while three elders listen with a drum, a score, and a wax-cylinder player; two version sheets compare surviving evidence and imagined passages.</span></p>
+  </div>
+</article>
+<article class="plate" id="p049" data-n="049" aria-labelledby="t049">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="049" aria-label="Enlarge plate 049">
+      <img src="img/p049.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 049. A deep library aisle at night, with an original score, a bar-42 contradiction note, a violin, and a documented corrected edition arranged on a desk beside reel-to-reel recordings.">
+      <span class="ph" aria-hidden="true">Plate 049<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 049 <span>· 47 of 95</span></p>
+    <h3 id="t049" class="untitled">Plate 049</h3>
+    <div class="body verse">
+<p>The composer is gone.</p>
+<p>The orchestra still has the score, the instruments, the<br>recordings, and the old conductor’s notes.</p>
+<p>For years, everyone played the music exactly as the composer<br>had instructed.</p>
+<p>Then a new musician notices a contradiction in the score.</p>
+<p>The orchestra pauses.</p>
+<p>Some insist that the original instruction must remain<br>untouched. Others argue that the music should be corrected.</p>
+<p>They consult the surviving manuscripts. They compare<br>the recordings. They ask independent musicians to<br>examine the disputed passage.</p>
+<p>Eventually, they publish two versions: the original score<br>and a documented corrected edition.</p>
+<p>The composer is no longer there to approve the change.</p>
+<p>That is precisely why the orchestra needs evidence,<br>procedure, and honest disagreement.</p>
+<p>The music survives because the people who inherited it<br>understand that preserving its history does not require<br>surrendering judgment.<br>The greatest achievement of a lasting system is not that<br>its founders remain in control. It is that their work can<br>be examined, continued, and improved after they are gone.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A deep library aisle at night, with an original score, a bar-42 contradiction note, a violin, and a documented corrected edition arranged on a desk beside reel-to-reel recordings.</span></p>
+  </div>
+</article>
+<article class="plate" id="p050" data-n="050" aria-labelledby="t050">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="050" aria-label="Enlarge plate 050">
+      <img src="img/p050.jpg" width="550" height="1100" loading="lazy" decoding="async" alt="Plate 050. Tall plate of an old conductor leading a library orchestra, with a young musician holding a scroll of sketches at left and a cellist at right under a starry arched window.">
+      <span class="ph" aria-hidden="true">Plate 050<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 050 <span>· 48 of 95</span></p>
+    <h3 id="t050" class="untitled">Plate 050</h3>
+    <div class="body verse">
+<p>The orchestra has played the<br>same opening for a<br>hundred years.</p>
+<p>Every conductor knows the tempo.<br>Every musician knows where to enter.<br>The audience recognizes the melody.</p>
+<p>Then a young musician asks why the final movement<br>has never been performed.</p>
+<p>The old conductor explains that the founder<br>never finished writing it.</p>
+<p>For generations, the orchestra has treated the<br>missing movement as though its absence were<br>part of the original composition.</p>
+<p>The young musician suggests that they examine<br>the surviving sketches.</p>
+<p>Some musicians object. Others are curious.</p>
+<p>They discover that the founder left several possible<br>endings, each expressing a different<br>interpretation of the unfinished work.</p>
+<p>So the orchestra performs them all.</p>
+<p>The audience hears three endings. None is falsely<br>presented as the one definitive answer.</p>
+<p>The old conductor smiles.</p>
+<p>The orchestra has not abandoned its inheritance.</p>
+<p>It has finally learned how to inherit it.</p>
+<p>A living tradition does not require every generation to<br>repeat the same notes. It requires each generation to understand<br>what the music is trying to preserve.</p>
+<p>Truth first. Evidence always.<br>Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Tall plate of an old conductor leading a library orchestra, with a young musician holding a scroll of sketches at left and a cellist at right under a starry arched window.</span></p>
+  </div>
+</article>
+<article class="plate" id="p051" data-n="051" aria-labelledby="t051">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="051" aria-label="Enlarge plate 051">
+      <img src="img/p051.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 051. A candlelit orchestra plays on a library stage that opens onto a damaged riverside town; a young person with a backpack sits in the foreground following a score.">
+      <span class="ph" aria-hidden="true">Plate 051<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 051 <span>· 49 of 95</span></p>
+    <h3 id="t051" class="untitled">Plate 051</h3>
+    <div class="body prose">
+<p>The orchestra has played the same song for generations.</p>
+<p>The hall is full. The instruments are polished. The musicians know every movement.</p>
+<p>But outside, the town has changed.</p>
+<p>The river is polluted. The old concert hall is inaccessible to many residents. The orchestra still performs beautifully, but fewer people can participate.</p>
+<p>A young musician asks whether the orchestra should continue exactly as it is.</p>
+<p>The conductor looks at the original score.</p>
+<p>The song was written to bring people together.</p>
+<p>The musicians begin discussing what that purpose requires now.</p>
+<p>They repair the hall. They invite new performers. They commission new arrangements.</p>
+<p>They preserve the original recordings and document the changes.</p>
+<p>Some listeners prefer the old performance.</p>
+<p>Others discover the music for the first time.</p>
+<p>The orchestra continues, but it no longer mistakes its traditions for its purpose.</p>
+<p>And when the final note fades, the important question is no longer whether the orchestra survived another year.</p>
+<p>It is whether the music still brought people together.</p>
+<p>A system earns its continuity by continuing to serve what made it worth creating.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A candlelit orchestra plays on a library stage that opens onto a damaged riverside town; a young person with a backpack sits in the foreground following a score.</span></p>
+  </div>
+</article>
+<article class="plate" id="p052" data-n="052" aria-labelledby="t052">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="052" aria-label="Enlarge plate 052">
+      <img src="img/p052.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 052. An orchestra plays its final concert in a library hall at night; a young violinist steps forward while, at a candlelit desk, another musician records the performance.">
+      <span class="ph" aria-hidden="true">Plate 052<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 052 <span>· 50 of 95</span></p>
+    <h3 id="t052" class="untitled">Plate 052</h3>
+    <div class="body verse">
+<p>At the festival, one orchestra has been playing for two hundred years.<br>Its instruments are old. Its musicians have changed.<br>Its music has passed through countless hands.<br>But the final concert is approaching.<br>The hall will close. The orchestra will disband.<br>The building will become a library.<br>Some musicians are afraid that the music will disappear.<br>Others begin making recordings, preserving the scores, teaching the younger<br>musicians, and documenting the arrangements.<br>The final performance begins.<br>The old orchestra plays its opening song.<br>Then the youngest musician steps forward and<br>plays a new composition inspired by the old one.<br>When the final note fades, the orchestra does not begin again.<br>It has completed its work.<br>The scores remain. The recordings remain. The musicians carry<br>the techniques into other ensembles.<br>The hall becomes something new.<br>The orchestra has ended, but its contributions have not.<br>And the festival continues.</p>
+<p>Not everything must last forever for its influence to persist. Sometimes<br>the most responsible ending is the one that makes a meaningful<br>beginning possible.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: An orchestra plays its final concert in a library hall at night; a young violinist steps forward while, at a candlelit desk, another musician records the performance.</span></p>
+  </div>
+</article>
+<article class="plate" id="p053" data-n="053" aria-labelledby="t053">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="053" aria-label="Enlarge plate 053">
+      <img src="img/p053.jpg" width="550" height="1100" loading="lazy" decoding="async" alt="Plate 053. A library desk holds a preserved clock mechanism and open books; through the window, a ruined clock tower stands beside a new illuminated tower sending a gold waveform over village fields.">
+      <span class="ph" aria-hidden="true">Plate 053<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 053 <span>· 51 of 95</span></p>
+    <h3 id="t053" class="untitled">Plate 053</h3>
+    <div class="body prose">
+<p>A village once had a great clock tower.</p>
+<p>For generations, its bells marked the hours. Farmers listened from their fields. Children learned to recognize the different chimes.</p>
+<p>Travelers used the sound to find their way home.</p>
+<p>Then the tower became unsafe. The village faced a choice: preserve the tower at enormous cost, or dismantle it. They chose to dismantle it.</p>
+<p>Before the final stone was removed, the village recorded the bells. They preserved the mechanism, documented its construction, and placed the original clock face in the new community hall.</p>
+<p>Years later, a young engineer designed a new tower.</p>
+<p>It did not look like the old one. Its mechanism was different.</p>
+<p>It used modern materials and a more reliable clock. But at noon, it played the same opening sequence.</p>
+<p>An old farmer stopped in the field. For a moment, the years seemed to fold together. The original tower was gone. Its stones were scattered.</p>
+<p>Its mechanism had been retired.</p>
+<p>Yet something meaningful had crossed the distance between generations. Not the tower itself. The sound, the knowledge, the shared experience, and the reason the bells had mattered. And the new tower began to play its own songs.</p>
+<p>Persistence is not always the survival of the original form.</p>
+<p>Sometimes it is the careful inheritance of what made that form worth creating.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A library desk holds a preserved clock mechanism and open books; through the window, a ruined clock tower stands beside a new illuminated tower sending a gold waveform over village fields.</span></p>
+  </div>
+</article>
+<article class="plate" id="p054" data-n="054" aria-labelledby="t054">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="054" aria-label="Enlarge plate 054">
+      <img src="img/p054.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 054. An old lighthouse keeper and a child sit at a candlelit desk of maps, clocks, and navigation records, with a restored lighthouse and solar instruments visible through an arched window on a stormy coast.">
+      <span class="ph" aria-hidden="true">Plate 054<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 054 <span>· 52 of 95</span></p>
+    <h3 id="t054" class="untitled">Plate 054</h3>
+    <div class="body prose">
+<p>An old lighthouse stood at the edge of a rocky coastline.</p>
+<p>Its lamp had guided ships for generations.</p>
+<p>The lighthouse keeper maintained its mechanisms, polished its lenses, and recorded every repair.</p>
+<p>The building was familiar to everyone who lived near the water.</p>
+<p>Then a new navigation system made the lighthouse unnecessary for ordinary navigation.</p>
+<p>The village debated what should happen.</p>
+<p>Some wanted to preserve everything exactly as it was. Others wanted to demolish it and build something entirely new.</p>
+<p>Eventually, they chose another path.</p>
+<p>The lamp was retired, but the tower was restored as a center for coastal research. The old navigation records were kept.</p>
+<p>Scientists installed instruments to measure tides, erosion, and changing marine conditions.</p>
+<p>The building remained recognizable.</p>
+<p>Its purpose changed.</p>
+<p>One evening, a child asked the former lighthouse keeper whether the tower was still a lighthouse.</p>
+<p>The keeper looked toward the darkened lantern room.</p>
+<p>“It used to help people find the shore,” the keeper replied.</p>
+<p>“And now?”</p>
+<p>“Now it helps us understand the shore.”</p>
+<p>The child thought about this.</p>
+<p>“Is it still the same place?”</p>
+<p>The keeper smiled.</p>
+<p>“Yes. But it is not doing the same work.”</p>
+<p>The wind moved across the coastline.</p>
+<p>The tower stood in the same place, but the world around it had changed.</p>
+<p>And the old records began helping people understand those changes.</p>
+<p>The inheritance was not the obligation to repeat the past.</p>
+<p>It was the responsibility to carry its useful knowledge into a future that had not yet arrived.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: An old lighthouse keeper and a child sit at a candlelit desk of maps, clocks, and navigation records, with a restored lighthouse and solar instruments visible through an arched window on a stormy coast.</span></p>
+  </div>
+</article>
+<article class="plate" id="p055" data-n="055" aria-labelledby="t055">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="055" aria-label="Enlarge plate 055">
+      <img src="img/p055.jpg" width="550" height="1100" loading="lazy" decoding="async" alt="Plate 055. Tall plate of a clockmaker’s workshop above a night city: an older maker and a younger apprentice work at a bench of gears, springs, and labeled replacement parts.">
+      <span class="ph" aria-hidden="true">Plate 055<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 055 <span>· 53 of 95</span></p>
+    <h3 id="t055" class="untitled">Plate 055</h3>
+    <div class="body prose">
+<p>At the edge of a great city, a clockmaker built a mechanical clock.</p>
+<p>It contained hundreds of gears, springs, pins, and wheels.</p>
+<p>For years, every component worked in coordination. The clock kept time through storms, cold winters, and long summer days.</p>
+<p>Eventually, the clockmaker retired.</p>
+<p>A new generation took responsibility for the mechanism.</p>
+<p>They replaced worn gears, cleaned the bearings, adjusted the springs, and repaired the housing.</p>
+<p>Some of the original components remained. Others were entirely new.</p>
+<p>One day, a visitor asked whether the clock was still the clockmaker’s original creation.</p>
+<p>The apprentice considered the question.</p>
+<p>“The original gears are not all here,” she said. “But the mechanism still carries its history. We know which parts were replaced, why they were replaced, and how the whole system continues to work.”</p>
+<p>“Then what makes it the same clock?”</p>
+<p>She listened to the ticking.</p>
+<p>“The relationships,” she replied.</p>
+<p>Its sound remained familiar, but every tick depended on countless adjustments that had never existed when the first gear was installed.</p>
+<p>The clock was not unchanged.</p>
+<p>It was maintained.</p>
+<p>And that was its form of persistence.</p>
+<p>The pattern endured because the parts were allowed to change without abandoning the relationships that made the whole possible.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Tall plate of a clockmaker’s workshop above a night city: an older maker and a younger apprentice work at a bench of gears, springs, and labeled replacement parts.</span></p>
+  </div>
+</article>
+<article class="plate" id="p056" data-n="056" aria-labelledby="t056">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="056" aria-label="Enlarge plate 056">
+      <img src="img/p056.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 056. An elder luthier and a young apprentice work at a bench covered in wooden instrument pieces, with finished lutes and bows hanging in a candlelit workshop-library.">
+      <span class="ph" aria-hidden="true">Plate 056<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 056 <span>· 54 of 95</span></p>
+    <h3 id="t056" class="untitled">Plate 056</h3>
+    <div class="body prose">
+<p>A story of craft, connection, and enduring pattern</p>
+<p>A musician once built an instrument from hundreds of small wooden pieces.</p>
+<p>Each piece had a purpose. Some held tension.</p>
+<p>Some transferred vibration. Others shaped the sound.</p>
+<p>When the musician first played it, the instrument produced a beautiful note.</p>
+<p>But the note could not be sustained.</p>
+<p>The musician adjusted the strings, replaced a loose joint, and changed the shape of the sound chamber.</p>
+<p>The instrument began to resonate.</p>
+<p>Years passed.</p>
+<p>The instrument was repaired many times. Some original pieces remained. Others were replaced.</p>
+<p>One day, the musician gave it to an apprentice.</p>
+<p>The apprentice asked, “What is the most important part?”</p>
+<p>The musician replied, “There is no single piece that makes the sound.”</p>
+<p>“Then what keeps it alive?”</p>
+<p>“The relationships between the pieces.”</p>
+<p>The sound changed with every movement of the bow, but the instrument maintained its character.</p>
+<p>Later, the apprentice built another instrument.</p>
+<p>It looked different. It used new materials. Its sound was richer in some ways and more delicate in others.</p>
+<p>Yet the old instrument’s principles were present in its construction.</p>
+<p>The musician listened and smiled.</p>
+<p>The original instrument had not survived unchanged.</p>
+<p>But its knowledge had become part of something new.</p>
+<p>The enduring pattern was not a particular piece of wood or string. It was the organization that made music possible.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: An elder luthier and a young apprentice work at a bench covered in wooden instrument pieces, with finished lutes and bows hanging in a candlelit workshop-library.</span></p>
+  </div>
+</article>
+<article class="plate" id="p057" data-n="057" aria-labelledby="t057">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="057" aria-label="Enlarge plate 057">
+      <img src="img/p057.jpg" width="550" height="1100" loading="lazy" decoding="async" alt="Plate 057. A huge ancient tree stands in the center of a library hall, partly shattered and shored up with scaffolding, while an arborist works among roots, mushrooms, and new green growth.">
+      <span class="ph" aria-hidden="true">Plate 057<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 057 <span>· 55 of 95</span></p>
+    <h3 id="t057" class="untitled">Plate 057</h3>
+    <div class="body prose">
+<p>A meaningful story of change, loss, and continuation</p>
+<p>At the festival’s center stood a thousand-year-old tree.</p>
+<p>Its trunk had grown enormous. Its branches had sheltered generations.</p>
+<p>Its roots had held the soil through countless storms.</p>
+<p>But the tree was changing.</p>
+<p>Some branches had died. New shoots emerged.</p>
+<p>The trunk carried scars from lightning and old wounds from fallen limbs.</p>
+<p>One year, a storm split the main trunk.</p>
+<p>The villagers gathered, wondering whether the tree could survive.</p>
+<p>An arborist examined its roots, living tissue, remaining branches, and structural stability.</p>
+<p>The decision was not to pretend that nothing had changed.</p>
+<p>Some branches were removed. The damaged section was supported. The surrounding soil was protected.</p>
+<p>New growth appeared the following spring.</p>
+<p>Years later, the original trunk finally collapsed.</p>
+<p>But young trees had grown from the fallen wood that had become habitat for insects.</p>
+<p>A child asked the arborist whether the old tree was still alive.</p>
+<p>“The life of the forest. Not the identity of one tree.”</p>
+<p>And the wind moved through the new branches.</p>
+<p>The old tree had not survived unchanged.</p>
+<p>Its history had become part of something larger.</p>
+<p>A meaningful ending can contribute to the continuity of the original object.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A huge ancient tree stands in the center of a library hall, partly shattered and shored up with scaffolding, while an arborist works among roots, mushrooms, and new green growth.</span></p>
+  </div>
+</article>
+<article class="plate" id="p058" data-n="058" aria-labelledby="t058">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="058" aria-label="Enlarge plate 058">
+      <img src="img/p058.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 058, “THE THOUSANDTH BELL”. A great labeled bell hangs over a library concert hall; a conductor and young musicians gather around a table of scores marked UNCERTAIN?, with a child pointing upward.">
+      <span class="ph" aria-hidden="true">Plate 058<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 058 <span>· 56 of 95</span></p>
+    <h3 id="t058">THE THOUSANDTH BELL</h3>
+    <div class="body verse">
+<p>At the thousandth bell, the musicians<br>stopped playing.<br>The audience expected a final chord.<br>Instead, the conductor placed the baton<br>on the music stand.<br>“Is the composition finished?”<br>someone asked.<br>“The written score is complete,” the<br>conductor replied.<br>“Then why are the musicians still here?”<br>“Because the score is not the music.”<br>The musicians had inherited the notes<br>from people who were no longer alive.<br>Some passages had been restored from<br>damaged manuscripts. Others had been<br>corrected after historians<br>compared different versions.<br>A few measures remained uncertain.<br>The musicians had not hidden those uncertainties.<br>They had marked them in the score.<br>A young musician raised a hand.<br>“Will we play it exactly as they did?”<br>“No,” said the conductor. “You will play what<br>the evidence supports. You will preserve<br>what matters. And where something we missed,<br>you will have to decide what to do with it.”<br>“Then who owns the music?”<br>The conductor smiled.<br>“Nobody owns the passage of time. We are<br>responsible for the part entrusted to us.”<br>The first note sounded.<br>It was not the last note of the old performance.<br>It was the first note of the next one.<br>And somewhere beyond the hall, another<br>generation is learning to listen.</p>
+<p>The thousandth principle:<br>Continuity is not the demand that the future repeat the past. It is the responsibility<br>to give the future something truthful and viable from which to continue.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A great labeled bell hangs over a library concert hall; a conductor and young musicians gather around a table of scores marked UNCERTAIN?, with a child pointing upward.</span></p>
+  </div>
+</article>
+<article class="plate" id="p059" data-n="059" aria-labelledby="t059">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="059" aria-label="Enlarge plate 059">
+      <img src="img/p059.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 059, “THE EMPTY CHAIR”. A crowded workshop of inventors and apprentices around machines, notebooks, and an empty wooden chair left at the center of the room.">
+      <span class="ph" aria-hidden="true">Plate 059<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 059 <span>· 57 of 95</span></p>
+    <h3 id="t059">THE EMPTY CHAIR</h3>
+    <div class="body verse">
+<p>THE FESTIVAL OF UNFINISHED SONGS<br>THE EMPTY CHAIR</p>
+<p>The old workshop had an empty chair.</p>
+<p>“A creation becomes an inheritance when its successors are free to<br>understand it, test it, and continue it responsibly.”</p>
+<p>For forty years, the inventor had occupied it.<br>Every machine in the building carried some trace of his<br>decisions. Every apprentice knew the stories. Every repair required<br>someone who remembered how he had done it.<br>When he died, the workshop went quiet.<br>The apprentices gathered around the largest machine.<br>“We cannot repair it,” one said.<br>“We cannot change it,” said another. “We don’t know<br>what he would have wanted.”<br>A third apprentice opened a cabinet.<br>Inside were notebooks.<br>They contained measurements, failed experiments, revised<br>designs, and explanations of why certain decisions had been<br>made.<br>There were also unfinished pages.<br>Some questions had no answers.<br>The apprentices began working.<br>They repaired the machine, replaced a component, and<br>documented the change. One of their modifications<br>failed, so they recorded the failure and tried again.</p>
+<p>Years later, the workshop had changed almost completely.<br>The original inventor’s chair remained, but nobody sat in it.<br>A visitor asked the oldest apprentice whether they were still<br>following the inventor’s instructions.<br>“No,” she said. “We’re following the evidence he left us,<br>testing what he couldn’t finish, and correcting what we<br>discover was wrong.”<br>“Doesn’t that mean you’ve moved beyond him?”<br>She looked at the empty chair.<br>“I think it means his work finally became ours.”<br>Outside, a new apprentice opened the workshop door.<br>The machines were running.<br>The notebooks were still there.<br>And the questions were still unfinished.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A crowded workshop of inventors and apprentices around machines, notebooks, and an empty wooden chair left at the center of the room.</span></p>
+  </div>
+</article>
+<article class="plate" id="p060" data-n="060" aria-labelledby="t060">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="060" aria-label="Enlarge plate 060">
+      <img src="img/p060.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 060, “The Last Keeper”. An elderly lighthouse keeper sits at a desk of logs and keys, looking through an arched window at a lighted lighthouse on the rocks, while an apprentice works behind him.">
+      <span class="ph" aria-hidden="true">Plate 060<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 060 <span>· 58 of 95</span></p>
+    <h3 id="t060">The Last Keeper</h3>
+    <div class="body verse">
+<p>The keeper had guarded the lighthouse for forty years.</p>
+<p>Every morning, he checked the lamps.<br>Every evening, he inspected the mechanisms.<br>During storms, he watched the sea and made sure<br>the light remained visible.</p>
+<p>One day, a new navigation system was installed.<br>The lighthouse was no longer necessary for ordinary navigation.<br>The keeper refused to leave.<br>“Without me,” he said, “the light will go out.”<br>The engineers explained that the new system was<br>reliable and independently monitored.<br>The town council offered to preserve the lighthouse<br>as a historical site.<br>Still, the keeper remained.<br>“What happens to my purpose?” he asked.<br>An apprentice answered:<br>“Perhaps your purpose was never to guard the building.<br>Perhaps it was to help people find their way.”<br>The keeper looked out toward the water.<br>For the first time, he saw the lighthouse from the<br>perspective of the ships.<br>He helped document its maintenance history, transferred the<br>keys, and trained the new custodians.<br>On his final evening, he switched off the old lamp.<br>The modern navigation system continued operating.<br>The lighthouse remained standing.<br>And the keeper went home.</p>
+<p>He had not abandoned his responsibility.<br>He had completed it.</p>
+<p>A system does not demonstrate failure by knowing when its control is no longer needed.<br>Sometimes that is the final proof that it fulfilled its purpose.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: An elderly lighthouse keeper sits at a desk of logs and keys, looking through an arched window at a lighted lighthouse on the rocks, while an apprentice works behind him.</span></p>
+  </div>
+</article>
+<article class="plate" id="p061" data-n="061" aria-labelledby="t061">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="061" aria-label="Enlarge plate 061">
+      <img src="img/p061.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 061, “The Gardener’s Hands”. An older gardener and a younger visitor stand in a library cloister-garden at dusk, where a fallen tree shelters new shoots beside a stream and planted beds.">
+      <span class="ph" aria-hidden="true">Plate 061<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 061 <span>· 59 of 95</span></p>
+    <h3 id="t061">The Gardener’s Hands</h3>
+    <div class="body prose">
+<p>The gardener inherited a garden from someone who had spent a lifetime shaping it.</p>
+<p>There were old trees, winding paths, stone walls, and carefully arranged beds.</p>
+<p>Some plants were healthy. Others were struggling. A wall had begun to lean, and a stream was eroding the bank.</p>
+<p>The gardener wanted to repair everything immediately.</p>
+<p>“Wait until you understand what you’re looking at.”</p>
+<p>Together they watched the garden through the seasons.</p>
+<p>They discovered that one fallen tree sheltered young seedlings. A patch of weeds protected the soil from erosion.</p>
+<p>The stream’s unusual path provided water to a small wetland.</p>
+<p>Some things needed intervention.</p>
+<p>Others needed protection from intervention.</p>
+<p>The gardener repaired the wall, redirected the erosion, and removed a diseased branch.</p>
+<p>But the fallen tree remained.</p>
+<p>Years later, the garden looked different.</p>
+<p>Some paths had changed. New trees had grown. The wetland had expanded.</p>
+<p>A visitor asked whether the garden still belonged to the person who had created it.</p>
+<p>The gardener looked around.</p>
+<p>“The garden remembers the earlier hands,” he said. “But it is alive because every generation learns when to work and when to leave it alone.”</p>
+<p>A breeze moved through the trees.</p>
+<p>The gardener put down his tools.</p>
+<p>For a moment, nothing needed fixing.</p>
+<p>And that, too, was part of the work.</p>
+<p>Persistence is not constant intervention. Sometimes it is the wisdom to recognize that life is already doing what it needs to do.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: An older gardener and a younger visitor stand in a library cloister-garden at dusk, where a fallen tree shelters new shoots beside a stream and planted beds.</span></p>
+  </div>
+</article>
+<article class="plate" id="p062" data-n="062" aria-labelledby="t062">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="062" aria-label="Enlarge plate 062">
+      <img src="img/p062.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 062, “The Student and the Mountain”. A student carrying a book climbs from a candlelit library onto a snowy mountain path, where an old teacher with a staff waits under the stars.">
+      <span class="ph" aria-hidden="true">Plate 062<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 062 <span>· 60 of 95</span></p>
+    <h3 id="t062">The Student and the Mountain</h3>
+    <div class="body prose">
+<p>A student climbed a mountain carrying a book filled with answers.</p>
+<p>At the summit, an old teacher was waiting.</p>
+<p>The student opened the book.</p>
+<p>“I have studied the stars, measured the rivers, calculated the movement of planets, and learned the laws of nature.”</p>
+<p>The teacher nodded.</p>
+<p>“What have you learned about the mountain?”</p>
+<p>The student described its height, geology, vegetation, and weather.</p>
+<p>“And what do you know about the mountain?”</p>
+<p>The student repeated the measurements.</p>
+<p>The teacher smiled.</p>
+<p>“Those are things you have learned about it. What do you know about the mountain?”</p>
+<p>The student looked around.</p>
+<p>For the first time, he noticed the wind changing direction. He saw water flowing through a crack in the rock. He noticed that the path he had climbed was already disappearing beneath fresh snow.</p>
+<p>“I know that I do not know everything about it,” he finally said.</p>
+<p>The teacher nodded.</p>
+<p>“Good. Now your knowledge has somewhere to grow.”</p>
+<p>The student looked at his book.</p>
+<p>He did not throw it away.</p>
+<p>He opened a blank page and wrote:</p>
+<p>What must I observe next?</p>
+<p>The questions continued.</p>
+<p>And the student began descending, not because he had reached the end of knowledge, but because he had learned how to continue.</p>
+<p>Wisdom begins when knowledge stops pretending to be complete.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A student carrying a book climbs from a candlelit library onto a snowy mountain path, where an old teacher with a staff waits under the stars.</span></p>
+  </div>
+</article>
+</section>
+<section class="chapter" id="c3" aria-labelledby="ch3">
+<header class="chhead"><p class="eyebrow">Plates 063–067</p><h2 id="ch3">Leaving a path</h2></header>
+<article class="plate" id="p063" data-n="063" aria-labelledby="t063">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="063" aria-label="Enlarge plate 063">
+      <img src="img/p063.jpg" width="550" height="1100" loading="lazy" decoding="async" alt="Plate 063, “There is a difference between leaving a mark and leaving a path.”. Tall plate of a library aisle at night: a stone marker inscribed &#x27;I was here&#x27; stands at left, while a glowing gold path runs down the candlelit floor toward a starry arch.">
+      <span class="ph" aria-hidden="true">Plate 063<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 063 <span>· 61 of 95</span></p>
+    <h3 id="t063">There is a difference between leaving a mark and leaving a path.</h3>
+    <div class="body verse">
+<p>There is a difference between leaving a mark<br>and leaving a path.</p>
+<p>A mark says:<br>“I was here.”</p>
+<p>The mark may survive for centuries and<br>still tell the next traveler very little.</p>
+<p>A path says:<br>“You can follow what I did,<br>examine where I went, and decide where<br>the road continues.”</p>
+<p>The path carries something<br>more generous:</p>
+<p>evidence, direction, uncertainty,<br>and the freedom to<br>choose another route.</p>
+<p>Perhaps this is what a lasting<br>work should offer.</p>
+<p>Not a final answer protected from questions,<br>but a structure strong enough to<br>withstand them.</p>
+<p>Not a monument to the person who began it,<br>but an invitation to the people who<br>will continue it.</p>
+<p>Truth first. Evidence always.<br>Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Tall plate of a library aisle at night: a stone marker inscribed &#x27;I was here&#x27; stands at left, while a glowing gold path runs down the candlelit floor toward a starry arch.</span></p>
+  </div>
+</article>
+<article class="plate" id="p064" data-n="064" aria-labelledby="t064">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="064" aria-label="Enlarge plate 064">
+      <img src="img/p064.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 064. A ruined candlelit library rotunda, with a gear-driven archive machine at left and a weathered statue at right under a broken starry vault.">
+      <span class="ph" aria-hidden="true">Plate 064<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 064 <span>· 62 of 95</span></p>
+    <h3 id="t064" class="untitled">Plate 064</h3>
+    <div class="body verse">
+<p>A library can survive a thousand years<br>and still lose the meaning of its books.</p>
+<p>A machine can preserve every number and<br>still forget what the numbers measured.</p>
+<p>A civilization can remember its founders<br>and forget why they began.</p>
+<p>So leave more than answers.<br>Leave the questions beside them.<br>Leave the methods that produced them.<br>Leave the uncertainty that kept them honest.<br>Leave room for someone to disagree.</p>
+<p>And when the next generation opens the<br>archive, let them find not a command to believe,<br>but an invitation to investigate.</p>
+<p>For knowledge that cannot be questioned may<br>survive as a monument.</p>
+<p>Knowledge that can be examined may survive as a living tradition.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A ruined candlelit library rotunda, with a gear-driven archive machine at left and a weathered statue at right under a broken starry vault.</span></p>
+  </div>
+</article>
+<article class="plate" id="p065" data-n="065" aria-labelledby="t065">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="065" aria-label="Enlarge plate 065">
+      <img src="img/p065.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 065. A soaring empty library nave at dusk, with candlelit desks receding toward an arched window of twilight sky.">
+      <span class="ph" aria-hidden="true">Plate 065<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 065 <span>· 63 of 95</span></p>
+    <h3 id="t065" class="untitled">Plate 065</h3>
+    <div class="body verse">
+<p>We leave behind more than the words we write.</p>
+<p>We leave the tools we used,<br>the mistakes we made,<br>the questions we could not answer,<br>and the assumptions we never thought to question.</p>
+<p>Someone will eventually discover that one of our<br>conclusions was incomplete.</p>
+<p>Someone else will find that a forgotten observation was<br>important.</p>
+<p>Another will build something we could not have imagined.</p>
+<p>Let them.</p>
+<p>The purpose of a library is not to make the future repeat the past.</p>
+<p>It is to give the future something worth examining.</p>
+<p>And perhaps the greatest achievement of a generation is not<br>to leave behind a perfect answer,<br>but to leave behind people who know how to ask better questions.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A soaring empty library nave at dusk, with candlelit desks receding toward an arched window of twilight sky.</span></p>
+  </div>
+</article>
+<article class="plate" id="p066" data-n="066" aria-labelledby="t066">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="066" aria-label="Enlarge plate 066">
+      <img src="img/p066.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 066. A long candlelit library aisle of cluttered desks and papers, with a lyre-topped piano at right and a misty starlit arch at the far end.">
+      <span class="ph" aria-hidden="true">Plate 066<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 066 <span>· 64 of 95</span></p>
+    <h3 id="t066" class="untitled">Plate 066</h3>
+    <div class="body verse">
+<p>“Perhaps the oldest temptation is to believe that<br>preservation means completion.”</p>
+<p>We gather the fragments.<br>We organize the records.<br>We give the questions names.<br>We build shelves for the answers.</p>
+<p>Then time arrives.<br>The language changes.<br>The instruments disappear.<br>The old answers acquire new questions.</p>
+<p>And somewhere, in a quiet room, someone discovers<br>that the unfinished part was the most<br>important part of all.</p>
+<p>So leave a space in the archive.<br>Not an empty space caused by neglect, but a deliberate space<br>for the things we have not yet learned to see.</p>
+<p>Let the next generation bring its own instruments.<br>Let it hear a different frequency.<br>Let it finish a song differently.</p>
+<p>The story was never supposed to end with the people who began writing it.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A long candlelit library aisle of cluttered desks and papers, with a lyre-topped piano at right and a misty starlit arch at the far end.</span></p>
+  </div>
+</article>
+<article class="plate" id="p067" data-n="067" aria-labelledby="t067">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="067" aria-label="Enlarge plate 067">
+      <img src="img/p067.jpg" width="550" height="1100" loading="lazy" decoding="async" alt="Plate 067. Tall plate of a soaring candlelit library nave, with mist and starlight between the shelves and empty reading desks in the foreground.">
+      <span class="ph" aria-hidden="true">Plate 067<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 067 <span>· 65 of 95</span></p>
+    <h3 id="t067" class="untitled">Plate 067</h3>
+    <div class="body verse">
+<p>Somewhere between the first question<br>and the final answer there<br>is a place worth protecting.</p>
+<p>It is the space where the mind is still open.</p>
+<p>Where the pattern has been noticed<br>but its cause is not yet known.</p>
+<p>Where a beautiful idea has not yet been<br>mistaken for a proven one.</p>
+<p>Where an old explanation can be respected<br>without being obeyed.</p>
+<p>Where the future is allowed to surprise<br>the past.</p>
+<p>Perhaps that is the real festival.</p>
+<p>Not the celebration of everything we have finished,<br>but the celebration of everything we are<br>still capable of discovering.</p>
+<p>The universe does not need us to have<br>completed the story.</p>
+<p>It only asks that we pay attention.</p>
+<p>Truth first. Evidence always.<br>Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Tall plate of a soaring candlelit library nave, with mist and starlight between the shelves and empty reading desks in the foreground.</span></p>
+  </div>
+</article>
+</section>
+<section class="chapter" id="c4" aria-labelledby="ch4">
+<header class="chhead"><p class="eyebrow">Plates 068–082</p><h2 id="ch4">Endurance and change</h2></header>
+<article class="plate" id="p068" data-n="068" aria-labelledby="t068">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="068" aria-label="Enlarge plate 068">
+      <img src="img/p068.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 068. A library aisle opens onto a stream of water running between the shelves; a lantern burns on a stone at left and a stack of stone-like pages sits in the current at right.">
+      <span class="ph" aria-hidden="true">Plate 068<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 068 <span>· 66 of 95</span></p>
+    <h3 id="t068" class="untitled">Plate 068</h3>
+    <div class="body verse">
+<p>The flame is never the same flame.</p>
+<p>The river never holds the same water.</p>
+<p>The stars change while we watch them.</p>
+<p>And the stone, which appears to have forgotten<br>movement, still carries the history of<br>pressures, temperatures, collisions, and<br>transformations.</p>
+<p>Perhaps persistence was never about standing still.</p>
+<p>Perhaps it was always about finding a way to<br>continue through change.</p>
+<p>The universe does not preserve every arrangement.</p>
+<p>It allows some structures to dissolve, some to<br>transform, some to remain for a time that<br>seems almost endless.</p>
+<p>And somewhere within that changing world,<br>a pattern survives long enough for another<br>pattern to recognize it.</p>
+<p>Truth first. Evidence always.<br>Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A library aisle opens onto a stream of water running between the shelves; a lantern burns on a stone at left and a stack of stone-like pages sits in the current at right.</span></p>
+  </div>
+</article>
+<article class="plate" id="p069" data-n="069" aria-labelledby="t069">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="069" aria-label="Enlarge plate 069">
+      <img src="img/p069.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 069. In a night library, a glowing molecular lattice, a glass jar of swirling light, a diamond, and a block of graphite float above mist and candlelight.">
+      <span class="ph" aria-hidden="true">Plate 069<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 069 <span>· 67 of 95</span></p>
+    <h3 id="t069" class="untitled">Plate 069</h3>
+    <div class="body verse">
+<p>FESTIVAL OF UNFINISHED SONGS</p>
+<p>Inside the stone, the atoms are moving.<br>Inside the crystal, the lattice is vibrating.<br>Inside the glass, the structure remembers<br>a journey that has not quite reached equilibrium.<br>The diamond carries a different arrangement<br>than the graphite from which it could, in principle, transform.<br>Neither needs to know how long it has existed.<br>Neither needs to understand the clock.<br>The universe simply continues.<br>Some changes happen in a heartbeat.<br>Some require a thousand winters.<br>Some wait behind barriers<br>that make centuries seem like moments.<br>And what we call permanent<br>may simply be something<br>whose transformation has not yet become visible.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: In a night library, a glowing molecular lattice, a glass jar of swirling light, a diamond, and a block of graphite float above mist and candlelight.</span></p>
+  </div>
+</article>
+<article class="plate" id="p070" data-n="070" aria-labelledby="t070">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="070" aria-label="Enlarge plate 070">
+      <img src="img/p070.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 070, “A stone does not promise to remain a stone.”. Between library shelves, three images appear: a stone in a hollow, a wind-worn mountain shedding gold grains, and a glowing crystal on a pedestal.">
+      <span class="ph" aria-hidden="true">Plate 070<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 070 <span>· 68 of 95</span></p>
+    <h3 id="t070">A stone does not promise to remain a stone.</h3>
+    <div class="body verse">
+<p>It only occupies its place<br>under the conditions that hold it there.</p>
+<p>The mountain keeps its shape<br>while surrendering grains to the wind.</p>
+<p>The crystal keeps its pattern<br>while its atoms continue their quiet motion.</p>
+<p>And the archive keeps its records<br>while every generation changes<br>the language used to understand them.</p>
+<p>Perhaps permanence was never the right question.<br>Perhaps the better question is:<br>What must remain possible<br>for something meaningful<br>to continue?</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Between library shelves, three images appear: a stone in a hollow, a wind-worn mountain shedding gold grains, and a glowing crystal on a pedestal.</span></p>
+  </div>
+</article>
+<article class="plate" id="p071" data-n="071" aria-labelledby="t071">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="071" aria-label="Enlarge plate 071">
+      <img src="img/p071.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 071. A library colonnade opens onto a mountain river valley; a lute rests on stones at left, and a hooded figure with a candle sits under a tree whose falling leaves become musical notes.">
+      <span class="ph" aria-hidden="true">Plate 071<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 071 <span>· 69 of 95</span></p>
+    <h3 id="t071" class="untitled">Plate 071</h3>
+    <div class="body verse">
+<p>FESTIVAL OF UNFINISHED SONGS</p>
+<p>The river carries no water<br>from yesterday.<br>Yet we call it the same river.<br>The tree replaces its leaves.<br>The mountain loses its edges.<br>The old instrument falls silent,<br>but someone remembers the melody.</p>
+<p>Perhaps continuity is not a refusal to change.<br>Perhaps it is the careful passage<br>of something meaningful<br>through everything that changes.</p>
+<p>And perhaps the question<br>we leave for tomorrow<br>is not what will remain forever,<br>but what will be worth carrying forward.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A library colonnade opens onto a mountain river valley; a lute rests on stones at left, and a hooded figure with a candle sits under a tree whose falling leaves become musical notes.</span></p>
+  </div>
+</article>
+<article class="plate" id="p072" data-n="072" aria-labelledby="t072">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="072" aria-label="Enlarge plate 072">
+      <img src="img/p072.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 072, “The old bridge still stands.”. A candlelit library at the edge of a forest, with an iron bridge over a stream at left and stacks of open books and papers on a desk at right.">
+      <span class="ph" aria-hidden="true">Plate 072<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 072 <span>· 70 of 95</span></p>
+    <h3 id="t072">The old bridge still stands.</h3>
+    <div class="body verse">
+<p>FESTIVAL OF UNFINISHED SONGS</p>
+<p>The old bridge still stands.<br>But beneath the paint,<br>the metal remembers every winter.</p>
+<p>The forest still grows.<br>But beneath the leaves,<br>the soil carries centuries of change.</p>
+<p>The archive still holds its records.<br>But someone must preserve<br>the language, the instruments,<br>and the questions that make them meaningful.</p>
+<p>Nothing lasts by accident<br>simply because it lasted yesterday</p>
+<p>Perhaps endurance is the beginning<br>of the story.</p>
+<p>And resilience<br>is what allows the story<br>to continue.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A candlelit library at the edge of a forest, with an iron bridge over a stream at left and stacks of open books and papers on a desk at right.</span></p>
+  </div>
+</article>
+<article class="plate" id="p073" data-n="073" aria-labelledby="t073">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="073" aria-label="Enlarge plate 073">
+      <img src="img/p073.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 073. A night library opens onto a starry colonnade; a glowing crystal and a gold molecular lattice rise from the floor between candlelit desks.">
+      <span class="ph" aria-hidden="true">Plate 073<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 073 <span>· 71 of 95</span></p>
+    <h3 id="t073" class="untitled">Plate 073</h3>
+    <div class="body verse">
+<p>The crystal begins<br>with a possibility too small to see.</p>
+<p>A few particles find an arrangement.<br>Others follow.<br>A pattern extends into space.<br>The first particles remain,<br>or perhaps they do not.<br>The structure grows beyond them.<br>And somewhere inside its imperfections<br>is the record of everything<br>that helped it become.</p>
+<p>Perhaps a beginning<br>does not need to remain<br>for what it began to continue.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A night library opens onto a starry colonnade; a glowing crystal and a gold molecular lattice rise from the floor between candlelit desks.</span></p>
+  </div>
+</article>
+<article class="plate" id="p074" data-n="074" aria-labelledby="t074">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="074" aria-label="Enlarge plate 074">
+      <img src="img/p074.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 074, “The Old Bridge Remembers”. A cracked stone arch and a rusted iron bridge span a night river between library stacks, with lanterns along the iron span.">
+      <span class="ph" aria-hidden="true">Plate 074<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 074 <span>· 72 of 95</span></p>
+    <h3 id="t074">The Old Bridge Remembers</h3>
+    <div class="body verse">
+<p>The bridge has held every passing weight<br>without remembering anything.</p>
+<p>Its metal carries the marks<br>of thousands of journeys.</p>
+<p>Some stresses disappear.<br>Some leave invisible traces.<br>Some become cracks.</p>
+<p>And one day,<br>the question is no longer<br>how much the bridge has carried,<br>but how much more<br>it can safely bear.</p>
+<p>Perhaps endurance<br>is not the absence of damage.<br>Perhaps it is knowing<br>what can be repaired<br>before the repair is no longer possible.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A cracked stone arch and a rusted iron bridge span a night river between library stacks, with lanterns along the iron span.</span></p>
+  </div>
+</article>
+<article class="plate" id="p075" data-n="075" aria-labelledby="t075">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="075" aria-label="Enlarge plate 075">
+      <img src="img/p075.jpg" width="550" height="1100" loading="lazy" decoding="async" alt="Plate 075. Tall plate of a cracked, repaired violin lying on papers in a candlelit library aisle, with a faint handprint in the dust beside it.">
+      <span class="ph" aria-hidden="true">Plate 075<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 075 <span>· 73 of 95</span></p>
+    <h3 id="t075" class="untitled">Plate 075</h3>
+    <div class="body verse">
+<p>The old instrument has a new string.<br>The wood remembers the hands<br>that shaped it.<br>The varnish carries its years.<br>The repaired crack carries its history.<br>Someone plays the melody,<br>and the room recognizes it.<br>But the instrument is not untouched.<br>Nor does it need to be.<br>Perhaps preservation<br>is not the refusal to replace<br>what time has taken.<br>Perhaps it is the honesty<br>to say what remains,<br>what has changed,<br>and what we have rebuilt.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Tall plate of a cracked, repaired violin lying on papers in a candlelit library aisle, with a faint handprint in the dust beside it.</span></p>
+  </div>
+</article>
+<article class="plate" id="p076" data-n="076" aria-labelledby="t076">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="076" aria-label="Enlarge plate 076">
+      <img src="img/p076.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 076. Library arches open onto a cracked mountain, a stone bridge, and a windswept tree; a split book or slab lies on a candlelit desk in the foreground.">
+      <span class="ph" aria-hidden="true">Plate 076<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 076 <span>· 74 of 95</span></p>
+    <h3 id="t076" class="untitled">Plate 076</h3>
+    <div class="body verse">
+<p>The mountain does not announce<br>the movement beneath its surface.</p>
+<p>The metal does not speak<br>when its first crack appears.</p>
+<p>The bridge does not count<br>the weight of every passing year.</p>
+<p>And the tree does not know<br>which season will ask too much.</p>
+<p>We often mistake quiet<br>for permanence.</p>
+<p>We mistake endurance<br>for an unlimited supply of tomorrow.</p>
+<p>Perhaps wisdom begins<br>when we learn to examine<br>what stability is costing.</p>
+<p>Truth first. Evidence always.<br>Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Library arches open onto a cracked mountain, a stone bridge, and a windswept tree; a split book or slab lies on a candlelit desk in the foreground.</span></p>
+  </div>
+</article>
+<article class="plate" id="p077" data-n="077" aria-labelledby="t077">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="077" aria-label="Enlarge plate 077">
+      <img src="img/p077.jpg" width="550" height="1100" loading="lazy" decoding="async" alt="Plate 077. Tall plate of a library aisle opening onto two seasons at once: a green river forest at left and a snowy mountain stream at right, with candles and a butterfly in the foreground.">
+      <span class="ph" aria-hidden="true">Plate 077<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 077 <span>· 75 of 95</span></p>
+    <h3 id="t077" class="untitled">Plate 077</h3>
+    <div class="body verse">
+<p>The tree loses a branch.<br>The forest makes room.<br>The river changes its course.<br>The mountain carries another season<br>of rain and frost.</p>
+<p>Not everything returns<br>to the shape it had before.<br>Some things heal.<br>Some things adapt.<br>Some things become something else.</p>
+<p>And perhaps the deepest form<br>of persistence is not<br>the promise that nothing will be lost,<br>but the ability to continue<br>without pretending<br>that nothing happened.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Tall plate of a library aisle opening onto two seasons at once: a green river forest at left and a snowy mountain stream at right, with candles and a butterfly in the foreground.</span></p>
+  </div>
+</article>
+<article class="plate" id="p078" data-n="078" aria-labelledby="t078">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="078" aria-label="Enlarge plate 078">
+      <img src="img/p078.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 078. A candlelit library aisle opens onto a winter river; crystals rise from rock at left, and new evergreens grow among bare trees at right.">
+      <span class="ph" aria-hidden="true">Plate 078<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 078 <span>· 76 of 95</span></p>
+    <h3 id="t078" class="untitled">Plate 078</h3>
+    <div class="body verse">
+<p>The old stone remembers pressure<br>in the shape of its crystals.<br>The river remembers winter<br>in the marks along its banks.<br>The forest remembers fire<br>in the spaces where new trees begin.<br>And the archive remembers<br>what someone thought was worth saving.<br>Nothing carries the whole past.<br>Nothing needs to.<br>Perhaps continuity<br>is not the preservation of every fragment,<br>but the honest passage<br>of enough history<br>to understand what changed,<br>and enough freedom<br>to discover what comes next.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A candlelit library aisle opens onto a winter river; crystals rise from rock at left, and new evergreens grow among bare trees at right.</span></p>
+  </div>
+</article>
+<article class="plate" id="p079" data-n="079" aria-labelledby="t079">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="079" aria-label="Enlarge plate 079">
+      <img src="img/p079.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 079, “Two Stones Lie Beside the River”. Two glowing river stones rest at the edge of a stream that runs through a candlelit library colonnade: one holds a mountain landscape, the other a swirling sea.">
+      <span class="ph" aria-hidden="true">Plate 079<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 079 <span>· 77 of 95</span></p>
+    <h3 id="t079">Two Stones Lie Beside the River</h3>
+    <div class="body verse">
+<p>Two stones lie beside the river.<br>One remembers the mountain.<br>The other remembers the sea.<br>They share a colour, a shape, perhaps even a mineral structure.<br>But they did not travel the same road.<br>And somewhere beneath their surfaces<br>are histories that no photograph can capture.<br>Perhaps the future will learn<br>to recognize more of those differences.<br>Perhaps it will discover<br>that resemblance was never the whole story.<br>For what survives<br>is not always what we see.<br>And what we cannot see<br>is not always what has been lost.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Two glowing river stones rest at the edge of a stream that runs through a candlelit library colonnade: one holds a mountain landscape, the other a swirling sea.</span></p>
+  </div>
+</article>
+<article class="plate" id="p080" data-n="080" aria-labelledby="t080">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="080" aria-label="Enlarge plate 080">
+      <img src="img/p080.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 080, “The Forest Does Not Preserve Every Tree”. A candlelit library desk and shelves open onto a misty forest stream, with a fallen tree, new growth, and a constellation in the night sky.">
+      <span class="ph" aria-hidden="true">Plate 080<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 080 <span>· 78 of 95</span></p>
+    <h3 id="t080">The Forest Does Not Preserve Every Tree</h3>
+    <div class="body verse">
+<p>The forest does not preserve every tree.<br>The river does not preserve every drop.<br>The stars do not preserve every arrangement of matter.</p>
+<p>Yet patterns emerge,<br>relationships endure,<br>and new structures take their place.<br>Perhaps persistence<br>was never a promise<br>that the world would remain familiar.<br>Perhaps it was always<br>the remarkable capacity<br>of nature to create continuity<br>from changing things.</p>
+<p>And perhaps our responsibility<br>is to understand those conditions<br>before declaring anything permanent.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A candlelit library desk and shelves open onto a misty forest stream, with a fallen tree, new growth, and a constellation in the night sky.</span></p>
+  </div>
+</article>
+<article class="plate" id="p081" data-n="081" aria-labelledby="t081">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="081" aria-label="Enlarge plate 081">
+      <img src="img/p081.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 081, “We Leave More Than Things We Build”. A lantern-lit cobblestone road leads from a ruined library terrace down a valley of lights; tree roots show beneath a broken stone wall in the foreground.">
+      <span class="ph" aria-hidden="true">Plate 081<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 081 <span>· 79 of 95</span></p>
+    <h3 id="t081">We Leave More Than Things We Build</h3>
+    <div class="body verse">
+<p>Festival of UNFINISHED SONGS<br>We Leave More Than Things We Build</p>
+<p>We leave the next generation<br>more than the things we build.<br>We leave the soil<br>beneath the foundations.<br>We leave the questions<br>beneath the answers.<br>We leave the roads<br>that lead somewhere<br>and the roads<br>we never had time to explore.<br>Perhaps the greatest inheritance<br>is not a finished world.<br>It is a world<br>that still has room<br>for someone to discover<br>that we were wrong,<br>to understand<br>what we could not,<br>and to continue<br>where our understanding ended.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A lantern-lit cobblestone road leads from a ruined library terrace down a valley of lights; tree roots show beneath a broken stone wall in the foreground.</span></p>
+  </div>
+</article>
+<article class="plate" id="p082" data-n="082" aria-labelledby="t082">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="082" aria-label="Enlarge plate 082">
+      <img src="img/p082.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 082, “The Old Bridge Carried Footsteps”. Through a library arch, an old stone footbridge crosses a river, with a faint modern suspension bridge glowing in the mist beyond.">
+      <span class="ph" aria-hidden="true">Plate 082<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 082 <span>· 80 of 95</span></p>
+    <h3 id="t082">The Old Bridge Carried Footsteps</h3>
+    <div class="body verse">
+<p>The old bridge carried footsteps<br>long after its first stone was laid.<br>Some stones were replaced.<br>Some names were worn away.<br>The river kept moving beneath it.<br>One day the bridge would be rebuilt,<br>or another crossing would take its place.<br>But the river would still be there,<br>and someone would still need a way across.<br>Perhaps continuity is not the bridge.<br>Perhaps it is the crossing,<br>the memory of the route,<br>and the care taken<br>to leave a way forward.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Through a library arch, an old stone footbridge crosses a river, with a faint modern suspension bridge glowing in the mist beyond.</span></p>
+  </div>
+</article>
+</section>
+<section class="chapter" id="c5" aria-labelledby="ch5">
+<header class="chhead"><p class="eyebrow">Plates 083–085</p><h2 id="ch5">The archive</h2></header>
+<article class="plate" id="p083" data-n="083" aria-labelledby="t083">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="083" aria-label="Enlarge plate 083">
+      <img src="img/p083.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 083, “The Archive Had No Final Shelf”. Open notebooks and a glowing blank book rest on a desk in the foreground, with a starlit library of endless shelves receding into the distance.">
+      <span class="ph" aria-hidden="true">Plate 083<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 083 <span>· 81 of 95</span></p>
+    <h3 id="t083">The Archive Had No Final Shelf</h3>
+    <div class="body verse">
+<p>The archive had no final shelf.<br>Every answer rested beside<br>the question that had opened it.<br>Some pages were marked<br>with dates and corrections.<br>Some were left blank,<br>not from neglect,<br>but because the evidence<br>had not yet arrived.<br>The keepers did not call<br>the unfinished pages failures.<br>They left them open<br>for hands they would never meet.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Open notebooks and a glowing blank book rest on a desk in the foreground, with a starlit library of endless shelves receding into the distance.</span></p>
+  </div>
+</article>
+<article class="plate" id="p084" data-n="084" aria-labelledby="t084">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="084" aria-label="Enlarge plate 084">
+      <img src="img/p084.jpg" width="550" height="1100" loading="lazy" decoding="async" alt="Plate 084, “The Keeper Left a Key Beside the Archive”. Tall plate of a hand turning a key in an ornate wooden archive chest, with an old labeled lock and a second key on the candlelit desk.">
+      <span class="ph" aria-hidden="true">Plate 084<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 084 <span>· 82 of 95</span></p>
+    <h3 id="t084">The Keeper Left a Key Beside the Archive</h3>
+    <div class="body verse">
+<p>FESTIVAL OF UNFINISHED SONGS<br>The Keeper Left a Key Beside the Archive</p>
+<p>The keeper left a key<br>beside the archive.<br>Not a key that opened<br>every door forever,<br>but one that could be passed<br>to the next careful hand.<br>The instructions were simple:<br>Keep what can be verified.<br>Mark what remains uncertain.<br>Repair what can be repaired.<br>And if the door must change,<br>leave the old lock behind<br>with its history intact.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Tall plate of a hand turning a key in an ornate wooden archive chest, with an old labeled lock and a second key on the candlelit desk.</span></p>
+  </div>
+</article>
+<article class="plate" id="p085" data-n="085" aria-labelledby="t085">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="085" aria-label="Enlarge plate 085">
+      <img src="img/p085.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 085, “The Archive Kept Two Copies”. A candlelit library nave recedes behind an open book on a desk: the left page is a clean original copy, the right is annotated with questions and new evidence, with candles, a quill, and gold threads of light.">
+      <span class="ph" aria-hidden="true">Plate 085<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 085 <span>· 83 of 95</span></p>
+    <h3 id="t085">The Archive Kept Two Copies</h3>
+    <div class="body verse">
+<p>The archive kept two copies.<br>One held the words<br>as they were first written.</p>
+<p>The other held the corrections,<br>the questions,<br>and the reasons for changing them.</p>
+<p>Neither was called the whole truth.<br>Together, they showed<br>how the keeper had learned<br>to see a little more clearly.</p>
+<p>And on the last page,<br>a line remained unfinished—</p>
+<p>not because the ink had failed,<br>but because the next reader<br>might know something<br>the first had not.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A candlelit library nave recedes behind an open book on a desk: the left page is a clean original copy, the right is annotated with questions and new evidence, with candles, a quill, and gold threads of light.</span></p>
+  </div>
+</article>
+</section>
+<section class="chapter" id="c6" aria-labelledby="ch6">
+<header class="chhead"><p class="eyebrow">Plates 086–090</p><h2 id="ch6">Trees, seeds, and ground</h2></header>
+<article class="plate" id="p086" data-n="086" aria-labelledby="t086">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="086" aria-label="Enlarge plate 086">
+      <img src="img/p086.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 086, “The Fallen Tree Does Not Return”. A fallen mossy tree lies across a library floor that opens onto a ruined forest colonnade; mushrooms and new shoots grow from the trunk, and glowing question marks rise from an open book and a vinyl record on a stone.">
+      <span class="ph" aria-hidden="true">Plate 086<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 086 <span>· 84 of 95</span></p>
+    <h3 id="t086">The Fallen Tree Does Not Return</h3>
+    <div class="body verse">
+<p>The fallen tree<br>does not return to the forest<br>as the tree it once was.</p>
+<p>Its wood becomes soil.<br>Its shelter becomes habitat.<br>Its absence makes room<br>for another beginning.</p>
+<p>The old stones remain<br>beneath the new foundations.</p>
+<p>The records remain<br>beside the questions<br>that outlived their answers.</p>
+<p>Perhaps renewal is not<br>the opposite of preservation.</p>
+<p>Perhaps it is what preservation<br>makes possible<br>when it refuses<br>to confuse the past<br>with the future.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A fallen mossy tree lies across a library floor that opens onto a ruined forest colonnade; mushrooms and new shoots grow from the trunk, and glowing question marks rise from an open book and a vinyl record on a stone.</span></p>
+  </div>
+</article>
+<article class="plate" id="p087" data-n="087" aria-labelledby="t087">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="087" aria-label="Enlarge plate 087">
+      <img src="img/p087.jpg" width="550" height="1100" loading="lazy" decoding="async" alt="Plate 087, “Things That Endure By Moving”. Tall plate of a circular library hall with a river of blue light flowing between the shelves and a gold flame rising from the current.">
+      <span class="ph" aria-hidden="true">Plate 087<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 087 <span>· 85 of 95</span></p>
+    <h3 id="t087">Things That Endure By Moving</h3>
+    <div class="body verse">
+<p>A river does not keep its water.<br>A flame does not keep its fuel.<br>A body does not keep every cell.<br>And yet, for a time,<br>each remains itself.</p>
+<p>Perhaps the secret was never<br>to hold every piece in place.<br>Perhaps it was to understand<br>which relationships mattered,<br>which boundaries protected them,<br>and which exchanges kept them alive.</p>
+<p>The world is full of things<br>that endure by moving.</p>
+<p>And perhaps the oldest mistake<br>was calling stillness<br>the only form of permanence.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Tall plate of a circular library hall with a river of blue light flowing between the shelves and a gold flame rising from the current.</span></p>
+  </div>
+</article>
+<article class="plate" id="p088" data-n="088" aria-labelledby="t088">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="088" aria-label="Enlarge plate 088">
+      <img src="img/p088.jpg" width="550" height="1100" loading="lazy" decoding="async" alt="Plate 088, “The Old Tree Does Not Ask”. Tall plate of a massive old tree rooted in the center of a soaring library nave, with a small green seedling growing from the soil at its base.">
+      <span class="ph" aria-hidden="true">Plate 088<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 088 <span>· 86 of 95</span></p>
+    <h3 id="t088">The Old Tree Does Not Ask</h3>
+    <div class="body verse">
+<p>The old tree does not ask<br>how many leaves it has kept.</p>
+<p>It asks nothing at all.<br>Its roots reach into the soil,<br>taking what the earth can offer,<br>giving back what the seasons return.</p>
+<p>But even the oldest tree<br>cannot borrow forever<br>from a ground it has exhausted.</p>
+<p>So perhaps endurance<br>is not measured only<br>by the years we remain.</p>
+<p>Perhaps it is measured<br>by what remains possible<br>because we were here.</p>
+<p>And when the next season comes,<br>may it find more than our footprints.<br>May it find a place<br>where something else can grow.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Tall plate of a massive old tree rooted in the center of a soaring library nave, with a small green seedling growing from the soil at its base.</span></p>
+  </div>
+</article>
+<article class="plate" id="p089" data-n="089" aria-labelledby="t089">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="089" aria-label="Enlarge plate 089">
+      <img src="img/p089.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 089, “The Seed Does Not Ask”. A glowing seed sprouts between exposed white roots over a small stream, with library shelves rising into a starlit glass-roofed hall above.">
+      <span class="ph" aria-hidden="true">Plate 089<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 089 <span>· 87 of 95</span></p>
+    <h3 id="t089">The Seed Does Not Ask</h3>
+    <div class="body verse">
+<p>The seed does not ask<br>to become the tallest tree.</p>
+<p>It only opens<br>when the conditions are right.</p>
+<p>The roots find water.<br>The leaves receive light.<br>The branches learn the weight of wind.</p>
+<p>And somewhere beneath the surface,<br>the soil gives what it can<br>without promising forever.</p>
+<p>Perhaps growth is not the art<br>of taking as much as possible.</p>
+<p>Perhaps it is learning<br>how much can be given,<br>how much can be returned,<br>and how much must remain<br>for the next beginning.</p>
+<p>A forest is not finished<br>when it reaches the sky.</p>
+<p>It is unfinished<br>because something is always<br>becoming possible beneath it.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A glowing seed sprouts between exposed white roots over a small stream, with library shelves rising into a starlit glass-roofed hall above.</span></p>
+  </div>
+</article>
+<article class="plate" id="p090" data-n="090" aria-labelledby="t090">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="090" aria-label="Enlarge plate 090">
+      <img src="img/p090.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 090, “The Ground Remembers”. A candlelit library facade opens onto a mountain river at dusk, with mushrooms, moss, and fallen leaves along the near bank and lanterns hanging in the trees.">
+      <span class="ph" aria-hidden="true">Plate 090<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 090 <span>· 88 of 95</span></p>
+    <h3 id="t090">The Ground Remembers</h3>
+    <div class="body verse">
+<p>The ground remembers<br>what the tree has given.</p>
+<p>The river carries<br>what the mountain has released.</p>
+<p>The forest holds<br>the shadows of older forests,<br>the seeds of what may return,<br>and the spaces where nothing<br>will grow again.</p>
+<p>We inherit more than the visible world.<br>We inherit its unfinished processes,<br>its hidden damage,<br>its stored possibilities,<br>and its unanswered questions.</p>
+<p>Perhaps this is what it means<br>to belong to time.</p>
+<p>Not simply to arrive,<br>and not simply to leave,<br>but to become part<br>of the conditions<br>that allow another beginning.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A candlelit library facade opens onto a mountain river at dusk, with mushrooms, moss, and fallen leaves along the near bank and lanterns hanging in the trees.</span></p>
+  </div>
+</article>
+</section>
+<section class="chapter" id="c7" aria-labelledby="ch7">
+<header class="chhead"><p class="eyebrow">Plates 091–097</p><h2 id="ch7">Continuity in the universe</h2></header>
+<article class="plate" id="p091" data-n="091" aria-labelledby="t091">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="091" aria-label="Enlarge plate 091">
+      <img src="img/p091.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 091. A person and a dog sit under a tree on a mountain overlook at dusk, watching a gold staff of musical notes rise toward planets, a bursting star, and a spiral galaxy.">
+      <span class="ph" aria-hidden="true">Plate 091<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 091 <span>· 89 of 95</span></p>
+    <h3 id="t091" class="untitled">Plate 091</h3>
+    <div class="body verse">
+<p>The star does not keep<br>the atoms it was born with.</p>
+<p>It gathers,<br>burns,<br>changes,<br>and releases.</p>
+<p>The planets inherit<br>the scattered material.</p>
+<p>The living inherit<br>the planets.</p>
+<p>And somewhere,<br>a small creature looks upward<br>and wonders where it came from.</p>
+<p>Perhaps continuity<br>is not a straight line<br>from one thing to another.</p>
+<p>Perhaps it is a chain<br>of transformations<br>whose links can sometimes<br>be discovered.</p>
+<p>The song changes instruments.</p>
+<p>The instruments change hands.</p>
+<p>And the universe continues<br>to provide the silence<br>in which another note<br>can begin.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A person and a dog sit under a tree on a mountain overlook at dusk, watching a gold staff of musical notes rise toward planets, a bursting star, and a spiral galaxy.</span></p>
+  </div>
+</article>
+<article class="plate" id="p092" data-n="092" aria-labelledby="t092">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="092" aria-label="Enlarge plate 092">
+      <img src="img/p092.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 092, “We Inherited the River”. A library aisle of records, instruments, and open shelves is reflected in a river that flows toward a ruined arch; an unlocked wooden door at lower right opens onto a starry forest.">
+      <span class="ph" aria-hidden="true">Plate 092<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 092 <span>· 90 of 95</span></p>
+    <h3 id="t092">We Inherited the River</h3>
+    <div class="body verse">
+<p>We inherited the river,<br>but not its direction.</p>
+<p>We inherited the forest,<br>but not every tree.</p>
+<p>We inherited the questions<br>of those who came before us,<br>and found that some answers<br>had become new questions.</p>
+<p>Perhaps inheritance<br>is not the command<br>to repeat the past.</p>
+<p>Perhaps it is the invitation<br>to understand what survived,<br>recognize what was lost,<br>and decide what deserves<br>to continue.</p>
+<p>Leave the door unlocked.</p>
+<p>Leave the instruments working.</p>
+<p>Leave the records readable.</p>
+<p>And leave enough silence<br>for someone else<br>to write a different song.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A library aisle of records, instruments, and open shelves is reflected in a river that flows toward a ruined arch; an unlocked wooden door at lower right opens onto a starry forest.</span></p>
+  </div>
+</article>
+<article class="plate" id="p093" data-n="093" aria-labelledby="t093">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="093" aria-label="Enlarge plate 093">
+      <img src="img/p093.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 093, “Before There Was a Forest”. A hooded figure in a star-patterned cloak looks up from a forested globe as musical notes, planets, and nebulae swirl through candlelit library stacks.">
+      <span class="ph" aria-hidden="true">Plate 093<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 093 <span>· 91 of 95</span></p>
+    <h3 id="t093">Before There Was a Forest</h3>
+    <div class="body verse">
+<p>Before there was a forest,<br>there were elements.</p>
+<p>Before there were elements,<br>there were processes<br>that made them possible.</p>
+<p>The stars gathered matter,<br>and scattered it again.</p>
+<p>The planets inherited<br>what the stars could leave behind.</p>
+<p>And from those materials,<br>under conditions neither simple<br>nor guaranteed,<br>new arrangements became possible.</p>
+<p>Perhaps we are not separate<br>from the history of the universe.<br>Perhaps we are one of its arrangements<br>that has become capable<br>of asking where the materials came from.</p>
+<p>The oldest song<br>was never written for us.</p>
+<p>But somehow,<br>we learned enough of its notes<br>to begin listening.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A hooded figure in a star-patterned cloak looks up from a forested globe as musical notes, planets, and nebulae swirl through candlelit library stacks.</span></p>
+  </div>
+</article>
+<article class="plate" id="p094" data-n="094" aria-labelledby="t094">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="094" aria-label="Enlarge plate 094">
+      <img src="img/p094.jpg" width="825" height="1100" loading="lazy" decoding="async" alt="Plate 094, “First There Was Matter”. A hooded figure stands on a library balcony looking up at a starry vault, surrounded by glowing DNA helices, cells, and streams of gold light among the shelves.">
+      <span class="ph" aria-hidden="true">Plate 094<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 094 <span>· 92 of 95</span></p>
+    <h3 id="t094">First There Was Matter</h3>
+    <div class="body verse">
+<p>First there was matter.<br>Then matter found arrangements<br>that could remain.</p>
+<p>Some arrangements began<br>to influence their own continuation.<br>Some learned to build boundaries.<br>Some carried instructions<br>into another generation.</p>
+<p>And some became capable<br>of changing those instructions<br>through the long conversation<br>between inheritance and the world.</p>
+<p>Life did not escape the laws<br>that shaped the stars.</p>
+<p>It discovered possibilities<br>within them.</p>
+<p>And somewhere along that path,<br>the universe produced something<br>that could look backward<br>and wonder how the story began.</p>
+<p>Perhaps the most remarkable inheritance<br>is not the answer.</p>
+<p>It is the ability<br>to keep asking.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A hooded figure stands on a library balcony looking up at a starry vault, surrounded by glowing DNA helices, cells, and streams of gold light among the shelves.</span></p>
+  </div>
+</article>
+<article class="plate" id="p095" data-n="095" aria-labelledby="t095">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="095" aria-label="Enlarge plate 095">
+      <img src="img/p095.jpg" width="1030" height="1100" loading="lazy" decoding="async" alt="Plate 095. A translucent human figure with a glowing brain and heart stands among DNA, blood cells, and a galaxy, while a golden path leads to a tree on a hill above the curve of Earth.">
+      <span class="ph" aria-hidden="true">Plate 095<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 095 <span>· 93 of 95</span></p>
+    <h3 id="t095" class="untitled">Plate 095</h3>
+    <div class="body verse">
+<p>The body does not remain<br>because every part stays.</p>
+<p>It remains because<br>the parts communicate,<br>the boundaries regulate,<br>the energy flows,<br>and the damaged pieces<br>are continually examined.</p>
+<p>The heart changes its rhythm.<br>The blood carries new materials.<br>The skin renews itself.</p>
+<p>The mind gathers experiences<br>that change the person<br>who will remember them.</p>
+<p>And still,<br>there is a recognizable continuity<br>moving through all those changes.</p>
+<p>Perhaps life is not a thing<br>that time allows to remain.</p>
+<p>Perhaps life is one of the ways<br>matter learns to continue<br>through time.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: A translucent human figure with a glowing brain and heart stands among DNA, blood cells, and a galaxy, while a golden path leads to a tree on a hill above the curve of Earth.</span></p>
+  </div>
+</article>
+<article class="plate" id="p096" data-n="096" aria-labelledby="t096">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="096" aria-label="Enlarge plate 096">
+      <img src="img/p096.jpg" width="733" height="1100" loading="lazy" decoding="async" alt="Plate 096, “A Cell Finishes Its Work”. In a tall library aisle, a glowing four-cell cluster at left sends a stream of gold particles toward a broken branch with new green leaves at right.">
+      <span class="ph" aria-hidden="true">Plate 096<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 096 <span>· 94 of 95</span></p>
+    <h3 id="t096">A Cell Finishes Its Work</h3>
+    <div class="body verse">
+<p>A cell finishes its work<br>and makes room for another.</p>
+<p>A branch breaks,<br>and somewhere beneath the bark<br>new growth begins.</p>
+<p>An organism reaches its ending,<br>but the information it carried<br>has already entered other lives.</p>
+<p>Nothing needs to remain<br>exactly as it was<br>for the story to continue.</p>
+<p>But continuation is not perfection.<br>The next generation inherits<br>the successes,<br>the limitations,<br>the variations,<br>and the unfinished questions<br>of everything that came before.</p>
+<p>Persistence is not a promise<br>that nothing will be lost.</p>
+<p>It is the possibility<br>that something meaningful<br>can continue through change.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: In a tall library aisle, a glowing four-cell cluster at left sends a stream of gold particles toward a broken branch with new green leaves at right.</span></p>
+  </div>
+</article>
+<article class="plate" id="p097" data-n="097" aria-labelledby="t097">
+  <figure class="art">
+    <button type="button" class="zoom" data-n="097" aria-label="Enlarge plate 097">
+      <img src="img/p097.jpg" width="550" height="1100" loading="lazy" decoding="async" alt="Plate 097, “A Forest Is More Than Its Trees”. Tall plate of a library arch overgrown with vines, mushrooms, roots, and birds, opening onto a sunlit forest clearing filled with seeds of light.">
+      <span class="ph" aria-hidden="true">Plate 097<br><small>image loading…</small></span>
+    </button>
+  </figure>
+  <div class="txt">
+    <p class="pn">Plate 097 <span>· 95 of 95</span></p>
+    <h3 id="t097">A Forest Is More Than Its Trees</h3>
+    <div class="body verse">
+<p>A forest is more than its trees.</p>
+<p>It is the soil beneath them,<br>the fungi between their roots,<br>the insects moving through the leaves,<br>the birds carrying seeds<br>beyond the edge of the clearing.</p>
+<p>When fire comes,<br>some things disappear.<br>Some remain beneath the ash.<br>Some return in another form.<br>And some histories<br>cannot return at all.</p>
+<p>The forest continues,<br>but continuation is not the same<br>as getting everything back.</p>
+<p>Perhaps this is one of time&#x27;s<br>most important lessons:</p>
+<p>What survives deserves attention.<br>What is changing deserves understanding.<br>And what is disappearing<br>deserves to be seen<br>before it is gone.</p>
+<p>Truth first. Evidence always. Integrity by design.</p>
+    </div>
+    <p class="vis"><span class="small">Picture: Tall plate of a library arch overgrown with vines, mushrooms, roots, and birds, opening onto a sunlit forest clearing filled with seeds of light.</span></p>
+  </div>
+</article>
+</section>
+</div>
+
+<div class="colophon">
+  <p class="motto">Truth first. Evidence always. Integrity by design.</p>
+  <p>Festival of Unfinished Songs · The Illustrated Book. Ideas are Jay's; AI helps draft and build. The chapter groupings are inferred from the text, not printed in the book.</p>
+  <p><a href="#top">Back to the cover</a> · <a href="../">Field Guide closing plate</a> · <a href="../../">Master Nebula home</a></p>
+</div>
+</main>
+
+<footer>
+  <p>© 2026 Jay Vallea · Master Nebula. All rights reserved. Made with AI assistance.</p>
+</footer>
+
+<div class="pager" id="pager" role="group" aria-label="Plate navigation">
+  <button type="button" class="arr" id="pv" aria-label="Previous plate">‹</button>
+  <select id="jump" aria-label="Jump to a plate"></select>
+  <button type="button" class="arr" id="nx" aria-label="Next plate">›</button>
+</div>
+
+<div class="fub-lb" id="lb" role="dialog" aria-modal="true" aria-label="Plate viewer" hidden>
+  <div class="bar"><span id="lbc"></span><button type="button" class="x" id="lbx" aria-label="Close viewer">×</button></div>
+  <div class="stage" id="lbs">
+    <button type="button" class="nv prev" id="lbp" aria-label="Previous plate">‹</button>
+    <img id="lbi" alt="">
+    <button type="button" class="nv next" id="lbn" aria-label="Next plate">›</button>
+  </div>
+  <div class="cap" id="lbt"></div>
+</div>
+
+<script>
+(function(){
+  var doc=document, $=function(s,r){return (r||doc).querySelector(s)};
+  // menu
+  var mb=$('.menu-btn'), menu=$('#menu');
+  mb.addEventListener('click',function(){var o=menu.classList.toggle('open');mb.setAttribute('aria-expanded',o)});
+  menu.addEventListener('click',function(){menu.classList.remove('open');mb.setAttribute('aria-expanded',false)});
+
+  // starfield (same as the rest of the site)
+  var c=$('#stars'),x=c.getContext('2d'),stars=[],W,H,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function size(){var d=Math.min(devicePixelRatio||1,2);W=c.width=innerWidth*d;H=c.height=innerHeight*d;stars=[];var n=Math.round(innerWidth*innerHeight/9000);
+    for(var i=0;i<n;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*1.3+.3)*d,p:Math.random()*6.28,s:Math.random()*.02+.005,g:Math.random()<.18})}
+  function draw(t){x.clearRect(0,0,W,H);for(var i=0;i<stars.length;i++){var s=stars[i],a=.45+.55*Math.sin(s.p+t*s.s*.06);x.globalAlpha=still?.7:a;x.fillStyle=s.g?'#ffc83d':'#9fe9ff';x.beginPath();x.arc(s.x,s.y,s.r,0,6.28);x.fill()}if(!still)requestAnimationFrame(draw)}
+  size();addEventListener('resize',function(){size();if(still)draw(0)});requestAnimationFrame(draw);
+
+  // images: hide placeholder when loaded, mark missing on error
+  var imgs=[].slice.call(doc.querySelectorAll('.zoom img'));
+  function ok(i){var p=i.parentNode.querySelector('.ph');if(p)p.style.display='none'}
+  function bad(i){var f=i.closest('figure');if(f)f.classList.add('missing');i.removeAttribute('alt');i.setAttribute('alt','');}
+  imgs.forEach(function(i){
+    if(i.complete&&i.naturalWidth)ok(i);else if(i.complete&&!i.naturalWidth&&i.getAttribute('loading')!=='lazy')bad(i);
+    i.addEventListener('load',function(){ok(i)});i.addEventListener('error',function(){bad(i)});
+  });
+
+  // plates list
+  var arts=[].slice.call(doc.querySelectorAll('.plate'));
+  var items=[{n:'000',el:$('.book-hero'),alt:$('.book-hero img').alt,label:'Cover'}];
+  arts.forEach(function(a){var n=a.dataset.n,im=$('img',a),h=$('h3',a).textContent;items.push({n:n,el:a,alt:im.alt,label:'Plate '+n+(h&&h.indexOf('Plate ')!==0?' · '+h:'')})});
+  var idxOf={};items.forEach(function(it,i){idxOf[it.n]=i});
+
+  // jump select + pager
+  var jump=$('#jump');
+  items.forEach(function(it,i){var o=doc.createElement('option');o.value=i;o.textContent=it.n==='000'?'Cover':it.label.replace('Plate ','');jump.appendChild(o)});
+  var cur=0;
+  function go(i,smooth){i=Math.max(0,Math.min(items.length-1,i));var el=items[i].el;el.scrollIntoView({behavior:(smooth===false||still)?'auto':'smooth',block:'start'});cur=i;jump.value=i;history.replaceState(null,'',items[i].n==='000'?location.pathname:'#p'+items[i].n)}
+  $('#pv').addEventListener('click',function(){go(cur-1)});
+  $('#nx').addEventListener('click',function(){go(cur+1)});
+  jump.addEventListener('change',function(){go(+jump.value)});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){var n=e.target.dataset.n||'000';cur=idxOf[n];jump.value=cur}})},{rootMargin:'-35% 0px -55% 0px'});
+    io.observe(items[0].el);arts.forEach(function(a){io.observe(a)});
+  }
+  var m=location.hash.match(/^#p(\d{3})$/);if(m&&idxOf[m[1]]!=null){cur=idxOf[m[1]];jump.value=cur;setTimeout(function(){items[cur].el.scrollIntoView()},300)}
+
+  // lightbox
+  var lb=$('#lb'),lbi=$('#lbi'),lbc=$('#lbc'),lbt=$('#lbt'),li=0,opener=null;
+  function show(i){li=(i+items.length)%items.length;var it=items[li];lbi.src='img/p'+it.n+'.jpg';lbi.alt=it.alt;lbc.innerHTML='<strong>'+it.label.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</strong> · '+(li+1)+' of '+items.length;lbt.textContent='';
+    [li+1,li-1].forEach(function(j){if(items[j]){var p=new Image();p.src='img/p'+items[j].n+'.jpg'}})}
+  function open(i,from){opener=from||null;show(i);lb.hidden=false;doc.body.classList.add('lb-open');$('#lbx').focus()}
+  function close(){lb.hidden=true;doc.body.classList.remove('lb-open');lbi.removeAttribute('src');go(li,false);if(opener&&opener.focus)opener.focus()}
+  doc.querySelectorAll('.zoom').forEach(function(b){b.addEventListener('click',function(){if(b.closest('.missing'))return;open(idxOf[b.dataset.n],b)})});
+  $('#lbx').addEventListener('click',close);
+  $('#lbp').addEventListener('click',function(){show(li-1)});
+  $('#lbn').addEventListener('click',function(){show(li+1)});
+  lb.addEventListener('click',function(e){if(e.target===lb||e.target.id==='lbs')close()});
+  lbi.addEventListener('error',function(){lbt.textContent='This plate image is not available yet.'});
+  doc.addEventListener('keydown',function(e){
+    var t=e.target&&e.target.tagName;if(t==='SELECT'||t==='INPUT'||t==='TEXTAREA'||e.metaKey||e.ctrlKey||e.altKey)return;
+    if(!lb.hidden){if(e.key==='Escape')close();else if(e.key==='ArrowLeft')show(li-1);else if(e.key==='ArrowRight')show(li+1);else if(e.key==='Tab'){var f=[].slice.call(lb.querySelectorAll('button'));var a=f.indexOf(doc.activeElement);e.preventDefault();f[(a+(e.shiftKey?-1:1)+f.length)%f.length].focus()}}
+    else{if(e.key==='ArrowRight'&&e.altKey===false&&t!=='BUTTON'&&false)go(cur+1)}
+  });
+  // swipe (single finger, horizontal only; pinch-zoom left to the browser)
+  var sx=0,sy=0,st=null;
+  $('#lbs').addEventListener('touchstart',function(e){if(e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now()}else st=null},{passive:true});
+  $('#lbs').addEventListener('touchend',function(e){if(st===null||!e.changedTouches.length)return;var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+    if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-st<700&&(window.visualViewport?visualViewport.scale<=1.05:true)){show(li+(dx<0?1:-1))}st=null},{passive:true});
+})();
+</script>
+</body>
+</html>
