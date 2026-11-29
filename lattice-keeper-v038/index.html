@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lattice Keeper v0.38 Source — Jay Vallea</title>
+<meta name="description" content="Archived earlier Lattice Keeper release v0.38: Bitcoin OP_RETURN anchoring, post-quantum signatures, an RFC6962 Merkle tree, and bearer-token auth, as written in the files. Not a claim that this build was audited or deployed.">
+<meta name="theme-color" content="#05060f">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<style>
+  .paper{max-width:760px;margin:0 auto;padding:100px 20px 80px}
+  .paper .back{display:inline-block;margin-bottom:28px;color:var(--dim);text-decoration:none;letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+  .paper .back:hover{color:var(--cyan);text-shadow:var(--glow-c)}
+  .paper .eyebrow{margin-bottom:10px}
+  .paper h1{font-size:clamp(28px,5vw,44px);letter-spacing:.06em;line-height:1.15;margin:0 0 12px;
+    background:linear-gradient(180deg,#fff,#a9c6ff);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 18px rgba(0,229,255,.3))}
+  .paper .subtitle{color:var(--gold);text-shadow:0 0 14px rgba(255,200,61,.25);font-size:18px;margin:0 0 36px}
+  .paper h2{font-size:22px;letter-spacing:.1em;text-transform:uppercase;margin:2.2em 0 .6em;color:var(--text)}
+  .paper h2::after{width:56px}
+  .paper h3{font-size:18px;color:var(--cyan);text-shadow:0 0 10px rgba(0,229,255,.25);margin:1.4em 0 .4em;letter-spacing:.04em}
+  .paper h4{font-size:16px;color:var(--gold);margin:1.1em 0 .35em;letter-spacing:.04em;font-weight:600}
+  .paper p,.paper li{color:var(--text);font-size:17px;line-height:1.7}
+  .paper .dim{color:var(--dim)}
+  .paper ul,.paper ol{margin:.4em 0 1em;padding-left:1.25em}
+  .paper li{margin:.35em 0}
+  .paper li::marker{color:var(--gold)}
+  .paper hr{border:0;border-top:1px solid var(--line);margin:2.2em 0}
+  .paper footer.page-end{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim);font-size:13px}
+  .paper table{width:100%;border-collapse:collapse;margin:1em 0 1.4em;font-size:15px;line-height:1.55}
+  .paper th,.paper td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  .paper th{color:var(--gold);font-weight:600;letter-spacing:.03em}
+  .paper td{color:var(--text)}
+  .paper a{color:var(--cyan)}
+  .jump{display:flex;flex-wrap:wrap;gap:12px 18px;margin:0 0 28px;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  .jump a{color:var(--dim);text-decoration:none}
+  .jump a:hover{color:var(--cyan)}
+  li.check{list-style:none;margin-left:-.4em}
+  li.check .box{display:inline-block;width:12px;height:12px;margin-right:8px;border:1px solid var(--gold);vertical-align:middle;position:relative;top:-1px}
+.src { white-space: pre; font-family: "Courier New", Courier, monospace; font-size: 13px; line-height: 1.5; overflow-x: auto; border: 1px solid var(--line); padding: 14px; margin-top: 1.2em; color: var(--text); background: rgba(8,10,22,.72); }
+.src pre { margin: 0; font: inherit; color: inherit; background: none; }
+.src .hll { background-color: #2a2e3f }
+.src .c, .src .ch, .src .cm, .src .c1, .src .cs, .src .cp, .src .cpf { color: #7a8499; font-style: italic }
+.src .k, .src .kc, .src .kd, .src .kn, .src .kp, .src .kr, .src .kt { color: #00e5ff }
+.src .ow { color: #00e5ff }
+.src .s, .src .sa, .src .sb, .src .sc, .src .dl, .src .sd, .src .s2, .src .se, .src .sh, .src .si, .src .sx, .src .sr, .src .s1, .src .ss { color: #ffc83d }
+.src .m, .src .mb, .src .mf, .src .mh, .src .mi, .src .mo, .src .il { color: #9ecbff }
+.src .nf, .src .fm, .src .na { color: #7ee0ff }
+.src .nc, .src .nn, .src .ne { color: #e8f0ff }
+.src .nb, .src .bp { color: #a9c6ff }
+.src .o, .src .p { color: #c9d4ea }
+.src .nd { color: #ffc83d }
+.src .nv, .src .vc, .src .vg, .src .vi { color: var(--text) }
+.src .nl { color: #ffc83d }
+.src .err { color: #ff8a8a }
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<a class="skip" href="#note">Skip to content</a>
+<header class="nav">
+  <a class="brand" href="../">MASTER <span>NEBULA</span></a>
+  <nav id="menu">
+    <a href="../#software">Software</a>
+    <a href="../#music">Music</a>
+    <a href="../#gallery">Gallery</a>
+    <a href="../#physics">Physics</a>
+    <a href="../#about">About</a>
+  </nav>
+</header>
+
+<article class="paper" id="note">
+  <a class="back" href="../#software">← Back to Master Nebula</a>
+  <p class="eyebrow">Jay Vallea · Master Nebula</p>
+  <h1>Lattice Keeper v0.38</h1>
+  <p class="subtitle">Archived earlier release · Bitcoin anchoring, post-quantum wiring, Merkle tree</p>
+  <nav class="jump">
+    <a href="#overview">Overview</a>
+    <a href="#deploy">Deployment guide</a>
+    <a href="#source">Source</a>
+  </nav>
+
+  <h2 id="overview">Overview</h2>
+  <p>This page archives Lattice Keeper v0.38 as its own earlier release, left in place beside later builds already on this site. The newest of those is <a href="../lattice-keeper-v1/">Lattice Keeper v1.0</a>. Later than this archive, and also left in place, are <a href="../lattice-keeper-v065/">v0.65</a> and <a href="../lattice-keeper-v040-5/">v0.40-5</a>. It is not a hosted service — you run it locally if you choose to.</p>
+  <p>The files are published as written. This page does not claim that v0.38 has been audited or deployed. The source file labels itself a Production Edition; that is the label in the code, not a statement that this release went into production.</p>
+  <p>The accompanying deployment guide describes these changes from v0.37 (v0.37 itself is not a separate page on this site):</p>
+  <ul>
+    <li>Bitcoin OP_RETURN anchoring through Blockstream and python-bitcoinlib, where the guide says v0.37 had none.</li>
+    <li>ML-DSA-65 signing called on each anchor and audit entry, and ML-KEM-768 encapsulation wired, where the guide says those imports were previously unused.</li>
+    <li>An RFC6962-style binary Merkle tree with inclusion proofs, where the guide describes an earlier stub.</li>
+    <li>A guardian monitor described as an entropy-proxy and z-score check, bearer-token middleware on the endpoints, and post-quantum keys generated and stored under <code>./pqc_keys/</code>.</li>
+  </ul>
+  <p>The source also includes a Redis-backed audit trail, a retrieval layer (Ollama and Chroma) when those packages are installed, rate limiting, and Prometheus metrics. Optional libraries degrade gracefully if they are missing.</p>
+  <p><code>API_KEY</code> is read from the environment. If it is unset, this file generates a random bearer token at startup rather than refusing to start; the deployment notes say to set it in production. <code>BTC_WIF_KEY</code> has no default and is required only if you want a live Bitcoin broadcast — otherwise anchoring stays in dry-run. <code>BITCOIN_NETWORK</code> defaults to testnet. No keys or tokens are in the files. If you run it and liboqs is installed, it may write signing keys under <code>./pqc_keys</code>. The genesis hash <code>fd0adf90…</code> is the same public forensic anchor family as the later builds, not a private key.</p>
+  <div class="row">
+    <a class="btn" href="lattice_keeper_v038.py" download>Download the .py</a>
+    <a class="btn" href="DEPLOY.md" download>Download DEPLOY.md</a>
+  </div>
+
+  <h2 id="deploy">Deployment guide</h2>
+  <p class="dim">The <code>DEPLOY.md</code> that shipped with this release, rendered below. Follow it only as notes that came with the code — not as a claim that the steps have been run or verified here.</p>
+<h3>What changed from v0.37</h3>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>v0.37</th>
+<th>v0.38</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bitcoin anchoring</td>
+<td>Not implemented</td>
+<td>Real OP_RETURN via Blockstream + python-bitcoinlib</td>
+</tr>
+<tr>
+<td>ML-DSA-65 signing</td>
+<td>Imported, never called</td>
+<td>Called on every anchor + audit entry</td>
+</tr>
+<tr>
+<td>ML-KEM-768</td>
+<td>Imported, never called</td>
+<td>Encapsulation/decapsulation wired</td>
+</tr>
+<tr>
+<td>Merkle tree</td>
+<td>Stub returning single hash</td>
+<td>Full RFC6962 binary tree with inclusion proofs</td>
+</tr>
+<tr>
+<td>Guardian monitor</td>
+<td>Fake physics equations</td>
+<td>Real entropy proxy + z-score anomaly detection</td>
+</tr>
+<tr>
+<td>Auth</td>
+<td>Not enforced</td>
+<td>Bearer token middleware on all endpoints</td>
+</tr>
+<tr>
+<td>Key management</td>
+<td>None</td>
+<td>Keys generated + persisted to ./pqc_keys/</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3>Prerequisites</h3>
+<h4>System packages</h4>
+<div class="src"><span class="c1"># Ubuntu/Debian</span>
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>cmake<span class="w"> </span>ninja-build<span class="w"> </span>libssl-dev<span class="w"> </span>git<span class="w"> </span>python3-dev
+
+<span class="c1"># macOS</span>
+brew<span class="w"> </span>install<span class="w"> </span>cmake<span class="w"> </span>ninja<span class="w"> </span>openssl
+</div>
+<h4>liboqs (required for ML-DSA-65 + ML-KEM-768)</h4>
+<div class="src">git<span class="w"> </span>clone<span class="w"> </span>https://github.com/open-quantum-safe/liboqs
+<span class="nb">cd</span><span class="w"> </span>liboqs<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mkdir<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>build
+cmake<span class="w"> </span>-GNinja<span class="w"> </span>-DCMAKE_INSTALL_PREFIX<span class="o">=</span>/usr/local<span class="w"> </span>..
+ninja<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sudo<span class="w"> </span>ninja<span class="w"> </span>install
+<span class="nb">cd</span><span class="w"> </span>../..
+pip<span class="w"> </span>install<span class="w"> </span>liboqs-python
+</div>
+<h4>Python packages</h4>
+<div class="src">pip<span class="w"> </span>install<span class="w"> </span>aiohttp<span class="w"> </span>redis<span class="w"> </span>structlog<span class="w"> </span>prometheus-client<span class="w"> </span>httpx
+pip<span class="w"> </span>install<span class="w"> </span>langchain<span class="w"> </span>langchain-ollama<span class="w"> </span>langchain-community<span class="w"> </span>langchain-chroma<span class="w"> </span>faiss-cpu
+pip<span class="w"> </span>install<span class="w"> </span>python-bitcoinlib
+pip<span class="w"> </span>install<span class="w"> </span>oqs
+</div>
+<h4>Redis</h4>
+<div class="src"><span class="c1"># Docker</span>
+docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>-p<span class="w"> </span><span class="m">6379</span>:6379<span class="w"> </span>redis:7-alpine
+
+<span class="c1"># Or system package</span>
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>redis-server<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sudo<span class="w"> </span>systemctl<span class="w"> </span>start<span class="w"> </span>redis
+</div>
+<h4>Ollama (for RAG layer)</h4>
+<div class="src">curl<span class="w"> </span>-fsSL<span class="w"> </span>https://ollama.ai/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
+ollama<span class="w"> </span>pull<span class="w"> </span>llama3.1:8b
+</div>
+<hr />
+<h3>Environment variables</h3>
+<div class="src"><span class="c1"># Required in production</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">API_KEY</span><span class="o">=</span><span class="s2">"your-secret-bearer-token-here"</span>
+
+<span class="c1"># Bitcoin</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">BITCOIN_NETWORK</span><span class="o">=</span><span class="s2">"testnet"</span><span class="w">          </span><span class="c1"># testnet | mainnet</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">BTC_WIF_KEY</span><span class="o">=</span><span class="s2">"cYourWIFPrivateKey"</span><span class="w">   </span><span class="c1"># WIF format, funded wallet</span>
+
+<span class="c1"># Optional overrides</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">REDIS_URL</span><span class="o">=</span><span class="s2">"redis://localhost:6379"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">OLLAMA_MODEL</span><span class="o">=</span><span class="s2">"llama3.1:8b"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">CHROMA_DIR</span><span class="o">=</span><span class="s2">"./chroma_db"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">API_HOST</span><span class="o">=</span><span class="s2">"0.0.0.0"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">API_PORT</span><span class="o">=</span><span class="s2">"8765"</span>
+</div>
+<hr />
+<h3>Running</h3>
+<div class="src"><span class="c1"># Testnet (safe — dry_run mode, no real BTC spent)</span>
+<span class="nv">BITCOIN_NETWORK</span><span class="o">=</span>testnet<span class="w"> </span>python<span class="w"> </span>lattice_keeper_v038.py
+
+<span class="c1"># Mainnet (requires funded wallet)</span>
+<span class="nv">BITCOIN_NETWORK</span><span class="o">=</span>mainnet<span class="w"> </span><span class="nv">BTC_WIF_KEY</span><span class="o">=</span>your_wif_key<span class="w"> </span>python<span class="w"> </span>lattice_keeper_v038.py
+</div>
+<hr />
+<h3>API Reference</h3>
+<p>All endpoints require <code>Authorization: Bearer &lt;API_KEY&gt;</code> header
+(except <code>/health</code> and <code>/metrics</code>).</p>
+<h4>GET /health</h4>
+<p>System status, Merkle root, guardian snapshot.</p>
+<h4>GET /pqc_status</h4>
+<p>Public keys and PQC algorithm info.</p>
+<h4>POST /anchor</h4>
+<p>Anchor data to Bitcoin.</p>
+<div class="src"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"data"</span><span class="p">:</span><span class="w"> </span><span class="s2">"your data string or hex"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"dry_run"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="p">}</span>
+</div>
+<p>Set <code>dry_run: false</code> with a funded wallet to broadcast live.</p>
+<h4>GET /anchor/{txid}</h4>
+<p>Confirmation status from Blockstream.</p>
+<h4>POST /query</h4>
+<p>RAG query.</p>
+<div class="src"><span class="p">{</span><span class="nt">"prompt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"What does the CRC-2026-001 report say about wetland biodiversity?"</span><span class="p">}</span>
+</div>
+<h4>GET /merkle</h4>
+<p>Current Merkle root and leaf count.</p>
+<h4>GET /merkle/proof/{entry_hash}</h4>
+<p>RFC6962 inclusion proof for an audit entry.</p>
+<h4>GET /audit</h4>
+<p>Last 50 audit trail entries.</p>
+<hr />
+<h3>Testnet setup (get test BTC)</h3>
+<ol>
+<li>Generate a testnet wallet address (set <code>BITCOIN_NETWORK=testnet</code>, start server, check logs)</li>
+<li>Get testnet BTC from a faucet: https://testnet-faucet.mempool.co</li>
+<li>Set <code>BTC_WIF_KEY</code> to your testnet WIF private key</li>
+<li>Set <code>dry_run: false</code> in anchor requests</li>
+</ol>
+<hr />
+<h3>Adding documents to the RAG vector store</h3>
+<div class="src"><span class="kn">from</span><span class="w"> </span><span class="nn">langchain_ollama</span><span class="w"> </span><span class="kn">import</span> <span class="n">OllamaEmbeddings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_chroma</span><span class="w"> </span><span class="kn">import</span> <span class="n">Chroma</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.text_splitter</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecursiveCharacterTextSplitter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_community.document_loaders</span><span class="w"> </span><span class="kn">import</span> <span class="n">TextLoader</span><span class="p">,</span> <span class="n">PyPDFLoader</span>
+
+<span class="n">embeddings</span> <span class="o">=</span> <span class="n">OllamaEmbeddings</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"llama3.1:8b"</span><span class="p">)</span>
+<span class="n">vectorstore</span> <span class="o">=</span> <span class="n">Chroma</span><span class="p">(</span><span class="n">persist_directory</span><span class="o">=</span><span class="s2">"./chroma_db"</span><span class="p">,</span> <span class="n">embedding_function</span><span class="o">=</span><span class="n">embeddings</span><span class="p">)</span>
+
+<span class="c1"># Add a document</span>
+<span class="n">loader</span> <span class="o">=</span> <span class="n">TextLoader</span><span class="p">(</span><span class="s2">"your_document.txt"</span><span class="p">)</span>
+<span class="n">docs</span> <span class="o">=</span> <span class="n">loader</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>
+<span class="n">splitter</span> <span class="o">=</span> <span class="n">RecursiveCharacterTextSplitter</span><span class="p">(</span><span class="n">chunk_size</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span> <span class="n">chunk_overlap</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+<span class="n">chunks</span> <span class="o">=</span> <span class="n">splitter</span><span class="o">.</span><span class="n">split_documents</span><span class="p">(</span><span class="n">docs</span><span class="p">)</span>
+<span class="n">vectorstore</span><span class="o">.</span><span class="n">add_documents</span><span class="p">(</span><span class="n">chunks</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Added </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">chunks</span><span class="p">)</span><span class="si">}</span><span class="s2"> chunks"</span><span class="p">)</span>
+</div>
+<hr />
+<h3>Prometheus metrics</h3>
+<p>Available at <code>http://localhost:9090/metrics</code></p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>genesis_verified_total</code></td>
+<td>Counter</td>
+<td>Startup genesis checks</td>
+</tr>
+<tr>
+<td><code>anchor_submitted_total</code></td>
+<td>Counter</td>
+<td>Bitcoin anchor attempts</td>
+</tr>
+<tr>
+<td><code>anchor_confirmed_total</code></td>
+<td>Counter</td>
+<td>Confirmed anchors</td>
+</tr>
+<tr>
+<td><code>forensic_seal_status</code></td>
+<td>Gauge</td>
+<td>1=healthy, 0=anomaly</td>
+</tr>
+<tr>
+<td><code>entropy_proxy</code></td>
+<td>Gauge</td>
+<td>Response entropy score</td>
+</tr>
+<tr>
+<td><code>stability_score</code></td>
+<td>Gauge</td>
+<td>Overall system health 0-1</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3>Security checklist before mainnet</h3>
+<ul>
+<li class="check"><span class="box" aria-hidden="true"></span><code>API_KEY</code> set to a strong random value (not default)</li>
+<li class="check"><span class="box" aria-hidden="true"></span><code>BTC_WIF_KEY</code> loaded from secrets manager (not shell env in prod)</li>
+<li class="check"><span class="box" aria-hidden="true"></span><code>./pqc_keys/</code> directory permissions: <code>chmod 700 pqc_keys &amp;&amp; chmod 600 pqc_keys/*</code></li>
+<li class="check"><span class="box" aria-hidden="true"></span>TLS termination via nginx or Caddy in front of the service</li>
+<li class="check"><span class="box" aria-hidden="true"></span>Redis AUTH enabled and not publicly exposed</li>
+<li class="check"><span class="box" aria-hidden="true"></span>Rate limits tuned for your expected traffic</li>
+<li class="check"><span class="box" aria-hidden="true"></span>Testnet validation complete before switching <code>BITCOIN_NETWORK=mainnet</code></li>
+</ul>
+
+  <h2 id="source">Source</h2>
+  <p class="dim">Full source of <code>lattice_keeper_v038.py</code>, syntax-highlighted. Copyright (c) 2026 Jay Vallea (Operator). All Rights Reserved.</p>
+  <div class="row"><a class="btn" href="lattice_keeper_v038.py" download>Download the .py</a></div>
+<div class="src" id="source" tabindex="0"><span class="ch">#!/usr/bin/env python3</span>
+<span class="sd">"""</span>
+<span class="sd">Lattice Keeper v0.38 — Production Edition</span>
+<span class="sd">Bitcoin OP_RETURN Anchoring + Post-Quantum Signatures + RAG/AI Safety Layer</span>
+
+<span class="sd">Genesis Anchor (immutable root of trust):</span>
+<span class="sd">fd0adf9005622e103f02115a50314d91f83dc705f1d685b16d45f52ad6b940b2</span>
+
+<span class="sd">Architecture:</span>
+<span class="sd">- Real Bitcoin OP_RETURN anchoring via Blockstream API (testnet/mainnet)</span>
+<span class="sd">- ML-DSA-65 signatures on every anchored record (liboqs)</span>
+<span class="sd">- ML-KEM-768 key encapsulation for encrypted audit payloads</span>
+<span class="sd">- RFC6962-compatible Merkle tree over audit entries</span>
+<span class="sd">- Redis-backed 10-year forensic audit trail</span>
+<span class="sd">- Guardian monitoring: entropy proxy + stability checks + anomaly detection</span>
+<span class="sd">- RAG layer: Ollama + Chroma vector store</span>
+<span class="sd">- aiohttp server: rate limiting, auth, Prometheus metrics, graceful shutdown</span>
+
+<span class="sd">Install:</span>
+<span class="sd">    pip install aiohttp redis structlog prometheus-client httpx langchain</span>
+<span class="sd">    pip install langchain-ollama langchain-community langchain-chroma faiss-cpu</span>
+<span class="sd">    pip install oqs  # requires liboqs C library</span>
+
+<span class="sd">Build liboqs (Ubuntu/Debian):</span>
+<span class="sd">    sudo apt install cmake ninja-build libssl-dev</span>
+<span class="sd">    git clone https://github.com/open-quantum-safe/liboqs</span>
+<span class="sd">    cd liboqs &amp;&amp; mkdir build &amp;&amp; cd build</span>
+<span class="sd">    cmake -GNinja -DCMAKE_INSTALL_PREFIX=/usr/local ..</span>
+<span class="sd">    ninja &amp;&amp; sudo ninja install</span>
+<span class="sd">    pip install liboqs-python</span>
+
+<span class="sd">Environment variables:</span>
+<span class="sd">    API_KEY         — bearer token for all endpoints (required in prod)</span>
+<span class="sd">    REDIS_URL       — redis://localhost:6379</span>
+<span class="sd">    OLLAMA_MODEL    — llama3.1:8b</span>
+<span class="sd">    BITCOIN_NETWORK — testnet (default) | mainnet</span>
+<span class="sd">    BTC_API_BASE    — override Blockstream base URL</span>
+<span class="sd">    BTC_WIF_KEY     — WIF private key for signing Bitcoin transactions</span>
+<span class="sd">    API_HOST        — 0.0.0.0</span>
+<span class="sd">    API_PORT        — 8765</span>
+
+<span class="sd">Copyright (c) 2026 Jay Vallea (Operator). All Rights Reserved.</span>
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">hmac</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">secrets</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">struct</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timezone</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Tuple</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">prometheus_client</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">prom</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">redis.asyncio</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">aioredis</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">structlog</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">aiohttp</span><span class="w"> </span><span class="kn">import</span> <span class="n">web</span>
+
+<span class="c1"># ── optional imports (graceful degradation) ────────────────────────────────────</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">oqs</span>
+    <span class="n">OQS_AVAILABLE</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+    <span class="n">OQS_AVAILABLE</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">logging</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"liboqs not available — PQC signing disabled. Install oqs package."</span><span class="p">)</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">langchain_ollama</span><span class="w"> </span><span class="kn">import</span> <span class="n">OllamaEmbeddings</span><span class="p">,</span> <span class="n">OllamaLLM</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">langchain_chroma</span><span class="w"> </span><span class="kn">import</span> <span class="n">Chroma</span>
+    <span class="n">RAG_AVAILABLE</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+    <span class="n">RAG_AVAILABLE</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">logging</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"LangChain/Ollama not available — RAG layer disabled."</span><span class="p">)</span>
+
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="c1"># LOGGING &amp; METRICS</span>
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="n">structlog</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span>
+    <span class="n">processors</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">structlog</span><span class="o">.</span><span class="n">processors</span><span class="o">.</span><span class="n">TimeStamper</span><span class="p">(</span><span class="n">fmt</span><span class="o">=</span><span class="s2">"iso"</span><span class="p">),</span>
+        <span class="n">structlog</span><span class="o">.</span><span class="n">processors</span><span class="o">.</span><span class="n">add_log_level</span><span class="p">,</span>
+        <span class="n">structlog</span><span class="o">.</span><span class="n">processors</span><span class="o">.</span><span class="n">JSONRenderer</span><span class="p">(),</span>
+    <span class="p">]</span>
+<span class="p">)</span>
+<span class="n">log</span> <span class="o">=</span> <span class="n">structlog</span><span class="o">.</span><span class="n">get_logger</span><span class="p">(</span><span class="s2">"lattice_keeper"</span><span class="p">)</span>
+<span class="n">UTC</span> <span class="o">=</span> <span class="n">timezone</span><span class="o">.</span><span class="n">utc</span>
+
+<span class="c1"># Prometheus</span>
+<span class="n">GENESIS_VERIFIED</span>   <span class="o">=</span> <span class="n">prom</span><span class="o">.</span><span class="n">Counter</span><span class="p">(</span><span class="s2">"genesis_verified_total"</span><span class="p">,</span>   <span class="s2">"Genesis hash verifications"</span><span class="p">)</span>
+<span class="n">ANCHOR_SUBMITTED</span>   <span class="o">=</span> <span class="n">prom</span><span class="o">.</span><span class="n">Counter</span><span class="p">(</span><span class="s2">"anchor_submitted_total"</span><span class="p">,</span>   <span class="s2">"Bitcoin anchoring attempts"</span><span class="p">)</span>
+<span class="n">ANCHOR_CONFIRMED</span>   <span class="o">=</span> <span class="n">prom</span><span class="o">.</span><span class="n">Counter</span><span class="p">(</span><span class="s2">"anchor_confirmed_total"</span><span class="p">,</span>   <span class="s2">"Bitcoin anchoring confirmations"</span><span class="p">)</span>
+<span class="n">FORENSIC_SEALED</span>    <span class="o">=</span> <span class="n">prom</span><span class="o">.</span><span class="n">Gauge</span>  <span class="p">(</span><span class="s2">"forensic_seal_status"</span><span class="p">,</span>     <span class="s2">"1=sealed, 0=anomaly detected"</span><span class="p">)</span>
+<span class="n">ENTROPY_PROXY</span>      <span class="o">=</span> <span class="n">prom</span><span class="o">.</span><span class="n">Gauge</span>  <span class="p">(</span><span class="s2">"entropy_proxy"</span><span class="p">,</span>            <span class="s2">"Rolling entropy proxy score"</span><span class="p">)</span>
+<span class="n">STABILITY_SCORE</span>    <span class="o">=</span> <span class="n">prom</span><span class="o">.</span><span class="n">Gauge</span>  <span class="p">(</span><span class="s2">"stability_score"</span><span class="p">,</span>          <span class="s2">"Guardian stability score 0-1"</span><span class="p">)</span>
+<span class="n">MERKLE_ROOT_GAUGE</span>  <span class="o">=</span> <span class="n">prom</span><span class="o">.</span><span class="n">Info</span>   <span class="p">(</span><span class="s2">"merkle_root"</span><span class="p">,</span>              <span class="s2">"Current Merkle root of audit trail"</span><span class="p">)</span>
+
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="c1"># GENESIS ANCHOR</span>
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="n">GENESIS_HASH</span>      <span class="o">=</span> <span class="s2">"fd0adf9005622e103f02115a50314d91f83dc705f1d685b16d45f52ad6b940b2"</span>
+<span class="n">CONTROL_VARIABLE</span>  <span class="o">=</span> <span class="s2">"Canadian Wildlife Conservation Report 2026 (CRC-2026-001)"</span>
+<span class="n">RWA_VALUATION_CAD</span> <span class="o">=</span> <span class="mf">3_100_000_000.0</span>  <span class="c1"># projected, not on-chain</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">verify_genesis</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Hard enforcement at startup — raises RuntimeError on mismatch."""</span>
+    <span class="n">computed</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span>
+        <span class="p">(</span><span class="n">CONTROL_VARIABLE</span> <span class="o">+</span> <span class="nb">repr</span><span class="p">(</span><span class="n">RWA_VALUATION_CAD</span><span class="p">))</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">hmac</span><span class="o">.</span><span class="n">compare_digest</span><span class="p">(</span><span class="n">computed</span><span class="p">,</span> <span class="n">GENESIS_HASH</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Genesis anchor mismatch.</span><span class="se">\n</span><span class="s2">  expected: </span><span class="si">{</span><span class="n">GENESIS_HASH</span><span class="si">}</span><span class="se">\n</span><span class="s2">  computed: </span><span class="si">{</span><span class="n">computed</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="n">GENESIS_VERIFIED</span><span class="o">.</span><span class="n">inc</span><span class="p">()</span>
+    <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"genesis_verified"</span><span class="p">,</span> <span class="nb">hash</span><span class="o">=</span><span class="n">GENESIS_HASH</span><span class="p">)</span>
+
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="c1"># CONFIG</span>
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Config</span><span class="p">:</span>
+    <span class="n">api_host</span><span class="p">:</span>        <span class="nb">str</span>   <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"API_HOST"</span><span class="p">,</span> <span class="s2">"0.0.0.0"</span><span class="p">))</span>
+    <span class="n">api_port</span><span class="p">:</span>        <span class="nb">int</span>   <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"API_PORT"</span><span class="p">,</span> <span class="s2">"8765"</span><span class="p">)))</span>
+    <span class="n">redis_url</span><span class="p">:</span>       <span class="nb">str</span>   <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"REDIS_URL"</span><span class="p">,</span> <span class="s2">"redis://localhost:6379"</span><span class="p">))</span>
+    <span class="n">api_key</span><span class="p">:</span>         <span class="nb">str</span>   <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"API_KEY"</span><span class="p">,</span> <span class="n">secrets</span><span class="o">.</span><span class="n">token_hex</span><span class="p">(</span><span class="mi">32</span><span class="p">)))</span>
+    <span class="n">ollama_model</span><span class="p">:</span>    <span class="nb">str</span>   <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"OLLAMA_MODEL"</span><span class="p">,</span> <span class="s2">"llama3.1:8b"</span><span class="p">))</span>
+    <span class="n">chroma_dir</span><span class="p">:</span>      <span class="nb">str</span>   <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"CHROMA_DIR"</span><span class="p">,</span> <span class="s2">"./chroma_db"</span><span class="p">))</span>
+    <span class="n">bitcoin_network</span><span class="p">:</span> <span class="nb">str</span>   <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"BITCOIN_NETWORK"</span><span class="p">,</span> <span class="s2">"testnet"</span><span class="p">))</span>
+    <span class="n">btc_wif_key</span><span class="p">:</span>     <span class="nb">str</span>   <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"BTC_WIF_KEY"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span>
+    <span class="n">max_body_bytes</span><span class="p">:</span>  <span class="nb">int</span>   <span class="o">=</span> <span class="mi">10</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span>
+    <span class="n">rate_limit_rpm</span><span class="p">:</span>  <span class="nb">int</span>   <span class="o">=</span> <span class="mi">600</span>
+    <span class="n">audit_ttl_secs</span><span class="p">:</span>  <span class="nb">int</span>   <span class="o">=</span> <span class="mi">10</span> <span class="o">*</span> <span class="mi">365</span> <span class="o">*</span> <span class="mi">24</span> <span class="o">*</span> <span class="mi">3600</span>  <span class="c1"># 10 years</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">btc_api_base</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="n">override</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"BTC_API_BASE"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">override</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">override</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="s2">"https://blockstream.info/testnet/api"</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">bitcoin_network</span> <span class="o">==</span> <span class="s2">"testnet"</span>
+            <span class="k">else</span> <span class="s2">"https://blockstream.info/api"</span>
+        <span class="p">)</span>
+
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="c1"># MERKLE TREE  (RFC6962-compatible)</span>
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_leaf_hash</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""RFC6962 leaf hash: SHA256(0x00 || data)"""</span>
+    <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="sa">b</span><span class="s2">"</span><span class="se">\x00</span><span class="s2">"</span> <span class="o">+</span> <span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_node_hash</span><span class="p">(</span><span class="n">left</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">right</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""RFC6962 node hash: SHA256(0x01 || left || right)"""</span>
+    <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="sa">b</span><span class="s2">"</span><span class="se">\x01</span><span class="s2">"</span> <span class="o">+</span> <span class="n">left</span> <span class="o">+</span> <span class="n">right</span><span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">build_merkle_tree</span><span class="p">(</span><span class="n">leaves</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">bytes</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">bytes</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">bytes</span><span class="p">]]]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Build a complete Merkle tree.</span>
+<span class="sd">    Returns (root_bytes, levels) where levels[0] = leaf hashes.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">leaves</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="sa">b</span><span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">(),</span> <span class="p">[]</span>
+
+    <span class="n">current</span> <span class="o">=</span> <span class="p">[</span><span class="n">_leaf_hash</span><span class="p">(</span><span class="n">leaf</span><span class="p">)</span> <span class="k">for</span> <span class="n">leaf</span> <span class="ow">in</span> <span class="n">leaves</span><span class="p">]</span>
+    <span class="n">levels</span>  <span class="o">=</span> <span class="p">[</span><span class="n">current</span><span class="p">[:]]</span>
+
+    <span class="k">while</span> <span class="nb">len</span><span class="p">(</span><span class="n">current</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">current</span><span class="p">)</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">current</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">current</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>  <span class="c1"># duplicate last leaf (RFC6962)</span>
+        <span class="n">current</span> <span class="o">=</span> <span class="p">[</span><span class="n">_node_hash</span><span class="p">(</span><span class="n">current</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">current</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">])</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">current</span><span class="p">),</span> <span class="mi">2</span><span class="p">)]</span>
+        <span class="n">levels</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">current</span><span class="p">[:])</span>
+
+    <span class="k">return</span> <span class="n">current</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">levels</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">merkle_proof</span><span class="p">(</span><span class="n">leaves</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">bytes</span><span class="p">],</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Generate inclusion proof for leaf at index.</span>
+<span class="sd">    Returns list of {"hash": hex, "side": "left"|"right"} steps.</span>
+<span class="sd">    """</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">levels</span> <span class="o">=</span> <span class="n">build_merkle_tree</span><span class="p">(</span><span class="n">leaves</span><span class="p">)</span>
+    <span class="n">proof</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">idx</span> <span class="o">=</span> <span class="n">index</span>
+    <span class="k">for</span> <span class="n">level</span> <span class="ow">in</span> <span class="n">levels</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">level</span><span class="p">)</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">level</span> <span class="o">=</span> <span class="n">level</span> <span class="o">+</span> <span class="p">[</span><span class="n">level</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]]</span>
+        <span class="n">sibling_idx</span> <span class="o">=</span> <span class="n">idx</span> <span class="o">^</span> <span class="mi">1</span>
+        <span class="n">side</span> <span class="o">=</span> <span class="s2">"right"</span> <span class="k">if</span> <span class="n">idx</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="s2">"left"</span>
+        <span class="n">proof</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"hash"</span><span class="p">:</span> <span class="n">level</span><span class="p">[</span><span class="n">sibling_idx</span><span class="p">]</span><span class="o">.</span><span class="n">hex</span><span class="p">(),</span> <span class="s2">"side"</span><span class="p">:</span> <span class="n">side</span><span class="p">})</span>
+        <span class="n">idx</span> <span class="o">//=</span> <span class="mi">2</span>
+    <span class="k">return</span> <span class="n">proof</span>
+
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="c1"># POST-QUANTUM CRYPTO  (ML-DSA-65 + ML-KEM-768)</span>
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PQCLayer</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Wraps oqs.Signature (ML-DSA-65) and oqs.KEM (ML-KEM-768).</span>
+<span class="sd">    Keys are generated fresh at startup and persisted to disk.</span>
+<span class="sd">    In production: load from HSM or secrets manager.</span>
+<span class="sd">    """</span>
+    <span class="n">KEY_DIR</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"./pqc_keys"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sig_alg</span> <span class="o">=</span> <span class="s2">"ML-DSA-65"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">kem_alg</span> <span class="o">=</span> <span class="s2">"ML-KEM-768"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sig_public</span><span class="p">:</span>  <span class="n">Optional</span><span class="p">[</span><span class="nb">bytes</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sig_secret</span><span class="p">:</span>  <span class="n">Optional</span><span class="p">[</span><span class="nb">bytes</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_kem_public</span><span class="p">:</span>  <span class="n">Optional</span><span class="p">[</span><span class="nb">bytes</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_kem_secret</span><span class="p">:</span>  <span class="n">Optional</span><span class="p">[</span><span class="nb">bytes</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">setup</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">OQS_AVAILABLE</span><span class="p">:</span>
+            <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"pqc_unavailable"</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="s2">"liboqs not installed"</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">KEY_DIR</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sig_public</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sig_secret</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load_or_generate_sig</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_kem_public</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kem_secret</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load_or_generate_kem</span><span class="p">()</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"pqc_ready"</span><span class="p">,</span>
+                 <span class="n">sig_alg</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sig_alg</span><span class="p">,</span>
+                 <span class="n">kem_alg</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">kem_alg</span><span class="p">,</span>
+                 <span class="n">sig_pub</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_sig_public</span><span class="p">[:</span><span class="mi">16</span><span class="p">]</span><span class="o">.</span><span class="n">hex</span><span class="p">()</span> <span class="o">+</span> <span class="s2">"..."</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_load_or_generate_sig</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]:</span>
+        <span class="n">pub_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">KEY_DIR</span> <span class="o">/</span> <span class="s2">"mldsa65.pub"</span>
+        <span class="n">sec_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">KEY_DIR</span> <span class="o">/</span> <span class="s2">"mldsa65.sec"</span>
+        <span class="k">if</span> <span class="n">pub_path</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="ow">and</span> <span class="n">sec_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="k">return</span> <span class="n">pub_path</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">(),</span> <span class="n">sec_path</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span>
+        <span class="k">with</span> <span class="n">oqs</span><span class="o">.</span><span class="n">Signature</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sig_alg</span><span class="p">)</span> <span class="k">as</span> <span class="n">signer</span><span class="p">:</span>
+            <span class="n">pub</span> <span class="o">=</span> <span class="n">signer</span><span class="o">.</span><span class="n">generate_keypair</span><span class="p">()</span>
+            <span class="n">sec</span> <span class="o">=</span> <span class="n">signer</span><span class="o">.</span><span class="n">export_secret_key</span><span class="p">()</span>
+        <span class="n">pub_path</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">pub</span><span class="p">)</span>
+        <span class="n">sec_path</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">sec</span><span class="p">)</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"pqc_sig_key_generated"</span><span class="p">,</span> <span class="n">alg</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sig_alg</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">pub</span><span class="p">,</span> <span class="n">sec</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_load_or_generate_kem</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]:</span>
+        <span class="n">pub_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">KEY_DIR</span> <span class="o">/</span> <span class="s2">"mlkem768.pub"</span>
+        <span class="n">sec_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">KEY_DIR</span> <span class="o">/</span> <span class="s2">"mlkem768.sec"</span>
+        <span class="k">if</span> <span class="n">pub_path</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="ow">and</span> <span class="n">sec_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="k">return</span> <span class="n">pub_path</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">(),</span> <span class="n">sec_path</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span>
+        <span class="k">with</span> <span class="n">oqs</span><span class="o">.</span><span class="n">KEM</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">kem_alg</span><span class="p">)</span> <span class="k">as</span> <span class="n">kem</span><span class="p">:</span>
+            <span class="n">pub</span> <span class="o">=</span> <span class="n">kem</span><span class="o">.</span><span class="n">generate_keypair</span><span class="p">()</span>
+            <span class="n">sec</span> <span class="o">=</span> <span class="n">kem</span><span class="o">.</span><span class="n">export_secret_key</span><span class="p">()</span>
+        <span class="n">pub_path</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">pub</span><span class="p">)</span>
+        <span class="n">sec_path</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">sec</span><span class="p">)</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"pqc_kem_key_generated"</span><span class="p">,</span> <span class="n">alg</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">kem_alg</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">pub</span><span class="p">,</span> <span class="n">sec</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">sign</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">payload</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">bytes</span><span class="p">]:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">OQS_AVAILABLE</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sig_secret</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">with</span> <span class="n">oqs</span><span class="o">.</span><span class="n">Signature</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sig_alg</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sig_secret</span><span class="p">)</span> <span class="k">as</span> <span class="n">signer</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">signer</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="n">payload</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">payload</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">signature</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">OQS_AVAILABLE</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sig_public</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">with</span> <span class="n">oqs</span><span class="o">.</span><span class="n">Signature</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sig_alg</span><span class="p">)</span> <span class="k">as</span> <span class="n">verifier</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">verifier</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">payload</span><span class="p">,</span> <span class="n">signature</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sig_public</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">encapsulate</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Optional</span><span class="p">[</span><span class="nb">bytes</span><span class="p">],</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">bytes</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""Returns (ciphertext, shared_secret) using our public KEM key."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">OQS_AVAILABLE</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kem_public</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+        <span class="k">with</span> <span class="n">oqs</span><span class="o">.</span><span class="n">KEM</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">kem_alg</span><span class="p">)</span> <span class="k">as</span> <span class="n">kem</span><span class="p">:</span>
+            <span class="n">ciphertext</span><span class="p">,</span> <span class="n">shared_secret</span> <span class="o">=</span> <span class="n">kem</span><span class="o">.</span><span class="n">encap_secret</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_kem_public</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">ciphertext</span><span class="p">,</span> <span class="n">shared_secret</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">sig_public_hex</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sig_public</span><span class="o">.</span><span class="n">hex</span><span class="p">()</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sig_public</span> <span class="k">else</span> <span class="s2">"unavailable"</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">kem_public_hex</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kem_public</span><span class="o">.</span><span class="n">hex</span><span class="p">()</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kem_public</span> <span class="k">else</span> <span class="s2">"unavailable"</span>
+
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="c1"># BITCOIN ANCHORING  (OP_RETURN via Blockstream)</span>
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">BitcoinAnchoring</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Anchors SHA-256 hashes to Bitcoin via OP_RETURN outputs.</span>
+
+<span class="sd">    In production you need:</span>
+<span class="sd">      - A funded wallet (WIF private key in BTC_WIF_KEY env var)</span>
+<span class="sd">      - A UTXO to spend (fetched from Blockstream API)</span>
+
+<span class="sd">    This implementation constructs and broadcasts raw transactions.</span>
+<span class="sd">    Uses python-bitcoinlib for transaction construction if available,</span>
+<span class="sd">    otherwise falls back to Blockstream's push endpoint with a pre-signed tx.</span>
+
+<span class="sd">    For testnet testing without a funded wallet, use the dry_run=True flag.</span>
+<span class="sd">    """</span>
+    <span class="n">OP_RETURN_PREFIX</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\x6a</span><span class="s2">"</span>  <span class="c1"># OP_RETURN opcode</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="n">Config</span><span class="p">,</span> <span class="n">http</span><span class="p">:</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">config</span>  <span class="o">=</span> <span class="n">config</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">http</span>    <span class="o">=</span> <span class="n">http</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">network</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">bitcoin_network</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">anchor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data_hash</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">dry_run</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Embed data_hash (32 bytes) in an OP_RETURN output.</span>
+<span class="sd">        Returns {"txid": ..., "status": "broadcast"|"dry_run"|"error", ...}</span>
+<span class="sd">        """</span>
+        <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">data_hash</span><span class="p">)</span> <span class="o">==</span> <span class="mi">32</span><span class="p">,</span> <span class="s2">"data_hash must be 32 bytes"</span>
+        <span class="n">ANCHOR_SUBMITTED</span><span class="o">.</span><span class="n">inc</span><span class="p">()</span>
+
+        <span class="n">op_return_payload</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">OP_RETURN_PREFIX</span> <span class="o">+</span> <span class="nb">bytes</span><span class="p">([</span><span class="nb">len</span><span class="p">(</span><span class="n">data_hash</span><span class="p">)])</span> <span class="o">+</span> <span class="n">data_hash</span>
+
+        <span class="k">if</span> <span class="n">dry_run</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">btc_wif_key</span><span class="p">:</span>
+            <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"anchor_dry_run"</span><span class="p">,</span>
+                     <span class="n">network</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">network</span><span class="p">,</span>
+                     <span class="nb">hash</span><span class="o">=</span><span class="n">data_hash</span><span class="o">.</span><span class="n">hex</span><span class="p">(),</span>
+                     <span class="n">op_return</span><span class="o">=</span><span class="n">op_return_payload</span><span class="o">.</span><span class="n">hex</span><span class="p">())</span>
+            <span class="k">return</span> <span class="p">{</span>
+                <span class="s2">"status"</span><span class="p">:</span>     <span class="s2">"dry_run"</span><span class="p">,</span>
+                <span class="s2">"network"</span><span class="p">:</span>    <span class="bp">self</span><span class="o">.</span><span class="n">network</span><span class="p">,</span>
+                <span class="s2">"data_hash"</span><span class="p">:</span>  <span class="n">data_hash</span><span class="o">.</span><span class="n">hex</span><span class="p">(),</span>
+                <span class="s2">"op_return"</span><span class="p">:</span>  <span class="n">op_return_payload</span><span class="o">.</span><span class="n">hex</span><span class="p">(),</span>
+                <span class="s2">"note"</span><span class="p">:</span>       <span class="s2">"Set BTC_WIF_KEY env var and funded UTXO to broadcast live"</span><span class="p">,</span>
+            <span class="p">}</span>
+
+        <span class="c1"># ── Live broadcast path ──────────────────────────────────────────────</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">utxo</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_utxo</span><span class="p">()</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">utxo</span><span class="p">:</span>
+                <span class="k">return</span> <span class="p">{</span><span class="s2">"status"</span><span class="p">:</span> <span class="s2">"error"</span><span class="p">,</span> <span class="s2">"reason"</span><span class="p">:</span> <span class="s2">"no_utxo"</span><span class="p">,</span> <span class="s2">"data_hash"</span><span class="p">:</span> <span class="n">data_hash</span><span class="o">.</span><span class="n">hex</span><span class="p">()}</span>
+
+            <span class="n">raw_tx</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_op_return_tx</span><span class="p">(</span><span class="n">utxo</span><span class="p">,</span> <span class="n">op_return_payload</span><span class="p">)</span>
+            <span class="n">txid</span>   <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_broadcast</span><span class="p">(</span><span class="n">raw_tx</span><span class="p">)</span>
+
+            <span class="n">ANCHOR_CONFIRMED</span><span class="o">.</span><span class="n">inc</span><span class="p">()</span>
+            <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"anchor_broadcast"</span><span class="p">,</span> <span class="n">txid</span><span class="o">=</span><span class="n">txid</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">network</span><span class="p">,</span> <span class="nb">hash</span><span class="o">=</span><span class="n">data_hash</span><span class="o">.</span><span class="n">hex</span><span class="p">())</span>
+            <span class="k">return</span> <span class="p">{</span>
+                <span class="s2">"status"</span><span class="p">:</span>    <span class="s2">"broadcast"</span><span class="p">,</span>
+                <span class="s2">"txid"</span><span class="p">:</span>      <span class="n">txid</span><span class="p">,</span>
+                <span class="s2">"network"</span><span class="p">:</span>   <span class="bp">self</span><span class="o">.</span><span class="n">network</span><span class="p">,</span>
+                <span class="s2">"data_hash"</span><span class="p">:</span> <span class="n">data_hash</span><span class="o">.</span><span class="n">hex</span><span class="p">(),</span>
+                <span class="s2">"explorer"</span><span class="p">:</span>  <span class="bp">self</span><span class="o">.</span><span class="n">_explorer_url</span><span class="p">(</span><span class="n">txid</span><span class="p">),</span>
+            <span class="p">}</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"anchor_failed"</span><span class="p">,</span> <span class="n">error</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">),</span> <span class="nb">hash</span><span class="o">=</span><span class="n">data_hash</span><span class="o">.</span><span class="n">hex</span><span class="p">())</span>
+            <span class="k">return</span> <span class="p">{</span><span class="s2">"status"</span><span class="p">:</span> <span class="s2">"error"</span><span class="p">,</span> <span class="s2">"reason"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">),</span> <span class="s2">"data_hash"</span><span class="p">:</span> <span class="n">data_hash</span><span class="o">.</span><span class="n">hex</span><span class="p">()}</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_tx_status</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">txid</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Fetch confirmation status from Blockstream."""</span>
+        <span class="n">url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">btc_api_base</span><span class="si">}</span><span class="s2">/tx/</span><span class="si">{</span><span class="n">txid</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">resp</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">http</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+            <span class="n">resp</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">resp</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+            <span class="k">return</span> <span class="p">{</span>
+                <span class="s2">"txid"</span><span class="p">:</span>        <span class="n">txid</span><span class="p">,</span>
+                <span class="s2">"confirmed"</span><span class="p">:</span>   <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"confirmed"</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span>
+                <span class="s2">"block_hash"</span><span class="p">:</span>  <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"block_hash"</span><span class="p">),</span>
+                <span class="s2">"block_height"</span><span class="p">:</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"block_height"</span><span class="p">),</span>
+            <span class="p">}</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">{</span><span class="s2">"txid"</span><span class="p">:</span> <span class="n">txid</span><span class="p">,</span> <span class="s2">"error"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">)}</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_get_utxo</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Fetch first available UTXO for our address."""</span>
+        <span class="n">address</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wif_to_address</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">btc_wif_key</span><span class="p">)</span>
+        <span class="n">url</span>     <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">btc_api_base</span><span class="si">}</span><span class="s2">/address/</span><span class="si">{</span><span class="n">address</span><span class="si">}</span><span class="s2">/utxo"</span>
+        <span class="n">resp</span>    <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">http</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+        <span class="n">resp</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+        <span class="n">utxos</span> <span class="o">=</span> <span class="n">resp</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">utxos</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">utxos</span> <span class="k">else</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_build_op_return_tx</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utxo</span><span class="p">:</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">op_return_payload</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Build a minimal raw Bitcoin transaction with one OP_RETURN output.</span>
+<span class="sd">        Uses python-bitcoinlib if available, otherwise raises NotImplementedError.</span>
+<span class="sd">        """</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">bitcoin.core</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+                <span class="n">CMutableTransaction</span><span class="p">,</span> <span class="n">CMutableTxIn</span><span class="p">,</span> <span class="n">CMutableTxOut</span><span class="p">,</span>
+                <span class="n">COutPoint</span><span class="p">,</span> <span class="n">lx</span><span class="p">,</span> <span class="n">COIN</span>
+            <span class="p">)</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">bitcoin.core.script</span><span class="w"> </span><span class="kn">import</span> <span class="n">CScript</span><span class="p">,</span> <span class="n">OP_RETURN</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">bitcoin.wallet</span><span class="w"> </span><span class="kn">import</span> <span class="n">CBitcoinSecret</span><span class="p">,</span> <span class="n">P2PKHBitcoinAddress</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">bitcoin</span><span class="w"> </span><span class="kn">import</span> <span class="n">SelectParams</span>
+
+            <span class="n">SelectParams</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">network</span><span class="p">)</span>
+            <span class="n">secret</span>  <span class="o">=</span> <span class="n">CBitcoinSecret</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">btc_wif_key</span><span class="p">)</span>
+            <span class="n">address</span> <span class="o">=</span> <span class="n">P2PKHBitcoinAddress</span><span class="o">.</span><span class="n">from_pubkey</span><span class="p">(</span><span class="n">secret</span><span class="o">.</span><span class="n">pub</span><span class="p">)</span>
+
+            <span class="n">txin</span>  <span class="o">=</span> <span class="n">CMutableTxIn</span><span class="p">(</span><span class="n">COutPoint</span><span class="p">(</span><span class="n">lx</span><span class="p">(</span><span class="n">utxo</span><span class="p">[</span><span class="s2">"txid"</span><span class="p">]),</span> <span class="n">utxo</span><span class="p">[</span><span class="s2">"vout"</span><span class="p">]))</span>
+            <span class="n">txout</span> <span class="o">=</span> <span class="n">CMutableTxOut</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">CScript</span><span class="p">([</span><span class="n">OP_RETURN</span><span class="p">,</span> <span class="n">op_return_payload</span><span class="p">[</span><span class="mi">2</span><span class="p">:]]))</span>  <span class="c1"># skip opcode+len</span>
+
+            <span class="n">fee</span>     <span class="o">=</span> <span class="mi">1000</span>  <span class="c1"># satoshis — adjust to current fee market</span>
+            <span class="n">change</span>  <span class="o">=</span> <span class="n">utxo</span><span class="p">[</span><span class="s2">"value"</span><span class="p">]</span> <span class="o">-</span> <span class="n">fee</span>
+            <span class="k">if</span> <span class="n">change</span> <span class="o">&gt;</span> <span class="mi">546</span><span class="p">:</span>  <span class="c1"># dust threshold</span>
+                <span class="n">change_script</span> <span class="o">=</span> <span class="n">address</span><span class="o">.</span><span class="n">to_scriptPubKey</span><span class="p">()</span>
+                <span class="n">tx</span> <span class="o">=</span> <span class="n">CMutableTransaction</span><span class="p">([</span><span class="n">txin</span><span class="p">],</span> <span class="p">[</span><span class="n">txout</span><span class="p">,</span> <span class="n">CMutableTxOut</span><span class="p">(</span><span class="n">change</span><span class="p">,</span> <span class="n">change_script</span><span class="p">)])</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">tx</span> <span class="o">=</span> <span class="n">CMutableTransaction</span><span class="p">([</span><span class="n">txin</span><span class="p">],</span> <span class="p">[</span><span class="n">txout</span><span class="p">])</span>
+
+            <span class="c1"># Sign input</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">bitcoin.core.script</span><span class="w"> </span><span class="kn">import</span> <span class="n">SignatureHash</span><span class="p">,</span> <span class="n">SIGHASH_ALL</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">bitcoin.core.scripteval</span><span class="w"> </span><span class="kn">import</span> <span class="n">VerifyScript</span>
+            <span class="n">sighash</span> <span class="o">=</span> <span class="n">SignatureHash</span><span class="p">(</span><span class="n">address</span><span class="o">.</span><span class="n">to_scriptPubKey</span><span class="p">(),</span> <span class="n">tx</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">SIGHASH_ALL</span><span class="p">)</span>
+            <span class="n">sig</span>     <span class="o">=</span> <span class="n">secret</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="n">sighash</span><span class="p">)</span> <span class="o">+</span> <span class="nb">bytes</span><span class="p">([</span><span class="n">SIGHASH_ALL</span><span class="p">])</span>
+            <span class="n">txin</span><span class="o">.</span><span class="n">scriptSig</span> <span class="o">=</span> <span class="n">CScript</span><span class="p">([</span><span class="n">sig</span><span class="p">,</span> <span class="n">secret</span><span class="o">.</span><span class="n">pub</span><span class="p">])</span>
+
+            <span class="k">return</span> <span class="n">tx</span><span class="o">.</span><span class="n">serialize</span><span class="p">()</span><span class="o">.</span><span class="n">hex</span><span class="p">()</span>
+
+        <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
+                <span class="s2">"python-bitcoinlib required for live tx signing. "</span>
+                <span class="s2">"pip install python-bitcoinlib"</span>
+            <span class="p">)</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_broadcast</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">raw_tx_hex</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="n">url</span>  <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">btc_api_base</span><span class="si">}</span><span class="s2">/tx"</span>
+        <span class="n">resp</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">http</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">content</span><span class="o">=</span><span class="n">raw_tx_hex</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span>
+        <span class="n">resp</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">resp</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_wif_to_address</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">wif</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Derive P2PKH address from WIF — requires python-bitcoinlib."""</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">bitcoin.wallet</span><span class="w"> </span><span class="kn">import</span> <span class="n">CBitcoinSecret</span><span class="p">,</span> <span class="n">P2PKHBitcoinAddress</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">bitcoin</span><span class="w"> </span><span class="kn">import</span> <span class="n">SelectParams</span>
+            <span class="n">SelectParams</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">network</span><span class="p">)</span>
+            <span class="n">secret</span> <span class="o">=</span> <span class="n">CBitcoinSecret</span><span class="p">(</span><span class="n">wif</span><span class="p">)</span>
+            <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">P2PKHBitcoinAddress</span><span class="o">.</span><span class="n">from_pubkey</span><span class="p">(</span><span class="n">secret</span><span class="o">.</span><span class="n">pub</span><span class="p">))</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s2">"address_unavailable"</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_explorer_url</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">txid</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="n">base</span> <span class="o">=</span> <span class="s2">"https://blockstream.info/testnet/tx/"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">network</span> <span class="o">==</span> <span class="s2">"testnet"</span> \
+               <span class="k">else</span> <span class="s2">"https://blockstream.info/tx/"</span>
+        <span class="k">return</span> <span class="n">base</span> <span class="o">+</span> <span class="n">txid</span>
+
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="c1"># GUARDIAN MONITOR  (entropy proxy + stability scoring + anomaly detection)</span>
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">GuardianMonitor</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Tracks system health through observable metrics:</span>
+<span class="sd">    - Entropy proxy: rolling measure of output diversity (not physics ΔS)</span>
+<span class="sd">    - Stability score: smoothed 0-1 score derived from response latency + error rate</span>
+<span class="sd">    - Anomaly detection: simple z-score on entropy proxy window</span>
+<span class="sd">    """</span>
+    <span class="n">WINDOW</span> <span class="o">=</span> <span class="mi">100</span>  <span class="c1"># rolling window size</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_entropy_window</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_latency_window</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_error_count</span><span class="p">:</span>    <span class="nb">int</span>   <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_total_count</span><span class="p">:</span>    <span class="nb">int</span>   <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stability</span><span class="p">:</span>      <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sealed</span><span class="p">:</span>         <span class="nb">bool</span>  <span class="o">=</span> <span class="kc">True</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">record</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prompt</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">response</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">latency_ms</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">error</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Record an interaction and return current health snapshot."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_total_count</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="n">error</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_error_count</span> <span class="o">+=</span> <span class="mi">1</span>
+
+        <span class="c1"># Entropy proxy: normalised Shannon entropy of response byte distribution</span>
+        <span class="k">if</span> <span class="n">response</span><span class="p">:</span>
+            <span class="n">counts</span> <span class="o">=</span> <span class="p">{}</span>
+            <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">response</span><span class="p">:</span>
+                <span class="n">counts</span><span class="p">[</span><span class="n">ch</span><span class="p">]</span> <span class="o">=</span> <span class="n">counts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ch</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="n">n</span>     <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+            <span class="n">probs</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="o">/</span> <span class="n">n</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">counts</span><span class="o">.</span><span class="n">values</span><span class="p">()]</span>
+            <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+            <span class="n">h</span> <span class="o">=</span> <span class="o">-</span><span class="nb">sum</span><span class="p">(</span><span class="n">p</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">log2</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">probs</span> <span class="k">if</span> <span class="n">p</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span>
+            <span class="n">h_norm</span> <span class="o">=</span> <span class="n">h</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">log2</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">counts</span><span class="p">),</span> <span class="mi">2</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">h_norm</span> <span class="o">=</span> <span class="mf">0.0</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_entropy_window</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">h_norm</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_entropy_window</span><span class="p">)</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">WINDOW</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_entropy_window</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_latency_window</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">latency_ms</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_latency_window</span><span class="p">)</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">WINDOW</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_latency_window</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+
+        <span class="c1"># Stability score: error rate + latency penalty</span>
+        <span class="n">error_rate</span>    <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_error_count</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">_total_count</span>
+        <span class="n">avg_latency</span>   <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_latency_window</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_latency_window</span><span class="p">)</span>
+        <span class="n">latency_score</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="n">avg_latency</span> <span class="o">/</span> <span class="mf">10000.0</span><span class="p">)</span>  <span class="c1"># penalise &gt;10s</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stability</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">error_rate</span><span class="p">)</span> <span class="o">*</span> <span class="mf">0.7</span> <span class="o">+</span> <span class="n">latency_score</span> <span class="o">*</span> <span class="mf">0.3</span>
+
+        <span class="c1"># Anomaly detection: z-score on entropy window</span>
+        <span class="n">anomaly</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_entropy_window</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">10</span><span class="p">:</span>
+            <span class="kn">import</span><span class="w"> </span><span class="nn">statistics</span>
+            <span class="n">mu</span>    <span class="o">=</span> <span class="n">statistics</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_entropy_window</span><span class="p">)</span>
+            <span class="n">sigma</span> <span class="o">=</span> <span class="n">statistics</span><span class="o">.</span><span class="n">stdev</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_entropy_window</span><span class="p">)</span> <span class="ow">or</span> <span class="mf">1e-9</span>
+            <span class="n">z</span>     <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">h_norm</span> <span class="o">-</span> <span class="n">mu</span><span class="p">)</span> <span class="o">/</span> <span class="n">sigma</span>
+            <span class="n">anomaly</span> <span class="o">=</span> <span class="n">z</span> <span class="o">&gt;</span> <span class="mf">3.0</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sealed</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">anomaly</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stability</span> <span class="o">&gt;</span> <span class="mf">0.5</span>
+
+        <span class="n">ENTROPY_PROXY</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">h_norm</span><span class="p">)</span>
+        <span class="n">STABILITY_SCORE</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_stability</span><span class="p">)</span>
+        <span class="n">FORENSIC_SEALED</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="mi">1</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sealed</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">snapshot</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">snapshot</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"sealed"</span><span class="p">:</span>         <span class="bp">self</span><span class="o">.</span><span class="n">_sealed</span><span class="p">,</span>
+            <span class="s2">"stability"</span><span class="p">:</span>      <span class="nb">round</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_stability</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span>
+            <span class="s2">"entropy_proxy"</span><span class="p">:</span>  <span class="nb">round</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_entropy_window</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="mi">4</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entropy_window</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">,</span>
+            <span class="s2">"error_rate"</span><span class="p">:</span>     <span class="nb">round</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_error_count</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_total_count</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="mi">4</span><span class="p">),</span>
+            <span class="s2">"total_requests"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_total_count</span><span class="p">,</span>
+        <span class="p">}</span>
+
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="c1"># AUDIT TRAIL  (Redis + Merkle)</span>
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">AuditTrail</span><span class="p">:</span>
+    <span class="n">REDIS_KEY</span> <span class="o">=</span> <span class="s2">"lattice:audit:trail"</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">redis_client</span><span class="p">:</span> <span class="n">aioredis</span><span class="o">.</span><span class="n">Redis</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="n">Config</span><span class="p">,</span> <span class="n">pqc</span><span class="p">:</span> <span class="n">PQCLayer</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">redis</span>  <span class="o">=</span> <span class="n">redis_client</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">config</span> <span class="o">=</span> <span class="n">config</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">pqc</span>    <span class="o">=</span> <span class="n">pqc</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">record</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">payload</span><span class="p">:</span> <span class="n">Dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Sign, store, and return the entry hash."""</span>
+        <span class="n">entry</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"timestamp"</span><span class="p">:</span>    <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">UTC</span><span class="p">)</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(),</span>
+            <span class="s2">"event_type"</span><span class="p">:</span>   <span class="n">event_type</span><span class="p">,</span>
+            <span class="s2">"genesis"</span><span class="p">:</span>      <span class="n">GENESIS_HASH</span><span class="p">,</span>
+            <span class="s2">"payload"</span><span class="p">:</span>      <span class="n">payload</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="n">entry_bytes</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+        <span class="n">entry_hash</span>  <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">entry_bytes</span><span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
+        <span class="n">entry</span><span class="p">[</span><span class="s2">"hash"</span><span class="p">]</span> <span class="o">=</span> <span class="n">entry_hash</span>
+
+        <span class="c1"># ML-DSA-65 signature</span>
+        <span class="n">sig</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">pqc</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="n">entry_bytes</span><span class="p">)</span>
+        <span class="n">entry</span><span class="p">[</span><span class="s2">"pqc_signature"</span><span class="p">]</span> <span class="o">=</span> <span class="n">sig</span><span class="o">.</span><span class="n">hex</span><span class="p">()</span> <span class="k">if</span> <span class="n">sig</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">entry</span><span class="p">[</span><span class="s2">"pqc_alg"</span><span class="p">]</span>       <span class="o">=</span> <span class="s2">"ML-DSA-65"</span> <span class="k">if</span> <span class="n">sig</span> <span class="k">else</span> <span class="kc">None</span>
+
+        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">redis</span><span class="o">.</span><span class="n">rpush</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">REDIS_KEY</span><span class="p">,</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">entry</span><span class="p">))</span>
+        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">redis</span><span class="o">.</span><span class="n">expire</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">REDIS_KEY</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">audit_ttl_secs</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">entry_hash</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_all</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">]:</span>
+        <span class="n">raw</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">redis</span><span class="o">.</span><span class="n">lrange</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">REDIS_KEY</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">raw</span><span class="p">]</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">merkle_root</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Return current Merkle root hex and leaf count."""</span>
+        <span class="n">entries</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_all</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">entries</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="sa">b</span><span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">(),</span> <span class="mi">0</span>
+        <span class="n">leaves</span> <span class="o">=</span> <span class="p">[</span><span class="n">e</span><span class="p">[</span><span class="s2">"hash"</span><span class="p">]</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">]</span>
+        <span class="n">root</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">build_merkle_tree</span><span class="p">(</span><span class="n">leaves</span><span class="p">)</span>
+        <span class="n">root_hex</span> <span class="o">=</span> <span class="n">root</span><span class="o">.</span><span class="n">hex</span><span class="p">()</span>
+        <span class="n">MERKLE_ROOT_GAUGE</span><span class="o">.</span><span class="n">info</span><span class="p">({</span><span class="s2">"root"</span><span class="p">:</span> <span class="n">root_hex</span><span class="p">})</span>
+        <span class="k">return</span> <span class="n">root_hex</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">leaves</span><span class="p">)</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">inclusion_proof</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">entry_hash</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Return RFC6962 inclusion proof for a given entry hash."""</span>
+        <span class="n">entries</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_all</span><span class="p">()</span>
+        <span class="n">hashes</span>  <span class="o">=</span> <span class="p">[</span><span class="n">e</span><span class="p">[</span><span class="s2">"hash"</span><span class="p">]</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">]</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">idx</span> <span class="o">=</span> <span class="n">hashes</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">entry_hash</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">leaves</span> <span class="o">=</span> <span class="p">[</span><span class="n">h</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">hashes</span><span class="p">]</span>
+        <span class="n">root</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">build_merkle_tree</span><span class="p">(</span><span class="n">leaves</span><span class="p">)</span>
+        <span class="n">proof</span>   <span class="o">=</span> <span class="n">merkle_proof</span><span class="p">(</span><span class="n">leaves</span><span class="p">,</span> <span class="n">idx</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"entry_hash"</span><span class="p">:</span> <span class="n">entry_hash</span><span class="p">,</span>
+            <span class="s2">"index"</span><span class="p">:</span>      <span class="n">idx</span><span class="p">,</span>
+            <span class="s2">"leaf_count"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">leaves</span><span class="p">),</span>
+            <span class="s2">"merkle_root"</span><span class="p">:</span><span class="n">root</span><span class="o">.</span><span class="n">hex</span><span class="p">(),</span>
+            <span class="s2">"proof"</span><span class="p">:</span>      <span class="n">proof</span><span class="p">,</span>
+        <span class="p">}</span>
+
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="c1"># RAG LAYER  (Ollama + Chroma)</span>
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">RAGLayer</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="n">Config</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">config</span> <span class="o">=</span> <span class="n">config</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_vectorstore</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_llm</span>         <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">setup</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">RAG_AVAILABLE</span><span class="p">:</span>
+            <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"rag_unavailable"</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="s2">"LangChain/Ollama not installed"</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">embeddings</span> <span class="o">=</span> <span class="n">OllamaEmbeddings</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">ollama_model</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_vectorstore</span> <span class="o">=</span> <span class="n">Chroma</span><span class="p">(</span>
+                <span class="n">persist_directory</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">chroma_dir</span><span class="p">,</span>
+                <span class="n">embedding_function</span><span class="o">=</span><span class="n">embeddings</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_llm</span> <span class="o">=</span> <span class="n">OllamaLLM</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">ollama_model</span><span class="p">)</span>
+            <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"rag_ready"</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">ollama_model</span><span class="p">,</span> <span class="n">chroma</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">chroma_dir</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"rag_setup_failed"</span><span class="p">,</span> <span class="n">error</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">))</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prompt</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">k</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">4</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Retrieve top-k relevant chunks, then generate a grounded response.</span>
+<span class="sd">        Returns (response_text, list_of_source_chunks).</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_vectorstore</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_llm</span><span class="p">:</span>
+            <span class="k">return</span> <span class="sa">f</span><span class="s2">"[RAG unavailable] Echo: </span><span class="si">{</span><span class="n">prompt</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="p">[]</span>
+
+        <span class="n">loop</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">get_event_loop</span><span class="p">()</span>
+        <span class="n">docs</span> <span class="o">=</span> <span class="k">await</span> <span class="n">loop</span><span class="o">.</span><span class="n">run_in_executor</span><span class="p">(</span>
+            <span class="kc">None</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_vectorstore</span><span class="o">.</span><span class="n">similarity_search</span><span class="p">(</span><span class="n">prompt</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="n">context</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">---</span><span class="se">\n\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">page_content</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">docs</span><span class="p">)</span>
+        <span class="n">full_prompt</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Context from knowledge base:</span><span class="se">\n</span><span class="si">{</span><span class="n">context</span><span class="si">}</span><span class="se">\n\n</span><span class="s2">"</span>
+            <span class="sa">f</span><span class="s2">"Question: </span><span class="si">{</span><span class="n">prompt</span><span class="si">}</span><span class="se">\n\n</span><span class="s2">"</span>
+            <span class="sa">f</span><span class="s2">"Answer based strictly on the context above:"</span>
+        <span class="p">)</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">loop</span><span class="o">.</span><span class="n">run_in_executor</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_llm</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">full_prompt</span><span class="p">))</span>
+        <span class="n">sources</span>  <span class="o">=</span> <span class="p">[</span><span class="n">d</span><span class="o">.</span><span class="n">page_content</span><span class="p">[:</span><span class="mi">120</span><span class="p">]</span> <span class="o">+</span> <span class="s2">"..."</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">docs</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">response</span><span class="p">,</span> <span class="n">sources</span>
+
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="c1"># HTTP SERVER</span>
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">RateLimiter</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rpm</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rpm</span>      <span class="o">=</span> <span class="n">rpm</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_buckets</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">client_ip</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="n">now</span>    <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span>
+        <span class="n">bucket</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_buckets</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">client_ip</span><span class="p">,</span> <span class="p">[])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_buckets</span><span class="p">[</span><span class="n">client_ip</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">bucket</span> <span class="k">if</span> <span class="n">now</span> <span class="o">-</span> <span class="n">t</span> <span class="o">&lt;</span> <span class="mi">60</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_buckets</span><span class="p">[</span><span class="n">client_ip</span><span class="p">])</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rpm</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_buckets</span><span class="p">[</span><span class="n">client_ip</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">now</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">True</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">auth_middleware</span><span class="p">(</span><span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="nd">@web</span><span class="o">.</span><span class="n">middleware</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">middleware</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">web</span><span class="o">.</span><span class="n">Request</span><span class="p">,</span> <span class="n">handler</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">path</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"/health"</span><span class="p">,</span> <span class="s2">"/metrics"</span><span class="p">):</span>
+            <span class="k">return</span> <span class="k">await</span> <span class="n">handler</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Authorization"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">"Bearer "</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">hmac</span><span class="o">.</span><span class="n">compare_digest</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">api_key</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">web</span><span class="o">.</span><span class="n">json_response</span><span class="p">({</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"unauthorized"</span><span class="p">},</span> <span class="n">status</span><span class="o">=</span><span class="mi">401</span><span class="p">)</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="n">handler</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">middleware</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">LatticeServer</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">config</span><span class="p">:</span>   <span class="n">Config</span><span class="p">,</span>
+        <span class="n">pqc</span><span class="p">:</span>      <span class="n">PQCLayer</span><span class="p">,</span>
+        <span class="n">anchoring</span><span class="p">:</span><span class="n">BitcoinAnchoring</span><span class="p">,</span>
+        <span class="n">guardian</span><span class="p">:</span> <span class="n">GuardianMonitor</span><span class="p">,</span>
+        <span class="n">audit</span><span class="p">:</span>    <span class="n">AuditTrail</span><span class="p">,</span>
+        <span class="n">rag</span><span class="p">:</span>      <span class="n">RAGLayer</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">config</span>    <span class="o">=</span> <span class="n">config</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">pqc</span>       <span class="o">=</span> <span class="n">pqc</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">anchoring</span> <span class="o">=</span> <span class="n">anchoring</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">guardian</span>  <span class="o">=</span> <span class="n">guardian</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">audit</span>     <span class="o">=</span> <span class="n">audit</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rag</span>       <span class="o">=</span> <span class="n">rag</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rate</span>      <span class="o">=</span> <span class="n">RateLimiter</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">rate_limit_rpm</span><span class="p">)</span>
+
+    <span class="c1"># ── GET /health ──────────────────────────────────────────────────────────</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">health</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">req</span><span class="p">:</span> <span class="n">web</span><span class="o">.</span><span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">web</span><span class="o">.</span><span class="n">Response</span><span class="p">:</span>
+        <span class="n">root</span><span class="p">,</span> <span class="n">count</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">audit</span><span class="o">.</span><span class="n">merkle_root</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">web</span><span class="o">.</span><span class="n">json_response</span><span class="p">({</span>
+            <span class="s2">"status"</span><span class="p">:</span>       <span class="s2">"ok"</span><span class="p">,</span>
+            <span class="s2">"version"</span><span class="p">:</span>      <span class="s2">"0.38"</span><span class="p">,</span>
+            <span class="s2">"genesis"</span><span class="p">:</span>      <span class="n">GENESIS_HASH</span><span class="p">,</span>
+            <span class="s2">"network"</span><span class="p">:</span>      <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">bitcoin_network</span><span class="p">,</span>
+            <span class="s2">"audit_leaves"</span><span class="p">:</span> <span class="n">count</span><span class="p">,</span>
+            <span class="s2">"merkle_root"</span><span class="p">:</span>  <span class="n">root</span><span class="p">,</span>
+            <span class="s2">"guardian"</span><span class="p">:</span>     <span class="bp">self</span><span class="o">.</span><span class="n">guardian</span><span class="o">.</span><span class="n">snapshot</span><span class="p">(),</span>
+        <span class="p">})</span>
+
+    <span class="c1"># ── GET /pqc_status ──────────────────────────────────────────────────────</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">pqc_status</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">req</span><span class="p">:</span> <span class="n">web</span><span class="o">.</span><span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">web</span><span class="o">.</span><span class="n">Response</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">web</span><span class="o">.</span><span class="n">json_response</span><span class="p">({</span>
+            <span class="s2">"pqc_available"</span><span class="p">:</span>  <span class="n">OQS_AVAILABLE</span><span class="p">,</span>
+            <span class="s2">"sig_alg"</span><span class="p">:</span>        <span class="s2">"ML-DSA-65"</span><span class="p">,</span>
+            <span class="s2">"kem_alg"</span><span class="p">:</span>        <span class="s2">"ML-KEM-768"</span><span class="p">,</span>
+            <span class="s2">"sig_public_key"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">pqc</span><span class="o">.</span><span class="n">sig_public_hex</span><span class="p">[:</span><span class="mi">64</span><span class="p">]</span> <span class="o">+</span> <span class="s2">"..."</span><span class="p">,</span>
+            <span class="s2">"kem_public_key"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">pqc</span><span class="o">.</span><span class="n">kem_public_hex</span><span class="p">[:</span><span class="mi">64</span><span class="p">]</span> <span class="o">+</span> <span class="s2">"..."</span><span class="p">,</span>
+            <span class="s2">"genesis"</span><span class="p">:</span>        <span class="n">GENESIS_HASH</span><span class="p">,</span>
+        <span class="p">})</span>
+
+    <span class="c1"># ── POST /anchor ─────────────────────────────────────────────────────────</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">anchor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">req</span><span class="p">:</span> <span class="n">web</span><span class="o">.</span><span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">web</span><span class="o">.</span><span class="n">Response</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Anchor arbitrary data to Bitcoin.</span>
+<span class="sd">        Body: {"data": "&lt;hex or utf8 string&gt;", "dry_run": bool}</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">rate</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">req</span><span class="o">.</span><span class="n">remote</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">web</span><span class="o">.</span><span class="n">json_response</span><span class="p">({</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"rate_limit_exceeded"</span><span class="p">},</span> <span class="n">status</span><span class="o">=</span><span class="mi">429</span><span class="p">)</span>
+
+        <span class="n">body</span>     <span class="o">=</span> <span class="k">await</span> <span class="n">req</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+        <span class="n">raw_data</span> <span class="o">=</span> <span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"data"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+        <span class="n">dry_run</span>  <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"dry_run"</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>  <span class="c1"># default safe</span>
+
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_data</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="n">raw_bytes</span> <span class="o">=</span> <span class="n">raw_data</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">raw_bytes</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">raw_data</span><span class="p">)</span>
+
+        <span class="n">data_hash</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">raw_bytes</span><span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+
+        <span class="c1"># Sign hash with ML-DSA-65</span>
+        <span class="n">sig</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">pqc</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="n">data_hash</span><span class="p">)</span>
+
+        <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">anchoring</span><span class="o">.</span><span class="n">anchor</span><span class="p">(</span><span class="n">data_hash</span><span class="p">,</span> <span class="n">dry_run</span><span class="o">=</span><span class="n">dry_run</span><span class="p">)</span>
+        <span class="n">result</span><span class="p">[</span><span class="s2">"pqc_signature"</span><span class="p">]</span> <span class="o">=</span> <span class="n">sig</span><span class="o">.</span><span class="n">hex</span><span class="p">()</span> <span class="k">if</span> <span class="n">sig</span> <span class="k">else</span> <span class="kc">None</span>
+
+        <span class="c1"># Audit trail entry</span>
+        <span class="n">entry_hash</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">audit</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">"anchor"</span><span class="p">,</span> <span class="p">{</span>
+            <span class="s2">"data_hash"</span><span class="p">:</span>   <span class="n">data_hash</span><span class="o">.</span><span class="n">hex</span><span class="p">(),</span>
+            <span class="s2">"anchor"</span><span class="p">:</span>      <span class="n">result</span><span class="p">,</span>
+            <span class="s2">"dry_run"</span><span class="p">:</span>     <span class="n">dry_run</span><span class="p">,</span>
+        <span class="p">})</span>
+        <span class="n">result</span><span class="p">[</span><span class="s2">"audit_entry_hash"</span><span class="p">]</span> <span class="o">=</span> <span class="n">entry_hash</span>
+
+        <span class="k">return</span> <span class="n">web</span><span class="o">.</span><span class="n">json_response</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+
+    <span class="c1"># ── GET /anchor/{txid} ───────────────────────────────────────────────────</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">anchor_status</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">req</span><span class="p">:</span> <span class="n">web</span><span class="o">.</span><span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">web</span><span class="o">.</span><span class="n">Response</span><span class="p">:</span>
+        <span class="n">txid</span>   <span class="o">=</span> <span class="n">req</span><span class="o">.</span><span class="n">match_info</span><span class="p">[</span><span class="s2">"txid"</span><span class="p">]</span>
+        <span class="n">status</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">anchoring</span><span class="o">.</span><span class="n">get_tx_status</span><span class="p">(</span><span class="n">txid</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">web</span><span class="o">.</span><span class="n">json_response</span><span class="p">(</span><span class="n">status</span><span class="p">)</span>
+
+    <span class="c1"># ── POST /query ──────────────────────────────────────────────────────────</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">req</span><span class="p">:</span> <span class="n">web</span><span class="o">.</span><span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">web</span><span class="o">.</span><span class="n">Response</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""RAG query with guardian monitoring."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">rate</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">req</span><span class="o">.</span><span class="n">remote</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">web</span><span class="o">.</span><span class="n">json_response</span><span class="p">({</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"rate_limit_exceeded"</span><span class="p">},</span> <span class="n">status</span><span class="o">=</span><span class="mi">429</span><span class="p">)</span>
+
+        <span class="n">body</span>   <span class="o">=</span> <span class="k">await</span> <span class="n">req</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+        <span class="n">prompt</span> <span class="o">=</span> <span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"prompt"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">prompt</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">web</span><span class="o">.</span><span class="n">json_response</span><span class="p">({</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"prompt required"</span><span class="p">},</span> <span class="n">status</span><span class="o">=</span><span class="mi">400</span><span class="p">)</span>
+
+        <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">response</span><span class="p">,</span> <span class="n">sources</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">rag</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">prompt</span><span class="p">)</span>
+            <span class="n">latency_ms</span> <span class="o">=</span> <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span><span class="p">)</span> <span class="o">*</span> <span class="mi">1000</span>
+            <span class="n">health</span>     <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">guardian</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="n">prompt</span><span class="p">,</span> <span class="n">response</span><span class="p">,</span> <span class="n">latency_ms</span><span class="p">,</span> <span class="n">error</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+            <span class="n">entry_hash</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">audit</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">"query"</span><span class="p">,</span> <span class="p">{</span>
+                <span class="s2">"prompt_hash"</span><span class="p">:</span>   <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">prompt</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">(),</span>
+                <span class="s2">"response_hash"</span><span class="p">:</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">(),</span>
+                <span class="s2">"latency_ms"</span><span class="p">:</span>    <span class="nb">round</span><span class="p">(</span><span class="n">latency_ms</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span>
+            <span class="p">})</span>
+            <span class="k">return</span> <span class="n">web</span><span class="o">.</span><span class="n">json_response</span><span class="p">({</span>
+                <span class="s2">"response"</span><span class="p">:</span>        <span class="n">response</span><span class="p">,</span>
+                <span class="s2">"sources"</span><span class="p">:</span>         <span class="n">sources</span><span class="p">,</span>
+                <span class="s2">"latency_ms"</span><span class="p">:</span>      <span class="nb">round</span><span class="p">(</span><span class="n">latency_ms</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span>
+                <span class="s2">"guardian"</span><span class="p">:</span>        <span class="n">health</span><span class="p">,</span>
+                <span class="s2">"audit_entry"</span><span class="p">:</span>     <span class="n">entry_hash</span><span class="p">,</span>
+                <span class="s2">"genesis"</span><span class="p">:</span>         <span class="n">GENESIS_HASH</span><span class="p">,</span>
+            <span class="p">})</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="n">latency_ms</span> <span class="o">=</span> <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span><span class="p">)</span> <span class="o">*</span> <span class="mi">1000</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">guardian</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="n">prompt</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="n">latency_ms</span><span class="p">,</span> <span class="n">error</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"query_error"</span><span class="p">,</span> <span class="n">error</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">))</span>
+            <span class="k">return</span> <span class="n">web</span><span class="o">.</span><span class="n">json_response</span><span class="p">({</span><span class="s2">"error"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">)},</span> <span class="n">status</span><span class="o">=</span><span class="mi">500</span><span class="p">)</span>
+
+    <span class="c1"># ── GET /merkle ──────────────────────────────────────────────────────────</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">merkle</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">req</span><span class="p">:</span> <span class="n">web</span><span class="o">.</span><span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">web</span><span class="o">.</span><span class="n">Response</span><span class="p">:</span>
+        <span class="n">root</span><span class="p">,</span> <span class="n">count</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">audit</span><span class="o">.</span><span class="n">merkle_root</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">web</span><span class="o">.</span><span class="n">json_response</span><span class="p">({</span>
+            <span class="s2">"merkle_root"</span><span class="p">:</span>  <span class="n">root</span><span class="p">,</span>
+            <span class="s2">"leaf_count"</span><span class="p">:</span>   <span class="n">count</span><span class="p">,</span>
+            <span class="s2">"genesis"</span><span class="p">:</span>      <span class="n">GENESIS_HASH</span><span class="p">,</span>
+            <span class="s2">"rfc6962"</span><span class="p">:</span>      <span class="kc">True</span><span class="p">,</span>
+        <span class="p">})</span>
+
+    <span class="c1"># ── GET /merkle/proof/{entry_hash} ───────────────────────────────────────</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">merkle_proof_endpoint</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">req</span><span class="p">:</span> <span class="n">web</span><span class="o">.</span><span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">web</span><span class="o">.</span><span class="n">Response</span><span class="p">:</span>
+        <span class="n">entry_hash</span> <span class="o">=</span> <span class="n">req</span><span class="o">.</span><span class="n">match_info</span><span class="p">[</span><span class="s2">"entry_hash"</span><span class="p">]</span>
+        <span class="n">proof</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">audit</span><span class="o">.</span><span class="n">inclusion_proof</span><span class="p">(</span><span class="n">entry_hash</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">proof</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">web</span><span class="o">.</span><span class="n">json_response</span><span class="p">({</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"entry not found"</span><span class="p">},</span> <span class="n">status</span><span class="o">=</span><span class="mi">404</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">web</span><span class="o">.</span><span class="n">json_response</span><span class="p">(</span><span class="n">proof</span><span class="p">)</span>
+
+    <span class="c1"># ── GET /audit ───────────────────────────────────────────────────────────</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">audit_log</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">req</span><span class="p">:</span> <span class="n">web</span><span class="o">.</span><span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">web</span><span class="o">.</span><span class="n">Response</span><span class="p">:</span>
+        <span class="n">entries</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">audit</span><span class="o">.</span><span class="n">get_all</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">web</span><span class="o">.</span><span class="n">json_response</span><span class="p">({</span>
+            <span class="s2">"count"</span><span class="p">:</span>   <span class="nb">len</span><span class="p">(</span><span class="n">entries</span><span class="p">),</span>
+            <span class="s2">"entries"</span><span class="p">:</span> <span class="n">entries</span><span class="p">[</span><span class="o">-</span><span class="mi">50</span><span class="p">:],</span>  <span class="c1"># last 50 for pagination safety</span>
+        <span class="p">})</span>
+
+
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="c1"># ENTRYPOINT</span>
+<span class="c1"># ══════════════════════════════════════════════════════════════════════════════</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="c1"># Hard enforcement — raises RuntimeError on mismatch</span>
+    <span class="n">verify_genesis</span><span class="p">()</span>
+
+    <span class="n">config</span> <span class="o">=</span> <span class="n">Config</span><span class="p">()</span>
+
+    <span class="c1"># Redis</span>
+    <span class="n">redis_client</span> <span class="o">=</span> <span class="k">await</span> <span class="n">aioredis</span><span class="o">.</span><span class="n">from_url</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">redis_url</span><span class="p">,</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">redis_client</span><span class="o">.</span><span class="n">ping</span><span class="p">()</span>
+    <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"redis_connected"</span><span class="p">,</span> <span class="n">url</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">redis_url</span><span class="p">)</span>
+
+    <span class="c1"># PQC</span>
+    <span class="n">pqc</span> <span class="o">=</span> <span class="n">PQCLayer</span><span class="p">()</span>
+    <span class="n">pqc</span><span class="o">.</span><span class="n">setup</span><span class="p">()</span>
+
+    <span class="c1"># Bitcoin anchoring</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">()</span> <span class="k">as</span> <span class="n">http</span><span class="p">:</span>
+        <span class="n">anchoring</span> <span class="o">=</span> <span class="n">BitcoinAnchoring</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">http</span><span class="p">)</span>
+        <span class="n">guardian</span>  <span class="o">=</span> <span class="n">GuardianMonitor</span><span class="p">()</span>
+        <span class="n">audit</span>     <span class="o">=</span> <span class="n">AuditTrail</span><span class="p">(</span><span class="n">redis_client</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">pqc</span><span class="p">)</span>
+        <span class="n">rag</span>       <span class="o">=</span> <span class="n">RAGLayer</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+        <span class="n">rag</span><span class="o">.</span><span class="n">setup</span><span class="p">()</span>
+
+        <span class="n">server</span> <span class="o">=</span> <span class="n">LatticeServer</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">pqc</span><span class="p">,</span> <span class="n">anchoring</span><span class="p">,</span> <span class="n">guardian</span><span class="p">,</span> <span class="n">audit</span><span class="p">,</span> <span class="n">rag</span><span class="p">)</span>
+
+        <span class="n">app</span> <span class="o">=</span> <span class="n">web</span><span class="o">.</span><span class="n">Application</span><span class="p">(</span>
+            <span class="n">client_max_size</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">max_body_bytes</span><span class="p">,</span>
+            <span class="n">middlewares</span><span class="o">=</span><span class="p">[</span><span class="n">auth_middleware</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">api_key</span><span class="p">)],</span>
+        <span class="p">)</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">router</span><span class="o">.</span><span class="n">add_get</span> <span class="p">(</span><span class="s2">"/health"</span><span class="p">,</span>                    <span class="n">server</span><span class="o">.</span><span class="n">health</span><span class="p">)</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">router</span><span class="o">.</span><span class="n">add_get</span> <span class="p">(</span><span class="s2">"/pqc_status"</span><span class="p">,</span>                <span class="n">server</span><span class="o">.</span><span class="n">pqc_status</span><span class="p">)</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">router</span><span class="o">.</span><span class="n">add_post</span><span class="p">(</span><span class="s2">"/anchor"</span><span class="p">,</span>                    <span class="n">server</span><span class="o">.</span><span class="n">anchor</span><span class="p">)</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">router</span><span class="o">.</span><span class="n">add_get</span> <span class="p">(</span><span class="s2">"/anchor/</span><span class="si">{txid}</span><span class="s2">"</span><span class="p">,</span>             <span class="n">server</span><span class="o">.</span><span class="n">anchor_status</span><span class="p">)</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">router</span><span class="o">.</span><span class="n">add_post</span><span class="p">(</span><span class="s2">"/query"</span><span class="p">,</span>                     <span class="n">server</span><span class="o">.</span><span class="n">query</span><span class="p">)</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">router</span><span class="o">.</span><span class="n">add_get</span> <span class="p">(</span><span class="s2">"/merkle"</span><span class="p">,</span>                    <span class="n">server</span><span class="o">.</span><span class="n">merkle</span><span class="p">)</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">router</span><span class="o">.</span><span class="n">add_get</span> <span class="p">(</span><span class="s2">"/merkle/proof/</span><span class="si">{entry_hash}</span><span class="s2">"</span><span class="p">,</span> <span class="n">server</span><span class="o">.</span><span class="n">merkle_proof_endpoint</span><span class="p">)</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">router</span><span class="o">.</span><span class="n">add_get</span> <span class="p">(</span><span class="s2">"/audit"</span><span class="p">,</span>                     <span class="n">server</span><span class="o">.</span><span class="n">audit_log</span><span class="p">)</span>
+
+        <span class="n">prom</span><span class="o">.</span><span class="n">start_http_server</span><span class="p">(</span><span class="mi">9090</span><span class="p">)</span>
+
+        <span class="n">runner</span> <span class="o">=</span> <span class="n">web</span><span class="o">.</span><span class="n">AppRunner</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
+        <span class="k">await</span> <span class="n">runner</span><span class="o">.</span><span class="n">setup</span><span class="p">()</span>
+        <span class="n">site</span> <span class="o">=</span> <span class="n">web</span><span class="o">.</span><span class="n">TCPSite</span><span class="p">(</span><span class="n">runner</span><span class="p">,</span> <span class="n">config</span><span class="o">.</span><span class="n">api_host</span><span class="p">,</span> <span class="n">config</span><span class="o">.</span><span class="n">api_port</span><span class="p">)</span>
+        <span class="k">await</span> <span class="n">site</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="s2">"═"</span> <span class="o">*</span> <span class="mi">80</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"  Lattice Keeper v0.38 — Production"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Network   : </span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">bitcoin_network</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  API       : http://</span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">api_host</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">api_port</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Prometheus: http://localhost:9090"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Genesis   : </span><span class="si">{</span><span class="n">GENESIS_HASH</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  PQC       : </span><span class="si">{</span><span class="s1">'ML-DSA-65 + ML-KEM-768'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">OQS_AVAILABLE</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'DISABLED (install oqs)'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  RAG       : </span><span class="si">{</span><span class="s1">'Ollama + Chroma'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">RAG_AVAILABLE</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'DISABLED (install langchain)'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  API Key   : </span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">api_key</span><span class="p">[:</span><span class="mi">8</span><span class="p">]</span><span class="si">}</span><span class="s2">... (set API_KEY env to fix)"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"═"</span> <span class="o">*</span> <span class="mi">80</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+
+        <span class="c1"># Anchor the genesis hash itself at startup</span>
+        <span class="n">genesis_bytes</span> <span class="o">=</span> <span class="nb">bytes</span><span class="o">.</span><span class="n">fromhex</span><span class="p">(</span><span class="n">GENESIS_HASH</span><span class="p">)</span>
+        <span class="n">startup_anchor</span> <span class="o">=</span> <span class="k">await</span> <span class="n">anchoring</span><span class="o">.</span><span class="n">anchor</span><span class="p">(</span><span class="n">genesis_bytes</span><span class="p">,</span> <span class="n">dry_run</span><span class="o">=</span><span class="ow">not</span> <span class="n">config</span><span class="o">.</span><span class="n">btc_wif_key</span><span class="p">)</span>
+        <span class="k">await</span> <span class="n">audit</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">"startup"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"genesis_anchor"</span><span class="p">:</span> <span class="n">startup_anchor</span><span class="p">})</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"startup_complete"</span><span class="p">,</span> <span class="n">anchor</span><span class="o">=</span><span class="n">startup_anchor</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">))</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">Event</span><span class="p">()</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">KeyboardInterrupt</span><span class="p">,</span> <span class="ne">SystemExit</span><span class="p">):</span>
+            <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"shutdown"</span><span class="p">)</span>
+            <span class="k">await</span> <span class="n">runner</span><span class="o">.</span><span class="n">cleanup</span><span class="p">()</span>
+            <span class="k">await</span> <span class="n">redis_client</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</div>
+
+  <footer class="page-end">© 2026 Jay Vallea · JAY.01 · Master Nebula. All rights reserved. Archived earlier release, published as written. No keys are included.</footer>
+</article>
+
+<script src="../script.js"></script>
+</body>
+</html>
