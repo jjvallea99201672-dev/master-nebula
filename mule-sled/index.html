@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MULE Sled — continued design (round 3) — Jay Vallea</title>
-<meta name="description" content="MULE Sled continued design, round 3: a flatbed drone sled a car can drive onto, plus a tethered MULE Bridge. Design in progress, not built.">
+<title>MULE Sled — continued design (rounds 1–15) — Jay Vallea</title>
+<meta name="description" content="MULE Sled continued design, rounds 1–15: a flatbed drone sled a car can drive onto, a tethered MULE Bridge, control and ops sims, a costed prototype plan, rocket uses, and BellNet for the bridge. Design in progress, not built.">
 <meta name="theme-color" content="#05060f">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
@@ -38,6 +38,7 @@
   .paper th{color:var(--gold);font-weight:600}
   .paper blockquote{margin:1em 0;padding:.2em 0 .2em 1em;border-left:3px solid var(--gold);color:var(--text)}
   .paper blockquote p{margin:.2em 0}
+  .paper code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:rgba(255,255,255,.07);padding:.08em .32em;border-radius:4px}
 </style>
 </head>
 <body>
@@ -58,7 +59,7 @@
   <a class="back" href="../#software">← Back to Master Nebula</a>
   <p class="eyebrow">Jay Vallea · Master Nebula</p>
   <h1>MULE Sled — continued design</h1>
-  <p class="subtitle">Round 3 · design in progress, not built</p>
+  <p class="subtitle">Rounds 1–15 · design in progress, not built</p>
 
   <figure class="local-vid">
     <video controls playsinline preload="metadata" poster="../assets/video/mule-sled.jpg" title="MULE: a concept explainer">
@@ -68,15 +69,16 @@
   </figure>
 
   <div class="status">
-    <p><strong>Started:</strong> 2026-11-18, from a pasted design thread (user + another engine). <strong>Status:</strong> design in progress, not built, not verified hardware. Numbers below are Ember-checked where marked; the rest are the thread&#x27;s figures, carried forward as design inputs, not facts. <strong>Round 2 (2026-11-18) resolved the round-1 open questions — §6 is current, and §2–§3 figures are superseded wherever §6 says so.</strong> <strong>Round 3 (2026-11-18) added §7 — joint drawn, fans and power sourced.</strong></p>
+    <p><strong>Started:</strong> 2026-11-18, from a pasted design thread (user + another engine). <strong>Status:</strong> design in progress, not built, not verified hardware. Numbers below are Ember-checked where marked; the rest are the thread&#x27;s figures, carried forward as design inputs, not facts. <strong>Round 2 (2026-11-18) resolved the round-1 open questions — §6 is current, and §2–§3 figures are superseded wherever §6 says so.</strong> <strong>Round 3 (2026-11-18) added §7 — joint drawn, fans and power sourced.</strong> <strong>Round 4 (2026-11-18) added §8 — control sim.</strong> <strong>Round 5 (2026-11-18) added §9 — bridge station-keeping sim.</strong> <strong>Round 6 (2026-11-18) added §10 — crossing-rate / operations sim.</strong> <strong>Round 7 (2026-11-18) added §11 — the car as power plant.</strong> <strong>Round 8 (2026-11-18) added §12 — flying-car transit sim.</strong> <strong>Round 9 (2026-11-18) added §13 — cost estimate.</strong> <strong>Round 10 (2026-11-18) added §14 — prototype build plan.</strong> <strong>Round 11 (2026-11-18) added §15 — MULE for rockets.</strong> <strong>Round 12 (2026-11-18) added §16 — gimballed allocation.</strong> <strong>Round 13 (2026-11-18) added §17 — the tethered test rig.</strong> <strong>Round 15 (2026-11-18) added §18 — BellNet for the MULE bridge.</strong> <strong>Round 16 (2026-11-19) added §18.9 — simulated bench test.</strong></p>
   </div>
 
   <div class="downloads row">
+    <a class="btn" href="mule-sled-full.md" download>Download the full design (markdown)</a>
     <a class="btn" href="mule-sled-round-3.md" download>Download round 3 (markdown)</a>
     <a class="btn" href="mule-sled-round-2.md" download>Download round 2 (markdown)</a>
     <a class="btn" href="mule-sled-round-2.pdf" download>Download round 2 (PDF)</a>
   </div>
-  <p class="note">This page is the round-3 text (2026-11-18), including superseded figures left visible as written. The PDF is a typographic export of round 2: the same content as the round-2 markdown, without §7. Differences from the markdown are layout and table wrapping only.</p>
+  <p class="note">This page is the full design through round 16 (2026-11-19), including superseded figures left visible as written. The earlier markdown and PDF downloads are snapshots of rounds 2 and 3. The deck-joint drawing is still at <a href="deck-joint/">MULE Bridge — Deck Joint</a>.</p>
 
   <h2>1. The concept (recap)</h2>
   <p>Car stays a car. Sled stays a sled. They only meet for 5 minutes.</p>
@@ -461,8 +463,7 @@
     <li><strong>Single sled, sandbags.</strong> C-config sled, 2,839 kg sandbag load, tethered hover in a netted area, 60 s. Measure power draw, hold position within ±0.5 m, vibration at the deck. Pass: power within 10% of the 1,419 kW prediction, position held.</li>
     <li><strong>Fan-out.</strong> Same hover, cut 2 fans by throttle command, verify controlled descent and landing, no tip-over. Pass: lands level, deck stays within 5° of horizontal throughout.</li>
   </ol>
-  <h3>6.9 Open questions (new list) — resolved in §7 (round 3), except the</h3>
-  <p>control sim, which is round 4</p>
+  <h3>6.9 Open questions (new list) — resolved in §7 (round 3), except the control sim, which is round 4</h3>
   <ul>
     <li>Deck joint drawing — <strong>done</strong>, see §7.1.</li>
     <li>Real fan units — <strong>researched</strong>, see §7.2.</li>
@@ -517,14 +518,764 @@
     <li>Rough scaling for the 1.0 m fan (tip speed ~180 m/s, Mach 0.52, ~3,400 RPM): inverse-square from the Schübeler figure suggests <strong>~85–93 dBA at 7 m</strong>. Rough — label it as an estimate, not a measurement.</li>
     <li>Plan: measure at 7 m and at 120 m in prototype testing. The civilian case depends on the measurement, not the estimate.</li>
   </ul>
-  <h3>7.7 Open questions (new list)</h3>
+  <h3>7.7 Open questions (new list) — control sim done and tether cable closed in §8 (round 4); the rest carries to the round-5 list at §8.7</h3>
   <ul>
     <li>Fan supplier outreach: eP05-21 pricing and lead time for 60 units (prototype cluster).</li>
-    <li>Control sim (round 4): allocation + hover + fan-out in Python.</li>
-    <li>Tether cable: exact conductor size and weight once the bank-to-sled route is fixed.</li>
     <li>Joint drawing review (his call), then build one joint and load-test the pin.</li>
     <li>Noise: nothing to do until the prototype fan runs.</li>
   </ul>
+
+  <h2 id="s8">8. Design round 4 — control sim (2026-11-18)</h2>
+  <p>Script: <code>mule_control_sim.py</code> ; plots: <code>mule_control_sim_plots.png</code>.</p>
+  <p>Method: cascaded PID (position → attitude → allocation), bounded least-squares allocation (scipy <code>lsq_linear</code>, BVLS) re-solved every 10 ms. Roll/pitch weighted 10× over thrust and yaw — stay level first, accept descent second, let the heading drift third. The first version of the sim used solve-then-clip allocation and diverged after a fan failure; the bounded solver is the fix, and it’s the version that ships. Fan lag 0.15 s. Wind: steady 5 m/s + a 12 m/s gust at t=20 s + turbulence.</p>
+  <p>Results (config C flying, 2,839 kg, hover at 30 m):</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>Scenario</th>
+      <th>Outcome</th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <td>S1 nominal</td>
+        <td>PASS — 0.41 m, 3.12°, 1,418 kW (matches the 1,419 kW prediction)</td>
+      </tr>
+      <tr>
+        <td>S2 one fan out (fan 5)</td>
+        <td>Holds hover, PASS — but one fan rides at max; zero margin for a further gust</td>
+      </tr>
+      <tr>
+        <td>S3 two fans out, same row/end</td>
+        <td>Level descent, touchdown 41.1 s, impact 4.6 m/s, tilt ≤3.12°</td>
+      </tr>
+      <tr>
+        <td>S3b S3 with 3,500 N fans</td>
+        <td>Holds hover, PASS — slow yaw drift 26°/30 s, fans at max</td>
+      </tr>
+      <tr>
+        <td>S4 two fans out, one per row/end</td>
+        <td>Level descent, touchdown 41.4 s, impact 4.6 m/s, tilt ≤3.12°</td>
+      </tr>
+      <tr>
+        <td>S4b S4 with 3,500 N fans</td>
+        <td>Holds hover, PASS</td>
+      </tr>
+      <tr>
+        <td>S5 cluster (60 fans), two out in one station</td>
+        <td>Holds hover, PASS — 717 kW, no saturation</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Findings:</p>
+  <ol>
+    <li>Nominal hover passes and the power model is validated (1,418 kW measured in sim vs 1,419 kW predicted).</li>
+    <li>One fan out: holds hover, but one fan rides at max. Operational rule: after a fan failure, land at the next opportunity; don’t keep flying through gusts.</li>
+    <li>Two fans out at one end (either arrangement): max level thrust is 8×f<sub>max</sub> = 26,880 N vs 27,851 N needed — shortfall 971 N (3.5%). The sled descends level and touches down at 4.6 m/s from 30 m — a hard landing. The sim corrected a hand calc here: an earlier estimate said the worst case needed 4,178 N/fan (assuming all front fans equal, all rear fans equal). The LP optimum shuts down the worst fans (rear-far, the worst for pitch balance) and runs the rest at max — both end-loss arrangements cost the same 971 N. Verified by LP (scipy <code>linprog</code>) as well as by the sim.</li>
+    <li>The fix: uprate the fans to 3,500 N (8×3,500 = 28,000 ≥ 27,851) — S3b/S4b hold hover. It costs power (mean ~1,575 kW, +11%) and leaves no margin, and S3b slowly yaws (26° in 30 s) — acceptable in an emergency, not a cruise condition.</li>
+    <li>The cluster prototype is the redundancy winner: two fans out in one station, no saturation, holds hover at 717 kW (datasheet scaling; momentum theory without the duct says ~1,270 kW — the thrust stand settles it).</li>
+    <li>Emergency option for the 3,360 N two-fan case: the car’s cold-gas thrusters (8,000 N for ~2 s) can arrest the descent in the last 2 s — the shortfall is only 971 N, so a 2 s burn removes ~5 m/s of fall speed, more than the 4.6 m/s impact speed. A real procedure, but only if the gas is still on board (it was meant for takeoff). Not a design basis.</li>
+  </ol>
+  <p>Tether cable (closes the §7.7 item for a 30 m nominal route): 120 mm² Cu, 400 A, 1,000 V DC — 20 m: drop 2.4 V, 52 kg; 30 m: 3.7 V, 78 kg; 40 m: 4.9 V, 104 kg. Roughly half the cable weight is airborne (catenary), the rest ground-supported.</p>
+  <h3>8.7 Open questions (new list, round 5) — bridge sim done in §9 (round 5); the rest carries to the round-6 list at §9.7</h3>
+  <ul>
+    <li>Fan supplier outreach: eP05-21 pricing and lead time for 60 units.</li>
+    <li>Joint drawing review (his call), then build one joint and load-test the pin.</li>
+    <li>Noise: nothing to do until the prototype fan runs.</li>
+  </ul>
+
+  <h2 id="s9">9. Design round 5 — bridge station-keeping sim (2026-11-18)</h2>
+  <p>Script: <code>mule_bridge_sim.py</code> ; plots: <code>mule_bridge_sim_plots.png</code>.</p>
+  <p>Method: 4 sleds (614 kg each), 3-DOF + tilt lag + battery, 3 m hover, 25 m river. Wind: travelling gust front (10 m/s across the bridge) + independent turbulence per sled. Plates couple neighbours as bump stops beyond the ±50 mm slot (100 kN/m). Car: 1,850 kg at 2.8 m/s from t=10 s. Battery: 40 kWh, tether 400 kW, recharge 200 kW max.</p>
+  <p>Results:</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>Scenario</th>
+      <th>Gap (x/y)</th>
+      <th>Plate force</th>
+      <th>Plate angle</th>
+      <th>Pier sag</th>
+      <th>Pin shear</th>
+      <th>Min SOC</th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <td>B1 no car, independent</td>
+        <td>70/70 mm</td>
+        <td>2,024 N</td>
+        <td>0.53°</td>
+        <td>0.00 m</td>
+        <td>—</td>
+        <td>100%</td>
+      </tr>
+      <tr>
+        <td>B2 no car, leader-follower</td>
+        <td>70/70 mm</td>
+        <td>1,986 N</td>
+        <td>0.53°</td>
+        <td>0.00 m</td>
+        <td>—</td>
+        <td>100%</td>
+      </tr>
+      <tr>
+        <td>B3 car, leader-follower</td>
+        <td>75/75 mm</td>
+        <td>2,476 N</td>
+        <td>0.56°</td>
+        <td>0.09 m</td>
+        <td>9,810 N</td>
+        <td>98.7%</td>
+      </tr>
+      <tr>
+        <td>B4 car, independent</td>
+        <td>75/75 mm</td>
+        <td>2,538 N</td>
+        <td>0.57°</td>
+        <td>0.09 m</td>
+        <td>9,810 N</td>
+        <td>98.7%</td>
+      </tr>
+      <tr>
+        <td>B5 car, leader-follower, 2 fans out on sled 1</td>
+        <td>75/75 mm</td>
+        <td>2,476 N</td>
+        <td>0.56°</td>
+        <td>0.09 m</td>
+        <td>9,810 N</td>
+        <td>98.7%</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Findings:</p>
+  <ol>
+    <li><strong>Leader-follower and independent hold are nearly identical.</strong> The gap error is dominated by independent turbulence per sled, not by the gust front — the gust is slow (5 s wide), so all sleds track it together, and the 0.76 s front delay across the bridge barely matters. The leader-follower is still worth having (GPS dropout, faster gust fronts), but it is NOT the gap solution. What matters is the turbulence level and the position-loop stiffness, and the loop is already near its stability limit (tilt lag 0.3 s), so stiffening it isn’t free.</li>
+    <li><strong>The gap exceeds the slot by 20–25 mm</strong> (70–75 mm vs ±50 mm), and the plates absorb it at ~2–2.5 kN. That is trivial for the pins (capacity ~400 kN in double shear). The cheap fix is to widen the slot to ±75 mm, which the sim says the gap never exceeds. Accepting the 2 kN plate loads is also fine — the plates are doing a small amount of station-keeping by force, which is acceptable at 2 kN but would not be at 20 kN.</li>
+    <li><strong>The car crossing is easy.</strong> Pier sag 0.09 m (min altitude 2.91 m — well above the water), plate angle 0.56°, pin shear 9,810 N (matches the design estimate of ~9 kN), battery dips to 98.7% and recharges within ~10 s. At 10 km/h a single crossing barely touches the battery; the sustained rate (1 car per 1.4 min, round 2) is still the battery constraint, not the single crossing.</li>
+    <li><strong>The fan-out on a pier with a car has no effect.</strong> Sled 1’s max thrust during the failure was 23,748 N against the 26,880 N cap — 12% margin. The bridge is more forgiving than the flying config, as expected (the pier’s thrust margin is 1.60×).</li>
+    <li><strong>Altitude excursions:</strong> the sleds rise up to ~0.6 m above the 3 m hover during the gust period. That’s the vertical disturbance model (a sine at 0.7 rad/s, near the altitude loop’s resonance) rather than a control failure, and it’s upward (away from the water), so it’s not a safety issue. The safety-critical direction (sag) is only 0.09 m. Real broadband turbulence would excite the resonance less.</li>
+    <li><strong>Unmodelled:</strong> the tether cable’s mechanical restraint (it would help hold the sleds once taut) and ground effect — both would help, neither is relied on. The turbulence is modelled as fully independent per sled, which is pessimistic (real turbulence is partially correlated across 7.6 m), so the real gap error is likely smaller than 70–75 mm.</li>
+  </ol>
+  <h3>9.7 Open questions (new list, round 6) — ops sim done in §10 (round 6); the rest carries to the round-7 list at §10.7</h3>
+  <ul>
+    <li>Widen the joint slot to ±75 mm (or accept the 2 kN plate loads) — a decision, not more sim.</li>
+    <li>Fan supplier outreach: eP05-21 pricing and lead time for 60 units.</li>
+    <li>Joint drawing review (his call), then build one joint and load-test the pin.</li>
+    <li>Noise: nothing to do until the prototype fan runs.</li>
+  </ul>
+
+  <h2 id="s10">10. Design round 6 — crossing-rate / operations sim (2026-11-18)</h2>
+  <p>Script: <code>mule_bridge_ops_sim.py</code> ; plots: <code>mule_bridge_ops_plots.png</code>.</p>
+  <p>Method: 4 piers, 40 kWh battery each, 400 kW tether, 200 kW max recharge. Pier power from momentum theory on the actual load (same load-sharing as the bridge sim). A car enters only if (a) 5 s headway since the last entry and (b) every pier’s SOC ≥ 20% — the gate that stops a car starting a crossing on a nearly dead battery. Two gensets, one per bank; fuel 30 + 0.17×P kW L/h (linear fit to the round-3 units).</p>
+  <p>Results (1 hour each):</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>Scenario</th>
+      <th>Crossed</th>
+      <th>Queue at end</th>
+      <th>Mean wait</th>
+      <th>Min SOC</th>
+      <th>Fuel</th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <td>O1 1/84 s, 2.8 m/s (round-2 rate)</td>
+        <td>43</td>
+        <td>0</td>
+        <td>0 s</td>
+        <td>98.7%</td>
+        <td>178 L</td>
+      </tr>
+      <tr>
+        <td>O2 burst 1/15 s for 10 min</td>
+        <td>40</td>
+        <td>0</td>
+        <td>0 s</td>
+        <td>98.7%</td>
+        <td>177 L</td>
+      </tr>
+      <tr>
+        <td>O3 1/30 s sustained</td>
+        <td>120</td>
+        <td>0</td>
+        <td>0 s</td>
+        <td>98.7%</td>
+        <td>216 L</td>
+      </tr>
+      <tr>
+        <td>O4 1/84 s, 1.0 m/s (slow)</td>
+        <td>43</td>
+        <td>0</td>
+        <td>0 s</td>
+        <td>96.2%</td>
+        <td>216 L</td>
+      </tr>
+      <tr>
+        <td>O5 1/5 s sustained (max)</td>
+        <td>331</td>
+        <td>388</td>
+        <td>747 s</td>
+        <td>19.0%</td>
+        <td>303 L</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Findings:</p>
+  <ol>
+    <li>Round 2’s rate claims were far too conservative — and the sim says why. The “6.0 kWh per car” figure implied ~26 s on a pier, i.e. a near-standstill crossing (0.29 m/s). At a normal 10 km/h (2.8 m/s) a car is on a pier’s zone for 2.7 s and costs 0.56 kWh. The energy per car, the burst limit and the sustained rate are all functions of crossing speed: 2.8 m/s → 0.56 kWh, burst 71 cars, sustained ≥8 s between cars; 1.0 m/s → 1.58 kWh, burst 25, sustained ≥22 s; 0.5 m/s → 3.16 kWh, burst 13, sustained ≥44 s. Round 2’s “1 car per 1.4 min” and “~7 cars per burst” are the near-standstill numbers, not the 10 km/h numbers. At 10 km/h the bridge does 3–4× better than round 2 claimed.</li>
+    <li>The sustained rate is not the binding constraint at normal speeds. 1 car per 30 s (3× the round-2 rate) runs all hour with the battery at 98.7% and no queue. Even the 10-minute burst (O2) barely moves the SOC.</li>
+    <li>The maximum throughput is ~330 cars/hour, gated by the battery. At 1 car per 5 s the bridge crosses 331 in the hour, the gate cycles 258 times, and the queue grows to 388 cars with a 12.5-minute mean wait. Piers 1 and 2 are the bottlenecks (they have two adjacent plates each, so they carry slightly more load-time than the end piers 0 and 3) — they ride the 20% gate line while the end piers recover to ~65%.</li>
+    <li>Fuel is rate-dependent. 178 L/h at the round-2 rate (4,274 L per 24 h for both gensets), 216 L/h at 1/30 s (5,178 L/24 h), 303 L/h at max throughput (7,277 L/24 h). Round 3’s “~2,900 L per genset per 24 h” (5,800 L total) sits between the 1/30 s and max-throughput figures — a reasonable middle estimate. Fuel bowser sizing: ~4,300 L for a day at the round-2 rate, ~7,300 L at max throughput.</li>
+    <li>A slow crossing costs more, not less. At 1.0 m/s the same 43 cars burn 216 L (vs 178 L at 2.8 m/s) and dip the battery to 96.2% — because each car spends 7.6 s on a pier instead of 2.7 s. The operations rule that follows: keep the cars moving at 10 km/h; a crawl or a stop on the bridge is what drains the battery.</li>
+  </ol>
+  <p>Sim hygiene note: the first run used dt=1 s and produced a spurious asymmetry (pier 2’s min SOC 59% vs pier 0’s 18%) — a phase-lock between the 1 s steps, the 2.8 m/s car and the 1.0 m plates. Re-running at dt=0.1 s removed it (all piers symmetric in O1–O4). The dt=0.1 s numbers are the ones reported here.</p>
+  <h3>10.7 Open questions (new list, round 7) — car-as-generator done in §11 (round 7); the rest carries to the round-8 list at §11.7</h3>
+  <ul>
+    <li>Widen the joint slot to ±75 mm (or accept the 2 kN plate loads) — a decision, not more sim.</li>
+    <li>Fan supplier outreach: eP05-21 pricing and lead time for 60 units.</li>
+    <li>Joint drawing review (his call), then build one joint and load-test the pin.</li>
+    <li>Noise: nothing to do until the prototype fan runs.</li>
+  </ul>
+
+  <h2 id="s11">11. Design round 7 — the car as power plant (2026-11-18)</h2>
+  <p>The user’s idea: the car is already strapped to the deck with its wheels on it. Put roller pads under the drive wheels (like a dyno) and the car generates power into the sled — or, for an EV, plug it in and the EV battery becomes the sled battery. The vehicle stops being just weight and becomes fuel.</p>
+  <p>Numbers (verified):</p>
+  <ul>
+    <li>Gas car: 150 hp = 112 kW at the crank, ~80 kW after drivetrain + roller + generator losses (~29%).</li>
+    <li>Flying hover: 1,418 kW. Gas car 80 kW = 5.6% of hover; EV 100 kW = 7.0%.</li>
+    <li>Bridge pier, empty: 143 kW (sim, round 5). The design file’s ~172 kW (round 1) is the older estimate; the sim’s 143 kW is the current number.</li>
+    <li>Bridge pier, with a car on it: 1,147 kW. The car’s incremental cost is 1,005 kW.</li>
+  </ul>
+  <p><strong>The correction (the honest split):</strong> the car’s 80 kW is 56% of the EMPTY pier’s hold power — but the car is ON the pier when it generates, so the pier isn’t empty. Against the pier the car is actually standing on, the 80 kW is 7.0% of the loaded 1,147 kW, 8.0% of the 1,005 kW the car’s weight costs, and 10.7% of the 747 kW the battery has to supply. The EV’s 100 kW is 8.7% of the loaded pier and 13.4% of the battery drain. The car is still a net drain on the battery (667 kW after its 80 kW), just 11% less of one. The bridge does NOT get more stable the more traffic is on it in the energy sense — each car still costs more than it gives. What the car’s generation DOES do is stretch the battery and raise the throughput (below).</p>
+  <p>EV vs gas (the split that matters):</p>
+  <ul>
+    <li><strong>EV plug-in is the strong version.</strong> The hardware is a DC connector + cable + power electronics, ~15 kg — it doesn’t move the power budget. 100 kW out, and the pack is there if the car dwells. For a crossing car (2.7 s on a pier) the pack size is irrelevant — 100 kW × 2.7 s is 0.075 kWh, a rounding error against the 75 kWh pack. The pack only matters if the car DWELLS on the pier (traffic jam, or parked deliberately as a power source): a dwelling EV extends the tether-out endurance from 2.1 min to 6.6 min (40 kWh pier + 75 kWh EV, drain 1,047 kW). Real, but it’s minutes, not hours, and it drains the driver’s own battery — the sled must stop at a floor (e.g. 20% SOC or enough to drive 50 km off the bridge), and the driver has to agree.</li>
+    <li><strong>Gas-car rollers are the weak version.</strong> A roller pad + generator is ~120–180 kg (two steel drums, a generator, frame). That mass is carried by the sled always, and it raises the power draw: the break-even is ~113 kg of roller hardware. At 150 kg the rollers are a net −26 kW on a loaded pier and +55 kW on an empty pier (pure loss, no generation). At 100 kg they’re a net +9 kW — marginal. So the rollers only close if the whole unit comes in under ~113 kg, and even then the gain is small. Plus the seizure risk: a roller seizing under a drive wheel transmits the full drivetrain torque into the wheel/suspension — the roller needs a shear pin / torque limiter, and even then it’s a failure mode the plug-in doesn’t have. <strong>Recommendation: EV plug-in primary; gas cars ride as dead weight (the original design); rollers only if a sub-113 kg unit exists and the safety case is made.</strong></li>
+  </ul>
+  <p><strong>Control (the user’s catch, agreed):</strong> the driver cannot control it. If the driver lifts off mid-crossing the sled loses 80 kW instantly. So the sled computer commands the output — drive-by-wire (“hold 2,500 RPM”) for gas, a DC discharge command (“output 80 kW”) for an EV — and the driver is cargo. The saving grace is the battery: it absorbs the transient, so an 80 kW step is small against the 747 kW the battery is already supplying. The sled doesn’t destabilise; it just loses margin. If the driver overrides for a long time, the throughput drops (the sim’s O5 numbers, not O6/O7).</p>
+  <p>Throughput (measured in the ops sim, round 6 extended with a car-generation parameter):</p>
+  <ul>
+    <li>O5 no generation: 331 cars/hour.</li>
+    <li>O6 gas 80 kW: 366 cars/hour (+11%).</li>
+    <li>O7 EV 100 kW: 375 cars/hour (+13%). Fuel is unchanged (303 → 304 L/h) — the car’s generation relieves the battery, not the tether: the tether still draws its full 400 kW whenever a car is on the pier. The tether is still essential, and its mechanical problems (cable weight, snag risk, breakaway) are untouched by the car’s generation.</li>
+  </ul>
+  <p>Flying mode: 5.6% of hover (gas) / 7.0% (EV). It doesn’t change the flight envelope. As an emergency backup it adds ~25 s of hover time if the turbine quits (battery 150 kWh at 1,338 kW instead of 1,418 kW). The more useful flying-mode case is a controlled descent at lower power, where the car’s 80–100 kW is a larger fraction — but the primary remains the turbine + battery.</p>
+  <h3>11.7 Open questions (new list, round 8) — transit sim done in §12 (round 8); the rest carries to the round-9 list at §12.7</h3>
+  <ul>
+    <li>Widen the joint slot to ±75 mm (or accept the 2 kN plate loads) — a decision, not more sim.</li>
+    <li>Fan supplier outreach: eP05-21 pricing and lead time for 60 units.</li>
+    <li>Joint drawing review (his call), then build one joint and load-test the pin.</li>
+    <li>Noise: nothing to do until the prototype fan runs.</li>
+    <li>Car-as-generator: EV plug-in hardware spec (connector, power electronics, V2G interface) — needs the EV’s DC discharge protocol; roller unit only if a sub-113 kg design is found.</li>
+  </ul>
+
+  <h2 id="s12">12. Design round 8 — flying-car transit sim (2026-11-18)</h2>
+  <p>Script: <code>mule_transit_sim.py</code> ; plots: <code>mule_transit_sim_plots.png</code>.</p>
+  <p>Method: point mass, 2,839 kg (989 kg sled + 1,850 kg car), 12×1.0 m fans, 150 kWh battery, 500 kW turbine (started on the ground, throttles to match the fan power below 500 kW). Altitude PID commands total thrust; speed PID commands tilt (limit 25°, lag 0.5 s). Drag 0.5·ρ·v²·CdA with CdA = 6.0 m² (Cd 1.0, frontal area 6 m² — an estimate; at 30 m/s the drag power is only ~7% of the total, so the Cd uncertainty doesn’t move the answer much at cruise). Phases: takeoff (to 30 m) → accelerate → cruise → decelerate → land. The altitude setpoint is rate-limited (climb 3 m/s, descend 2 m/s).</p>
+  <p>Results:</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>Scenario</th>
+      <th>Outcome</th>
+      <th>Distance</th>
+      <th>Time</th>
+      <th>Battery left</th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <td>T1 15 km at 30 m/s</td>
+        <td>Landed</td>
+        <td>14.5 km</td>
+        <td>8.7 min</td>
+        <td>9.3%</td>
+      </tr>
+      <tr>
+        <td>T2 range sweep</td>
+        <td>Battery to 0%</td>
+        <td>8.6 km @ 15 m/s … 25.4 km @ 55 m/s</td>
+        <td>—</td>
+        <td>0%</td>
+      </tr>
+      <tr>
+        <td>T3a 1 fan out at 7.5 km</td>
+        <td>Landed</td>
+        <td>14.5 km</td>
+        <td>—</td>
+        <td>9.3%</td>
+      </tr>
+      <tr>
+        <td>T3b 2 fans out at 7.5 km</td>
+        <td>Ground contact at 7.9 km, 5.0 m/s vertical</td>
+        <td>7.9 km</td>
+        <td>—</td>
+        <td>51.7%</td>
+      </tr>
+      <tr>
+        <td>T4 turbine failure at 7.5 km</td>
+        <td>Battery exhausted at 13.5 km, 30 m — falls</td>
+        <td>13.5 km</td>
+        <td>—</td>
+        <td>0%</td>
+      </tr>
+      <tr>
+        <td>T5 EV +100 kW</td>
+        <td>Landed</td>
+        <td>14.5 km</td>
+        <td>—</td>
+        <td>19.0% (vs 9.3%)</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Findings:</p>
+  <ol>
+    <li><strong>The 15 km hop works, with 9.3% battery left.</strong> 8.7 min, max power 1,757 kW (climb + acceleration), max tilt 25° (transient, during acceleration — the cruise tilt at 30 m/s is ~7°). The car tie-downs must handle the 25° tilt + ~4 m/s² acceleration. The “10 minute flight” from round 2 is confirmed (9.7 min to battery exhaustion at 30 m/s).</li>
+    <li><strong>Range rises with speed, to the tilt limit.</strong> 8.6 km at 15 m/s, 16.7 km at 30 m/s, 25.4 km at 55 m/s. The power is nearly constant (the drag is small next to the weight), so going faster covers more ground in the same battery. The 25° tilt limit caps the speed at ~59 m/s. The practical cruise is 30 m/s (108 km/h, 7° tilt, comfortable) for ~17 km, or 50 m/s (180 km/h, 19° tilt) for ~24 km if the mission needs the range. The drag coefficient barely matters at 30 m/s (7% of the power) but dominates above ~55 m/s.</li>
+    <li><strong>1 fan out in cruise: no effect.</strong> Lands normally, same battery as nominal. The thrust cap (33,600 N) still clears the cruise requirement (~28,000 N).</li>
+    <li><strong>2 fans out in cruise: emergency landing 400 m past the failure, at 5.0 m/s vertical.</strong> The max level thrust (26,880 N) is below the weight (27,851 N), so the sled cannot hold altitude at any speed — it descends and hits the ground at 7.9 km, 5.0 m/s vertical (equivalent to a 1.3 m drop). The battery is at 51.7% — the failure is a thrust limit, not an energy limit. The legs must absorb a 5 m/s touchdown, and the landing site is wherever the sled happens to be (no choosing). Note the 3,500 N fan uprate from round 4 (which closes the two-fan case in hover, 28,000 N ≥ 27,851 N) is what makes this survivable as a controlled descent rather than a fall — with 3,500 N fans the sled holds altitude and lands normally. The sim ran the 3,360 N fans; the uprate case is the round-4 result applied here.</li>
+    <li><strong>Turbine failure at the midpoint:</strong> the battery carries it 6.0 km, then it falls from 30 m at 13.5 km. The battery-only range is ~6 km past the failure point. The operational fix (not in the sim): land immediately on turbine failure — the sled would be down safely at ~8 km with battery to spare, instead of flying on until it falls. This is an emergency-procedure item, not a design change.</li>
+    <li><strong>The EV’s 100 kW saves ~15 kWh over 15 km</strong> (battery 19.0% left vs 9.3%), extending the range at 30 m/s from 16.7 km to ~18.5 km. Consistent with the round-7 finding (the car’s generation is 7% of hover, worth having, not decisive).</li>
+  </ol>
+  <p>Sim hygiene note: the first version had two bugs — a 30 m altitude step that saturated the thrust (max power 2,472 kW) and a ground-contact model that let the sled slide along the ground after a fan-out (it “landed” at 14.5 km instead of 7.9 km). Both are fixed (rate-limited setpoint; ground contact before the landing phase stops the sim and reports the impact speed). The numbers above are the fixed version.</p>
+  <h3>12.7 Open questions (new list, round 9) — cost estimate done in §13 (round 9); the rest carries to the round-10 list at §13.7</h3>
+  <ul>
+    <li>Widen the joint slot to ±75 mm (or accept the 2 kN plate loads) — a decision, not more sim.</li>
+    <li>Fan supplier outreach: eP05-21 pricing and lead time for 60 units.</li>
+    <li>Joint drawing review (his call), then build one joint and load-test the pin.</li>
+    <li>Noise: nothing to do until the prototype fan runs.</li>
+    <li>Car-as-generator: EV plug-in hardware spec (connector, power electronics, V2G interface); roller unit only if a sub-113 kg design is found.</li>
+    <li>Emergency procedures (from the transit sim): land immediately on turbine failure; the 2-fan-out landing is a 5 m/s touchdown — the legs must be rated for it.</li>
+  </ul>
+  <h2 id="s13">13. Design round 9 — cost estimate (2026-11-18)</h2>
+  <p>Script: <code>mule_cost_estimate.py</code> (the numbers are computed from the line items, not hand-typed).</p>
+  <p>Method: ROM (rough order of magnitude), not a quote. Every line item carries low / mid / high and a basis. “Verified” = a real list price found in a web search (Nov 2026); “estimate” = scaled from a verified anchor or a standard rule of thumb.</p>
+  <p>Verified anchors: Schübeler DS-215-DIA HST 195 mm EDF + motor $4,790 (245 N); EMRAX 228 124 kW peak €2,790 / £3,909; eVTOL propulsion motors ~$18,000/unit average (2025) and $320-450/kW; BNEF 2026 lithium pack $105/kWh; M250-C20B turboshaft $323,400 new (2012) / $299,000 used (2026) — the design needs the C47B class (606 kW) for its 500 kW; 1 MW genset Chinese $60,000-133,000, Cummins $60,000-80,000, Cat 1.5-1.9 MW towable $764,000-1,380,000; RTK GPS $206-999.</p>
+  <p>Headline numbers (low / mid / high):</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>Item</th>
+      <th>Low</th>
+      <th>Mid</th>
+      <th>High</th>
+    </tr></thead>
+    <tbody>
+      <tr><td>Bridge sled, production</td><td>$203k</td><td>$359k</td><td>$688k</td></tr>
+      <tr><td>Flying sled, production</td><td>$417k</td><td>$671k</td><td>$1,153k</td></tr>
+      <tr><td>Prototype sled (cluster fans)</td><td>$272k</td><td>$583k</td><td>$948k</td></tr>
+      <tr><td>Bridge system (4 sleds + 2 gensets + infra)</td><td>$1,043k</td><td>$1,992k</td><td>$3,832k</td></tr>
+      <tr><td>Development (fan + software + test)</td><td>$1,000k</td><td>$2,100k</td><td>$4,100k</td></tr>
+      <tr><td>First bridge system (dev + prototype + bridge)</td><td>$2,315k</td><td>$4,675k</td><td>$8,880k</td></tr>
+      <tr><td>First bridge system, + 20% contingency</td><td>$2,778k</td><td>$5,609k</td><td>$10,656k</td></tr>
+      <tr><td>One more bridge (hardware only)</td><td>$1,043k</td><td>$1,992k</td><td>$3,832k</td></tr>
+      <tr><td>One flying sled (marginal, dev already paid)</td><td>$417k</td><td>$671k</td><td>$1,153k</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Cost drivers: the propulsion (fans + motors + ESCs) is ~77% of a bridge sled. The turbine is the second-biggest item on the flying sled. The custom-fan development ($0.7M-3.0M) is the biggest single non-recurring item.</p>
+  <p><strong>The prototype paradox:</strong> the cluster fans ($225k-800k for 60) cost MORE than the production fan set ($156k-540k for 12 custom fans + motors + ESCs), because there are 60 of them. The prototype avoids the $0.7M-3.0M custom-fan development instead. For a single prototype the cluster is cheaper overall; for production the custom fan wins.</p>
+  <p>Operating cost (fuel + electricity only): bridge $303/h at the round-2 rate (43 cars/h, $7.04/car) to $515/h at max throughput (331 cars/h, $1.56/car). Flying: ~$69 per 15 km hop ($4.62/km) — ~31 L jet fuel + 150 kWh electricity. Maintenance and spares excluded (allow ~10-15% of hardware cost per year).</p>
+  <p><strong>The honest comparison:</strong> a conventional modular steel bridge (Bailey-type) for a 25 m span is roughly $150k-250k in materials plus erection — about 10× cheaper than the MULE bridge hardware. The MULE’s value is deployment speed (a bridge in minutes, not days, with no bank preparation) and the flying mode, not cost. If the requirement is a static crossing and cost is the driver, the MULE loses. If the requirement is a crossing in minutes, or a vehicle that also flies, there is no conventional competitor.</p>
+  <p>Excluded: the car (payload, supplied separately); certification / airworthiness ($0.5M-2M+ if required); maintenance/spares; taxes, shipping.</p>
+  <h3>13.7 Open questions (new list, round 10) — prototype build plan done in §14 (round 10); the rest carries to the round-11 list at §14.7</h3>
+  <ul>
+    <li>Widen the joint slot to ±75 mm (or accept the 2 kN plate loads) — a decision, not more sim.</li>
+    <li>Fan supplier outreach: eP05-21 pricing and lead time for 60 units. Now a cost question too: the cluster fan price is the biggest uncertainty in the prototype, $225k-800k.</li>
+    <li>Joint drawing review (his call), then build one joint and load-test the pin.</li>
+    <li>Noise: nothing to do until the prototype fan runs.</li>
+    <li>Car-as-generator: EV plug-in hardware spec; roller unit only if a sub-113 kg design is found.</li>
+    <li>Emergency procedures: land immediately on turbine failure; the 2-fan-out landing is a 5 m/s touchdown — the legs must be rated for it.</li>
+  </ul>
+
+  <h2 id="s14">14. Design round 10 — prototype build plan (2026-11-18)</h2>
+  <p>Script: <code>mule_build_plan.py</code> (critical path and totals computed from the phase table, not hand-typed). Costs use the round-9 line items. Durations are working weeks for a small team.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>ID</th>
+      <th>Phase</th>
+      <th>Weeks</th>
+      <th>Start–Finish</th>
+      <th>Cost (mid)</th>
+      <th>Go / no-go gate</th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <td>P0</td>
+        <td>Fan verification (thrust stand)</td>
+        <td>6</td>
+        <td>0–6</td>
+        <td>$40k</td>
+        <td>eP05-21 thrust within 5% of 680 N; power within 10% of 21 kW</td>
+      </tr>
+      <tr>
+        <td>P1</td>
+        <td>Single-station test rig (5-fan cluster)</td>
+        <td>6</td>
+        <td>6–12</td>
+        <td>$65k</td>
+        <td>cluster gives 3,400 N; 1 fan out loses &lt;20% thrust</td>
+      </tr>
+      <tr>
+        <td>P1b</td>
+        <td>Flight control software</td>
+        <td>52</td>
+        <td>0–52</td>
+        <td>$400k</td>
+        <td>basic hover controller by week 12; full allocation + leader-follower by week 52</td>
+      </tr>
+      <tr>
+        <td>P2</td>
+        <td>Single sled, tethered hover</td>
+        <td>16</td>
+        <td>12–28</td>
+        <td>$600k</td>
+        <td>hold ±0.5 m for 60 s; power within 10% of prediction (143 kW empty, 1,147 kW loaded)</td>
+      </tr>
+      <tr>
+        <td>P3</td>
+        <td>Fan-out test (same sled)</td>
+        <td>2</td>
+        <td>28–30</td>
+        <td>$20k</td>
+        <td>deck within 5°; controlled landing, no damage</td>
+      </tr>
+      <tr>
+        <td>P4</td>
+        <td>Deck joint bench test</td>
+        <td>4</td>
+        <td>0–4</td>
+        <td>$15k</td>
+        <td>pin load 9 kN; slot travel ±50 mm, no bind</td>
+      </tr>
+      <tr>
+        <td>P5</td>
+        <td>Two-sled bridge, first crossing</td>
+        <td>12</td>
+        <td>52–64</td>
+        <td>$600k</td>
+        <td>gap within slot; plate load ~2.5 kN; pier sag ~0.09 m</td>
+      </tr>
+      <tr>
+        <td>P6</td>
+        <td>Four-sled bridge, full system</td>
+        <td>16</td>
+        <td>64–80</td>
+        <td>$1,800k</td>
+        <td>1 car/30 s sustained, no queue; SOC &gt;20%; fuel matches sim (178–216 L/h)</td>
+      </tr>
+      <tr>
+        <td>P7</td>
+        <td>Flying sled, 15 km hop</td>
+        <td>20</td>
+        <td>52–72</td>
+        <td>$800k</td>
+        <td>15 km in 8.7 min, battery ≥9%; fan-out and turbine-failure procedures work</td>
+      </tr>
+      <tr>
+        <td>P8</td>
+        <td>Custom 1.0 m fan development</td>
+        <td>72</td>
+        <td>0–72</td>
+        <td>$1,500k</td>
+        <td>3,360 N within 5% of design curve; 10 min thermal soak</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p><strong>Project duration: 80 weeks (18.5 months).</strong> Critical path is the software — P1b → P5 → P6 — not the hardware. The multi-sled phases need the full control system, and that takes a year to write and test. <strong>Total cost: $2,795k / $5,840k / $10,165k (low / mid / high).</strong> The 20% contingency from round 9 applies on top.</p>
+  <p>What the plan is built around:</p>
+  <ul>
+    <li><strong>Retire the biggest risk first.</strong> P0–P1 test the fan before any sled is built. If the eP05-21 does not meet its spec, the cluster design changes while the fix is still cheap — a thrust stand and a few fans, not a finished sled.</li>
+    <li><strong>The software is the long pole.</strong> P2 flies on a basic hover controller (P1b’s week-12 output), but the two-sled and four-sled phases wait for the full allocation and leader-follower logic at week 52. That is the honest schedule: the control code, not the metal, sets the date.</li>
+    <li><strong>The custom fan runs in parallel from week 0 and finishes at week 72,</strong> before the bridge is demonstrated at week 80. The bridge is demonstrated with cluster-fan prototype sleds; converting it to production sleds (custom fans) is the round-9 bridge-system hardware ($1,043k–3,832k) after P8.</li>
+    <li><strong>Cross-check:</strong> the build-plan total ($2,795k–10,165k) agrees with the round-9 program total (first bridge + flying sled, $2,732k–10,033k) within a few percent — two different ways of counting the same program, landing in the same place.</li>
+  </ul>
+  <p>Team (small): structures, controls, power electronics, test operator/pilot, machinist/fabricator. Test site: flat field ~100×100 m, a river or gap for the bridge, clear airspace.</p>
+  <h3>14.7 Open questions (new list, round 11) — rockets done in §15 (round 11); the rest carries to the round-12 list at §15.7</h3>
+  <ul>
+    <li>Widen the joint slot to ±75 mm (or accept the 2 kN plate loads) — a decision, not more sim.</li>
+    <li>Fan supplier outreach: eP05-21 pricing and lead time for 60 units.</li>
+    <li>Joint drawing review (his call), then build one joint and load-test the pin.</li>
+    <li>Noise: nothing to do until the prototype fan runs.</li>
+    <li>Car-as-generator: EV plug-in hardware spec; roller unit only if a sub-113 kg design is found.</li>
+    <li>Emergency procedures: land immediately on turbine failure; the 2-fan-out landing is a 5 m/s touchdown — the legs must be rated for it.</li>
+    <li>The design is now fully simmed, costed, and planned. What remains is a go decision on P0 (the thrust stand) — the cheapest first step.</li>
+  </ul>
+
+  <h2 id="s15">15. Design round 11 — MULE for rockets (2026-11-18)</h2>
+  <p>The user’s framing, kept: rockets already land, and the dangerous part is not the descent but the last 10 seconds — the touchdown, and the fact that missing the pad by 2 m or tipping 3° loses the vehicle. MULE’s whole design is about that last 10 seconds. Three versions.</p>
+  <h3>15.1 Version 1 — The Catch Sled</h3>
+  <p>A MULE sled scaled up, the car stripped off, a catch cradle in its place: a deck with the same joint idea — pinned one end, slotted ±75 mm the other, 15° lead-in rails, shock absorbers. The booster does not land on the ground; it lands on the sled. The sled hovers at ~100 m, matches the booster’s descent rate, slides under it, and the booster touches the cradle at ~1 m/s relative speed instead of 0 m/s absolute. The sled absorbs the hit with the slot + shock system (the same way the gap plate absorbs a car crossing at 10 km/h), then flies the booster back to the pad and sets it down gently, or sets it down where it is.</p>
+  <p><strong>Numbers, checked (one correction).</strong> Falcon 9 booster empty ~25,000 kg (with legs; ~22,000 kg without) needs ~245 kN to hover — that figure is right. But it is only the booster’s weight. The catch sled must lift itself too. A scaled-up sled (12 jet engines ~1,800 kg, structure ~3,500 kg, fuel ~300 kg, avionics + cradle ~800 kg) is ~6,400 kg, so sled + booster is ~31,400 kg and the hover thrust is ~308 kN, not 245 kN. And the catch is not a hover: the sled must arrest the booster’s descent. At 0.5 g deceleration the peak thrust is ~462 kN (1.5× hover). From 10 m/s that takes 10.2 m of arrest distance — fine from a 100 m catch altitude. So the engines are ~38 kN each (12 of them) or ~115 kN each (4 of them) — medium turbofans, or CFM56-class, not small jet engines. Fuel burn at hover is ~185 kg/h (SFC 0.6 kg/kN/h), so a 10-minute sortie is ~30–50 kg of fuel — the fuel is not a driver; the structure and the engines are. Impact energy at 1 m/s relative is 12,500 J — small, the shock system handles it easily.</p>
+  <p><strong>Why it is safer (agreed, with one condition each).</strong> No landing legs on the booster — that is ~2,000 kg turned into payload or fuel — but the booster still needs a way to stand after the sled sets it down (a ground cradle or short support legs), because a legless cylinder tips over. No ground-effect bounce — the catch is in clean air, not 20 m above concrete. If the booster comes in tilted or off-target, the sled moves to meet it; a concrete pad cannot move — and the numbers favour the sled here: the booster’s landing accuracy is a few metres, the sled needs only ~1 m/s of horizontal speed to correct that in the last few seconds, and the slot (±75 mm) plus the 15° lead-in rails absorb what is left. If the catch fails, the sled is disposable and the pad, the ground crew, and the infrastructure are safe — but the sled itself is lost too, and it is a multi-million-dollar machine, so a failed catch costs the sled and the booster.</p>
+  <p><strong>Honest limit.</strong> Falcon 9 already lands reliably on a pad, so the catch sled does not replace pad landing in general. Its niche is specific: a booster without legs, or a landing on an unprepared surface — the cases where there is no pad to land on. That is exactly MULE’s problem (a car landing on a sled, a sled holding a bridge), just bigger and faster.</p>
+  <h3>15.2 Version 2 — steal the control, not the hardware</h3>
+  <p>The idea: rockets already have engine-out logic, but most of it is “if an engine fails, shut down the opposite engine to stay symmetric.” MULE’s Round 4 logic is better — do not shut down the opposite; re-solve the whole allocation with the failed thruster at zero, let the other 11 pick up the slack, weight roll/pitch 10× so you stay level even if you descend a little. Apply that to a rocket with 9 engines, or to a lander with 12 small thrusters. One thruster out does not mean abort; it means re-solve and keep descending level.</p>
+  <p>Checked with an LP (<code>mule_rocket_allocation.py</code>, same <code>linprog</code> method as Round 4’s verification). The result corrects the claim in an important way:</p>
+  <ul>
+    <li><strong>9-engine ring, one out:</strong> the re-solve gives 6.936×T<sub>max</sub> (77.1%, torque-balanced). Shutting down the opposite gives 7.0×T<sub>max</sub> (77.8%) — but it is not torque-balanced (residual torque −0.060, −0.342 × T<sub>max</sub> × R, because a 9-ring has no exact opposite engine). The re-solve is the only valid level solution, but it does not gain thrust over the shutdown rule.</li>
+    <li><strong>12-station ring (MULE’s own layout), one out:</strong> the re-solve and the shutdown agree exactly at 10.0×T<sub>max</sub> (83.3%), both torque-balanced. The 12-ring has an exact opposite, so the shutdown rule is already optimal.</li>
+  </ul>
+  <p>So the re-solve’s value is not a thrust gain in the symmetric one-failure case. Its value is (a) it is the general solution — it works for any failure pattern, any geometry, including two engines out and asymmetric failures, where a fixed shutdown rule does not exist or is suboptimal; and (b) it lets you weight roll/pitch 10× over thrust, so you stay level and accept a descent rather than staying at full thrust and tipping — which is what Round 4’s sim showed (the deck stayed at 3.12° tilt even while descending). One refinement: a rocket’s engines gimbal, which gives an extra degree of freedom MULE’s fixed fans do not have. A gimballed re-solve (thrust + gimbal angle as variables) can balance torque by vectoring instead of throttling engines down, so it can do better than the fixed-direction LP above.</p>
+  <p><strong>Cold-gas puff (agreed).</strong> MULE treats the car’s 4 thrusters as a 2-second puff for takeoff, not primary control. A rocket can treat its RCS the same way: a short puff to fix tilt at touchdown, exactly when the main engine cannot gimbal fast enough. The RCS thrust is small (hundreds of N to a few kN) against the main engine (hundreds of kN), so it corrects a few degrees over a short time — a fine-tuning tool, not a primary.</p>
+  <h3>15.3 Version 3 — the tethered test rig</h3>
+  <p>Rocket landing software is tested on the ground, in sim, then in the air with a real rocket. There is no in-between. MULE’s P0–P2 chain is that in-between: tethered hover with dead-man, auto-land, breakaway at 500 N; a single-station test rig to prove thrust before you fly; a single-sled hover to prove allocation before you put a car on it. For rockets that becomes a tethered hover testbed for a booster section — a 1-tonne test article on a MULE-style sled, tethered to a genset, practicing the last 10 seconds over and over, with a kill switch that drops it onto legs if the control fails.</p>
+  <p><strong>Numbers.</strong> A 1-tonne article on a MULE-style sled is well inside the sled’s capability (the bridge sled lifts a 1,850 kg car). Sled + article is ~1,614 kg, so the fan power is ~608 kW; the tether provides 400 kW and the 40 kWh battery covers the remaining ~208 kW for about 11 minutes — enough for repeated 10-second runs. One correction on the kill switch: a 3 m drop is a 7.7 m/s impact, harder than the Round 4 hard landing (4.6 m/s). The legs must be rated for 7.7 m/s, or the drop height should be ~1 m (4.4 m/s, matching Round 4).</p>
+  <p>Cheap, repeatable, no pad to blow up. This one can be built with MULE hardware.</p>
+  <h3>15.4 What MULE does not do for rockets</h3>
+  <p>Agreed, as the user stated: it does not replace the booster engine (EDFs will never lift a 25-tonne booster to orbit), it does not solve re-entry, and it does not solve the suicide-burn timing. What it solves is the thing rockets are worst at — touchdown on an unprepared surface, with a vehicle that cannot hover for long, with no room for error. That is exactly what MULE was designed for: a car landing on a sled, a sled holding a bridge, a bridge holding a car, all in the last few seconds, all with no second chance. Rockets need the same thing, just bigger and faster.</p>
+  <h3>15.7 Open questions (new list, round 12) — gimballed allocation done in §16 (round 12); the rest carries to the round-13 list at §16.7</h3>
+  <ul>
+    <li>Widen the joint slot to ±75 mm (or accept the 2 kN plate loads) — a decision, not more sim.</li>
+    <li>Fan supplier outreach: eP05-21 pricing and lead time for 60 units.</li>
+    <li>Joint drawing review (his call), then build one joint and load-test the pin.</li>
+    <li>Noise: nothing to do until the prototype fan runs.</li>
+    <li>Car-as-generator: EV plug-in hardware spec; roller unit only if a sub-113 kg design is found.</li>
+    <li>Emergency procedures: land immediately on turbine failure; the 2-fan-out landing is a 5 m/s touchdown — the legs must be rated for it.</li>
+    <li>Rockets: which version first — the catch sled (needs a leg-less booster customer), the control re-solve (a software-only change, the cheapest to prove), or the tethered test rig (buildable with MULE hardware)?</li>
+  </ul>
+
+  <h2 id="s16">16. Design round 12 — gimballed allocation (2026-11-18)</h2>
+  <p>Round 11 suggested a rocket’s gimballed re-solve (thrust + gimbal angle as variables) could do better than the fixed-direction LP. This round tests that, and corrects it.</p>
+  <p>Script: <code>mule_rocket_gimbal.py</code>. Planar (2D) model: engines on a line at positions x<sub>i</sub>, centre of mass at height h above the engine plane. Each engine has thrust T<sub>i</sub> (0..T<sub>max</sub>) and gimbal angle φ<sub>i</sub> (±10°). Level hover needs net horizontal force 0 and net torque about the CM 0; the objective is maximum vertical thrust. One engine fails. Compared: (a) fixed-direction LP, (b) gimballed re-solve (SLSQP), (c) shut down the opposite engine.</p>
+  <p><strong>End failure</strong> (the failed engine has an exact mirror). The shutdown rule is already optimal, and the gimbal adds nothing.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th></th>
+      <th>9-engine line</th>
+      <th>12-engine line</th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <td>(a) fixed LP</td>
+        <td>7.000×T<sub>max</sub> (77.8%)</td>
+        <td>10.000×T<sub>max</sub> (83.3%)</td>
+      </tr>
+      <tr>
+        <td>(c) shut down opposite</td>
+        <td>7.000×T<sub>max</sub> (77.8%)</td>
+        <td>10.000×T<sub>max</sub> (83.3%)</td>
+      </tr>
+      <tr>
+        <td>(b) gimballed, h=2 and h=5</td>
+        <td>7.000×T<sub>max</sub>, max |φ| 0.00°</td>
+        <td>10.000×T<sub>max</sub>, max |φ| 0.00°</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p><strong>Middle failure</strong> (the failed engine has no clean mirror). This is the first case where the re-solve gains thrust over the shutdown rule — but the gimbal still adds nothing on top of the LP.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th></th>
+      <th>9-engine line, engine at x=−2 out</th>
+      <th>12-engine line, engine at x=−3.5 out</th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <td>(a) fixed LP</td>
+        <td>7.500×T<sub>max</sub> (83.3%)</td>
+        <td>10.364×T<sub>max</sub> (86.4%)</td>
+      </tr>
+      <tr>
+        <td>(c) shut down opposite</td>
+        <td>7.000×T<sub>max</sub> (77.8%)</td>
+        <td>10.000×T<sub>max</sub> (83.3%)</td>
+      </tr>
+      <tr>
+        <td>(b) gimballed, h=2 and h=5</td>
+        <td>7.500×T<sub>max</sub>, max |φ| 0.00°</td>
+        <td>10.364×T<sub>max</sub>, max |φ| 0.00°</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p>The LP’s solution for the middle failure is to throttle the far engine down instead of shutting it off — the 9-engine line runs the far engine at 0.5×T<sub>max</sub> (7 + 0.5 = 7.5); the 12-engine line runs it at 0.364×T<sub>max</sub> (10 + 0.364 = 10.364). The shutdown rule wastes that engine entirely, which is why the re-solve gains +7.1% (9-engine) and +3.6% (12-engine).</p>
+  <p><strong>Correction to Round 11.</strong> The gimballed re-solve does not add static thrust on top of the fixed-direction LP. The optimizer sets every gimbal angle to 0 in all four cases, at both h=2 and h=5. Vectoring thrust reduces the vertical component (cos φ &lt; 1) and creates a horizontal force that must be cancelled by vectoring another engine the other way, and the torque is already balanced by the thrust distribution alone. So the gimbal is not a static allocation gain.</p>
+  <p>Its real value is elsewhere, and it is real: (a) <strong>minimum throttle.</strong> Rocket engines cannot throttle below ~40–70% (a Merlin’s minimum is ~40%). If the LP wants to run the far engine at 0.364×T<sub>max</sub>, a real engine cannot do that — it must either shut down or stay above its minimum. The gimbal can balance the torque instead, letting the engine stay above its minimum. (b) <strong>Speed.</strong> A gimbal moves in ~0.1 s; throttling an engine takes ~1 s. For a dynamic correction (a gust, a tilt at touchdown), the gimbal is the fast loop and the throttle is the slow one. So the gimbal is a dynamic control tool and a minimum-throttle workaround, not a static thrust gain.</p>
+  <p><strong>Summary of Version 2 after Rounds 11–12.</strong> The re-solve’s value is: generality (any failure pattern, any geometry), the level-first weighting (roll/pitch 10×, stay level and accept a descent), and a thrust gain over the shutdown rule when the failure has no clean mirror (a middle failure: +7.1% on a 9-engine line, +3.6% on a 12-engine line). It does not gain thrust for an end failure, and the gimbal does not add static thrust on top of it.</p>
+  <h3>16.7 Open questions (new list, round 13) — tethered test rig done in §17 (round 13); the rest carries to the round-14 list at §17.7</h3>
+  <ul>
+    <li>Widen the joint slot to ±75 mm (or accept the 2 kN plate loads) — a decision, not more sim.</li>
+    <li>Fan supplier outreach: eP05-21 pricing and lead time for 60 units.</li>
+    <li>Joint drawing review (his call), then build one joint and load-test the pin.</li>
+    <li>Noise: nothing to do until the prototype fan runs.</li>
+    <li>Car-as-generator: EV plug-in hardware spec; roller unit only if a sub-113 kg design is found.</li>
+    <li>Emergency procedures: land immediately on turbine failure; the 2-fan-out landing is a 5 m/s touchdown — the legs must be rated for it.</li>
+    <li>Rockets: which version first — the catch sled, the control re-solve, or the tethered test rig? The rig is now specced (see §17); it is the only version buildable with MULE hardware and it adds no time to the build plan.</li>
+  </ul>
+  <h2 id="s17">17. Design round 13 — the tethered test rig (2026-11-18)</h2>
+  <p>Version 3, specced. Rocket landing software is tested on the ground, in sim, then in the air with a real rocket. There is no in-between. This is the in-between: a 1-tonne booster-section test article on a MULE bridge-config sled, tethered to a genset, practicing the last 10 seconds over and over, with a kill switch that drops it onto legs if the control fails.</p>
+  <p>Script: <code>mule_test_rig.py</code> (the numbers below are computed, not hand-typed).</p>
+  <h3>17.1 The test article</h3>
+  <p>A 1,000 kg cylinder, ~2 m diameter, ~3 m tall — a booster section at test scale, not a real stage. It carries no engine; the sled’s fans are the thrust. It carries ballast (so the mass can be adjusted from ~500 kg to ~1,500 kg, to test different loadings), an IMU, and a data logger, so the article’s own attitude and acceleration are recorded independently of the sled’s. It mounts to the sled’s deck on a fixed cradle (bolted, not a catch cradle — the article is carried, not caught). The cradle keeps the shock absorbers from the joint design, so the mount absorbs the kill-switch drop.</p>
+  <h3>17.2 The sled</h3>
+  <p>The P2 prototype sled from the build plan (bridge config, 614 kg, 12 fan stations, 40 kWh battery), with two changes: the car deck is replaced by the article cradle, and the landing legs are sized for the kill-switch drop (see §17.4). No new sled is built — the rig is a use of the P2 sled, which is why it is cheap and adds no time.</p>
+  <p>Sled + article is 1,614 kg. Hover thrust 15.8 kN, fan power 608 kW; the tether provides 400 kW and the battery covers the remaining 208 kW, for 11.5 minutes of hover — enough for repeated 10-second runs in one sortie.</p>
+  <h3>17.3 Tether and genset</h3>
+  <p>The standard MULE tether: 1,000 V DC, 400 kW, 120 mm² Cu cable, ~30 m (the rig hovers at 3–10 m, so the tether is short). The genset is the round-3 unit: a 1 MW towable diesel on the ground. The dead-man pilot loop is the safety interlock — breakaway at 500 N, contactors open at both ends within 50 ms. The tether is the rig’s power and its leash.</p>
+  <h3>17.4 Kill switch and legs</h3>
+  <p>If the control fails (tilt &gt; 5° or position error &gt; 1 m), the kill switch cuts the thrust and the sled + article drop onto the legs. Nominal kill-switch height: 1 m. A 1 m drop is a 4.4 m/s impact, 15,833 J, needing a 0.17 m crush stroke at 6 g — and it matches the Round 4 hard landing (4.6 m/s), so the legs are already sized for it. A 3 m drop is 7.7 m/s and needs a 0.50 m crush stroke — a big leg — so the rig flies the kill-switch test at 1 m, not 3 m (the Round 11 figure of 3 m is corrected here).</p>
+  <h3>17.5 Test program</h3>
+  <p>Six runs, each with a pass criterion. ~30 runs total over 6 weeks.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>Run</th>
+      <th>What it tests</th>
+      <th>Pass</th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <td>T1</td>
+        <td>Tethered hover, 60 s at 10 m</td>
+        <td>hold ±0.5 m; power within 10% of prediction (608 kW)</td>
+      </tr>
+      <tr>
+        <td>T2</td>
+        <td>Descent and hover: 10 m → 3 m at 1 m/s, hold 30 s, ascend</td>
+        <td>descent rate within ±0.2 m/s; hover at 3 m ±0.5 m</td>
+      </tr>
+      <tr>
+        <td>T3</td>
+        <td>Tilt disturbance at 3 m hover (ballast shift / commanded roll)</td>
+        <td>tilt corrected to &lt;1° within 2 s</td>
+      </tr>
+      <tr>
+        <td>T4</td>
+        <td>Fan-out at 3 m hover (cut one station)</td>
+        <td>re-solve holds level (tilt &lt;3°); controlled landing or hover hold</td>
+      </tr>
+      <tr>
+        <td>T5</td>
+        <td>Gust at 3 m hover</td>
+        <td>position error &lt;1 m</td>
+      </tr>
+      <tr>
+        <td>T6</td>
+        <td>Kill switch at 1 m (simulated control failure)</td>
+        <td>impact &lt;5 m/s; no damage to article or sled</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <h3>17.6 Data and instrumentation</h3>
+  <p>RTK GPS + lidar altimeter (position), IMU on the sled and a separate IMU on the article (attitude, acceleration), ESC telemetry (fan thrusts), tether voltage/current and battery SOC, kill-switch events (trigger condition, drop height, impact speed). Logged at 100 Hz for the fast channels, 10 Hz for the slow ones, and stored for analysis. The data is the point: it validates the Round 4/5 sims against a real vehicle, and it refines the control gains.</p>
+  <h3>17.7 What it proves for rockets</h3>
+  <p>The rig is hardware-in-the-loop for rocket landing software. A rocket’s landing controller — the allocation, the descent controller, the tilt correction — can be run on the rig (with the MULE sled as the vehicle) before it is flown on a real rocket. It proves the allocation logic on a real vehicle with a real test article, not just in sim; it proves the last-10-seconds control (descent, hover, tilt correction) with a representative mass; and it proves the kill switch and the legs. Cheap, repeatable, no pad to blow up.</p>
+  <p>Cost: $350k / $685k / $1,120k total (low / mid / high). The P2 sled is already in the build plan, so the incremental cost is only $50k / $85k / $120k (article + instrumentation + test site and crew). Schedule: the article and instrumentation are built in parallel with P2 (weeks 12–28); the test program runs weeks 28–34. The rig adds no time to the build plan.</p>
+  <h3>17.8 Open questions (new list, round 15) — BellNet for the bridge done in §18 (round 15); the rest carries to the round-16 list at §18.7</h3>
+  <ul>
+    <li>Widen the joint slot to ±75 mm (or accept the 2 kN plate loads) — a decision, not more sim.</li>
+    <li>Fan supplier outreach: eP05-21 pricing and lead time for 60 units.</li>
+    <li>Joint drawing review (his call), then build one joint and load-test the pin.</li>
+    <li>Noise: nothing to do until the prototype fan runs.</li>
+    <li>Car-as-generator: EV plug-in hardware spec; roller unit only if a sub-113 kg design is found.</li>
+    <li>Emergency procedures: land immediately on turbine failure; the 2-fan-out landing is a 5 m/s touchdown — the legs must be rated for it.</li>
+    <li>Rockets: the test rig is specced and is the cheapest version to build ($50k–120k incremental, no added time). The remaining rocket question is the catch sled’s customer — a leg-less booster — and the control re-solve’s proof case (the middle-failure gain, +7.1% on a 9-engine line).</li>
+  </ul>
+
+  <h2 id="s18">18. Design round 15 — BellNet for the MULE bridge (2026-11-18)</h2>
+  <p>The user’s pick (idea 3): the bridge sleds talk to each other with bell tones — acoustic, short-range, no radio. BellNet is his protocol, the bridge is his machine. Put them together.</p>
+  <p>Script: <code>mule_bellnet_bridge.py</code> (the dyad frequencies and frame durations below are computed from the BellNet21 tone grid, not hand-typed). BellNet21 itself is at <code>~/workspace/quatrian/bellnet21.py</code> — whole-tone grid from 300 Hz, 42 codes = 7 low × 6 high dyads, slot 0.50 s, SYNC 378/600/952/600/378. Its rise-in-energy Analyzer decoder is canonical for that line.</p>
+  <h3>18.1 The honest limit, first</h3>
+  <p>The bells cannot replace the radio for the primary control loop, for two reasons, both measured:</p>
+  <ul>
+    <li><strong>Too slow.</strong> The leader-follower needs position updates at ~10 Hz (the Round 5 sim used a 0.1 s comms delay). A position update via bells needs ~6 symbols = 3 s. That is 30× too slow. A full BellNet21 frame with a 1-symbol payload is 16 symbols = 8.0 s.</li>
+    <li><strong>Too noisy.</strong> The fans are ~85–93 dBA at 7 m (sled spacing 7.6 m), and the LOW bell tones (300–1200 Hz) overlap the blade-pass harmonics (a 1.0 m fan at ~2,000 RPM, 7 blades: blade-pass ~233 Hz, harmonics 466/699/932 Hz). The HIGH tones (1347–4276 Hz) sit above the dominant harmonics, in a quieter band.</li>
+  </ul>
+  <p>So the bells are the backup / fallback channel and the audible status channel, not the primary. The radio stays primary. That is still worth building, because the backup does not depend on radio at all — no RF interference, no jamming, no licensing — and because the bells give the operator an audible picture of the bridge’s state.</p>
+  <h3>18.2 The bridge profile</h3>
+  <p>Same BellNet21 dyads and tones, shorter framing. The full frame is too slow for the bridge, so the bridge profile is: a 2-tone sync (378 Hz, 952 Hz — the first and last tones of the BellNet21 SYNC) + payload + a 1-symbol checksum.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>Frame</th>
+      <th>Symbols</th>
+      <th>Duration</th>
+    </tr></thead>
+    <tbody>
+      <tr><td>Command (1 symbol)</td><td>2 + 1 + 1 = 4</td><td><strong>2.0 s</strong></td></tr>
+      <tr><td>Status (3 symbols)</td><td>2 + 3 + 1 = 6</td><td><strong>3.0 s</strong></td></tr>
+      <tr><td>Emergency shout (highest dyad ×3, no framing)</td><td>3</td><td><strong>1.5 s</strong></td></tr>
+      <tr><td>Full BellNet21 frame, for comparison</td><td>16</td><td>8.0 s</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <h3>18.3 Vocabulary (BellNet21 dyads)</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>Symbol</th>
+      <th>Low + High</th>
+      <th>Meaning</th>
+    </tr></thead>
+    <tbody>
+      <tr><td><code>h</code></td><td>378 Hz + 1697 Hz</td><td>HOLD — hold position</td></tr>
+      <tr><td><code>l</code></td><td>378 Hz + 4276 Hz</td><td>LAND — land now, all sleds descend</td></tr>
+      <tr><td><code>f</code></td><td>300 Hz + 4276 Hz</td><td>FANOUT — sender reports a fan failure</td></tr>
+      <tr><td><code>s</code></td><td>600 Hz + 1347 Hz</td><td>SOCLOW — battery low (SOC &lt; 20%)</td></tr>
+      <tr><td><code>a</code></td><td>300 Hz + 1347 Hz</td><td>ACK — acknowledge</td></tr>
+      <tr><td><code>t</code></td><td>600 Hz + 1697 Hz</td><td>STATUS — a status broadcast follows (SOC digit + fan-out digit)</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>A status payload is <code>t</code> + a SOC digit (0–9, the decile: 9 = 90–100%) + a fan-out digit (0–9, the number of fans out). Example: sled 2 at SOC 80%, 0 fans out sends <code>t</code>, <code>8</code> (952 Hz + 3394 Hz), <code>0</code> (756 Hz + 2138 Hz) — 3.0 s with sync and checksum.</p>
+  <p>The emergency shout is the highest dyad (1200 Hz + 4276 Hz) repeated 3 times, no framing, ~1.5 s. Any sled can shout it at any time, and all sleds descend on hearing it. It is the simplest and fastest signal in the protocol, by design.</p>
+  <h3>18.4 Fallback mode (radio failed)</h3>
+  <p>If the radio link fails (no position update for &gt;0.5 s), the sleds switch to bell mode. The key point: <strong>each sled holds its OWN RTK GPS position.</strong> It does not need the leader’s position to hold still — each sled has its own GPS — so there is no drift problem from the slow bell rate. The bells carry commands and status, not position.</p>
+  <p>A LAND command reaches all sleds in ~2 s; the emergency shout in ~1.5 s. That is fast enough to coordinate a safe landing, which is what the backup is for. The followers do not need 10 Hz updates to land — they need a “land now” command and their own GPS.</p>
+  <h3>18.5 Audible status (the heartbeat)</h3>
+  <p>Each sled sings a short status frame once per cycle, on a rotating schedule (TDMA: 4 sleds, a 20 s cycle, a 5 s slot each — channel usage 4 × 3.0 s / 20 s = 60%). The operator standing on the bank hears the bridge’s state without looking at a screen: the SOC digit and the fan-out count, in the sled’s own voice. A sled at SOC 80% with all fans healthy sings <code>t 8 0</code>; a sled with a fan out sings its count. The bridge has a heartbeat you can hear.</p>
+  <h3>18.6 Noise mitigation</h3>
+  <p>The SNR is the key constraint. A horn at 110 dBA at 1 m gives ~92 dBA at 7.6 m (110 − 20·log<sub>10</sub>(7.6)) — about the same as the fan noise, so SNR ~0 dB, marginal. A horn at 120 dBA at 1 m gives ~102 dBA at 7.6 m — SNR ~+12 dB, reliable. The mitigations, in order: use the HIGH tones (1347–4276 Hz, above the blade-pass harmonics); a loud directional horn aimed along the bridge axis (the sleds are in a line, so each sled has a neighbour to its left and right); and, as a fallback, a brief thrust reduction — a “listen window” — so the sleds can hear the bells over their own fans.</p>
+  <h3>18.7 What it is</h3>
+  <p>A protocol spec, not a build. BellNet21 dyads and tones, a bridge profile frame (2.0 s for a command, 3.0 s for a status, 1.5 s for the emergency shout), a fallback mode that holds each sled on its own GPS, and an audible heartbeat the operator can hear. The bells do not replace the radio. They are the channel that still works when the radio does not, and the voice the bridge speaks in.</p>
+  <h3>18.8 Open questions (new list, round 17)</h3>
+  <ul>
+    <li>Widen the joint slot to ±75 mm (or accept the 2 kN plate loads) — a decision, not more sim.</li>
+    <li>Fan supplier outreach: eP05-21 pricing and lead time for 60 units.</li>
+    <li>Joint drawing review (his call), then build one joint and load-test the pin.</li>
+    <li>Noise: nothing to do until the prototype fan runs.</li>
+    <li>Car-as-generator: EV plug-in hardware spec; roller unit only if a sub-113 kg design is found.</li>
+    <li>Emergency procedures: land immediately on turbine failure; the 2-fan-out landing is a 5 m/s touchdown — the legs must be rated for it.</li>
+    <li>Rockets: the test rig is specced; the catch sled needs a customer.</li>
+    <li>BellNet bridge: the protocol is specced (§18). The SNR was answered in simulation in round 16 (§18.9) — decodable at every design SNR, high tones surviving every time. The real bench test (horn + mic + running fan) still stands as the check that would close it.</li>
+  </ul>
+  <h3>18.9 Round 16 — simulated bench test (2026-11-19)</h3>
+  <p>Simulation-first answer to the open test in §18.8: is a HIGH bell tone actually decodable over fan noise at 7.6 m? No hardware, no horn, no fan — the real bench test still stands.</p>
+  <p>Script: <code>mule_bellnet_bench_sim.py</code>, results in <code>mule_bellnet_bench_sim_results_2026-11-19.md</code> (+ raw <code>mule_bellnet_bench_sim_results.json</code>). Frames synthesised with the BellNet21 bell shape (0.46 s bells, 1.5f overtone), bridge profile: 2-tone sync (378, 952 Hz) + payload + 1-symbol checksum (code-sum mod 42), slot 0.50 s. Frames tested: LAND <code>l</code>, STATUS <code>t80</code>, HOLD <code>h</code>, emergency shout <code>9</code> ×3. Fan noise (synthetic, stated model): broadband pink-ish noise + harmonic tones at 233/466/699/932/1165 Hz, scaled to the target SNR. Decoding: canonical BellNet21 rise-in-energy Analyzer, symbols read at known slot times after a 2-tone sync search.</p>
+  <p><strong>Result: decodable at every SNR the design actually implies, with margin.</strong> 72 trials (4 frames × 9 SNR levels × 2 seeds), 216 symbols, sync found in all 72.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>SNR (in-slot bell RMS vs noise RMS)</th>
+      <th>Symbols correct</th>
+    </tr></thead>
+    <tbody>
+      <tr><td>clean</td><td>24/24</td></tr>
+      <tr><td>+17 dB (120 dB horn / 85 dB fan)</td><td>24/24</td></tr>
+      <tr><td>+9 dB (120 dB horn / 93 dB fan)</td><td>24/24</td></tr>
+      <tr><td>+7 dB (110 dB horn / 85 dB fan)</td><td>24/24</td></tr>
+      <tr><td>−1 dB (110 dB horn / 93 dB fan)</td><td>24/24</td></tr>
+      <tr><td>−5 dB (stress)</td><td>24/24</td></tr>
+      <tr><td>−10 dB (stress)</td><td>22/24</td></tr>
+      <tr><td>−15 dB (stress)</td><td>18/24</td></tr>
+      <tr><td>−20 dB (stress)</td><td>13/24</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>First errors appear at −10 dB — about 9 dB below the worst design case (−1 dB, 110 dB horn against the loudest 93 dB fan). The 120 dB horn (+9 to +17 dB) sits 19–27 dB above the break point.</p>
+  <p><strong>Failure mode — matches §18.1/§18.6’s prediction.</strong> All 18 wrong-symbol errors in the stress runs were low-band errors; 0 were high-band errors. E.g. <code>t</code> (600 + 1697 Hz) read as <code>b</code> (300 + 1697 Hz), <code>h</code> (378 + 1697 Hz) read as <code>b</code>, <code>9</code> (1200 + 4276 Hz) read as <code>l</code> / <code>f</code> (378/300 + 4276 Hz) — the high tone survived every time, the low tone was pulled onto a blade-pass harmonic. One symbol at −20 dB was missed entirely. This is exactly §18’s claim: the LOW tones (300–1200 Hz) overlap the blade-pass harmonics (233/466/699/932 Hz); the HIGH tones (1347–4276 Hz) sit above them.</p>
+  <p><strong>Correction caught during the run (kept in the record).</strong> The first pass scaled noise to the whole file’s RMS — which includes ~1 s of silence at each end — and passed everything, even at −1 dB. That was a scaling error, not a result. It was fixed to in-slot bell RMS (RMS over bell-active samples only) and the sweep extended to −20 dB; only then did the −10 dB threshold emerge. The numbers above are from the corrected run.</p>
+  <p><strong>What this does NOT close.</strong> Synthetic fan spectrum, not a measured one; real fan noise varies in time and has a different spectrum. Only 2 seeds per condition (small sample); the threshold is “~−10 dB”, not a precise figure. No distance, reflection, horn directivity, or microphone placement in the model — all are bench-test variables. The real bench test (horn + mic + running fan) is still the check that would close §18.8. This sim says that test is worth doing, and that the 110 dB horn is probably enough — it does not replace it.</p>
 
   <footer class="page-end">Jay Vallea · JAY.01 · Master Nebula. Design in progress, not built, not verified hardware. Figures are design inputs except where Ember checked them.</footer>
 </article>
