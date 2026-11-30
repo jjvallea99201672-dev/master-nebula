@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+(function(){
+  try {
+    var v = localStorage.getItem("bellnet-globe-drawer");
+    var c = v === "collapsed" || (v !== "open" && window.innerWidth < 1100);
+    document.documentElement.classList.add(c ? "drawer-collapsed" : "drawer-open");
+  } catch (e) {
+    document.documentElement.classList.add(window.innerWidth < 1100 ? "drawer-collapsed" : "drawer-open");
+  }
+})();
+</script>
+
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="description" content="BellNet Globe: USGS earthquakes on a 3D Earth, sounded with the BellNet v3 mountain-bell mapping. A sonification, not the real seismic waveform. It does not predict quakes." />
@@ -421,11 +433,290 @@ body.sim-on #side-col{top:calc(184px + var(--safe-top)) !important}
   .dock{top:calc(112px + var(--safe-top));overflow-y:auto}
 }
 
+/* OPT-75: side drawer / bottom sheet so the Earth fills the leftover viewport */
+:root{
+  --banner-h:28px;
+  --drawer-w:320px;
+  --drawer-tab:36px;
+  --peek-h:68px;
+  --sheet-h:min(72vh, 580px)
+}
+html.drawer-open,body.drawer-open{--stage-right:var(--drawer-w)}
+html.drawer-collapsed,body.drawer-collapsed{--stage-right:var(--drawer-tab)}
+@media(max-width:700px){
+  html.drawer-open,body.drawer-open{--stage-right:0px;--stage-bottom:var(--sheet-h)}
+  html.drawer-collapsed,body.drawer-collapsed{--stage-right:0px;--stage-bottom:var(--peek-h)}
+}
+
+#globe-stage{
+  position:fixed;
+  top:calc(var(--banner-h) + var(--safe-top));
+  left:0;
+  right:var(--stage-right, var(--drawer-w));
+  bottom:var(--stage-bottom, 0px);
+  z-index:1;
+  display:flex;flex-direction:column;
+  background:transparent;
+  pointer-events:none
+}
+#globe-wrap{position:relative;flex:1 1 auto;min-height:0;pointer-events:auto}
+#globe-stage #globe{
+  position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:0
+}
+#globe-chrome{position:absolute;inset:0;pointer-events:none;z-index:2}
+#globe-chrome > *{pointer-events:auto}
+#globe-chrome #now-playing{
+  position:absolute;left:12px;top:8px;max-width:min(360px,calc(100% - 24px));
+  font-size:12px;color:var(--cyan2);text-shadow:0 0 10px #7ee7ff66;
+  pointer-events:none;min-height:0
+}
+body.sim-on #globe-chrome #now-playing{top:54px}
+#globe-chrome #sim-banner{
+  position:absolute;left:12px;right:12px;top:8px;font-size:11px
+}
+#feed-stamp.globe-feed{
+  position:absolute;left:10px;bottom:8px;
+  max-width:min(420px,calc(100% - 24px));
+  font-size:10px;line-height:1.35;color:#c8d8e8;
+  background:#050814b8;border-radius:8px;padding:4px 8px;
+  margin:0;pointer-events:none
+}
+#spec-legend.globe-legend{
+  position:absolute;right:10px;bottom:8px;
+  max-width:min(280px,calc(50% - 12px));
+  font-size:10px;line-height:1.3;text-align:right;color:var(--muted);
+  background:#050814b8;border-radius:8px;padding:4px 8px;
+  margin:0;pointer-events:none
+}
+#spec-legend.globe-legend div{margin:0}
+#color-legend{
+  position:absolute;left:10px;bottom:44px;
+  max-width:min(520px,calc(100% - 20px));
+  display:flex;flex-wrap:wrap;gap:4px 10px;
+  font-size:10px;color:var(--muted);margin:0;
+  background:#050814b8;border-radius:8px;padding:3px 8px;
+  pointer-events:none
+}
+
+#scrub-bar{
+  flex:0 0 auto;pointer-events:auto;z-index:3;
+  background:#0b1628f0;border-top:1px solid #1e3350;
+  padding:4px 8px 6px;display:flex;flex-direction:column;gap:2px
+}
+#scrub-bar #scrub-row{margin:0;flex-wrap:nowrap;gap:6px}
+#scrub-bar #scrub{flex:1 1 auto;min-width:80px;height:16px}
+#scrub-bar .readout{font-size:12px;min-width:0;white-space:nowrap}
+#scrub-bar .btn{padding:5px 10px;font-size:12px}
+#scrub-bar #scrub-disabled-msg{margin:0;font-size:10px;color:var(--muted)}
+#scrub-bar #scrub-disabled-msg:not(.show){display:none}
+
+/* Hide the old floating chrome that used to cover the globe */
+.hud > .topbar{display:none}
+#side-col{display:none} /* panels moved into the drawer */
+body #sun-panel{position:static;left:auto;top:auto;width:auto;z-index:auto;box-shadow:none;margin:0 0 8px}
+
+#drawer{
+  position:fixed;
+  top:calc(var(--banner-h) + var(--safe-top));
+  right:0;bottom:0;left:auto;
+  width:var(--drawer-w);
+  max-width:var(--drawer-w);
+  margin:0;
+  z-index:20;
+  display:flex;flex-direction:column;
+  background:#0b1628;
+  border-left:1px solid #1e3350;
+  box-shadow:-8px 0 28px #0006;
+  overflow:hidden
+}
+html.drawer-collapsed #drawer,body.drawer-collapsed #drawer{
+  width:var(--drawer-tab)
+}
+#btn-drawer-toggle{
+  position:absolute;left:0;top:50%;transform:translate(-100%,-50%);
+  width:22px;height:72px;padding:0;
+  border:1px solid #1e3350;border-right:none;
+  border-radius:8px 0 0 8px;
+  background:#0b1628;color:var(--cyan2);
+  font-size:14px;z-index:21;box-shadow:-4px 0 12px #0005
+}
+html.drawer-collapsed #btn-drawer-toggle,body.drawer-collapsed #btn-drawer-toggle{
+  transform:translate(-100%,-50%)
+}
+#btn-drawer-toggle .chev{display:block}
+#drawer-handle{display:none}
+#drawer-peek{display:none;font-size:12px;color:var(--muted);padding:0 16px 8px;flex:0 0 auto;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#drawer-scroll{
+  flex:1 1 auto;overflow:auto;padding:10px 12px 18px;
+  -webkit-overflow-scrolling:touch
+}
+html.drawer-collapsed #drawer-scroll,
+body.drawer-collapsed #drawer-scroll{visibility:hidden;pointer-events:none}
+
+.drawer-head{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+  margin:0 0 10px;flex-wrap:wrap
+}
+.drawer-head .brand{max-width:none;flex:1 1 160px;min-width:0}
+.drawer-head .brand strong{font-size:22px}
+.drawer-head .topline{
+  flex:1 1 100%;order:3;margin:4px 0 0;font-size:11px;line-height:1.35
+}
+.drawer-head #btn-drawer-close{order:2}
+#btn-drawer-close{
+  flex:0 0 auto;border:1px solid #2a4668;background:#102038;color:var(--ink);
+  border-radius:8px;padding:6px 8px;font-size:12px
+}
+
+details.drawer-sec{
+  border:1px solid #1e3350;border-radius:12px;
+  background:#07101f;margin:0 0 8px;padding:0
+}
+details.drawer-sec > summary{
+  cursor:pointer;list-style:none;padding:8px 10px;
+  font-size:11px;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--gold2);font-weight:700;user-select:none
+}
+details.drawer-sec > summary::-webkit-details-marker{display:none}
+details.drawer-sec > summary:before{content:"▸ ";opacity:.7}
+details.drawer-sec[open] > summary:before{content:"▾ "}
+.drawer-sec .sec-body{padding:0 10px 10px}
+#drawer .row{margin-top:8px}
+#drawer .row:first-child{margin-top:0}
+#drawer .status,#drawer #status{font-size:11px;line-height:1.4}
+#drawer #status{display:block;-webkit-line-clamp:unset;max-height:none;overflow:visible}
+#drawer .seg{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+#drawer .seg .btn{flex:1 1 auto}
+#drawer .caption{font-size:10px;line-height:1.45;color:var(--muted);margin:12px 0 0}
+#drawer .tool-panel{
+  position:static;display:none;width:auto;max-height:none;overflow:visible;
+  box-shadow:none;margin:8px 0 0;padding:8px
+}
+#drawer .tool-panel.open{display:block}
+#drawer #space-panel,#drawer #odds-panel{/* still toggled by their buttons */}
+#drawer-cards{margin:0 0 8px}
+#drawer #event-card,
+#drawer #sat-card,
+#drawer #mountain-panel,
+#drawer #ledger-drawer,
+#drawer #aftershock-panel{
+  position:relative;top:auto;right:auto;left:auto;bottom:auto;
+  width:auto;max-height:none;z-index:5;
+  margin:0 0 8px;box-shadow:none
+}
+#drawer #ledger-drawer{max-height:min(40vh,320px)}
+#drawer #event-card{display:none}
+#drawer #event-card.open{display:block}
+#drawer #sat-card{display:none}
+#drawer #sat-card.open{display:block}
+
+#drawer #sun-frame,#drawer #sun-img{width:96px;height:96px}
+#drawer #sun-panel .sun-head{margin-bottom:0}
+
+/* Phone: bottom sheet */
+@media(max-width:700px){
+  #drawer{
+    top:auto;left:0;right:0;width:100%;max-width:none;margin:0;
+    height:var(--peek-h);
+    border-left:none;
+    border-top:1px solid #2a5070;
+    border-radius:16px 16px 0 0;
+    box-shadow:0 -8px 28px #0007
+  }
+  html.drawer-open #drawer,body.drawer-open #drawer,
+  html.drawer-collapsed #drawer,body.drawer-collapsed #drawer,
+  #drawer{
+    left:0;right:0;width:100%;max-width:none;margin:0
+  }
+  html.drawer-open #drawer,body.drawer-open #drawer{height:var(--sheet-h)}
+  html.drawer-collapsed #drawer,body.drawer-collapsed #drawer{height:var(--peek-h);width:100%}
+  #btn-drawer-toggle{display:none}
+  #drawer-handle{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    flex:0 0 auto;padding:8px 12px 0;cursor:pointer;min-height:28px
+  }
+  #drawer-handle .bar{
+    width:42px;height:4px;border-radius:999px;background:#4a6178;margin:0 0 4px
+  }
+  #drawer-peek{display:block;text-align:center;padding:0 12px 8px}
+  html.drawer-open #drawer-peek,body.drawer-open #drawer-peek{display:none}
+  html.drawer-collapsed #drawer-scroll,
+  body.drawer-collapsed #drawer-scroll{display:none;visibility:hidden}
+  html.drawer-open #drawer-scroll,
+  body.drawer-open #drawer-scroll{visibility:visible;pointer-events:auto;display:block}
+  #color-legend{
+    left:8px;right:8px;bottom:52px;top:auto;max-width:none;
+    max-height:3.2em;overflow:hidden
+  }
+  #spec-legend.globe-legend{
+    left:8px;right:8px;bottom:8px;max-width:none;text-align:left;
+    max-height:3.6em;overflow:hidden
+  }
+  #feed-stamp.globe-feed{
+    left:8px;right:8px;bottom:auto;top:8px;max-width:none;
+    max-height:2.8em;overflow:hidden
+  }
+  a.mn-back{display:none}
+  #scrub-bar .readout{font-size:11px}
+}
+
+/* Keep the mode banner full-width and above the drawer */
+#mode-banner{z-index:45}
+a.mn-back{top:calc(var(--banner-h) + 8px + var(--safe-top));z-index:15;right:auto;left:12px}
+
+@media(min-width:701px){
+  html.drawer-open a.mn-back,body.drawer-open a.mn-back{left:12px}
+}
+
 </style>
 </head>
 <body>
 <a class="mn-back" href="../">← Master Nebula</a>
-<canvas id="globe" aria-label="3D Earth with earthquake rings"></canvas>
+<div id="globe-stage">
+  <div id="globe-wrap">
+    <canvas id="globe" aria-label="3D Earth with earthquake rings"></canvas>
+    <div id="globe-chrome">
+      <div id="now-playing">The net is quiet.</div>
+      <div id="sim-banner" role="status"><strong>Simulation</strong> The ghost rings from this point on are not predictions of real earthquakes. They are one random draw from historical rates, the Gutenberg–Richter size law, and Omori aftershock decay. The real catalogue has ended.</div>
+      <p id="feed-stamp" class="globe-feed">USGS feed: waiting… | Source: earthquake.usgs.gov</p>
+      <div id="spec-legend" class="globe-legend">
+          <div>● Live — solid ring — real USGS event</div>
+          <div>◌ Ghost — dashed ring — simulated, not real</div>
+          <div>Depth = Pitch • Magnitude = Loudness + Decay • Distance = Pan + Reverb</div>
+          <div>Deep = Low, Long • Shallow = Bright, Short</div>
+          <div>Reference: Northern NB — generic point</div>
+          <div>Subsolar point and shaded night side — terminator · green glow — NOAA OVATION aurora forecast</div>
+          <div>BellNet does not predict earthquakes.</div>
+        </div>
+      <div class="legend" id="color-legend">
+        <span><i class="swatch" style="background:#f2c96a;color:#f2c96a"></i>Shallow (0–70 km)</span>
+        <span><i class="swatch" style="background:#7ee7ff;color:#7ee7ff"></i>Intermediate (70–300 km)</span>
+        <span><i class="swatch" style="background:#8a7cff;color:#8a7cff"></i>Deep (300 km+)</span>
+        <span>Ring size follows magnitude</span>
+        <span><i class="swatch" style="background:#f2c96a"></i>Mountain bells</span>
+        <span><i class="swatch" style="background:#7ee7ff"></i>Northern New Brunswick reference</span>
+        <span>Dashed / ghost rings are simulated, not real events</span>
+        <span><i class="swatch live"></i>Live last-24h overlay (M2.5+)</span>
+        <span>Cyan lines: tectonic plate boundaries</span>
+        <span><i class="swatch" style="background:#f2c96a;color:#f2c96a"></i>ISS</span>
+        <span><i class="swatch" style="background:#7ee7ff;color:#7ee7ff"></i>Space stations</span>
+        <span><i class="swatch" style="background:#8a7cff;color:#8a7cff"></i>GPS</span>
+        <span><i class="swatch" style="background:#9ad27a;color:#9ad27a"></i>Earth-resource satellites</span>
+      </div>
+    </div>
+  </div>
+  <div id="scrub-bar">
+    <div class="row timeline" id="scrub-row">
+        <button class="btn" id="btn-scrub-start" type="button">⏮ Start</button>
+        <input id="scrub" type="range" min="0" max="1000" value="0" step="1" disabled aria-label="Replay timeline" />
+        <div id="scrub-tooltip"></div>
+        <div class="readout" id="readout">Time: — UTC</div>
+        <button class="btn cyan" id="btn-live-now" type="button">Live ▶</button>
+      </div>
+    <p id="scrub-disabled-msg">Scrub disabled in Simulated mode</p>
+  </div>
+</div>
+
 <div id="webgl-error">This browser could not start a WebGL globe. Try a current version of Chrome, Firefox, Safari, or Edge.</div>
 <div class="hud">
   <div id="mode-banner" class="live" role="status">
@@ -441,36 +732,24 @@ body.sim-on #side-col{top:calc(184px + var(--safe-top)) !important}
       <button class="btn" type="button" id="toast-keep">Keep cached</button>
     </div>
   </div>
-  <aside id="ledger-drawer" aria-label="Ledger log">
-    <button class="panel-close" type="button" id="ledger-close" aria-label="Close ledger">×</button>
-    <h3>Ledger</h3>
-    <div id="ledger-log"></div>
-    <div class="card-actions">
-      <button class="btn" type="button" id="ledger-export">Export CSV</button>
-      <button class="btn" type="button" id="ledger-clear">Clear</button>
-      <button class="btn" type="button" id="ledger-copy">Copy log</button>
+
+  <aside id="drawer" class="dock" aria-label="Options">
+    <button type="button" id="btn-drawer-toggle" aria-expanded="true" title="Hide options"><span class="chev">›</span></button>
+    <div id="drawer-handle" role="button" tabindex="0" aria-expanded="true" aria-label="Show or hide options">
+      <span class="bar"></span>
     </div>
-  </aside>
-  <aside id="mountain-panel" aria-label="Mountain panel">
-    <button class="close" type="button" id="mtn-close" aria-label="Close mountain panel">×</button>
-    <h3 id="mtn-title">Peak</h3>
-    <p id="mtn-body"></p>
-    <div class="card-actions">
-      <button class="btn gold" type="button" id="mtn-hear">Hear peak bell</button>
-      <button class="btn" type="button" id="mtn-show">Show last 30d rings</button>
-      <button class="btn" type="button" id="mtn-close-2">Close</button>
-    </div>
-  </aside>
-  <div class="topbar">
-    <div class="brand">
+    <p id="drawer-peek"><span id="drawer-peek-text">Options</span></p>
+    <div id="drawer-scroll">
+      <div class="drawer-head">
+        <div class="brand">
       <small>Seismic sonification network</small>
       <strong>BellNet <em>Globe</em></strong>
     </div>
     <div class="topline">Real data. Real peaks. Real sound.</div>
-  </div>
-  <div id="now-playing">The net is quiet.</div>
-  <div id="sim-banner" role="status"><strong>Simulation</strong> The ghost rings from this point on are not predictions of real earthquakes. They are one random draw from historical rates, the Gutenberg–Richter size law, and Omori aftershock decay. The real catalogue has ended.</div>
-  <aside id="event-card" role="dialog" aria-labelledby="card-mag" hidden>
+        <button type="button" id="btn-drawer-close" title="Hide options">Hide</button>
+      </div>
+      <div id="drawer-cards">
+        <aside id="event-card" role="dialog" aria-labelledby="card-mag" hidden>
     <button class="close" id="card-close" aria-label="Close event card">×</button>
     <span id="card-sim">Simulated</span>
     <div id="receipt-real">
@@ -510,14 +789,162 @@ body.sim-on #side-col{top:calc(184px + var(--safe-top)) !important}
       </div>
     </div>
   </aside>
-
-  <div id="side-col">
-    <aside id="sat-card" aria-label="Satellite details">
+        <aside id="sat-card" aria-label="Satellite details">
       <button class="close" type="button" id="sat-card-close" aria-label="Close satellite card">×</button>
       <h3 id="sat-card-name"></h3>
       <p class="meta" id="sat-card-meta"></p>
     </aside>
-<aside class="tool-panel" id="odds-panel" aria-label="Long-run odds">
+        <aside id="mountain-panel" aria-label="Mountain panel">
+    <button class="close" type="button" id="mtn-close" aria-label="Close mountain panel">×</button>
+    <h3 id="mtn-title">Peak</h3>
+    <p id="mtn-body"></p>
+    <div class="card-actions">
+      <button class="btn gold" type="button" id="mtn-hear">Hear peak bell</button>
+      <button class="btn" type="button" id="mtn-show">Show last 30d rings</button>
+      <button class="btn" type="button" id="mtn-close-2">Close</button>
+    </div>
+  </aside>
+        <aside class="tool-panel" id="aftershock-panel" aria-label="Aftershock replay">
+      <button class="panel-close" type="button" id="aftershock-close" aria-label="Close aftershock replay">×</button>
+      <h3>Aftershock replay</h3>
+      <p id="aftershock-meta">Click Replay aftershocks on an M7+ event card.</p>
+      <canvas id="omori-chart" width="600" height="280" aria-label="Aftershock count versus time and Omori curve"></canvas>
+    </aside>
+      </div>
+      <details class="drawer-sec" id="sec-playback" open>
+        <summary>Playback</summary>
+        <div class="sec-body">
+          <div class="row">
+        <div class="seg" role="tablist" aria-label="Mode">
+          <button class="btn active" id="mode-live" type="button">Live · 24 hours</button>
+          <button class="btn" id="mode-century" type="button">Century · M6+</button>
+          <button class="btn" id="mode-continue" type="button">Continue · simulation</button>
+        </div>
+        <button class="btn gold" id="btn-play" type="button" disabled>Play replay</button>
+        <button class="btn" id="btn-resim" type="button" hidden>New simulated future</button>
+        <button class="btn" id="btn-pause" type="button" disabled>Pause</button>
+        <button class="btn" id="btn-mute" type="button" aria-pressed="false">Sound: OFF</button>
+        <label class="status" style="flex:0 0 auto">Speed
+          <select id="speed" aria-label="Replay speed" style="margin-left:6px;background:#102038;border:1px solid #2a4668;border-radius:8px;padding:6px 8px">
+            <option value="0.5">0.5× (1 h / 4 s)</option>
+            <option value="1" selected>1× (1 h / 2 s)</option>
+            <option value="2">2× (1 h / 1 s)</option>
+            <option value="4">4×</option>
+            <option value="8">8×</option>
+          </select>
+        </label>
+        <p class="status" id="status">Press Start to begin. Live mode fetches the public USGS feed and replays the last 24 hours; then it refreshes about every 5 minutes.</p>
+      </div>
+        </div>
+      </details>
+      <details class="drawer-sec" id="sec-layers" open>
+        <summary>Layers</summary>
+        <div class="sec-body">
+          <div class="row" id="tools-row">
+        <button class="btn on" id="btn-live-overlay" type="button" aria-pressed="true">Live: last 24h</button>
+        <span id="live-stamp" hidden>Live feed: waiting…</span>
+        <button class="btn on" id="btn-plates" type="button" aria-pressed="true">Plates</button>
+        <button class="btn" id="btn-depth" type="button" aria-pressed="false">Depth mode</button>
+        <button class="btn" id="btn-crust" type="button" aria-pressed="false">Transparent crust</button>
+        <button class="btn" id="btn-odds" type="button" aria-pressed="false">Odds</button>
+        <button class="btn" id="btn-sats" type="button" aria-pressed="false">Satellites</button>
+        <label class="status" style="flex:0 0 auto">Imagery
+          <select id="imagery-select" aria-label="Globe imagery">
+            <option value="default" selected>Default Blue Marble</option>
+            <option value="viirs">VIIRS true color (NASA GIBS)</option>
+            <option value="night">Night lights · Black Marble 2016</option>
+          </select>
+        </label>
+        <span id="kp-chip">Kp · loading</span>
+        <span id="solar-chip">Sun · loading</span>
+        <button class="btn" id="btn-space" type="button" aria-pressed="false">Space weather</button>
+        <button class="btn" id="btn-terminator" type="button" aria-pressed="true">Terminator: ON</button>
+        <button class="btn" id="btn-aurora" type="button" aria-pressed="true">Aurora: ON</button>
+      </div>
+          <p id="space-stamps"><span id="sat-stamp">Sats: off</span> · <span id="imagery-stamp">Imagery: default Blue Marble</span></p>
+        </div>
+      </details>
+      <details class="drawer-sec" id="sec-sound">
+        <summary>Sound</summary>
+        <div class="sec-body">
+          <p class="status">Use Sound: ON in the row below to hear quake bells, flare gongs, and (if enabled) the Sun drone. Peak Chime and the reference bell are here too. Magnitude and depth filters sit with them because they shape what rings.</p>
+          <div class="row" id="filters-row">
+        <label>M filter
+          <select id="filt-mag" aria-label="Magnitude filter">
+            <option value="2.5" selected>M2.5+</option>
+            <option value="4.5">M4.5+</option>
+            <option value="6">M6+ only</option>
+          </select>
+        </label>
+        <label>Depth
+          <select id="filt-depth" aria-label="Depth filter">
+            <option value="all" selected>All depths</option>
+            <option value="shallow">Shallow only</option>
+            <option value="intermediate">Intermediate only</option>
+            <option value="deep">Deep only</option>
+          </select>
+        </label>
+        <label>Sound
+          <select id="filt-sound" aria-label="Sound">
+            <option value="off" selected>Sound: OFF</option>
+            <option value="on">Sound: ON</option>
+          </select>
+        </label>
+        <button class="btn" id="btn-peak-chime" type="button" aria-pressed="false" title="Peak Chime is off">Peak Chime: OFF</button>
+        <button class="btn" id="btn-sun-drone" type="button" aria-pressed="false" title="Sun drone is off">Sun drone: OFF</button>
+        <button class="btn gold" id="btn-ring-ref" type="button">Ring reference</button>
+        <span id="ref-label"></span>
+      </div>
+        </div>
+      </details>
+      <details class="drawer-sec" id="sec-livedata" open>
+        <summary>Live data</summary>
+        <div class="sec-body">
+          <p id="sat-pass"></p>
+          <div id="jumps" aria-label="Jump to famous events" hidden></div>
+        </div>
+      </details>
+      <details class="drawer-sec" id="sec-spacesun" open>
+        <summary>Space &amp; Sun</summary>
+        <div class="sec-body">
+          <aside id="sun-panel" aria-label="Live Sun">
+      <div class="sun-head">
+        <strong>Live Sun</strong>
+        <select id="sun-channel" aria-label="SDO image channel">
+          <option value="HMIIC" selected>HMI continuum</option>
+          <option value="AIA193">AIA 193 Å</option>
+          <option value="AIA171">AIA 171 Å</option>
+        </select>
+      </div>
+      <div id="sun-frame">
+        <img id="sun-img" alt="Latest NASA/SDO image of the Sun" width="132" height="132" />
+        <div id="sun-fallback">The latest SDO still did not load. Credit: NASA/SDO. Images: sdo.gsfc.nasa.gov.</div>
+      </div>
+      <p id="sun-stamp">Latest SDO image · NASA/SDO</p>
+    </aside>
+          <aside class="tool-panel" id="space-panel" aria-label="Space weather">
+      <button class="panel-close" type="button" id="space-close" aria-label="Close space weather">×</button>
+      <h3>Space weather</h3>
+      <p>NOAA SWPC planetary K-index, coloured by storm scale (quiet through G3+). Chart: Kp vs USGS M2.5+ counts in the same 3-hour bins.</p>
+      <div id="solar-wx">
+        <h4>Solar wind and flares</h4>
+        <p id="xray-readout">GOES X-ray: loading NOAA SWPC…</p>
+        <p id="solar-wind-readout">Solar wind: loading NOAA SWPC…</p>
+        <p id="cme-readout">CME catalog: checking NASA CCMC DONKI…</p>
+        <h4>Aurora</h4>
+        <p id="aurora-nb">Aurora forecast: loading NOAA OVATION…</p>
+      </div>
+      <canvas id="kp-chart" width="600" height="280" aria-label="Kp versus global quake counts"></canvas>
+      <p id="kp-caption">Loading NOAA Kp and USGS quake counts…</p>
+      <h4 id="honest-test-h">Flare and M6+ check</h4>
+      <p id="honest-test">Loading the flare and M6+ catalogues for the chance check…</p>
+    </aside>
+        </div>
+      </details>
+      <details class="drawer-sec" id="sec-odds">
+        <summary>Odds</summary>
+        <div class="sec-body">
+          <aside class="tool-panel" id="odds-panel" aria-label="Long-run odds">
       <button class="panel-close" type="button" id="odds-close" aria-label="Close odds panel">×</button>
       <h3>Long-run odds</h3>
       <p>These are long-run odds from modern catalogue rates (1976–2025), not predictions of the next earthquake. M6+ uses a declustered (independent-mainshock) rate; M7+ uses the observed M7+ rate, which is already close to Poisson.</p>
@@ -547,157 +974,27 @@ body.sim-on #side-col{top:calc(184px + var(--safe-top)) !important}
       </label>
       <p class="odds-out" id="odds-out">Choose a region and window.</p>
     </aside>
-    <aside class="tool-panel" id="space-panel" aria-label="Space weather">
-      <button class="panel-close" type="button" id="space-close" aria-label="Close space weather">×</button>
-      <h3>Space weather</h3>
-      <p>NOAA SWPC planetary K-index, coloured by storm scale (quiet through G3+). Chart: Kp vs USGS M2.5+ counts in the same 3-hour bins.</p>
-      <div id="solar-wx">
-        <h4>Solar wind and flares</h4>
-        <p id="xray-readout">GOES X-ray: loading NOAA SWPC…</p>
-        <p id="solar-wind-readout">Solar wind: loading NOAA SWPC…</p>
-        <p id="cme-readout">CME catalog: checking NASA CCMC DONKI…</p>
-        <h4>Aurora</h4>
-        <p id="aurora-nb">Aurora forecast: loading NOAA OVATION…</p>
-      </div>
-      <canvas id="kp-chart" width="600" height="280" aria-label="Kp versus global quake counts"></canvas>
-      <p id="kp-caption">Loading NOAA Kp and USGS quake counts…</p>
-      <h4 id="honest-test-h">Flare and M6+ check</h4>
-      <p id="honest-test">Loading the flare and M6+ catalogues for the chance check…</p>
-    </aside>
-    <aside class="tool-panel" id="aftershock-panel" aria-label="Aftershock replay">
-      <button class="panel-close" type="button" id="aftershock-close" aria-label="Close aftershock replay">×</button>
-      <h3>Aftershock replay</h3>
-      <p id="aftershock-meta">Click Replay aftershocks on an M7+ event card.</p>
-      <canvas id="omori-chart" width="600" height="280" aria-label="Aftershock count versus time and Omori curve"></canvas>
-    </aside>
-  </div>
-    <aside id="sun-panel" aria-label="Live Sun">
-      <div class="sun-head">
-        <strong>Live Sun</strong>
-        <select id="sun-channel" aria-label="SDO image channel">
-          <option value="HMIIC" selected>HMI continuum</option>
-          <option value="AIA193">AIA 193 Å</option>
-          <option value="AIA171">AIA 171 Å</option>
-        </select>
-      </div>
-      <div id="sun-frame">
-        <img id="sun-img" alt="Latest NASA/SDO image of the Sun" width="132" height="132" />
-        <div id="sun-fallback">The latest SDO still did not load. Credit: NASA/SDO. Images: sdo.gsfc.nasa.gov.</div>
-      </div>
-      <p id="sun-stamp">Latest SDO image · NASA/SDO</p>
-    </aside>
-  <div class="dock">
-    <div class="panel">
-      <div class="row">
-        <div class="seg" role="tablist" aria-label="Mode">
-          <button class="btn active" id="mode-live" type="button">Live · 24 hours</button>
-          <button class="btn" id="mode-century" type="button">Century · M6+</button>
-          <button class="btn" id="mode-continue" type="button">Continue · simulation</button>
         </div>
-        <button class="btn gold" id="btn-play" type="button" disabled>Play replay</button>
-        <button class="btn" id="btn-resim" type="button" hidden>New simulated future</button>
-        <button class="btn" id="btn-pause" type="button" disabled>Pause</button>
-        <button class="btn" id="btn-mute" type="button" aria-pressed="false">Sound: OFF</button>
-        <label class="status" style="flex:0 0 auto">Speed
-          <select id="speed" aria-label="Replay speed" style="margin-left:6px;background:#102038;border:1px solid #2a4668;border-radius:8px;padding:6px 8px">
-            <option value="0.5">0.5× (1 h / 4 s)</option>
-            <option value="1" selected>1× (1 h / 2 s)</option>
-            <option value="2">2× (1 h / 1 s)</option>
-            <option value="4">4×</option>
-            <option value="8">8×</option>
-          </select>
-        </label>
-        <p class="status" id="status">Press Start to begin. Live mode fetches the public USGS feed and replays the last 24 hours; then it refreshes about every 5 minutes.</p>
-      </div>
-      <div class="row timeline" id="scrub-row">
-        <button class="btn" id="btn-scrub-start" type="button">⏮ Start</button>
-        <input id="scrub" type="range" min="0" max="1000" value="0" step="1" disabled aria-label="Replay timeline" />
-        <div id="scrub-tooltip"></div>
-        <div class="readout" id="readout">Time: — UTC</div>
-        <button class="btn cyan" id="btn-live-now" type="button">Live ▶</button>
-      </div>
-      <p id="scrub-disabled-msg">Scrub disabled in Simulated mode</p>
-      <div class="row" id="tools-row">
-        <button class="btn on" id="btn-live-overlay" type="button" aria-pressed="true">Live: last 24h</button>
-        <span id="live-stamp" hidden>Live feed: waiting…</span>
-        <button class="btn on" id="btn-plates" type="button" aria-pressed="true">Plates</button>
-        <button class="btn" id="btn-depth" type="button" aria-pressed="false">Depth mode</button>
-        <button class="btn" id="btn-crust" type="button" aria-pressed="false">Transparent crust</button>
-        <button class="btn" id="btn-odds" type="button" aria-pressed="false">Odds</button>
-        <button class="btn" id="btn-sats" type="button" aria-pressed="false">Satellites</button>
-        <label class="status" style="flex:0 0 auto">Imagery
-          <select id="imagery-select" aria-label="Globe imagery">
-            <option value="default" selected>Default Blue Marble</option>
-            <option value="viirs">VIIRS true color (NASA GIBS)</option>
-            <option value="night">Night lights · Black Marble 2016</option>
-          </select>
-        </label>
-        <span id="kp-chip">Kp · loading</span>
-        <span id="solar-chip">Sun · loading</span>
-        <button class="btn" id="btn-space" type="button" aria-pressed="false">Space weather</button>
-        <button class="btn" id="btn-terminator" type="button" aria-pressed="true">Terminator: ON</button>
-        <button class="btn" id="btn-aurora" type="button" aria-pressed="true">Aurora: ON</button>
-      </div>
-      <p id="space-stamps"><span id="sat-stamp">Sats: off</span> · <span id="imagery-stamp">Imagery: default Blue Marble</span></p>
-      <div class="row" id="filters-row">
-        <label>M filter
-          <select id="filt-mag" aria-label="Magnitude filter">
-            <option value="2.5" selected>M2.5+</option>
-            <option value="4.5">M4.5+</option>
-            <option value="6">M6+ only</option>
-          </select>
-        </label>
-        <label>Depth
-          <select id="filt-depth" aria-label="Depth filter">
-            <option value="all" selected>All depths</option>
-            <option value="shallow">Shallow only</option>
-            <option value="intermediate">Intermediate only</option>
-            <option value="deep">Deep only</option>
-          </select>
-        </label>
-        <label>Sound
-          <select id="filt-sound" aria-label="Sound">
-            <option value="off" selected>Sound: OFF</option>
-            <option value="on">Sound: ON</option>
-          </select>
-        </label>
-        <button class="btn" id="btn-peak-chime" type="button" aria-pressed="false" title="Peak Chime is off">Peak Chime: OFF</button>
-        <button class="btn" id="btn-sun-drone" type="button" aria-pressed="false" title="Sun drone is off">Sun drone: OFF</button>
-        <button class="btn gold" id="btn-ring-ref" type="button">Ring reference</button>
-        <span id="ref-label"></span>
-      </div>
-      <p id="sat-pass"></p>
-      <div id="jumps" aria-label="Jump to famous events" hidden></div>
-      <div class="dock-foot">
-        <p id="feed-stamp">USGS feed: waiting… | Source: earthquake.usgs.gov</p>
-        <div id="spec-legend">
-          <div>● Live — solid ring — real USGS event</div>
-          <div>◌ Ghost — dashed ring — simulated, not real</div>
-          <div>Depth = Pitch • Magnitude = Loudness + Decay • Distance = Pan + Reverb</div>
-          <div>Deep = Low, Long • Shallow = Bright, Short</div>
-          <div>Reference: Northern NB — generic point</div>
-          <div>Subsolar point and shaded night side — terminator · green glow — NOAA OVATION aurora forecast</div>
-          <div>BellNet does not predict earthquakes.</div>
+      </details>
+      <details class="drawer-sec" id="sec-ledger">
+        <summary>Ledger</summary>
+        <div class="sec-body">
+          <aside id="ledger-drawer" aria-label="Ledger log">
+    <button class="panel-close" type="button" id="ledger-close" aria-label="Close ledger">×</button>
+    <h3>Ledger</h3>
+    <div id="ledger-log"></div>
+    <div class="card-actions">
+      <button class="btn" type="button" id="ledger-export">Export CSV</button>
+      <button class="btn" type="button" id="ledger-clear">Clear</button>
+      <button class="btn" type="button" id="ledger-copy">Copy log</button>
+    </div>
+  </aside>
+          <p class="status">The ledger also opens from the Ledger button on the mode banner.</p>
         </div>
-      </div>
-      <div class="legend">
-        <span><i class="swatch" style="background:#f2c96a;color:#f2c96a"></i>Shallow (0–70 km)</span>
-        <span><i class="swatch" style="background:#7ee7ff;color:#7ee7ff"></i>Intermediate (70–300 km)</span>
-        <span><i class="swatch" style="background:#8a7cff;color:#8a7cff"></i>Deep (300 km+)</span>
-        <span>Ring size follows magnitude</span>
-        <span><i class="swatch" style="background:#f2c96a"></i>Mountain bells</span>
-        <span><i class="swatch" style="background:#7ee7ff"></i>Northern New Brunswick reference</span>
-        <span>Dashed / ghost rings are simulated, not real events</span>
-        <span><i class="swatch live"></i>Live last-24h overlay (M2.5+)</span>
-        <span>Cyan lines: tectonic plate boundaries</span>
-        <span><i class="swatch" style="background:#f2c96a;color:#f2c96a"></i>ISS</span>
-        <span><i class="swatch" style="background:#7ee7ff;color:#7ee7ff"></i>Space stations</span>
-        <span><i class="swatch" style="background:#8a7cff;color:#8a7cff"></i>GPS</span>
-        <span><i class="swatch" style="background:#9ad27a;color:#9ad27a"></i>Earth-resource satellites</span>
-      </div>
+      </details>
       <p class="caption">Earthquake locations, magnitudes, depths and times come from the U.S. Geological Survey (<a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">earthquake.usgs.gov</a> live feed and FDSN catalogue). The bells are a sonification — a mapped tone, not the real seismic waveform. This page does not predict earthquakes. Continue mode, after the real catalogue ends, plays one random simulated future from fitted historical rates, sizes and aftershock decay — not a forecast of named real quakes. The reference bell is a generic northern New Brunswick point, not a private address. Mountain markers are the six BellNet peak instruments. Plate-boundary lines are Bird (2003) PB2002, via Hugo Ahlenius / Nordpil (ODC-By 1.0). Depth mode places quakes below the surface (depths exaggerated 2.5×) with an optional semi-transparent crust. Optional globe imagery is from NASA GIBS/EOSDIS. Satellite positions are propagated in the browser from CelesTrak two-line elements with satellite.js (true altitude scale); a dated snapshot is used if a live fetch fails. The K-index is from NOAA SWPC. InSAR/displacement figures on event cards are quoted from the linked public pages only.</p>
     </div>
-  </div>
+  </aside>
 </div>
 <div id="start-overlay">
   <div class="start-card">
@@ -1281,11 +1578,11 @@ async function initGlobe() {
     throw e;
   }
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  renderer.setSize((typeof stageSize === 'function' ? stageSize().w : window.innerWidth), (typeof stageSize === 'function' ? stageSize().h : window.innerHeight), false);
   renderer.setClearColor(0x050814, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(45, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 200);
+  camera = new THREE.PerspectiveCamera(45, (typeof stageSize === 'function' ? stageSize().w / stageSize().h : window.innerWidth / Math.max(1, window.innerHeight)), 0.1, 200);
   camera.position.set(0, 0.35, 3.05);
   controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
@@ -4970,6 +5267,158 @@ setMuted = function (on) {
 };
 
 
+/* ===== OPT-75: right-side options drawer / phone bottom sheet ===== */
+const DRAWER_KEY = "bellnet-globe-drawer";
+const DRAWER_BREAK = 1100;
+
+function drawerDefaultCollapsed() {
+  return window.innerWidth < DRAWER_BREAK;
+}
+function readDrawerPref() {
+  try {
+    const v = localStorage.getItem(DRAWER_KEY);
+    if (v === "collapsed") return true;
+    if (v === "open") return false;
+  } catch (e) {}
+  return drawerDefaultCollapsed();
+}
+function isDrawerCollapsed() {
+  return document.documentElement.classList.contains("drawer-collapsed");
+}
+function setDrawerCollapsed(on, persist) {
+  const collapsed = !!on;
+  document.documentElement.classList.toggle("drawer-collapsed", collapsed);
+  document.documentElement.classList.toggle("drawer-open", !collapsed);
+  document.body.classList.toggle("drawer-collapsed", collapsed);
+  document.body.classList.toggle("drawer-open", !collapsed);
+  const btn = $("btn-drawer-toggle");
+  if (btn) {
+    btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    btn.title = collapsed ? "Show options" : "Hide options";
+    const chev = btn.querySelector(".chev");
+    if (chev) chev.textContent = collapsed ? "‹" : "›";
+  }
+  const handle = $("drawer-handle");
+  if (handle) handle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+  updateDrawerPeek();
+  if (persist !== false) {
+    try { localStorage.setItem(DRAWER_KEY, collapsed ? "collapsed" : "open"); } catch (e) {}
+  }
+  requestAnimationFrame(() => { onResize(); });
+}
+function toggleDrawer() { setDrawerCollapsed(!isDrawerCollapsed(), true); }
+function ensureDrawerOpen() {
+  if (isDrawerCollapsed()) setDrawerCollapsed(false, true);
+}
+function openDrawerSection(id) {
+  ensureDrawerOpen();
+  const sec = $(id);
+  if (sec && sec.tagName === "DETAILS") sec.open = true;
+  const body = $("drawer-scroll");
+  if (sec && body) {
+    try { sec.scrollIntoView({ block: "nearest" }); } catch (e) {}
+  }
+}
+function updateDrawerPeek() {
+  const el = $("drawer-peek-text");
+  if (!el) return;
+  const mode = (window.__BELLNET_GLOBE__ && window.__BELLNET_GLOBE__.mode) || (typeof mode === "string" ? mode : "live");
+  const chip = ($("solar-chip") && $("solar-chip").innerText || "").replace(/\s+/g, " ").trim();
+  const kp = ($("kp-chip") && $("kp-chip").innerText || "").replace(/\s+/g, " ").trim();
+  const bits = ["Options"];
+  if (mode) bits.push(mode === "continue" ? "simulation" : mode);
+  if (kp) bits.push(kp);
+  else if (chip) bits.push(chip);
+  el.textContent = bits.join(" · ");
+}
+function stageSize() {
+  const wrap = $("globe-wrap") || $("globe-stage");
+  if (wrap && wrap.clientWidth && wrap.clientHeight) {
+    return { w: Math.max(1, wrap.clientWidth), h: Math.max(1, wrap.clientHeight) };
+  }
+  return { w: window.innerWidth, h: Math.max(1, window.innerHeight) };
+}
+
+function initDrawerLayout() {
+  setDrawerCollapsed(readDrawerPref(), false);
+  document.body.classList.add("drawer-ready");
+  document.documentElement.classList.add("drawer-ready");
+  const btn = $("btn-drawer-toggle");
+  if (btn) btn.addEventListener("click", toggleDrawer);
+  const handle = $("drawer-handle");
+  if (handle) handle.addEventListener("click", toggleDrawer);
+  const peek = $("drawer-peek");
+  if (peek) peek.addEventListener("click", () => setDrawerCollapsed(false, true));
+  const close = $("btn-drawer-close");
+  if (close) close.addEventListener("click", () => setDrawerCollapsed(true, true));
+
+  const _onResize = onResize;
+  onResize = function () {
+    if (!renderer || !camera) return;
+    const { w, h } = stageSize();
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+    if (controls) {
+      controls.target.set(0, 0, 0);
+      controls.update();
+    }
+  };
+
+  function afterOpen(secId, fn) {
+    return function () {
+      const r = fn.apply(this, arguments);
+      openDrawerSection(secId);
+      if (r && typeof r.then === "function") {
+        return r.then((v) => { openDrawerSection(secId); return v; });
+      }
+      return r;
+    };
+  }
+  if (typeof openCard === "function") openCard = afterOpen("sec-cards", openCard);
+  if (typeof openMountainPanel === "function") openMountainPanel = afterOpen("sec-cards", openMountainPanel);
+  if (typeof openSatCard === "function") openSatCard = afterOpen("sec-cards", openSatCard);
+  if (typeof openSpacePanel === "function") {
+    const _sp = openSpacePanel;
+    openSpacePanel = function (open) {
+      const r = _sp(open);
+      const p = $("space-panel");
+      if (p && p.classList.contains("open")) openDrawerSection("sec-spacesun");
+      return r;
+    };
+  }
+  if (typeof openOddsPanel === "function") {
+    const _od = openOddsPanel;
+    openOddsPanel = function (open) {
+      const r = _od(open);
+      const p = $("odds-panel");
+      if (p && p.classList.contains("open")) openDrawerSection("sec-odds");
+      return r;
+    };
+  }
+  if (typeof openLedger === "function") {
+    const _lg = openLedger;
+    openLedger = function () {
+      const r = _lg.apply(this, arguments);
+      openDrawerSection("sec-ledger");
+      return r;
+    };
+  }
+  if (typeof startAftershockReplay === "function") {
+    const _as = startAftershockReplay;
+    startAftershockReplay = function () {
+      const r = _as.apply(this, arguments);
+      openDrawerSection("sec-cards");
+      return r;
+    };
+  }
+
+  updateDrawerPeek();
+  window.setInterval(updateDrawerPeek, 20000);
+  onResize();
+}
+
+
 window.__BELLNET_GLOBE__ = {
   get ready() { return globeReady; },
   get texOk() { return texOk; },
@@ -5078,6 +5527,10 @@ window.__BELLNET_GLOBE__ = {
   get toastOpen() { return $("feed-toast")?.classList.contains("show"); },
   get refLabel() { return $("ref-label")?.textContent || ""; },
   applyShareQuery,
+  toggleDrawer,
+  setDrawerCollapsed,
+  get drawerCollapsed() { return isDrawerCollapsed(); },
+
   get solarNow() { return solarNow; },
   get subsolar() { return Object.assign({}, subsolar); },
   get terminatorOn() { return terminatorOn; },
@@ -5105,7 +5558,8 @@ window.__BELLNET_GLOBE__ = {
 startLiveOverlayPolling();
 initSpaceLayers();
 initSolarAspectSafe();
-initGlobe().catch((e) => {
+initDrawerLayout();
+initGlobe().then(() => { if (typeof onResize === 'function') onResize(); }).catch((e) => {
   console.error(e);
   $("webgl-error").classList.add("show");
 });
