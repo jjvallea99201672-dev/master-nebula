@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schumann Ledger v3.2 — Jay Vallea</title>
+<meta name="description" content="A command-line tool that measures Schumann resonances in a coil WAV: Welch PSD, spectrogram, a CSV ledger, and a night-to-night compare. It measures a known natural phenomenon; it does not claim health effects.">
+<meta name="theme-color" content="#05060f">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<style>
+  .paper{max-width:760px;margin:0 auto;padding:100px 20px 80px}
+  .paper .back{display:inline-block;margin-bottom:28px;color:var(--dim);text-decoration:none;letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+  .paper .back:hover{color:var(--cyan);text-shadow:var(--glow-c)}
+  .paper .eyebrow{margin-bottom:10px}
+  .paper h1{font-size:clamp(28px,5vw,44px);letter-spacing:.06em;line-height:1.15;margin:0 0 12px;
+    background:linear-gradient(180deg,#fff,#a9c6ff);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 18px rgba(0,229,255,.3))}
+  .paper .subtitle{color:var(--gold);text-shadow:0 0 14px rgba(255,200,61,.25);font-size:18px;margin:0 0 28px}
+  .paper h2{font-size:22px;letter-spacing:.1em;text-transform:uppercase;margin:2.2em 0 .6em;color:var(--text)}
+  .paper h2::after{width:56px}
+  .paper p,.paper li{color:var(--text);font-size:17px;line-height:1.7}
+  .paper .dim{color:var(--dim)}
+  .paper ul,.paper ol{margin:.4em 0 1em;padding-left:1.25em}
+  .paper li{margin:.35em 0}
+  .paper li::marker{color:var(--gold)}
+  .paper hr{border:0;border-top:1px solid var(--line);margin:2.2em 0}
+  .paper footer.page-end{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim);font-size:13px}
+  .paper .note{color:var(--dim);font-size:15px;margin:.6em 0 0}
+  .paper .status{border:1px solid rgba(255,200,61,.45);background:rgba(255,200,61,.08);padding:16px 18px;border-radius:12px;margin:0 0 28px}
+  .paper .status p{margin:.35em 0}
+  .paper .downloads{margin:0 0 28px}
+  .paper figure{margin:1.4em 0 1.8em}
+  .paper figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .paper figcaption{color:var(--dim);font-size:14px;margin-top:.6em}
+  .paper pre,.paper .cmd{white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.55;overflow-x:auto;border:1px solid var(--line);padding:14px;margin:1em 0 1.4em;color:var(--text);background:rgba(255,255,255,.03);border-radius:8px}
+  .paper code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:rgba(255,255,255,.07);padding:.08em .32em;border-radius:4px}
+  .paper pre code{background:none;padding:0}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<a class="skip" href="#note">Skip to content</a>
+<header class="nav">
+  <a class="brand" href="../">MASTER <span>NEBULA</span></a>
+  <nav id="menu">
+    <a href="../#software">Software</a>
+    <a href="../#music">Music</a>
+    <a href="../#gallery">Gallery</a>
+    <a href="../#physics">Physics</a>
+    <a href="../#about">About</a>
+  </nav>
+</header>
+
+<article class="paper" id="note">
+  <a class="back" href="../#software">← Back to Master Nebula</a>
+  <p class="eyebrow">Jay Vallea · JAY.01 · Master Nebula</p>
+  <h1>Schumann Ledger</h1>
+  <p class="subtitle">v3.2 · a coil-WAV ledger for Earth&#x27;s cavity tones</p>
+
+  <div class="status">
+    <p>This script measures a known natural phenomenon: Schumann resonances, the tones of the Earth–ionosphere cavity after lightning. It does <strong>not</strong> claim health effects, and it is not a medical or wellness device.</p>
+  </div>
+
+  <div class="downloads row">
+    <a class="btn" href="schumann_ledger.py" download>Download schumann_ledger.py (v3.2)</a>
+  </div>
+
+  <h2>What it does</h2>
+  <p>You point it at a WAV recorded from a coil (or any low-frequency recording sampled fast enough to see the band). It computes a Welch power spectrum and, if you ask, a spectrogram, then looks in a narrow window around each expected Schumann mode — about 7.83, 14.3, 20.8, 27.3, 33.8, 39, and 45 Hz. For each mode it reports the frequency it actually found, how far that is from the textbook value, the power, and an SNR against a local noise floor. It can write those rows to a CSV ledger, and it can overlay a second night so you can see whether a peak moved.</p>
+  <p>A peak is only labelled <strong>PEAK</strong> if it stands a few decibels above the median of the surrounding band (default 3 dB, set with <code>--min-snr-db</code>). Weaker bumps are marked <code>shoulder</code> or <code>none</code>. That stops ordinary noise near 39 and 45 Hz from being counted as a detection.</p>
+
+  <h2>How to use it</h2>
+  <p>Needs Python 3 with NumPy, SciPy, and Matplotlib:</p>
+  <pre><code>pip install numpy scipy matplotlib
+python3 schumann_ledger.py night1.wav --plot compare.png --compare night2.wav --csv ledger.csv --spectrogram night1_spec.png</code></pre>
+  <p>Useful flags: <code>--fmin</code> / <code>--fmax</code> (default 1–50 Hz), <code>--min-snr-db</code> (default 3.0). The spectrogram is always of the first file, by design. Filenames like <code>2026-11-30_0200.wav</code> are parsed into the ledger timestamp.</p>
+  <p>Too-short files (under a few seconds, or shorter than the 10 s Welch window), a recording with no samples, or an <code>--fmin</code>/<code>--fmax</code> range that contains no spectrum bins, exit with a clear error instead of a crash. A silent file is allowed: it warns, writes a flat ledger, and does not claim peaks.</p>
+
+  <h2>What changed in v3.2</h2>
+  <ul>
+    <li>Peak detection uses SNR versus a local noise floor, so false peaks on noise are no longer labelled PEAK. SNR is printed in the ledger and added as a last CSV column (<code>snr_db</code>), so older ledgers still read.</li>
+    <li>Empty or unusable PSDs, short files, and an empty compare file are rejected with an explicit error. The compare-delta table is paired by expected mode, not by list order, so a missing mode in one file cannot shift the other rows.</li>
+  </ul>
+  <p class="note">v3.1 behaviour is otherwise kept: same Welch settings, same mode list, same plot style, same CSV columns in the same order, with <code>snr_db</code> appended.</p>
+
+  <h2>A synthetic check</h2>
+  <p>Two ten-minute test tones (white noise plus lines at 7.83, 14.3, 20.8, 27.3 and 33.8 Hz only; the second file shifted by +0.2 Hz) were run with the default 3 dB threshold. The five real modes are PEAK; the empty 39 and 45 Hz windows are not. The compare table still reads a +0.20 Hz shift on every real mode.</p>
+
+  <figure>
+    <img src="compare.svg" alt="Welch PSD compare of two synthetic nights, with the five real Schumann modes marked and a +0.2 Hz shift on the second night">
+    <figcaption>Compare plot of the two synthetic nights. Black is 02:00, blue is 04:00. Circles and squares mark modes that passed the SNR test. The dashed lines are the expected Schumann frequencies.</figcaption>
+  </figure>
+
+  <figure>
+    <img src="spec.png" alt="Spectrogram of the first synthetic night, 1 to 50 Hz, with Schumann modes marked as cyan lines">
+    <figcaption>Spectrogram of the first synthetic night (1–50 Hz). Cyan lines mark the expected modes. If this image is missing, the PNG has not been uploaded to this folder yet.</figcaption>
+  </figure>
+
+  <footer class="page-end">Jay Vallea · JAY.01 · Master Nebula. A measurement tool for a known natural phenomenon, not a health claim.</footer>
+</article>
+
+<script src="../script.js"></script>
+</body>
+</html>
