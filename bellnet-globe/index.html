@@ -12,7 +12,8 @@
 {
   "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+    "satellite.js": "https://cdn.jsdelivr.net/npm/satellite.js@6.0.1/dist/satellite.es.js"
   }
 }
 </script>
@@ -66,7 +67,7 @@ a.mn-back:hover{opacity:1;color:var(--gold2)}
 .dock{
   position:absolute;left:16px;right:16px;bottom:calc(14px + var(--safe-bottom));
   display:flex;flex-direction:column;gap:10px;
-  max-width:1100px;margin:0 auto
+  max-width:1100px;margin:0 auto;z-index:12
 }
 .panel{
   background:var(--card);border:1px solid #1e3350;border-radius:16px;
@@ -103,8 +104,9 @@ a.mn-back:hover{opacity:1;color:var(--gold2)}
 .caption a{color:var(--cyan);text-decoration:none}
 .caption a:hover{text-decoration:underline}
 #event-card{
-  position:absolute;top:calc(96px + var(--safe-top));right:16px;
+  position:absolute;top:calc(96px + var(--safe-top));right:16px;z-index:16;
   width:min(320px,calc(100% - 32px));
+  max-height:min(70vh, calc(100vh - 140px));overflow-y:auto;
   background:var(--card);border:1px solid #2a5070;border-radius:16px;
   padding:16px 16px 14px;box-shadow:0 12px 40px #000a,0 0 24px #7ee7ff22;
   display:none
@@ -165,7 +167,7 @@ body.sim-on #now-playing{top:calc(148px + var(--safe-top))}
 #mode-continue.active{color:#f6e2a8;border-color:var(--gold);background:#3a2010}
 @media(max-width:700px){
   .topline{display:none}
-  #event-card{top:auto;bottom:calc(200px + var(--safe-bottom));right:12px;left:12px;width:auto}
+  #event-card{top:calc(72px + var(--safe-top));bottom:auto;right:12px;left:12px;width:auto;max-height:60vh;overflow-y:auto;z-index:18}
   .readout{min-width:7rem;font-size:13px}
   .brand{max-width:calc(100% - 130px)}
   #now-playing{top:calc(72px + var(--safe-top));font-size:12px}
@@ -179,9 +181,9 @@ body.sim-on #now-playing{top:calc(148px + var(--safe-top))}
 }
 #side-col{
   position:absolute;left:16px;top:calc(86px + var(--safe-top));
-  width:min(330px, calc(100% - 32px));z-index:14;
+  width:min(330px, calc(100% - 32px));z-index:18;
   display:flex;flex-direction:column;gap:8px;pointer-events:none;
-  max-height:calc(100vh - 360px);overflow:auto
+  max-height:min(70vh, calc(100vh - 140px));overflow:auto
 }
 body.sim-on #side-col{top:calc(156px + var(--safe-top))}
 #side-col > *{pointer-events:auto}
@@ -213,11 +215,46 @@ body.sim-on #side-col{top:calc(156px + var(--safe-top))}
     left:10px;right:10px;width:auto;
     top:calc(72px + var(--safe-top));
     bottom:auto;
-    max-height:36vh
+    max-height:70vh;
+    z-index:18
   }
   body.sim-on #side-col{top:calc(128px + var(--safe-top))}
   #jumps{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
   #jumps .btn{flex:0 0 auto}
+}
+
+#kp-chip{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;
+  border:1px solid #2a4668;font-size:12px;color:var(--muted)
+}
+#kp-chip b{font-family:Fraunces,serif;font-size:14px;color:var(--ink);font-weight:650}
+#kp-chip .dot{width:8px;height:8px;border-radius:50%;background:#7ee7ff}
+#kp-chip.g0{border-color:#2a7050} #kp-chip.g0 .dot{background:#3dd68c} #kp-chip.g0 b{color:#3dd68c;background:transparent}
+#kp-chip.g1{border-color:#8a7a20} #kp-chip.g1 .dot{background:#f2c96a} #kp-chip.g1 b{color:#f2c96a;background:transparent}
+#kp-chip.g2{border-color:#8a5020} #kp-chip.g2 .dot{background:#ff9d4a} #kp-chip.g2 b{color:#ff9d4a;background:transparent}
+#kp-chip.g3{border-color:#8a2030} #kp-chip.g3 .dot{background:#ff5d73} #kp-chip.g3 b{color:#ff5d73;background:transparent}
+#sat-card,#imagery-stamp{pointer-events:auto}
+#sat-card{
+  position:relative;z-index:15;
+  width:auto;background:var(--card);border:1px solid #2a5070;
+  border-radius:14px;padding:12px 14px 12px;box-shadow:0 12px 32px #0008;display:none
+}
+#sat-card.open{display:block}
+#sat-card h3{margin:0 28px 6px 0;font-family:Fraunces,serif;font-size:18px;color:var(--gold2)}
+#sat-card .meta{font-size:12px;color:var(--muted);line-height:1.45;margin:0}
+#sat-pass{
+  font-size:12px;color:var(--cyan2);margin-top:8px;line-height:1.4;max-width:100%
+}
+#ground-move{margin-top:12px;padding-top:10px;border-top:1px solid #2a4668}
+#ground-move h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold2)}
+#ground-move p,#ground-move li{font-size:12px;color:var(--muted);line-height:1.45;margin:0 0 6px}
+#ground-move a{color:var(--cyan)}
+#kp-chart{width:100%;height:140px;display:block;background:#07101f;border-radius:8px;margin:6px 0}
+#space-stamps,#imagery-stamp,#sat-stamp{font-size:11px;color:var(--muted);margin:4px 0 0;line-height:1.35}
+#imagery-select{background:#102038;border:1px solid #2a4668;border-radius:8px;padding:6px 8px;color:var(--ink);font-size:12px;max-width:100%}
+@media(max-width:700px){
+  #sat-card{position:relative;top:auto;bottom:auto;right:auto;left:auto;width:auto}
+  #event-card{max-height:32vh;overflow-y:auto}
 }
 
 </style>
@@ -250,9 +287,16 @@ body.sim-on #side-col{top:calc(156px + var(--safe-top))}
       <a class="ext" id="card-link" target="_blank" rel="noopener">Open USGS event</a>
       <button class="btn cyan" id="btn-aftershock" type="button" hidden>Replay aftershocks</button>
     </div>
+    <div id="ground-move" hidden></div>
   </aside>
+
   <div id="side-col">
-    <aside class="tool-panel" id="odds-panel" aria-label="Long-run odds">
+    <aside id="sat-card" aria-label="Satellite details">
+      <button class="close" type="button" id="sat-card-close" aria-label="Close satellite card">×</button>
+      <h3 id="sat-card-name"></h3>
+      <p class="meta" id="sat-card-meta"></p>
+    </aside>
+<aside class="tool-panel" id="odds-panel" aria-label="Long-run odds">
       <button class="panel-close" type="button" id="odds-close" aria-label="Close odds panel">×</button>
       <h3>Long-run odds</h3>
       <p>These are long-run odds from modern catalogue rates (1976–2025), not predictions of the next earthquake. M6+ uses a declustered (independent-mainshock) rate; M7+ uses the observed M7+ rate, which is already close to Poisson.</p>
@@ -281,6 +325,13 @@ body.sim-on #side-col{top:calc(156px + var(--safe-top))}
         </select>
       </label>
       <p class="odds-out" id="odds-out">Choose a region and window.</p>
+    </aside>
+    <aside class="tool-panel" id="space-panel" aria-label="Space weather">
+      <button class="panel-close" type="button" id="space-close" aria-label="Close space weather">×</button>
+      <h3>Space weather</h3>
+      <p>NOAA SWPC planetary K-index, coloured by storm scale (quiet through G3+). Chart: Kp vs USGS M2.5+ counts in the same 3-hour bins.</p>
+      <canvas id="kp-chart" width="600" height="280" aria-label="Kp versus global quake counts"></canvas>
+      <p id="kp-caption">Loading NOAA Kp and USGS quake counts…</p>
     </aside>
     <aside class="tool-panel" id="aftershock-panel" aria-label="Aftershock replay">
       <button class="panel-close" type="button" id="aftershock-close" aria-label="Close aftershock replay">×</button>
@@ -323,7 +374,19 @@ body.sim-on #side-col{top:calc(156px + var(--safe-top))}
         <button class="btn" id="btn-depth" type="button" aria-pressed="false">Depth mode</button>
         <button class="btn" id="btn-crust" type="button" aria-pressed="false">Transparent crust</button>
         <button class="btn" id="btn-odds" type="button" aria-pressed="false">Odds</button>
+        <button class="btn" id="btn-sats" type="button" aria-pressed="false">Satellites</button>
+        <label class="status" style="flex:0 0 auto">Imagery
+          <select id="imagery-select" aria-label="Globe imagery">
+            <option value="default" selected>Default Blue Marble</option>
+            <option value="viirs">VIIRS true color (NASA GIBS)</option>
+            <option value="night">Night lights · Black Marble 2016</option>
+          </select>
+        </label>
+        <span id="kp-chip">Kp · loading</span>
+        <button class="btn" id="btn-space" type="button" aria-pressed="false">Space weather</button>
       </div>
+      <p id="space-stamps"><span id="sat-stamp">Sats: off</span> · <span id="imagery-stamp">Imagery: default Blue Marble</span></p>
+      <p id="sat-pass"></p>
       <div id="jumps" aria-label="Jump to famous events" hidden></div>
       <div class="legend">
         <span><i class="swatch" style="background:#f2c96a;color:#f2c96a"></i>Shallow (0–70 km)</span>
@@ -335,8 +398,12 @@ body.sim-on #side-col{top:calc(156px + var(--safe-top))}
         <span>Dashed / ghost rings are simulated, not real events</span>
         <span><i class="swatch live"></i>Live last-24h overlay (M2.5+)</span>
         <span>Cyan lines: tectonic plate boundaries</span>
+        <span><i class="swatch" style="background:#f2c96a;color:#f2c96a"></i>ISS</span>
+        <span><i class="swatch" style="background:#7ee7ff;color:#7ee7ff"></i>Space stations</span>
+        <span><i class="swatch" style="background:#8a7cff;color:#8a7cff"></i>GPS</span>
+        <span><i class="swatch" style="background:#9ad27a;color:#9ad27a"></i>Earth-resource satellites</span>
       </div>
-      <p class="caption">Earthquake locations, magnitudes, depths and times come from the U.S. Geological Survey (<a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">earthquake.usgs.gov</a> live feed and FDSN catalogue). The bells are a sonification — a mapped tone, not the real seismic waveform. This page does not predict earthquakes. Continue mode, after the real catalogue ends, plays one random simulated future from fitted historical rates, sizes and aftershock decay — not a forecast of named real quakes. The reference bell is a generic northern New Brunswick point, not a private address. Mountain markers are the six BellNet peak instruments. Plate-boundary lines are Bird (2003) PB2002, via Hugo Ahlenius / Nordpil (ODC-By 1.0). Depth mode places quakes below the surface (depths exaggerated 2.5×) with an optional semi-transparent crust.</p>
+      <p class="caption">Earthquake locations, magnitudes, depths and times come from the U.S. Geological Survey (<a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">earthquake.usgs.gov</a> live feed and FDSN catalogue). The bells are a sonification — a mapped tone, not the real seismic waveform. This page does not predict earthquakes. Continue mode, after the real catalogue ends, plays one random simulated future from fitted historical rates, sizes and aftershock decay — not a forecast of named real quakes. The reference bell is a generic northern New Brunswick point, not a private address. Mountain markers are the six BellNet peak instruments. Plate-boundary lines are Bird (2003) PB2002, via Hugo Ahlenius / Nordpil (ODC-By 1.0). Depth mode places quakes below the surface (depths exaggerated 2.5×) with an optional semi-transparent crust. Optional globe imagery is from NASA GIBS/EOSDIS. Satellite positions are propagated in the browser from CelesTrak two-line elements with satellite.js (true altitude scale); a dated snapshot is used if a live fetch fails. The K-index is from NOAA SWPC. InSAR/displacement figures on event cards are quoted from the linked public pages only.</p>
     </div>
   </div>
 </div>
@@ -1052,6 +1119,7 @@ async function initGlobe() {
   globeReady = true;
   window.addEventListener("resize", onResize);
   canvas.addEventListener("pointerup", onPointerUp);
+  if (earthMesh && earthMesh.material && earthMesh.material.map) defaultEarthMap = earthMesh.material.map;
   loadPlates();
   ensureLiveGroup();
   if (liveOverlayOn && liveOverlay.length) placeLiveMarkers();
@@ -1081,6 +1149,10 @@ function onPointerUp(ev) {
     oddsPickPoint = { lat, lon };
     renderOdds();
     return;
+  }
+  if (satsOn) {
+    const satHit = pickSatellite(lat, lon);
+    if (satHit) { openSatCard(satHit); return; }
   }
   let best = null, bestD = 8; /* degrees */
   const pool = catalog.filter((e) => appeared.has(e.id));
@@ -1147,6 +1219,13 @@ function openCard(ev) {
     ab.hidden = !ok;
     ab.dataset.id = ok ? ev.id : "";
   }
+  if (ev.kind || ev.lat == null) {
+    const gm = $("ground-move");
+    if (gm) { gm.hidden = true; gm.innerHTML = ""; }
+  } else {
+    setPassTargetFromEvent(ev);
+    renderGroundMove(ev);
+  }
 }
 
 function closeCard() {
@@ -1178,6 +1257,9 @@ function animate() {
   updateRings(dt);
   pulseLiveMarkers(now);
   if (depthMode && depthDirty) refreshDepthPoints();
+  if (satsOn) {
+    if (!window.__satLast || now - window.__satLast > 1000) { updateSatPositions(); updatePassingOver(); window.__satLast = now; }
+  }
   if (lookTarget && now < lookUntil) {
     const cur = camera.position.clone().sub(controls.target).normalize();
     const desired = lookTarget.clone().normalize();
@@ -2087,6 +2169,699 @@ function pickLiveOverlay(lat, lon) {
 }
 
 
+/* ===== OPT-72: live satellites, GIBS imagery, InSAR links, NOAA space weather ===== */
+const SAT_REFRESH_MS = 6 * 3600 * 1000;
+const SAT_CACHE_KEY = "bellnet-globe-tle-v1";
+const CELESTRAK_GROUPS = [
+  { group: "stations", url: "https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=tle" },
+  { group: "gps-ops", url: "https://celestrak.org/NORAD/elements/gp.php?GROUP=gps-ops&FORMAT=tle" },
+  { group: "resource", url: "https://celestrak.org/NORAD/elements/gp.php?GROUP=resource&FORMAT=tle" }
+];
+const TLE_VENDOR_URL = new URL("tle-snapshot.txt", window.location.href).href;
+const KP_URL = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json";
+const KP_1M_URL = "https://services.swpc.noaa.gov/json/planetary_k_index_1m.json";
+const RE_EARTH_KM = 6371;
+const INSAR_EVENTS = [
+  {
+    ids: ["official20110311054624120_30"],
+    test: (e) => e.mag >= 9 && e.time >= Date.UTC(2011, 2, 11) && e.time < Date.UTC(2011, 2, 12) && /tohoku|honshu|japan/i.test(e.place || ""),
+    heading: "Satellite ground movement",
+    quote: "GSI’s ALOS/PALSAR InSAR paper counts about 34 fringes from northern Honshu to the Oshika Peninsula, “equivalent to a relative slant range lengthening of ~4.0 m,” the largest line-of-sight displacement they had observed in Japan with InSAR. The same paper quotes a GEONET GPS motion of ~5.4 m eastward and ~1.1 m of subsidence at Oshika.",
+    links: [
+      { href: "https://www.gsi.go.jp/common/000065834.pdf", label: "GSI: crustal deformation and fault model (ALOS/PALSAR InSAR, PDF)" }
+    ]
+  },
+  {
+    ids: ["us20002926"],
+    test: (e) => e.mag >= 7.7 && e.time >= Date.UTC(2015, 3, 25) && e.time < Date.UTC(2015, 3, 26) && /nepal|kathmandu|bharatpur/i.test(e.place || ""),
+    heading: "Satellite ground movement",
+    quote: "COMET’s Sentinel-1A interferogram “confirms that an area of 120km by 50km around Kathmandu lifted up, with a maximum of at least 1m.” COMET Director Tim Wright: “that translates to more than a metre of uplift.” ESA’s displacement image says the red area “could be caused by a vertical uplift of 1 m.”",
+    links: [
+      { href: "https://comet.nerc.ac.uk/nepal-earthquake-april-may-2015/", label: "COMET: Nepal earthquake, April/May 2015 (Sentinel-1 InSAR)" },
+      { href: "https://www.esa.int/ESA_Multimedia/Images/2015/04/Nepal_earthquake_displacement", label: "ESA: Nepal earthquake displacement" }
+    ]
+  },
+  {
+    ids: ["us6000jllz"],
+    test: (e) => e.mag >= 7.5 && e.time >= Date.UTC(2023, 1, 6) && e.time < Date.UTC(2023, 1, 7) && /turkey|türkiye|pazarcik|kahramanmaras|anatolia/i.test(e.place || ""),
+    heading: "Satellite ground movement",
+    quote: "COMET reports that Sentinel-1A images “clearly showed the physical effects of the earthquake on the ground, including deformation of up to 6 metres along a 300km section of the fault.”",
+    links: [
+      { href: "https://comet.nerc.ac.uk/turkiye-syria-earthquakes-february-2023/", label: "COMET: Türkiye–Syria earthquakes, February 2023 (Sentinel-1 InSAR)" },
+      { href: "https://comet.nerc.ac.uk/comet-lics-portal/", label: "COMET-LiCS: Sentinel-1 InSAR portal" }
+    ]
+  },
+  {
+    ids: ["ci38457511", "ci38443183"],
+    test: (e) => e.time >= Date.UTC(2019, 6, 4) && e.time < Date.UTC(2019, 6, 8) && e.lat >= 35 && e.lat <= 36.5 && e.lon >= -118.2 && e.lon <= -117 && e.mag >= 6.3,
+    heading: "Satellite ground movement",
+    quote: "NASA Earth Observatory, citing the JPL/Caltech ARIA team: “the land on the west side of the fault (blue) moved by as much as 0.8 meters (2.7 feet). Red/orange areas moved by as much as 0.6 meters (2 feet).”",
+    links: [
+      { href: "https://science.nasa.gov/earth/earth-observatory/measuring-movement-from-the-ridgecrest-quake-145318/", label: "NASA Earth Observatory: measuring movement from the Ridgecrest quake (ARIA / ALOS-2)" },
+      { href: "https://topex.ucsd.edu/SV_7.1/", label: "UC San Diego: Sentinel-1 and ALOS-2 line-of-sight deformation maps" }
+    ]
+  }
+];
+
+let satelliteLib = null;
+let satsOn = false, satRecords = [], satGroup = null, issTrack = null, selectedSat = null;
+let tleMeta = { source: "none", date: "", n: 0 };
+let imageryMode = "default", defaultEarthMap = null, imageryStamp = "";
+let kpRows = [], kpNow = null, kpCorr = null;
+let passTarget = null;
+
+function satColor(group, name) {
+  if (/^ISS\b/i.test(name) || name === "ISS (ZARYA)") return 0xf2c96a;
+  if (group === "stations") return 0x7ee7ff;
+  if (group === "gps-ops") return 0x8a7cff;
+  return 0x9ad27a;
+}
+
+function parseTleText(text, defaultGroup) {
+  const recs = [];
+  if (!satelliteLib || !text) return recs;
+  const lines = text.split(/\r?\n/);
+  let group = defaultGroup || "catalog";
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    const gm = line.match(/^#\s*GROUP=(\S+)/);
+    if (gm) { group = gm[1]; continue; }
+    if (line.startsWith("#") || !line) continue;
+    if (i + 2 < lines.length && lines[i + 1].trim().startsWith("1 ") && lines[i + 2].trim().startsWith("2 ")) {
+      const name = line, l1 = lines[i + 1].trim(), l2 = lines[i + 2].trim();
+      try {
+        const satrec = satelliteLib.twoline2satrec(l1, l2);
+        if (satrec && !satrec.error) recs.push({ name, l1, l2, satrec, group, id: "sat-" + (satrec.satnum || name) });
+      } catch (e) { /* skip a bad set */ }
+      i += 2;
+    }
+  }
+  return recs;
+}
+
+async function fetchText(url, ms) {
+  const ctrl = new AbortController();
+  const timer = window.setTimeout(() => ctrl.abort(), ms || 8000);
+  try {
+    const res = await fetch(url, { cache: "no-store", signal: ctrl.signal });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.text();
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+function tleFromCache() {
+  try {
+    const raw = localStorage.getItem(SAT_CACHE_KEY);
+    if (!raw) return null;
+    const o = JSON.parse(raw);
+    if (!o || !o.text || !o.ts) return null;
+    if (Date.now() - o.ts > SAT_REFRESH_MS * 2) return o; /* still usable, but stale */
+    return o;
+  } catch (e) { return null; }
+}
+function saveTleCache(obj) {
+  try { localStorage.setItem(SAT_CACHE_KEY, JSON.stringify(obj)); } catch (e) { /* quota */ }
+}
+
+async function loadTleCatalog({ force } = {}) {
+  if (!satelliteLib) {
+    try { satelliteLib = await import("satellite.js"); }
+    catch (e) { setSatStamp("Satellites: library unavailable."); return false; }
+  }
+  const cached = tleFromCache();
+  if (!force && cached && cached.text && (Date.now() - cached.ts) < SAT_REFRESH_MS) {
+    satRecords = parseTleText(cached.text, "catalog");
+    tleMeta = { source: cached.source || "cache", date: cached.date || "", n: satRecords.length };
+    setSatStamp(satStampText());
+    return satRecords.length > 0;
+  }
+  /* Live CelesTrak, then cache, then vendor. */
+  try {
+    const parts = await Promise.all(CELESTRAK_GROUPS.map(async (g) => {
+      const txt = await fetchText(g.url, 8000);
+      return "# GROUP=" + g.group + "\n" + txt.trim();
+    }));
+    const text = parts.join("\n");
+    const recs = parseTleText(text, "catalog");
+    if (recs.length >= 10) {
+      const date = new Date().toISOString().slice(0, 10);
+      satRecords = recs;
+      tleMeta = { source: "CelesTrak (live)", date, n: recs.length };
+      saveTleCache({ ts: Date.now(), source: tleMeta.source, date, text });
+      setSatStamp(satStampText());
+      return true;
+    }
+  } catch (e) { /* fall through */ }
+  if (cached && cached.text) {
+    satRecords = parseTleText(cached.text, "catalog");
+    tleMeta = { source: (cached.source || "cache") + " (stale, live fetch failed)", date: cached.date || "", n: satRecords.length };
+    setSatStamp(satStampText());
+    if (satRecords.length) return true;
+  }
+  try {
+    const text = await fetchText(TLE_VENDOR_URL, 15000);
+    satRecords = parseTleText(text, "catalog");
+    const dm = text.match(/Snapshot date:\s*([0-9-]+)/);
+    tleMeta = { source: "vendored CelesTrak snapshot", date: dm ? dm[1] : "2026-11-30", n: satRecords.length };
+    saveTleCache({ ts: Date.now() - SAT_REFRESH_MS + 60 * 60 * 1000, source: tleMeta.source, date: tleMeta.date, text });
+    setSatStamp(satStampText());
+    return satRecords.length > 0;
+  } catch (e) {
+    setSatStamp("Satellites: no catalogue (offline and snapshot missing).");
+    return false;
+  }
+}
+
+function satStampText() {
+  const src = tleMeta.source || "";
+  const d = tleMeta.date ? " · " + tleMeta.date : "";
+  return "Sats: " + (tleMeta.n || 0) + " · " + src + d + " · true altitude scale";
+}
+function setSatStamp(s) {
+  const el = $("sat-stamp");
+  if (el) el.textContent = s;
+}
+
+function propagateSat(rec, date) {
+  if (!satelliteLib) return null;
+  try {
+    const pv = satelliteLib.propagate(rec.satrec, date);
+    if (!pv || !pv.position) return null;
+    const gmst = satelliteLib.gstime(date);
+    const geo = satelliteLib.eciToGeodetic(pv.position, gmst);
+    const lat = satelliteLib.degreesLat(geo.latitude);
+    const lon = satelliteLib.degreesLong(geo.longitude);
+    const alt = geo.height;
+    const spd = Math.hypot(pv.velocity.x, pv.velocity.y, pv.velocity.z);
+    if (!isFinite(lat) || !isFinite(lon) || !isFinite(alt)) return null;
+    return { lat, lon, alt, spd, date };
+  } catch (e) { return null; }
+}
+
+function satRadius(altKm) {
+  return EARTH_R * (1 + Math.max(-0.02, altKm) / RE_EARTH_KM);
+}
+
+function ensureSatGroup() {
+  if (satGroup || !scene) return;
+  satGroup = new THREE.Group();
+  satGroup.name = "sats";
+  scene.add(satGroup);
+}
+
+function clearSatVisuals() {
+  if (!satGroup) return;
+  while (satGroup.children.length) {
+    const ch = satGroup.children[0];
+    satGroup.remove(ch);
+    if (ch.geometry) ch.geometry.dispose();
+    if (ch.material && ch.material.dispose && !ch.userData.sharedMat) ch.material.dispose();
+  }
+  issTrack = null;
+}
+
+function buildSatVisuals() {
+  ensureSatGroup();
+  clearSatVisuals();
+  if (!satsOn || !satRecords.length) return;
+  const mats = {};
+  const now = new Date();
+  for (const rec of satRecords) {
+    const pos = propagateSat(rec, now);
+    if (!pos) continue;
+    rec._pos = pos;
+    const isIss = /^ISS \(ZARYA\)$/i.test(rec.name) || rec.name === "ISS (ZARYA)";
+    const col = satColor(rec.group, rec.name);
+    const key = col + (isIss ? "-iss" : "");
+    if (!mats[key]) mats[key] = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: isIss ? 1 : 0.92 });
+    const r = isIss ? 0.018 : (rec.group === "gps-ops" ? 0.012 : 0.009);
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 10), mats[key]);
+    mesh.position.copy(latLonToVec3(pos.lat, pos.lon, satRadius(pos.alt)));
+    mesh.userData.rec = rec;
+    mesh.userData.sharedMat = true;
+    satGroup.add(mesh);
+    rec._mesh = mesh;
+    if (isIss) drawIssTrack(rec, now);
+  }
+}
+
+function drawIssTrack(rec, now) {
+  if (!satelliteLib || !satGroup) return;
+  const pts = [];
+  const periodMin = 92;
+  const steps = 96;
+  for (let i = 0; i <= steps; i++) {
+    const t = new Date(now.getTime() + (i / steps) * periodMin * 60000);
+    const p = propagateSat(rec, t);
+    if (p) pts.push(latLonToVec3(p.lat, p.lon, satRadius(p.alt)));
+  }
+  if (pts.length < 2) return;
+  if (issTrack) { satGroup.remove(issTrack); if (issTrack.geometry) issTrack.geometry.dispose(); }
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  issTrack = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xf2c96a, transparent: true, opacity: 0.75 }));
+  satGroup.add(issTrack);
+}
+
+function updateSatPositions() {
+  if (!satsOn || !satRecords.length) return;
+  const now = new Date();
+  for (const rec of satRecords) {
+    if (!rec._mesh) continue;
+    const pos = propagateSat(rec, now);
+    if (!pos) continue;
+    rec._pos = pos;
+    rec._mesh.position.copy(latLonToVec3(pos.lat, pos.lon, satRadius(pos.alt)));
+  }
+}
+
+async function setSats(on) {
+  satsOn = !!on;
+  const btn = $("btn-sats");
+  if (btn) {
+    btn.classList.toggle("on", satsOn);
+    btn.setAttribute("aria-pressed", satsOn ? "true" : "false");
+  }
+  if (!satsOn) {
+    clearSatVisuals();
+    closeSatCard();
+    return;
+  }
+  if (!satRecords.length) await loadTleCatalog({});
+  buildSatVisuals();
+  updatePassingOver();
+}
+
+function openSatCard(rec) {
+  const card = $("sat-card");
+  if (!card || !rec || !rec._pos) return;
+  selectedSat = rec;
+  card.classList.add("open");
+  $("sat-card-name").textContent = rec.name;
+  const p = rec._pos;
+  $("sat-card-meta").innerHTML =
+    "Group: " + rec.group + "<br>" +
+    "Altitude: " + p.alt.toFixed(0) + " km (true scale)<br>" +
+    "Speed: " + (p.spd * 3600).toFixed(0) + " km/h (" + p.spd.toFixed(2) + " km/s)<br>" +
+    "Sub-satellite point: " + p.lat.toFixed(2) + "°, " + p.lon.toFixed(2) + "°";
+}
+
+function closeSatCard() {
+  selectedSat = null;
+  const card = $("sat-card");
+  if (card) card.classList.remove("open");
+}
+
+function pickSatellite(lat, lon) {
+  if (!satsOn || !satRecords.length) return null;
+  let best = null, bestD = 3.5;
+  for (const rec of satRecords) {
+    const p = rec._pos;
+    if (!p) continue;
+    const dlat = p.lat - lat, dlon = Math.abs(p.lon - lon);
+    const d = Math.hypot(dlat, Math.min(dlon, 360 - dlon));
+    /* GPS is high, so slightly looser; ISS preferred when close. */
+    const limit = /^ISS/i.test(rec.name) ? 4.5 : 3.2;
+    if (d < bestD && d < limit) { bestD = d; best = rec; }
+  }
+  return best;
+}
+
+function nextIssPass(target, rec, horizonDeg) {
+  if (!target || !rec) return null;
+  const now = new Date();
+  let best = null;
+  for (let m = 0; m <= 90; m += 1) {
+    const t = new Date(now.getTime() + m * 60000);
+    const p = propagateSat(rec, t);
+    if (!p) continue;
+    const d = haversineKm(target.lat, target.lon, p.lat, p.lon);
+    if (d <= 800) {
+      if (!best || d < best.d) best = { minutes: m, d, alt: p.alt, when: t };
+      if (m > 0 && best && d > best.d + 150) break;
+    }
+  }
+  return best;
+}
+
+function updatePassingOver() {
+  const el = $("sat-pass");
+  if (!el) return;
+  if (!satsOn) { el.textContent = ""; return; }
+  const ev = passTarget;
+  if (!ev || ev.lat == null) {
+    el.textContent = "Passing over: open a quake card, or wait for a replayed event, to see which tracked satellites are overhead.";
+    return;
+  }
+  const now = new Date();
+  const over = [];
+  let iss = null;
+  for (const rec of satRecords) {
+    const p = rec._pos || propagateSat(rec, now);
+    if (!p) continue;
+    rec._pos = p;
+    const d = haversineKm(ev.lat, ev.lon, p.lat, p.lon);
+    if (d <= 800) over.push({ rec, d, p });
+    if (rec.name === "ISS (ZARYA)" || /^ISS \(ZARYA\)$/i.test(rec.name)) iss = rec;
+  }
+  over.sort((a, b) => a.d - b.d);
+  const place = ev.place || "selected event";
+  const parts = ["Over \u201c" + place + "\u201d now:"];
+  if (over.length) {
+    parts.push(over.slice(0, 4).map((o) => o.rec.name + " (" + Math.round(o.d) + " km, " + o.p.alt.toFixed(0) + " km alt)").join("; ") + ".");
+  } else {
+    parts.push("no tracked satellite within 800 km.");
+    if (iss) {
+      const nxt = nextIssPass(ev, iss, 800);
+      if (nxt) parts.push("ISS comes within 800 km in about " + nxt.minutes + " min (" + Math.round(nxt.d) + " km ground range).");
+    }
+  }
+  el.textContent = parts.join(" ");
+}
+
+function setPassTargetFromEvent(ev) {
+  if (!ev || ev.kind || ev.lat == null) return;
+  passTarget = ev;
+  updatePassingOver();
+}
+
+function findInsar(ev) {
+  if (!ev || ev.kind || ev.simulated) return null;
+  for (const row of INSAR_EVENTS) {
+    if (row.ids && row.ids.indexOf(ev.id) >= 0) return row;
+    if (row.test && row.test(ev)) return row;
+  }
+  return null;
+}
+
+function renderGroundMove(ev) {
+  const box = $("ground-move");
+  if (!box) return;
+  const row = findInsar(ev);
+  if (!row) { box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+  const links = row.links.map((l) => "<li><a href=\"" + l.href + "\" target=\"_blank\" rel=\"noopener\">" + l.label + "</a></li>").join("");
+  box.innerHTML = "<h4>" + row.heading + "</h4><p>" + row.quote + "</p><ul>" + links + "</ul><p>Figures are quoted from the linked public pages, not calculated on this globe.</p>";
+}
+
+function ymdUTC(d) {
+  return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0");
+}
+function gibsUrl(layer, date, w, h) {
+  let u = "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=" +
+    encodeURIComponent(layer) + "&STYLES=&FORMAT=image/jpeg&SRS=EPSG:4326&BBOX=-180,-90,180,90&WIDTH=" + (w || 2048) + "&HEIGHT=" + (h || 1024);
+  if (date) u += "&TIME=" + date;
+  return u;
+}
+
+async function loadGibsTexture(layer, date) {
+  if (!loaderRef()) throw new Error("no loader");
+  const url = gibsUrl(layer, date);
+  const ctrl = new AbortController();
+  const timer = window.setTimeout(() => ctrl.abort(), 20000);
+  let obj = null;
+  try {
+    const res = await fetch(url, { mode: "cors", cache: "no-store", signal: ctrl.signal });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const blob = await res.blob();
+    if (blob.size < 40000) throw new Error("image too small (" + blob.size + " bytes)");
+    obj = URL.createObjectURL(blob);
+    const tex = await loaderRef().loadAsync(obj);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = renderer ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 1;
+    return tex;
+  } finally {
+    window.clearTimeout(timer);
+    if (obj) URL.revokeObjectURL(obj);
+  }
+}
+function loaderRef() {
+  if (!window.__GLOBE_TEX_LOADER) {
+    const L = new THREE.TextureLoader();
+    L.setCrossOrigin("anonymous");
+    window.__GLOBE_TEX_LOADER = L;
+  }
+  return window.__GLOBE_TEX_LOADER;
+}
+
+async function applyImagery(mode) {
+  imageryMode = mode || "default";
+  const sel = $("imagery-select");
+  if (sel && sel.value !== imageryMode) sel.value = imageryMode;
+  if (!earthMesh) return;
+  if (!defaultEarthMap && earthMesh.material && earthMesh.material.map) defaultEarthMap = earthMesh.material.map;
+  const stamp = $("imagery-stamp");
+  if (imageryMode === "default") {
+    if (defaultEarthMap) {
+      earthMesh.material.map = defaultEarthMap;
+      earthMesh.material.emissiveMap = null;
+      earthMesh.material.emissive.set(0x000000);
+      earthMesh.material.needsUpdate = true;
+    }
+    imageryStamp = "Imagery: default Blue Marble";
+    if (stamp) stamp.textContent = imageryStamp;
+    return;
+  }
+  try {
+    let tex, label, usedDate;
+    if (imageryMode === "viirs") {
+      let lastErr = null;
+      const today = new Date();
+      for (let back = 1; back <= 5; back++) {
+        const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - back));
+        const date = ymdUTC(d);
+        for (const layer of ["VIIRS_NOAA21_CorrectedReflectance_TrueColor", "VIIRS_NOAA20_CorrectedReflectance_TrueColor"]) {
+          try {
+            tex = await loadGibsTexture(layer, date);
+            usedDate = date;
+            label = (layer.indexOf("NOAA21") >= 0 ? "VIIRS NOAA-21" : "VIIRS NOAA-20") + " true color · " + date;
+            lastErr = null;
+            break;
+          } catch (e) { lastErr = e; }
+        }
+        if (tex) break;
+      }
+      if (!tex) throw lastErr || new Error("no GIBS true-color date");
+    } else if (imageryMode === "night") {
+      usedDate = "2016-01-01";
+      tex = await loadGibsTexture("VIIRS_Black_Marble", usedDate);
+      label = "VIIRS Black Marble night lights · 2016 annual composite";
+    } else {
+      return applyImagery("default");
+    }
+    earthMesh.material.map = tex;
+    if (imageryMode === "night") {
+      earthMesh.material.emissiveMap = tex;
+      earthMesh.material.emissive.set(0xbbbbbb);
+    } else {
+      earthMesh.material.emissiveMap = null;
+      earthMesh.material.emissive.set(0x000000);
+    }
+    earthMesh.material.needsUpdate = true;
+    imageryStamp = label + " (NASA GIBS/EOSDIS)";
+    if (stamp) stamp.textContent = imageryStamp;
+  } catch (e) {
+    if (defaultEarthMap) {
+      earthMesh.material.map = defaultEarthMap;
+      earthMesh.material.emissiveMap = null;
+      earthMesh.material.emissive.set(0x000000);
+      earthMesh.material.needsUpdate = true;
+    }
+    imageryMode = "default";
+    if (sel) sel.value = "default";
+    imageryStamp = "Imagery: GIBS unavailable, using default Blue Marble.";
+    if (stamp) stamp.textContent = imageryStamp;
+  }
+}
+
+function kpLevel(k) {
+  if (k >= 7) return { cls: "g3", label: "G3+ strong storm" };
+  if (k >= 6) return { cls: "g3", label: "G2 moderate storm" };
+  if (k >= 5) return { cls: "g2", label: "G1 minor storm" };
+  if (k >= 4) return { cls: "g1", label: "unsettled" };
+  if (k >= 3) return { cls: "g1", label: "unsettled" };
+  return { cls: "g0", label: "quiet" };
+}
+
+function kpNum(v) {
+  if (v == null || v === "") return null;
+  if (typeof v === "number" && isFinite(v)) return v;
+  const n = Number(v);
+  if (isFinite(n)) return n;
+  const m = String(v).match(/-?\d+(?:\.\d+)?/);
+  return m ? Number(m[0]) : null;
+}
+function parseKpRows(data) {
+  const rows = [];
+  for (const item of (data || [])) {
+    if (!item || typeof item !== "object") continue;
+    const t = item.time_tag || item.time;
+    /* Prefer the numeric estimated_kp / Kp fields. The 1-minute feed also has a
+       traditional "0Z"/"3N" code in `kp` that is not a plain number. */
+    let k = kpNum(item.estimated_kp);
+    if (k == null) k = kpNum(item.Kp);
+    if (k == null) k = kpNum(item.kp_index);
+    if (k == null) k = kpNum(item.kp);
+    if (!t || k == null) continue;
+    const ms = Date.parse(String(t).replace(" ", "T") + (String(t).indexOf("Z") >= 0 ? "" : "Z"));
+    if (!isFinite(ms)) continue;
+    rows.push({ t: ms, kp: k });
+  }
+  rows.sort((a, b) => a.t - b.t);
+  return rows;
+}
+
+function pearson(xs, ys) {
+  const n = xs.length;
+  if (n < 3) return { r: NaN, n, t: NaN };
+  let mx = 0, my = 0;
+  for (let i = 0; i < n; i++) { mx += xs[i]; my += ys[i]; }
+  mx /= n; my /= n;
+  let num = 0, vx = 0, vy = 0;
+  for (let i = 0; i < n; i++) {
+    const dx = xs[i] - mx, dy = ys[i] - my;
+    num += dx * dy; vx += dx * dx; vy += dy * dy;
+  }
+  const r = (vx > 0 && vy > 0) ? num / Math.sqrt(vx * vy) : NaN;
+  const t = (isFinite(r) && Math.abs(r) < 1) ? r * Math.sqrt((n - 2) / (1 - r * r)) : NaN;
+  return { r, n, t, mx, my };
+}
+
+function drawKpChart(rows) {
+  const c = $("kp-chart");
+  if (!c || !rows || !rows.length) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const cssW = c.clientWidth || 300, cssH = 140;
+  c.width = Math.floor(cssW * dpr);
+  c.height = Math.floor(cssH * dpr);
+  const ctx = c.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
+  const padL = 28, padR = 8, padT = 10, padB = 20;
+  const W = cssW - padL - padR, H = cssH - padT - padB;
+  const maxK = 9, maxC = Math.max(1, ...rows.map((r) => r.count));
+  function X(i) { return padL + (i / Math.max(1, rows.length - 1)) * W; }
+  function Yk(k) { return padT + H - (k / maxK) * H; }
+  function Yc(n) { return padT + H - (n / maxC) * H; }
+  ctx.strokeStyle = "#2a4668";
+  ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + H); ctx.lineTo(padL + W, padT + H); ctx.stroke();
+  /* quake counts */
+  ctx.fillStyle = "rgba(242,201,106,0.35)";
+  for (let i = 0; i < rows.length; i++) {
+    const x0 = X(i), x1 = X(Math.min(rows.length - 1, i + 1));
+    const y = Yc(rows[i].count);
+    ctx.fillRect(x0, y, Math.max(1, x1 - x0), padT + H - y);
+  }
+  ctx.strokeStyle = "#7ee7ff";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  rows.forEach((r, i) => { const x = X(i), y = Yk(r.kp); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+  ctx.stroke();
+  ctx.fillStyle = "#8aa0b8";
+  ctx.font = "10px Inter, system-ui, sans-serif";
+  ctx.fillText("Kp 0–9 (cyan) · M2.5+ quake count (gold bars)", padL, padT + 10);
+  const first = new Date(rows[0].t), last = new Date(rows[rows.length - 1].t);
+  const fmt = (d) => d.toISOString().slice(5, 10);
+  ctx.fillText(fmt(first), padL, padT + H + 14);
+  ctx.fillText(fmt(last), padL + W - 28, padT + H + 14);
+}
+
+async function loadSpaceWeather() {
+  try {
+    const res = await fetch(KP_URL, { cache: "no-store" });
+    if (!res.ok) throw new Error("kp " + res.status);
+    kpRows = parseKpRows(await res.json());
+    try {
+      const r2 = await fetch(KP_1M_URL, { cache: "no-store" });
+      if (r2.ok) {
+        const one = parseKpRows(await r2.json());
+        if (one.length) kpNow = one[one.length - 1];
+      }
+    } catch (e) { /* optional */ }
+    if (!kpNow && kpRows.length) kpNow = kpRows[kpRows.length - 1];
+    renderKpChip();
+    if (kpRows.length >= 8) await computeKpQuakeCorr();
+    return true;
+  } catch (e) {
+    const chip = $("kp-chip");
+    if (chip) chip.innerHTML = "<span class='dot'></span>Kp unavailable";
+    const cap = $("kp-caption");
+    if (cap) cap.textContent = "NOAA SWPC Kp feed could not be loaded. No values were invented.";
+    return false;
+  }
+}
+
+function renderKpChip() {
+  const chip = $("kp-chip");
+  if (!chip || !kpNow) return;
+  const lvl = kpLevel(kpNow.kp);
+  chip.className = lvl.cls;
+  chip.innerHTML = "<span class='dot'></span>Kp <b>" + Number(kpNow.kp).toFixed(2) + "</b> · " + lvl.label;
+  chip.title = "NOAA SWPC planetary K-index. " + (kpNow.t ? new Date(kpNow.t).toISOString().replace("T", " ").slice(0, 16) + " UTC" : "");
+}
+
+async function computeKpQuakeCorr() {
+  if (!kpRows.length) return;
+  const t0 = kpRows[0].t, t1 = kpRows[kpRows.length - 1].t + 3 * 3600 * 1000;
+  const start = new Date(t0).toISOString().slice(0, 19);
+  const end = new Date(t1).toISOString().slice(0, 19);
+  const url = "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=" + start +
+    "&endtime=" + end + "&minmagnitude=2.5&orderby=time-asc&limit=20000";
+  let times = [];
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      for (const f of (data.features || [])) {
+        const ev = (typeof parseFeatures === "function") ? null : null;
+        const t = f.properties && f.properties.time, m = f.properties && f.properties.mag;
+        if (typeof t === "number" && typeof m === "number" && m >= 2.5) times.push(t);
+      }
+    }
+  } catch (e) { times = []; }
+  const bins = kpRows.map((row) => {
+    const tEnd = row.t + 3 * 3600 * 1000;
+    const count = times.filter((t) => t >= row.t && t < tEnd).length;
+    return { t: row.t, kp: row.kp, count };
+  });
+  const corr = pearson(bins.map((b) => b.kp), bins.map((b) => b.count));
+  kpCorr = { ...corr, bins, quakes: times.length, start: t0, end: t1 };
+  drawKpChart(bins);
+  const cap = $("kp-caption");
+  if (cap) {
+    const r = isFinite(corr.r) ? corr.r.toFixed(2) : "n/a";
+    const t = isFinite(corr.t) ? corr.t.toFixed(2) : "n/a";
+    const d0 = new Date(t0).toISOString().slice(0, 10), d1 = new Date(kpRows[kpRows.length - 1].t).toISOString().slice(0, 10);
+    cap.innerHTML = "Planetary K-index is from NOAA SWPC (3-hour observed values). Quake counts are USGS M2.5+ in the same bins. " +
+      "In this window (" + d0 + " to " + d1 + ", n = " + corr.n + " bins, " + times.length + " quakes) the Pearson correlation is r = " + r +
+      " (t = " + t + ", " + (Math.abs(corr.t) < 2 ? "not distinguishable from zero" : "see the value") + "). " +
+      "Published studies have not found a reliable link between geomagnetic storms and earthquakes; a short quiet-to-unsettled window like this is not a test of one. This chart is a check, not evidence of a cause.";
+  }
+}
+
+function openSpacePanel(open) {
+  const p = $("space-panel");
+  const btn = $("btn-space");
+  if (!p) return;
+  if (open === true) p.classList.add("open");
+  else if (open === false) p.classList.remove("open");
+  else p.classList.toggle("open");
+  const isOpen = p.classList.contains("open");
+  if (btn) { btn.classList.toggle("on", isOpen); btn.setAttribute("aria-pressed", isOpen ? "true" : "false"); }
+  if (isOpen && kpCorr && kpCorr.bins) drawKpChart(kpCorr.bins);
+}
+
+async function initSpaceLayers() {
+  loadSpaceWeather();
+  /* Prefetch TLE in the background so the first toggle is instant; do not turn the layer on. */
+  try {
+    if (!satelliteLib) satelliteLib = await import("satellite.js");
+    await loadTleCatalog({});
+  } catch (e) { /* fallback happens on toggle */ }
+}
+
+
 $("btn-start").addEventListener("click", onStart);
 $("btn-play").addEventListener("click", startPlay);
 $("btn-pause").addEventListener("click", pausePlay);
@@ -2096,6 +2871,12 @@ $("btn-plates").addEventListener("click", () => setPlates(!platesOn));
 $("btn-depth").addEventListener("click", () => setDepthMode(!depthMode));
 $("btn-crust").addEventListener("click", () => setCrust(!crustOn));
 $("btn-odds").addEventListener("click", () => openOddsPanel());
+$("btn-sats").addEventListener("click", () => setSats(!satsOn));
+$("imagery-select").addEventListener("change", (e) => applyImagery(e.target.value));
+$("btn-space").addEventListener("click", () => openSpacePanel());
+$("space-close").addEventListener("click", () => openSpacePanel(false));
+$("sat-card-close").addEventListener("click", closeSatCard);
+
 $("odds-close").addEventListener("click", () => openOddsPanel(false));
 $("odds-region").addEventListener("change", renderOdds);
 $("odds-window").addEventListener("change", renderOdds);
@@ -2179,10 +2960,30 @@ window.__BELLNET_GLOBE__ = {
     const ev = FAMOUS_EVENTS.find((e) => e.label === label);
     return ev ? jumpToEvent(ev, ev.label) : Promise.resolve();
   },
-  get jumpCount() { const el = $("jumps"); return el ? el.querySelectorAll("button").length : 0; }
+  get jumpCount() { const el = $("jumps"); return el ? el.querySelectorAll("button").length : 0; },
+  toggleSats: (on) => setSats(on == null ? !satsOn : !!on),
+  get satsOn() { return satsOn; },
+  get satCount() { return satRecords.length; },
+  get tleMeta() { return tleMeta; },
+  applyImagery,
+  get imageryMode() { return imageryMode; },
+  get imageryStamp() { return imageryStamp; },
+  openSpace: () => openSpacePanel(true),
+  get kpNow() { return kpNow; },
+  get kpCorr() { return kpCorr; },
+  get passText() { const el = $("sat-pass"); return el ? el.textContent : ""; },
+  openSatByName: (name) => {
+    const rec = satRecords.find((r) => r.name === name) || satRecords.find((r) => r.name.toLowerCase().includes(String(name || "").toLowerCase()));
+    if (rec) {
+      if (!rec._pos) rec._pos = propagateSat(rec, new Date());
+      openSatCard(rec);
+    }
+    return rec ? rec.name : null;
+  }
 }
 
 startLiveOverlayPolling();
+initSpaceLayers();
 initGlobe().catch((e) => {
   console.error(e);
   $("webgl-error").classList.add("show");
