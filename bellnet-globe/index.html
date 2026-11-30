@@ -141,11 +141,28 @@ a.mn-back:hover{opacity:1;color:var(--gold2)}
   font-size:13px;color:var(--cyan2);text-shadow:0 0 10px #7ee7ff66;
   pointer-events:none;min-height:1.2em
 }
+body.sim-on #now-playing{top:calc(148px + var(--safe-top))}
 #webgl-error{
   display:none;position:fixed;inset:0;z-index:60;background:#050814;color:#f0d078;
   align-items:center;justify-content:center;padding:32px;text-align:center
 }
 #webgl-error.show{display:flex}
+#sim-banner{
+  display:none;position:absolute;left:16px;right:16px;z-index:16;
+  top:calc(78px + var(--safe-top));
+  background:#3a2010f0;border:1px solid var(--gold);border-radius:12px;
+  color:#f6e2a8;padding:8px 14px;font-size:12px;line-height:1.45;
+  text-align:center;box-shadow:0 8px 24px #0008
+}
+#sim-banner.show{display:block}
+#sim-banner strong{color:var(--gold2);letter-spacing:.08em;text-transform:uppercase;font-size:11px;margin-right:6px}
+#card-sim{
+  display:none;letter-spacing:.14em;text-transform:uppercase;
+  color:#1a1406;background:var(--gold2);font-size:10px;font-weight:700;
+  border-radius:999px;padding:3px 8px;margin-bottom:8px;width:max-content
+}
+#card-sim.show{display:inline-block}
+#mode-continue.active{color:#f6e2a8;border-color:var(--gold);background:#3a2010}
 @media(max-width:700px){
   .topline{display:none}
   #event-card{top:auto;bottom:calc(200px + var(--safe-bottom));right:12px;left:12px;width:auto}
@@ -158,6 +175,7 @@ a.mn-back:hover{opacity:1;color:var(--gold2)}
   .panel{padding:10px}
   .row + .row{margin-top:8px}
   #status{font-size:11px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0}
+  #sim-banner{left:10px;right:10px;top:calc(64px + var(--safe-top));font-size:11px;padding:7px 10px}
 }
 </style>
 </head>
@@ -174,8 +192,10 @@ a.mn-back:hover{opacity:1;color:var(--gold2)}
     <div class="topline">Real data. Real peaks. Real sound.</div>
   </div>
   <div id="now-playing">The net is quiet.</div>
+  <div id="sim-banner" role="status"><strong>Simulation</strong> The ghost rings from this point on are not predictions of real earthquakes. They are one random draw from historical rates, the Gutenberg–Richter size law, and Omori aftershock decay. The real catalogue has ended.</div>
   <aside id="event-card" role="dialog" aria-labelledby="card-mag" hidden>
     <button class="close" id="card-close" aria-label="Close event card">×</button>
+    <span id="card-sim">Simulated</span>
     <h3 id="card-mag"></h3>
     <p class="place" id="card-place"></p>
     <dl>
@@ -193,8 +213,10 @@ a.mn-back:hover{opacity:1;color:var(--gold2)}
         <div class="seg" role="tablist" aria-label="Mode">
           <button class="btn active" id="mode-live" type="button">Live · 24 hours</button>
           <button class="btn" id="mode-century" type="button">Century · M6+</button>
+          <button class="btn" id="mode-continue" type="button">Continue · simulation</button>
         </div>
         <button class="btn gold" id="btn-play" type="button" disabled>Play replay</button>
+        <button class="btn" id="btn-resim" type="button" hidden>New simulated future</button>
         <button class="btn" id="btn-pause" type="button" disabled>Pause</button>
         <button class="btn" id="btn-mute" type="button" aria-pressed="false">Mute</button>
         <label class="status" style="flex:0 0 auto">Speed
@@ -219,8 +241,9 @@ a.mn-back:hover{opacity:1;color:var(--gold2)}
         <span>Ring size follows magnitude</span>
         <span><i class="swatch" style="background:#f2c96a"></i>Mountain bells</span>
         <span><i class="swatch" style="background:#7ee7ff"></i>Northern New Brunswick reference</span>
+        <span>Dashed / ghost rings are simulated, not real events</span>
       </div>
-      <p class="caption">Earthquake locations, magnitudes, depths and times come from the U.S. Geological Survey (<a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">earthquake.usgs.gov</a> live feed and FDSN catalogue). The bells are a sonification — a mapped tone, not the real seismic waveform. This page does not predict earthquakes. The reference bell is a generic northern New Brunswick point, not a private address. Mountain markers are the six BellNet peak instruments.</p>
+      <p class="caption">Earthquake locations, magnitudes, depths and times come from the U.S. Geological Survey (<a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">earthquake.usgs.gov</a> live feed and FDSN catalogue). The bells are a sonification — a mapped tone, not the real seismic waveform. This page does not predict earthquakes. Continue mode, after the real catalogue ends, plays one random simulated future from fitted historical rates, sizes and aftershock decay — not a forecast of named real quakes. The reference bell is a generic northern New Brunswick point, not a private address. Mountain markers are the six BellNet peak instruments.</p>
     </div>
   </div>
 </div>
@@ -447,17 +470,148 @@ function syncScrub() {
   el.value = String(Math.round(1000 * (playhead - t0) / (t1 - t0)));
 }
 
+
+/* Fitted M6+ model (1976–2025 USGS FDSN). Used only for the labelled simulation. */
+const FORECAST_MODEL = {"version":"1.0","source":"USGS FDSN M6+ fitted on 1976\u20132025 (training rates also reported to 2015 for the backtest).","disclaimer":"A statistical simulation of a typical future, not a prediction of real earthquakes. Individual quakes cannot be dated or sited this way.","mmin":6.0,"b":1.018,"b_se":0.012,"background_mains_per_year":89.34,"total_m6_per_year":141.7,"m7_per_year":13.92,"omori":{"p":1.0,"c_days":0.05,"K7":0.2001,"alpha":0.9,"M0":7.0,"N7_M6_in_3yr":2.0,"radius_km":1000,"note":"Conservative productivity so background is not counted twice. K(M)=K7*10^(alpha*(M-7)). Aftershock counts are extra M6+ near the parent. p and c follow the Tohoku-like decay (p near 1). Sumatra's lower p is likely mixed with later regional events in a wide window."},"grid":{"dlat":5,"dlon":5,"lat0":-90,"lon0":-180,"years":50.0,"n_events":7085,"cells":[[15,69,188],[16,66,187],[25,64,180],[14,69,157],[14,1,143],[13,0,140],[18,61,139],[14,0,137],[12,0,128],[16,65,112],[19,61,111],[11,0,106],[22,60,94],[13,70,92],[11,21,92],[17,66,89],[13,69,88],[26,65,87],[15,68,87],[16,67,83],[6,30,75],[26,64,74],[25,50,71],[19,19,71],[28,0,70],[16,61,68],[18,55,66],[17,63,64],[13,22,62],[27,66,59],[20,18,59],[20,17,59],[17,65,57],[17,61,53],[28,67,51],[13,1,51],[18,60,48],[17,64,46],[17,56,46],[10,21,45],[19,60,43],[14,21,43],[16,60,42],[28,71,39],[19,54,39],[17,62,38],[27,51,37],[21,65,37],[24,63,36],[12,21,36],[21,15,35],[28,2,35],[20,64,35],[13,21,35],[16,62,34],[21,16,33],[25,40,32],[28,68,31],[18,20,30],[20,60,30],[23,61,30],[13,71,30],[20,61,29],[23,63,29],[21,60,28],[24,62,28],[28,1,28],[17,55,28],[16,59,27],[24,64,27],[21,14,27],[16,56,26],[16,57,26],[17,60,26],[16,58,25],[14,22,25],[5,66,25],[27,67,25],[16,21,25],[14,71,25],[12,23,24],[12,71,24],[7,63,23],[23,64,23],[17,20,23],[10,71,23],[29,68,22],[6,11,22],[21,17,22],[26,10,21],[19,20,20],[6,65,20],[25,63,20],[22,55,19],[15,59,19],[25,41,19],[15,20,19],[25,12,18],[28,9,18],[27,10,18],[9,70,18],[17,32,18],[14,49,17],[6,31,17],[28,3,17],[5,30,17],[23,47,16],[22,64,16],[17,19,16],[11,22,15],[8,55,15],[10,16,15],[20,54,15],[11,71,15],[15,21,14],[10,51,14],[5,31,14],[15,0,14],[29,5,14],[18,54,14],[24,47,13],[26,62,13],[8,69,13],[24,12,13],[17,31,13],[20,23,13],[23,13,13],[16,20,13],[25,43,13],[28,70,12],[7,67,12],[10,32,12],[25,51,12],[27,65,12],[22,14,12],[23,62,11],[16,68,11],[29,4,11],[20,47,11],[26,63,11],[7,68,11],[12,13,11],[7,8,11],[6,10,11],[14,70,11],[26,11,10],[6,7,10],[8,42,10],[26,66,10],[8,68,10],[22,54,10],[18,30,10],[6,67,10],[16,64,10],[9,20,9],[24,56,9],[24,52,9],[9,44,9],[19,28,9],[20,27,9],[23,53,9],[22,61,9],[17,59,9],[20,65,9],[28,66,9],[13,13,8],[23,56,8],[9,52,8],[25,45,8],[16,19,8],[29,69,8],[20,44,8],[8,13,8],[23,49,8],[27,64,8],[17,33,8],[15,58,8],[21,18,7],[18,18,7],[18,59,7],[26,50,7],[13,23,7],[26,51,7],[24,45,7],[10,15,7],[21,23,7],[19,63,7],[17,14,7],[28,69,7],[7,9,7],[26,53,7],[30,69,7],[24,48,7],[21,19,7],[7,37,7],[23,55,6],[22,26,6],[21,59,6],[24,53,6],[22,56,6],[21,22,6],[6,34,6],[9,51,6],[15,1,6],[28,4,6],[23,48,6],[30,6,6],[26,44,6],[15,70,6],[17,15,6],[23,54,6],[29,7,6],[10,14,6],[21,55,6],[19,21,6],[26,38,6],[20,46,6],[6,22,6],[26,48,5],[23,46,5],[26,40,5],[7,36,5],[26,39,5],[6,33,5],[12,22,5],[7,41,5],[5,24,5],[15,49,5],[11,13,5],[25,11,5],[9,21,5],[24,50,5],[20,19,5],[25,56,5],[9,19,5],[7,13,5],[30,5,5],[32,34,5],[24,55,5],[25,28,5],[25,42,5],[24,49,5],[8,43,5],[22,65,5],[26,45,4],[25,44,4],[27,41,4],[20,15,4],[25,36,4],[25,49,4],[26,41,4],[21,4,4],[10,46,4],[25,46,4],[19,42,4],[14,12,4],[5,67,4],[28,10,4],[21,20,4],[25,62,4],[15,22,4],[20,59,4],[25,35,4],[6,35,4],[5,65,4],[11,14,4],[29,8,4],[23,60,4],[25,55,4],[21,21,4],[5,26,4],[25,52,4],[24,41,4],[9,69,3],[27,38,3],[6,66,3],[25,59,3],[25,54,3],[18,56,3],[19,29,3],[15,33,3],[15,57,3],[23,52,3],[24,54,3],[16,50,3],[9,43,3],[10,17,3],[30,11,3],[10,0,3],[26,46,3],[27,63,3],[14,62,3],[10,45,3],[9,71,3],[28,55,3],[33,37,3],[21,24,3],[23,27,3],[28,29,3],[26,42,3],[17,53,3],[30,31,3],[28,53,3],[26,52,3],[21,26,3],[15,60,3],[18,21,3],[31,32,2],[6,23,2],[18,62,2],[12,51,2],[13,8,2],[27,45,2],[30,7,2],[5,25,2],[25,30,2],[7,26,2],[24,40,2],[18,65,2],[6,32,2],[11,33,2],[10,20,2],[15,44,2],[7,65,2],[8,33,2],[5,28,2],[12,14,2],[19,43,2],[15,42,2],[29,60,2],[20,22,2],[15,54,2],[17,54,2],[14,20,2],[24,51,2],[16,41,2],[29,3,2],[23,42,2],[7,25,2],[25,53,2],[24,28,2],[22,13,2],[31,6,2],[18,29,2],[14,60,2],[17,49,2],[20,26,2],[29,6,2],[10,13,2],[20,63,2],[16,33,2],[26,61,2],[29,67,2],[5,29,2],[7,64,2],[29,9,2],[12,12,2],[24,61,2],[8,21,2],[25,31,2],[5,68,2],[24,57,2],[31,64,2],[28,56,2],[23,14,2],[21,64,2],[30,0,2],[32,33,2],[8,20,2],[20,24,2],[19,64,2],[14,33,2],[14,23,2],[18,19,2],[6,29,2],[11,47,2],[5,23,2],[4,19,1],[12,70,1],[21,25,1],[21,44,1],[23,22,1],[20,20,1],[11,59,1],[12,48,1],[8,32,1],[4,71,1],[6,68,1],[25,32,1],[26,13,1],[9,67,1],[20,33,1],[19,65,1],[28,65,1],[24,60,1],[22,12,1],[31,5,1],[6,26,1],[30,32,1],[33,61,1],[6,9,1],[24,46,1],[30,21,1],[27,53,1],[18,32,1],[27,52,1],[12,15,1],[29,0,1],[17,52,1],[33,60,1],[14,54,1],[25,29,1],[15,71,1],[21,30,1],[7,12,1],[9,32,1],[21,51,1],[18,42,1],[15,10,1],[20,16,1],[29,59,1],[22,59,1],[28,64,1],[15,51,1],[18,64,1],[26,57,1],[24,42,1],[31,1,1],[25,47,1],[8,56,1],[33,36,1],[12,50,1],[18,49,1],[26,9,1],[15,55,1],[19,18,1],[16,42,1],[24,27,1],[16,63,1],[22,50,1],[27,11,1],[18,52,1],[9,60,1],[25,38,1],[9,53,1],[17,41,1],[6,28,1],[10,31,1],[5,27,1],[13,10,1],[4,0,1],[5,2,1],[34,55,1],[6,8,1],[13,42,1],[22,4,1],[25,33,1],[6,6,1],[33,39,1],[16,14,1],[7,57,1],[34,35,1],[33,21,1],[32,36,1],[18,15,1],[6,5,1],[28,60,1],[32,37,1],[5,3,1],[11,46,1],[7,24,1],[5,32,1],[21,53,1],[19,59,1],[8,53,1],[5,69,1],[12,61,1],[17,57,1],[19,55,1],[32,17,1],[13,41,1],[25,48,1],[21,5,1],[31,7,1],[10,70,1],[15,66,1],[17,67,1],[21,56,1],[30,70,1],[26,12,1],[16,43,1],[17,50,1],[19,62,1],[27,39,1],[25,37,1],[16,49,1],[4,69,1],[28,28,1],[24,9,1],[22,23,1],[24,34,1],[8,59,1],[27,68,1],[30,8,1]]}};
+const SIM_YEARS = 50;
+const SIM_REAL_START = Date.UTC(1976, 0, 1);
+let dataEnd = null;
+let simSeed = 20261130;
+
+function mulberry32(a) {
+  return function () {
+    let t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function poisson(lambda, rng) {
+  if (lambda <= 0) return 0;
+  if (lambda > 60) {
+    const n = Math.round(lambda + Math.sqrt(lambda) * (Math.sqrt(-2 * Math.log(Math.max(rng(), 1e-12))) * Math.cos(2 * Math.PI * rng())));
+    return Math.max(0, n);
+  }
+  const L = Math.exp(-lambda);
+  let k = 0, p = 1;
+  do { k += 1; p *= rng(); } while (p > L);
+  return k - 1;
+}
+function sampleGR(b, mmin, rng) {
+  const u = Math.max(1e-12, rng());
+  return Math.min(9.2, mmin - Math.log10(u) / b);
+}
+function sampleCell(cells, total, rng) {
+  let u = rng() * total, acc = 0;
+  for (const c of cells) {
+    acc += c[2];
+    if (u <= acc) return c;
+  }
+  return cells[cells.length - 1];
+}
+function cellToLatLon(cell, model, rng) {
+  const dlat = model.grid.dlat, dlon = model.grid.dlon;
+  const lat0 = model.grid.lat0 + cell[0] * dlat;
+  const lon0 = model.grid.lon0 + cell[1] * dlon;
+  return {
+    lat: Math.max(-89, Math.min(89, lat0 + rng() * dlat)),
+    lon: ((lon0 + rng() * dlon + 540) % 360) - 180
+  };
+}
+function jitterLatLon(lat, lon, km, rng) {
+  const ang = rng() * 2 * Math.PI;
+  const r = km * Math.sqrt(rng());
+  const dlat = (r / 111.32) * Math.cos(ang);
+  const denom = 111.32 * Math.max(0.2, Math.cos(lat * Math.PI / 180));
+  const dlon = (r / denom) * Math.sin(ang);
+  return { lat: Math.max(-89, Math.min(89, lat + dlat)), lon: ((lon + dlon + 540) % 360) - 180 };
+}
+function sampleOmoriTime(c, p, T, rng) {
+  const u = rng();
+  if (Math.abs(p - 1) < 1e-6) return c * Math.pow((T + c) / c, u) - c;
+  const e = 1 - p;
+  return Math.pow(Math.pow(c, e) + u * (Math.pow(T + c, e) - Math.pow(c, e)), 1 / e) - c;
+}
+function omoriInteg(K, c, p, T) {
+  if (T <= 0) return 0;
+  if (Math.abs(p - 1) < 1e-6) return K * Math.log((T + c) / c);
+  return K / (1 - p) * (Math.pow(T + c, 1 - p) - Math.pow(c, 1 - p));
+}
+function generateSynthetic(model, tStart, years, seed) {
+  const rng = mulberry32(seed >>> 0);
+  const tEnd = tStart + years * 365.2422 * 86400000;
+  const cells = model.grid.cells;
+  const cellTotal = cells.reduce((s, c) => s + c[2], 0);
+  const events = [];
+  const mains = [];
+  let t = tStart;
+  const meanMs = (365.2422 * 86400000) / model.background_mains_per_year;
+  let id = 0;
+  while (true) {
+    t += -Math.log(Math.max(1e-12, rng())) * meanMs;
+    if (t >= tEnd) break;
+    const loc = cellToLatLon(sampleCell(cells, cellTotal, rng), model, rng);
+    const ev = {
+      id: "sim-" + (++id),
+      place: "Simulated event — not a real earthquake",
+      mag: sampleGR(model.b, model.mmin, rng),
+      time: t,
+      depth: rng() < 0.7 ? 8 + rng() * 50 : (rng() < 0.7 ? 70 + rng() * 150 : 250 + rng() * 350),
+      lat: loc.lat,
+      lon: loc.lon,
+      url: "",
+      simulated: true
+    };
+    mains.push(ev);
+    events.push(ev);
+  }
+  const { p, c_days: c, K7, alpha } = model.omori;
+  for (const parent of mains) {
+    if (parent.mag < 7) continue;
+    const K = K7 * Math.pow(10, alpha * (parent.mag - 7));
+    const Tdays = (tEnd - parent.time) / 86400000;
+    const n = poisson(omoriInteg(K, c, p, Tdays), rng);
+    const rad = 40 + 80 * Math.max(0, parent.mag - 7);
+    for (let i = 0; i < n; i++) {
+      const td = sampleOmoriTime(c, p, Tdays, rng);
+      const loc = jitterLatLon(parent.lat, parent.lon, rad, rng);
+      events.push({
+        id: "sim-" + (++id),
+        place: "Simulated aftershock — not a real earthquake",
+        mag: sampleGR(model.b, model.mmin, rng),
+        time: parent.time + td * 86400000,
+        depth: Math.max(2, parent.depth + (rng() - 0.5) * 30),
+        lat: loc.lat,
+        lon: loc.lon,
+        url: "",
+        simulated: true
+      });
+    }
+  }
+  events.sort((a, b) => a.time - b.time);
+  return events;
+}
+function updateSimBanner() {
+  const el = $("sim-banner");
+  if (!el) return;
+  const on = mode === "continue" && dataEnd && playhead >= dataEnd;
+  el.classList.toggle("show", !!on);
+  document.body.classList.toggle("sim-on", !!on);
+}
+
 function updateReadout() {
   const el = $("readout");
   if (!el) return;
-  if (mode === "century") el.textContent = fmtYear(playhead);
-  else el.textContent = fmtLocal(playhead);
+  if (mode === "century" || mode === "continue") {
+    el.textContent = fmtYear(playhead) + (mode === "continue" && dataEnd && playhead >= dataEnd ? " · SIM" : "");
+  } else el.textContent = fmtLocal(playhead);
+  updateSimBanner();
 }
 
 function rateScale() {
   /* Live default 1× = 1 hour of data in 2 seconds of wall time (1800×). */
   const mul = Number($("speed").value) || 1;
-  if (mode === "century") {
+  if (mode === "century" || mode === "continue") {
     /* 1× = 2 years of data per second of wall time. */
     return mul * (2 * 365.25 * 24 * 3600);
   }
@@ -639,7 +793,17 @@ function allocRings() {
     );
     flash.visible = false;
     scene.add(flash);
-    rings.push({ mesh, flash, life: 0, maxLife: 1, maxScale: 1, active: false });
+    const curve = new THREE.EllipseCurve(0, 0, 1, 1, 0, Math.PI * 2, false, 0);
+    const pts = curve.getPoints(72);
+    pts.push(pts[0].clone());
+    const dash = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineDashedMaterial({ color: 0xc8f4ff, transparent: true, opacity: 0, dashSize: 0.22, gapSize: 0.14, depthWrite: false })
+    );
+    dash.computeLineDistances();
+    dash.visible = false;
+    scene.add(dash);
+    rings.push({ mesh, flash, dash, life: 0, maxLife: 1, maxScale: 1, active: false, simulated: false });
   }
 }
 
@@ -649,18 +813,27 @@ function spawnRing(ev, lifeScale = 1) {
   const pos = latLonToVec3(ev.lat, ev.lon, EARTH_R + 0.01);
   slot.mesh.position.copy(pos);
   slot.mesh.lookAt(0, 0, 0);
-  slot.mesh.material.color.copy(color);
-  slot.mesh.material.opacity = 0.95;
-  slot.mesh.visible = true;
+  const sim = !!ev.simulated;
+  const ringColor = sim ? new THREE.Color(0xb8f0ff).lerp(color, 0.25) : color;
+  slot.mesh.material.color.copy(ringColor);
+  slot.mesh.material.opacity = sim ? 0.28 : 0.95;
+  slot.mesh.visible = !sim;
   slot.flash.position.copy(pos);
-  slot.flash.material.color.copy(color);
-  slot.flash.material.opacity = 0.9;
+  slot.flash.material.color.copy(ringColor);
+  slot.flash.material.opacity = sim ? 0.35 : 0.9;
   slot.flash.visible = true;
+  slot.dash.position.copy(pos);
+  slot.dash.lookAt(0, 0, 0);
+  slot.dash.material.color.copy(ringColor);
+  slot.dash.material.opacity = sim ? 0.95 : 0;
+  slot.dash.visible = sim;
+  slot.dash.computeLineDistances();
   slot.life = 0;
   slot.maxLife = (1.2 + Math.min(3, ev.mag / 4)) * lifeScale;
   slot.maxScale = 0.035 + ev.mag * 0.018;
   slot.flashScale = 0.008 + ev.mag * 0.0025;
   slot.active = true;
+  slot.simulated = sim;
   slot.ev = ev;
 }
 
@@ -669,6 +842,7 @@ function clearQuakeVisuals() {
     r.active = false;
     r.mesh.visible = false;
     r.flash.visible = false;
+    r.dash.visible = false;
     r.ev = null;
   }
 }
@@ -682,14 +856,20 @@ function updateRings(dt) {
       r.active = false;
       r.mesh.visible = false;
       r.flash.visible = false;
+      r.dash.visible = false;
       continue;
     }
     const s = r.maxScale * (0.15 + 0.85 * t);
     r.mesh.scale.set(s, s, s);
-    r.mesh.material.opacity = 0.95 * (1 - t) * (1 - t);
+    r.mesh.material.opacity = (r.simulated ? 0.28 : 0.95) * (1 - t) * (1 - t);
     const fs = r.flashScale * (1 + t * 0.6);
     r.flash.scale.set(fs, fs, fs);
-    r.flash.material.opacity = 0.85 * (1 - t);
+    r.flash.material.opacity = (r.simulated ? 0.35 : 0.85) * (1 - t);
+    if (r.simulated) {
+      r.dash.scale.set(s, s, s);
+      r.dash.material.opacity = 0.95 * (1 - t);
+      r.dash.visible = true;
+    }
   }
 }
 
@@ -839,13 +1019,15 @@ function openCard(ev) {
     $("card-depth").textContent = (ev.depth != null ? Number(ev.depth).toFixed(1) + " km" : "—");
     $("card-time").textContent = ev.time ? fmtLocal(ev.time) : "—";
     $("card-ll").textContent = ev.lat.toFixed(2) + "°, " + ev.lon.toFixed(2) + "°";
-    if (ev.url) {
+    if (ev.url && !ev.simulated) {
       $("card-link").href = ev.url;
       $("card-link").style.display = "";
     } else {
       $("card-link").style.display = "none";
     }
   }
+  const badge = $("card-sim");
+  if (badge) badge.classList.toggle("show", !!ev.simulated);
 }
 
 function closeCard() {
@@ -868,6 +1050,7 @@ function animate() {
       $("btn-play").disabled = false;
       $("btn-pause").disabled = true;
       if (mode === "live") setStatus("Replay finished — listening for new USGS events every 60 seconds. Drag the Earth, or scrub the timeline to watch again.");
+      else if (mode === "continue") setStatus("The simulated future finished. Press Play to watch again, or New simulated future for a different random draw. These were not predictions.");
       else setStatus("Century replay finished — " + catalog.length.toLocaleString() + " M6+ events, 1900–2026. Scrub or press Play to watch again.");
     }
   }
@@ -987,14 +1170,16 @@ async function loadCentury() {
     if (mode === "century") {
       setCatalog(list, CENTURY_START, Math.max(CENTURY_END, list[list.length - 1].time));
       setStatus("Century archive loaded — " + list.length.toLocaleString() + " M6+ events, 1900–2026. Press Play to watch the years go by. When many events fall in the same moment, the largest bells are heard.");
+    } else if (mode === "continue") {
+      applyContinueCatalog();
     } else {
-      setStatus("Century archive loaded — " + list.length.toLocaleString() + " M6+ events. Switch to Century to replay them.");
+      setStatus("Century archive loaded — " + list.length.toLocaleString() + " M6+ events. Switch to Century or Continue to replay them.");
     }
   } catch (e) {
     setStatus("Century archive could not be loaded in this browser or network. No events were invented. Try again.");
   } finally {
     centuryLoading = false;
-    $("btn-play").disabled = !((mode === "live" && liveEvents.length) || (mode === "century" && centuryLoaded));
+    $("btn-play").disabled = !((mode === "live" && liveEvents.length) || (mode === "century" && centuryLoaded) || (mode === "continue" && centuryLoaded && catalog.length));
   }
 }
 
@@ -1043,20 +1228,57 @@ function syncSpeedLabels() {
     ["4", "4× (8 years / s)"],
     ["8", "8× (16 years / s)"]
   ];
-  const table = mode === "century" ? cen : live;
+  const table = (mode === "century" || mode === "continue") ? cen : live;
   const sel = $("speed");
   const cur = sel.value;
   sel.innerHTML = table.map(([v, lab]) => '<option value="' + v + '"' + (v === cur ? " selected" : "") + ">" + lab + "</option>").join("");
 }
 
+function applyContinueCatalog() {
+  const real = centuryEvents.filter((e) => e.time >= SIM_REAL_START).map((e) => Object.assign({}, e, { simulated: false }));
+  if (!real.length) {
+    setStatus("Continue mode needs the real M6+ catalogue first. Nothing simulated was shown in its place.");
+    return;
+  }
+  const last = real[real.length - 1].time;
+  const synth = generateSynthetic(FORECAST_MODEL, last, SIM_YEARS, simSeed);
+  dataEnd = last;
+  setCatalog(real.concat(synth), SIM_REAL_START, last + SIM_YEARS * 365.2422 * 86400000);
+  const nSim = synth.length;
+  setStatus("Continue mode — " + real.length.toLocaleString() + " real USGS M6+ events (1976 to the catalogue's end), then " + nSim.toLocaleString() + " SIMULATED events over 50 years. Ghost rings are not predictions. Press Play, or draw a new future.");
+  $("btn-play").disabled = false;
+  $("btn-resim").hidden = false;
+  updateReadout();
+}
+
+async function enterContinue({ redraw } = {}) {
+  $("btn-resim").hidden = false;
+  if (redraw) simSeed = (Math.imul(simSeed, 1664525) + 1013904223) >>> 0;
+  if (!centuryLoaded) {
+    setStatus("Loading the real USGS M6+ catalogue, then drawing one simulated future…");
+    $("btn-play").disabled = true;
+    await loadCentury();
+  }
+  if (!centuryLoaded) {
+    setStatus("The real catalogue could not be loaded, so a simulation was not started. No invented past was shown in its place.");
+    return;
+  }
+  applyContinueCatalog();
+}
+
 function setMode(next) {
-  if (mode === next) return;
+  if (mode === next && next !== "continue") return;
+  if (mode === next && next === "continue") { enterContinue({ redraw: false }); return; }
   pausePlay();
   mode = next;
   syncSpeedLabels();
+  dataEnd = next === "continue" ? dataEnd : null;
   $("mode-live").classList.toggle("active", next === "live");
   $("mode-century").classList.toggle("active", next === "century");
+  $("mode-continue").classList.toggle("active", next === "continue");
+  $("btn-resim").hidden = next !== "continue";
   closeCard();
+  updateSimBanner();
   if (next === "live") {
     if (liveEvents.length) {
       const newest = liveEvents[liveEvents.length - 1].time;
@@ -1068,7 +1290,7 @@ function setMode(next) {
       setStatus("Live mode — fetching the USGS feed…");
       fetchLive({ autoplay: false });
     }
-  } else {
+  } else if (next === "century") {
     if (centuryLoaded) {
       setCatalog(centuryEvents, CENTURY_START, Math.max(CENTURY_END, centuryEvents[centuryEvents.length - 1].time));
       setStatus("Century mode — " + centuryEvents.length.toLocaleString() + " M6+ events, 1900–2026. Press Play. Year is on the right of the timeline.");
@@ -1076,6 +1298,8 @@ function setMode(next) {
       setCatalog([], CENTURY_START, CENTURY_END);
       loadCentury();
     }
+  } else if (next === "continue") {
+    enterContinue({ redraw: false });
   }
   updateReadout();
 }
@@ -1086,6 +1310,8 @@ $("btn-pause").addEventListener("click", pausePlay);
 $("btn-mute").addEventListener("click", () => setMuted(!muted));
 $("mode-live").addEventListener("click", () => setMode("live"));
 $("mode-century").addEventListener("click", () => setMode("century"));
+$("mode-continue").addEventListener("click", () => setMode("continue"));
+$("btn-resim").addEventListener("click", () => enterContinue({ redraw: true }));
 $("card-close").addEventListener("click", closeCard);
 $("scrub").addEventListener("input", (e) => {
   if (!catalog.length) return;
@@ -1124,6 +1350,9 @@ window.__BELLNET_GLOBE__ = {
   play: startPlay,
   pause: pausePlay,
   setMode,
+  get dataEnd() { return dataEnd; },
+  isSimPlayhead() { return !!(mode === "continue" && dataEnd && playhead >= dataEnd); },
+  resim: () => enterContinue({ redraw: true }),
   setPlayheadRatio: (u) => {
     playhead = t0 + clamp(u, 0, 1) * (t1 - t0);
     resetAppearedToPlayhead({ sound: false });
