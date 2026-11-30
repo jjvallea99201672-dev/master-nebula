@@ -365,6 +365,62 @@ body.sim-on #side-col{top:calc(184px + var(--safe-top)) !important}
   #spec-legend{text-align:left}
 }
 
+/* OPT-74 solar aspect */
+#space-panel{background:#0b1628}
+#sun-panel{
+  display:block;background:#0b1628;border:1px solid #2a5070;border-radius:14px;
+  padding:6px 8px;box-shadow:0 12px 32px #0008;
+  position:absolute;left:16px;top:calc(70px + var(--safe-top));
+  width:168px;z-index:19
+}
+#sun-panel .sun-head{
+  display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap
+}
+#sun-panel .sun-head strong{font-family:Fraunces,serif;font-size:15px;color:var(--gold2);font-weight:650}
+#sun-channel{
+  background:#102038;border:1px solid #2a4668;border-radius:8px;padding:4px 6px;color:var(--ink);font-size:11px;max-width:100%
+}
+#sun-frame{
+  margin:6px auto 2px;width:108px;height:108px;position:relative;
+  border-radius:50%;overflow:hidden;background:#07060a;box-shadow:0 0 24px #f2c96a44, inset 0 0 0 1px #f2c96a33
+}
+#sun-img{width:108px;height:108px;display:block;object-fit:cover;background:#07060a}
+#sun-fallback{
+  display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;
+  padding:12px;font-size:11px;color:var(--muted);line-height:1.35
+}
+#sun-fallback.show{display:flex}
+#sun-stamp,#solar-wind-readout,#cme-readout,#aurora-nb,#honest-test,#xray-readout{
+  font-size:11px;color:var(--muted);margin:4px 0 0;line-height:1.4
+}
+#honest-test{font-size:12px;color:var(--ink)}
+#honest-test b{color:var(--gold2);font-weight:650}
+#solar-wx h4,#honest-test-h{
+  margin:12px 0 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold2)
+}
+#solar-chip{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;
+  border:1px solid #2a4668;font-size:12px;color:var(--muted);max-width:min(420px,100%)
+}
+#solar-chip b{font-family:Fraunces,serif;font-size:13px;color:var(--gold2);font-weight:650}
+#solar-chip.flare-m{border-color:#8a5020} #solar-chip.flare-m b{color:#ff9d4a}
+#solar-chip.flare-x{border-color:#8a2030} #solar-chip.flare-x b{color:#ff5d73}
+#btn-terminator[aria-pressed="true"],#btn-aurora[aria-pressed="true"],#btn-sun-drone[aria-pressed="true"]{
+  border-color:#7ee7ff;color:#7ee7ff
+}
+@media(max-width:700px){
+  #sun-panel{
+    left:10px;right:10px;width:auto;max-width:calc(100% - 20px);
+    top:calc(36px + var(--safe-top));
+    display:flex;align-items:center;flex-wrap:wrap;
+    gap:8px;margin:0;padding:6px 8px
+  }
+  #sun-frame,#sun-img{width:64px;height:64px;margin:0}
+  #sun-stamp{margin:0;flex:1 1 120px}
+  #solar-chip{font-size:11px;max-width:100%}
+  .dock{top:calc(112px + var(--safe-top));overflow-y:auto}
+}
+
 </style>
 </head>
 <body>
@@ -495,8 +551,18 @@ body.sim-on #side-col{top:calc(184px + var(--safe-top)) !important}
       <button class="panel-close" type="button" id="space-close" aria-label="Close space weather">×</button>
       <h3>Space weather</h3>
       <p>NOAA SWPC planetary K-index, coloured by storm scale (quiet through G3+). Chart: Kp vs USGS M2.5+ counts in the same 3-hour bins.</p>
+      <div id="solar-wx">
+        <h4>Solar wind and flares</h4>
+        <p id="xray-readout">GOES X-ray: loading NOAA SWPC…</p>
+        <p id="solar-wind-readout">Solar wind: loading NOAA SWPC…</p>
+        <p id="cme-readout">CME catalog: checking NASA CCMC DONKI…</p>
+        <h4>Aurora</h4>
+        <p id="aurora-nb">Aurora forecast: loading NOAA OVATION…</p>
+      </div>
       <canvas id="kp-chart" width="600" height="280" aria-label="Kp versus global quake counts"></canvas>
       <p id="kp-caption">Loading NOAA Kp and USGS quake counts…</p>
+      <h4 id="honest-test-h">Flare and M6+ check</h4>
+      <p id="honest-test">Loading the flare and M6+ catalogues for the chance check…</p>
     </aside>
     <aside class="tool-panel" id="aftershock-panel" aria-label="Aftershock replay">
       <button class="panel-close" type="button" id="aftershock-close" aria-label="Close aftershock replay">×</button>
@@ -505,6 +571,21 @@ body.sim-on #side-col{top:calc(184px + var(--safe-top)) !important}
       <canvas id="omori-chart" width="600" height="280" aria-label="Aftershock count versus time and Omori curve"></canvas>
     </aside>
   </div>
+    <aside id="sun-panel" aria-label="Live Sun">
+      <div class="sun-head">
+        <strong>Live Sun</strong>
+        <select id="sun-channel" aria-label="SDO image channel">
+          <option value="HMIIC" selected>HMI continuum</option>
+          <option value="AIA193">AIA 193 Å</option>
+          <option value="AIA171">AIA 171 Å</option>
+        </select>
+      </div>
+      <div id="sun-frame">
+        <img id="sun-img" alt="Latest NASA/SDO image of the Sun" width="132" height="132" />
+        <div id="sun-fallback">The latest SDO still did not load. Credit: NASA/SDO. Images: sdo.gsfc.nasa.gov.</div>
+      </div>
+      <p id="sun-stamp">Latest SDO image · NASA/SDO</p>
+    </aside>
   <div class="dock">
     <div class="panel">
       <div class="row">
@@ -552,7 +633,10 @@ body.sim-on #side-col{top:calc(184px + var(--safe-top)) !important}
           </select>
         </label>
         <span id="kp-chip">Kp · loading</span>
+        <span id="solar-chip">Sun · loading</span>
         <button class="btn" id="btn-space" type="button" aria-pressed="false">Space weather</button>
+        <button class="btn" id="btn-terminator" type="button" aria-pressed="true">Terminator: ON</button>
+        <button class="btn" id="btn-aurora" type="button" aria-pressed="true">Aurora: ON</button>
       </div>
       <p id="space-stamps"><span id="sat-stamp">Sats: off</span> · <span id="imagery-stamp">Imagery: default Blue Marble</span></p>
       <div class="row" id="filters-row">
@@ -578,6 +662,7 @@ body.sim-on #side-col{top:calc(184px + var(--safe-top)) !important}
           </select>
         </label>
         <button class="btn" id="btn-peak-chime" type="button" aria-pressed="false" title="Peak Chime is off">Peak Chime: OFF</button>
+        <button class="btn" id="btn-sun-drone" type="button" aria-pressed="false" title="Sun drone is off">Sun drone: OFF</button>
         <button class="btn gold" id="btn-ring-ref" type="button">Ring reference</button>
         <span id="ref-label"></span>
       </div>
@@ -591,6 +676,7 @@ body.sim-on #side-col{top:calc(184px + var(--safe-top)) !important}
           <div>Depth = Pitch • Magnitude = Loudness + Decay • Distance = Pan + Reverb</div>
           <div>Deep = Low, Long • Shallow = Bright, Short</div>
           <div>Reference: Northern NB — generic point</div>
+          <div>Subsolar point and shaded night side — terminator · green glow — NOAA OVATION aurora forecast</div>
           <div>BellNet does not predict earthquakes.</div>
         </div>
       </div>
@@ -1361,6 +1447,7 @@ function animate() {
   }
   controls.update();
   starPoints.rotation.y += dt * 0.003;
+  if (typeof updateSolarAspect === "function") updateSolarAspect(dt);
   renderer.render(scene, camera);
 }
 
@@ -3964,6 +4051,925 @@ $("card-close").addEventListener("click", closeCard);
 $("mtn-close-2") && $("mtn-close-2").addEventListener("click", () => closeMountainPanel());
 /* scrub listeners bound in bindOpt73Ui (auto-pause on drag, play on release) */
 
+/* ===== OPT-74: Solar aspect — live Sun, terminator, flares, wind, CME, aurora, drone, honest test ===== */
+const SDO_CHANNELS = {
+  HMIIC: { file: "latest_512_HMIIC.jpg", label: "HMI continuum" },
+  AIA193: { file: "latest_512_0193.jpg", label: "AIA 193 Å" },
+  AIA171: { file: "latest_512_0171.jpg", label: "AIA 171 Å" }
+};
+const SDO_BASE = "https://sdo.gsfc.nasa.gov/assets/img/latest/";
+const SWPC_XRAYS_6H = "https://services.swpc.noaa.gov/json/goes/primary/xrays-6-hour.json";
+const SWPC_FLARES_LATEST = "https://services.swpc.noaa.gov/json/goes/primary/xray-flares-latest.json";
+const SWPC_WIND_SPEED = "https://services.swpc.noaa.gov/products/summary/solar-wind-speed.json";
+const SWPC_WIND_MAG = "https://services.swpc.noaa.gov/products/summary/solar-wind-mag-field.json";
+const SWPC_RTSW_WIND = "https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json";
+const SWPC_OVATION = "https://services.swpc.noaa.gov/json/ovation_aurora_latest.json";
+const DONKI_CME_BASE = "https://kauai.ccmc.gsfc.nasa.gov/DONKI/WS/get/CME";
+const MX_FLARES_URL = "mx-flares.json";
+const M6_TIMES_URL = "m6-times.json";
+const NB_REF = { lat: 47.62, lon: -65.65, name: "northern New Brunswick" };
+const HONEST_PRECOMPUTED = {
+  n_flares: 6071,
+  n_m: 5705,
+  n_x: 366,
+  n_quakes: 4769,
+  flare_start: "1995-01-24T10:54Z",
+  flare_end: "2026-11-19T13:59Z",
+  sources: {
+    flares: "NOAA NCEI GOES XRS L2 Flare Report sci_xrsf-l2-flrpt_geo_s19950103_e20261128_v1-0-1",
+    quakes: "USGS FDSN M6+ 1995-01-01 to 2026-11-30"
+  },
+  seed: 74,
+  random: {
+    n_sims: 10000,
+    pairs: { obs: 4539, expected: 4964.74, sd: 93.26, p_ge: 1.0, p_le: 0.0001, p_two: 0.0002 },
+    unique: { obs: 1382, expected: 3084.72, sd: 45.60, p_ge: 1.0, p_le: 0.0001, p_two: 0.0002 }
+  },
+  shift: {
+    n_sims: 5000,
+    pairs: { obs: 4539, expected: 4964.13, sd: 277.02, p_ge: 0.9484, p_le: 0.0522, p_two: 0.1044 },
+    unique: { obs: 1382, expected: 1430.36, sd: 51.13, p_ge: 0.8212, p_le: 0.1826, p_two: 0.3651 }
+  }
+};
+
+let terminatorOn = true;
+let auroraOn = true;
+let sunDroneOn = false;
+let solarReady = false;
+let termMesh = null, termMat = null, lightsTex = null;
+let subsolarMark = null;
+let auroraMesh = null, auroraTex = null;
+let solarWindGroup = null, cmeGroup = null;
+let sunDir = new THREE.Vector3(1, 0, 0);
+let subsolar = { lat: 0, lon: 0 };
+let flareFlash = 0;
+let lastFlareKey = "";
+let solarNow = {
+  flareClass: "",
+  flareMax: "",
+  flareMaxTime: "",
+  xrayFlux: null,
+  windSpeed: null,
+  density: null,
+  bz: null,
+  bt: null,
+  windTime: "",
+  magTime: "",
+  ovationNB: null,
+  ovationForecast: "",
+  cme: null,
+  cmeNote: "",
+  sdoOk: false,
+  sdoChannel: "HMIIC",
+  sdoStamp: "Latest SDO image · NASA/SDO"
+};
+let honestTestResult = { status: "loading" };
+let droneOsc = null, droneOsc2 = null, droneGain = null, droneFilter = null;
+let lastWindPoll = 0, lastFlarePoll = 0, lastOvationPoll = 0, lastDensityPoll = 0, lastCmePoll = 0, lastSdoRefresh = 0;
+let lastSolarPosMs = 0;
+
+function solarFetch(url, ms) {
+  const ctrl = new AbortController();
+  const timer = window.setTimeout(() => ctrl.abort(), ms || 10000);
+  return fetch(url, { cache: "no-store", mode: "cors", signal: ctrl.signal }).then((res) => {
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.json();
+  }).finally(() => window.clearTimeout(timer));
+}
+
+/* NOAA Solar Calculator: declination and equation of time → subsolar point. */
+function solarPosition(date) {
+  const d = date instanceof Date ? date : new Date(date);
+  const rad = Math.PI / 180;
+  const jd = d.getTime() / 86400000 + 2440587.5;
+  const jc = (jd - 2451545) / 36525;
+  const L0 = (280.46646 + jc * (36000.76983 + jc * 0.0003032)) % 360;
+  const M = 357.52911 + jc * (35999.05029 - 0.0001537 * jc);
+  const e = 0.016708634 - jc * (0.000042037 + 0.0000001267 * jc);
+  const C = Math.sin(M * rad) * (1.914602 - jc * (0.004817 + 0.000014 * jc))
+    + Math.sin(2 * M * rad) * (0.019993 - 0.000101 * jc)
+    + Math.sin(3 * M * rad) * 0.000289;
+  const trueLong = L0 + C;
+  const omega = 125.04 - 1934.136 * jc;
+  const lambda = trueLong - 0.00569 - 0.00478 * Math.sin(omega * rad);
+  const eps0 = 23 + (26 + ((21.448 - jc * (46.815 + jc * (0.00059 - jc * 0.001813)))) / 60) / 60;
+  const eps = eps0 + 0.00256 * Math.cos(omega * rad);
+  const decl = Math.asin(Math.sin(eps * rad) * Math.sin(lambda * rad)) / rad;
+  const y = Math.pow(Math.tan((eps * rad) / 2), 2);
+  const eqTime = 4 * ((y * Math.sin(2 * L0 * rad) - 2 * e * Math.sin(M * rad)
+    + 4 * e * y * Math.sin(M * rad) * Math.cos(2 * L0 * rad)
+    - 0.5 * y * y * Math.sin(4 * L0 * rad)
+    - 1.25 * e * e * Math.sin(2 * M * rad)) / rad);
+  const minutes = d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60 + d.getUTCMilliseconds() / 60000;
+  let lon = -15 * ((minutes + eqTime) / 60 - 12);
+  while (lon < -180) lon += 360;
+  while (lon > 180) lon -= 360;
+  return { lat: decl, lon, eqTime, decl };
+}
+
+function fmtSolarNum(v, digits) {
+  if (v == null || !isFinite(v)) return "—";
+  return Number(v).toFixed(digits);
+}
+
+function initSolarAspect() {
+  bindSolarUi();
+  refreshSdoImage();
+  lastSdoRefresh = Date.now();
+  pollSolarFeeds(true);
+  loadHonestTest();
+  waitForGlobeThen(buildSolarMeshes);
+  window.setInterval(() => pollSolarFeeds(false), 15000);
+  window.setInterval(() => {
+    if (Date.now() - lastSdoRefresh > 15 * 60 * 1000) {
+      lastSdoRefresh = Date.now();
+      refreshSdoImage();
+    }
+  }, 60000);
+}
+
+function waitForGlobeThen(fn) {
+  if (earthMesh && scene) { fn(); return; }
+  window.setTimeout(() => waitForGlobeThen(fn), 120);
+}
+
+function bindSolarUi() {
+  const ch = $("sun-channel");
+  if (ch) ch.addEventListener("change", () => {
+    solarNow.sdoChannel = ch.value || "HMIIC";
+    refreshSdoImage();
+  });
+  const img = $("sun-img");
+  if (img) {
+    img.addEventListener("load", () => {
+      solarNow.sdoOk = true;
+      const fb = $("sun-fallback");
+      if (fb) fb.classList.remove("show");
+      img.style.display = "block";
+      updateSunStamp();
+    });
+    img.addEventListener("error", () => {
+      solarNow.sdoOk = false;
+      img.style.display = "none";
+      const fb = $("sun-fallback");
+      if (fb) fb.classList.add("show");
+      updateSunStamp();
+    });
+  }
+  if ($("btn-terminator")) $("btn-terminator").addEventListener("click", () => setTerminator(!terminatorOn));
+  if ($("btn-aurora")) $("btn-aurora").addEventListener("click", () => setAurora(!auroraOn));
+  if ($("btn-sun-drone")) $("btn-sun-drone").addEventListener("click", () => setSunDrone(!sunDroneOn));
+  setTerminator(terminatorOn);
+  setAurora(auroraOn);
+  setSunDrone(false);
+}
+
+function updateSunStamp() {
+  const el = $("sun-stamp");
+  const ch = SDO_CHANNELS[solarNow.sdoChannel] || SDO_CHANNELS.HMIIC;
+  const ok = solarNow.sdoOk;
+  const text = ok
+    ? ("Latest SDO image · " + ch.label + " · NASA/SDO")
+    : ("SDO image did not load · " + ch.label + " · credit NASA/SDO");
+  solarNow.sdoStamp = text;
+  if (el) el.textContent = text;
+}
+
+function refreshSdoImage() {
+  const img = $("sun-img");
+  if (!img) return;
+  const ch = SDO_CHANNELS[solarNow.sdoChannel] || SDO_CHANNELS.HMIIC;
+  const bust = Math.floor(Date.now() / 60000);
+  img.alt = "Latest NASA/SDO " + ch.label + " image of the Sun";
+  img.src = SDO_BASE + ch.file + "?t=" + bust;
+  updateSunStamp();
+}
+
+function buildSolarMeshes() {
+  if (termMesh || !scene || !earthMesh) return;
+  termMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      sunDir: { value: sunDir.clone() },
+      lightsMap: { value: null },
+      hasLights: { value: 0 },
+      flash: { value: 0 }
+    },
+    vertexShader: [
+      "varying vec3 vWorld;",
+      "varying vec2 vUv;",
+      "void main(){",
+      "  vUv = uv;",
+      "  vec4 w = modelMatrix * vec4(position, 1.0);",
+      "  vWorld = w.xyz;",
+      "  gl_Position = projectionMatrix * viewMatrix * w;",
+      "}"
+    ].join("\n"),
+    fragmentShader: [
+      "uniform vec3 sunDir;",
+      "uniform sampler2D lightsMap;",
+      "uniform float hasLights;",
+      "uniform float flash;",
+      "varying vec3 vWorld;",
+      "varying vec2 vUv;",
+      "void main(){",
+      "  float illum = dot(normalize(vWorld), normalize(sunDir));",
+      "  float night = smoothstep(0.08, -0.05, illum);",
+      "  vec3 lights = hasLights > 0.5 ? texture2D(lightsMap, vUv).rgb : vec3(0.0);",
+      "  float lum = dot(lights, vec3(0.3, 0.5, 0.2));",
+      "  vec3 col = vec3(0.01, 0.015, 0.04) * night;",
+      "  col += lights * night * 1.35;",
+      "  float flashAmt = flash * smoothstep(-0.02, 0.25, illum);",
+      "  col += vec3(1.0, 0.93, 0.72) * flashAmt * 0.7;",
+      "  float alpha = night * (0.52 + (hasLights > 0.5 ? min(0.4, lum * 0.8) : 0.0)) + flashAmt * 0.55;",
+      "  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.85));",
+      "}"
+    ].join("\n")
+  });
+  termMesh = new THREE.Mesh(new THREE.SphereGeometry(EARTH_R * 1.004, 96, 96), termMat);
+  termMesh.renderOrder = 2;
+  termMesh.visible = terminatorOn;
+  scene.add(termMesh);
+
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(0.035, 16, 16),
+    new THREE.MeshBasicMaterial({ color: 0xffe08a })
+  );
+  const halo = new THREE.Mesh(
+    new THREE.SphereGeometry(0.055, 16, 16),
+    new THREE.MeshBasicMaterial({ color: 0xffc14a, transparent: true, opacity: 0.35, depthWrite: false })
+  );
+  g.add(core);
+  g.add(halo);
+  subsolarMark = g;
+  subsolarMark.visible = terminatorOn;
+  scene.add(subsolarMark);
+
+  solarWindGroup = new THREE.Group();
+  const shaft = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.012, 0.012, 0.7, 8),
+    new THREE.MeshBasicMaterial({ color: 0x7ee7ff, transparent: true, opacity: 0.7 })
+  );
+  shaft.rotation.x = Math.PI / 2;
+  shaft.position.z = 0.35;
+  const head = new THREE.Mesh(
+    new THREE.ConeGeometry(0.04, 0.12, 10),
+    new THREE.MeshBasicMaterial({ color: 0xb8f4ff })
+  );
+  head.rotation.x = Math.PI / 2;
+  head.position.z = 0.76;
+  solarWindGroup.add(shaft);
+  solarWindGroup.add(head);
+  const pGeo = new THREE.BufferGeometry();
+  const pPos = new Float32Array(48 * 3);
+  pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+  solarWindGroup.userData.puffs = new THREE.Points(
+    pGeo,
+    new THREE.PointsMaterial({ color: 0x9be7ff, size: 0.035, transparent: true, opacity: 0.8, depthWrite: false })
+  );
+  solarWindGroup.add(solarWindGroup.userData.puffs);
+  solarWindGroup.userData.t = 0;
+  scene.add(solarWindGroup);
+
+  cmeGroup = new THREE.Group();
+  const arc = new THREE.Mesh(
+    new THREE.TorusGeometry(2.4 * EARTH_R, 0.018, 8, 48, Math.PI * 0.55),
+    new THREE.MeshBasicMaterial({ color: 0xff9d4a, transparent: true, opacity: 0.85 })
+  );
+  arc.rotation.y = Math.PI / 2;
+  cmeGroup.add(arc);
+  cmeGroup.visible = false;
+  scene.add(cmeGroup);
+
+  solarReady = true;
+  updateSolarPosition(true);
+  loadNightLights();
+}
+
+async function loadNightLights() {
+  try {
+    if (typeof loadGibsTexture !== "function") return;
+    const tex = await loadGibsTexture("VIIRS_Black_Marble", "2016-01-01");
+    if (!tex || !termMat) return;
+    lightsTex = tex;
+    tex.colorSpace = THREE.SRGBColorSpace || tex.colorSpace;
+    termMat.uniforms.lightsMap.value = tex;
+    termMat.uniforms.hasLights.value = 1;
+  } catch (e) {
+    if (termMat) termMat.uniforms.hasLights.value = 0;
+  }
+}
+
+function setTerminator(on) {
+  terminatorOn = !!on;
+  const btn = $("btn-terminator");
+  if (btn) {
+    btn.setAttribute("aria-pressed", terminatorOn ? "true" : "false");
+    btn.textContent = terminatorOn ? "Terminator: ON" : "Terminator: OFF";
+  }
+  if (termMesh) termMesh.visible = terminatorOn;
+  if (subsolarMark) subsolarMark.visible = terminatorOn;
+}
+
+function setAurora(on) {
+  auroraOn = !!on;
+  const btn = $("btn-aurora");
+  if (btn) {
+    btn.setAttribute("aria-pressed", auroraOn ? "true" : "false");
+    btn.textContent = auroraOn ? "Aurora: ON" : "Aurora: OFF";
+  }
+  if (auroraMesh) auroraMesh.visible = auroraOn && !!auroraTex;
+}
+
+async function setSunDrone(on) {
+  sunDroneOn = !!on;
+  const btn = $("btn-sun-drone");
+  if (btn) {
+    btn.setAttribute("aria-pressed", sunDroneOn ? "true" : "false");
+    btn.textContent = sunDroneOn ? "Sun drone: ON" : "Sun drone: OFF";
+  }
+  if (sunDroneOn) {
+    await ensureAudio();
+    startSunDrone();
+    if (muted) setStatus("Sun drone is on, but Sound is OFF — turn Sound ON to hear it.");
+  } else {
+    stopSunDrone();
+  }
+}
+
+function droneFreqFromSpeed(kmps) {
+  const s = (kmps == null || !isFinite(kmps)) ? 400 : kmps;
+  return 80 + ((Math.max(250, Math.min(900, s)) - 300) / 500) * 100;
+}
+
+function startSunDrone() {
+  if (!audioCtx) return;
+  stopSunDrone();
+  droneFilter = audioCtx.createBiquadFilter();
+  droneFilter.type = "lowpass";
+  droneFilter.frequency.value = 420;
+  droneGain = audioCtx.createGain();
+  droneGain.gain.value = 0.0001;
+  droneOsc = audioCtx.createOscillator();
+  droneOsc.type = "sine";
+  droneOsc2 = audioCtx.createOscillator();
+  droneOsc2.type = "triangle";
+  const f = droneFreqFromSpeed(solarNow.windSpeed);
+  droneOsc.frequency.value = f;
+  droneOsc2.frequency.value = f * 0.5;
+  const g2 = audioCtx.createGain();
+  g2.gain.value = 0.35;
+  droneOsc.connect(droneFilter);
+  droneOsc2.connect(g2);
+  g2.connect(droneFilter);
+  droneFilter.connect(droneGain);
+  droneGain.connect(masterGain);
+  droneOsc.start();
+  droneOsc2.start();
+  const target = muted ? 0.0001 : 0.045;
+  droneGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.4);
+}
+
+function stopSunDrone() {
+  try { if (droneOsc) droneOsc.stop(); } catch (e) {}
+  try { if (droneOsc2) droneOsc2.stop(); } catch (e) {}
+  droneOsc = null;
+  droneOsc2 = null;
+  droneGain = null;
+  droneFilter = null;
+}
+
+function updateSunDrone() {
+  if (!sunDroneOn || !droneOsc || !audioCtx) return;
+  const f = droneFreqFromSpeed(solarNow.windSpeed);
+  droneOsc.frequency.setTargetAtTime(f, audioCtx.currentTime, 0.6);
+  if (droneOsc2) droneOsc2.frequency.setTargetAtTime(f * 0.5, audioCtx.currentTime, 0.6);
+  if (droneGain) droneGain.gain.setTargetAtTime(muted ? 0.0001 : 0.045, audioCtx.currentTime, 0.3);
+}
+
+function playFlareGong() {
+  if (muted || !audioCtx) return;
+  const t0 = audioCtx.currentTime;
+  const freqs = [110, 165, 220];
+  freqs.forEach((f, i) => {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = i === 0 ? "sine" : "triangle";
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.18 / (i + 1), t0 + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.2);
+    o.connect(g);
+    g.connect(masterGain);
+    o.start(t0);
+    o.stop(t0 + 3.4);
+  });
+}
+
+function triggerFlareAlert(info) {
+  const klass = (info && info.klass) || "M?";
+  const when = (info && info.time) || "";
+  const test = !!(info && info.test);
+  flareFlash = 1;
+  if (!muted) {
+    ensureAudio().then(() => playFlareGong());
+  }
+  const detail = (test ? "TEST · " : "") + klass + (when ? " at " + when : "") + " (GOES / SWPC). Sunlit side flash" + (muted ? "; gong skipped because Sound is OFF." : "; gong.");
+  if (typeof logLedger === "function") logLedger(test ? "test flare alert" : "M/X-class flare", detail);
+  setStatus((test ? "Test flare alert: " : "GOES flare: ") + klass + (when ? " at " + when : "") + ".");
+}
+
+function updateSolarPosition(force) {
+  const now = Date.now();
+  if (!force && now - lastSolarPosMs < 1000) return;
+  lastSolarPosMs = now;
+  subsolar = solarPosition(new Date(now));
+  const v = latLonToVec3(subsolar.lat, subsolar.lon, 1).normalize();
+  sunDir.copy(v);
+  if (termMat) termMat.uniforms.sunDir.value.copy(sunDir);
+  if (subsolarMark) {
+    subsolarMark.position.copy(latLonToVec3(subsolar.lat, subsolar.lon, EARTH_R * 1.06));
+  }
+  if (solarWindGroup) {
+    const from = sunDir.clone().multiplyScalar(EARTH_R * 2.55);
+    solarWindGroup.position.copy(from);
+    solarWindGroup.lookAt(0, 0, 0);
+  }
+  if (cmeGroup) {
+    const from = sunDir.clone().multiplyScalar(EARTH_R * 0.15);
+    cmeGroup.position.copy(from);
+    cmeGroup.lookAt(0, 0, 0);
+  }
+}
+
+function updateSolarAspect(dt) {
+  updateSolarPosition(false);
+  if (flareFlash > 0) {
+    flareFlash = Math.max(0, flareFlash - dt / 1.35);
+    if (termMat) termMat.uniforms.flash.value = flareFlash;
+  }
+  if (solarWindGroup && solarWindGroup.userData.puffs) {
+    solarWindGroup.userData.t += dt;
+    const t = solarWindGroup.userData.t;
+    const arr = solarWindGroup.userData.puffs.geometry.attributes.position.array;
+    for (let i = 0; i < 48; i++) {
+      const u = (i / 48 + t * 0.15) % 1;
+      arr[i * 3] = (Math.random() * 0.02 - 0.01);
+      arr[i * 3 + 1] = (Math.sin(i + t) * 0.025);
+      arr[i * 3 + 2] = u * 0.85;
+    }
+    /* avoid Math.random every frame jitter — use deterministic offsets */
+    for (let i = 0; i < 48; i++) {
+      const u = (i / 48 + t * 0.18) % 1;
+      const a = i * 1.7;
+      arr[i * 3] = Math.cos(a) * 0.03;
+      arr[i * 3 + 1] = Math.sin(a * 1.3) * 0.03;
+      arr[i * 3 + 2] = u * 0.85;
+    }
+    solarWindGroup.userData.puffs.geometry.attributes.position.needsUpdate = true;
+  }
+}
+
+async function pollSolarFeeds(force) {
+  const now = Date.now();
+  const jobs = [];
+  if (force || now - lastFlarePoll > 60000) {
+    lastFlarePoll = now;
+    jobs.push(pollFlares().catch((e) => { solarNow.flareError = String(e && e.message || e); }));
+  }
+  if (force || now - lastWindPoll > 60000) {
+    lastWindPoll = now;
+    jobs.push(pollSolarWind().catch((e) => { solarNow.windError = String(e && e.message || e); }));
+  }
+  if (force || now - lastDensityPoll > 300000) {
+    lastDensityPoll = now;
+    jobs.push(pollDensity().catch(() => {}));
+  }
+  if (force || now - lastOvationPoll > 5 * 60 * 1000) {
+    lastOvationPoll = now;
+    jobs.push(pollOvation().catch((e) => { solarNow.ovationError = String(e && e.message || e); updateAuroraNbLine(); }));
+  }
+  if (force || now - lastCmePoll > 10 * 60 * 1000) {
+    lastCmePoll = now;
+    jobs.push(pollCme().catch((e) => {
+      solarNow.cme = null;
+      solarNow.cmeNote = "DONKI CME list could not be reached from this browser. No arrival estimate is shown.";
+      updateSolarReadouts();
+    }));
+  }
+  await Promise.all(jobs);
+  updateSolarReadouts();
+  updateSunDrone();
+}
+
+function parseFlareClass(s) {
+  const m = String(s || "").trim().toUpperCase().match(/^([ABCMX])\s*([0-9]+(?:\.[0-9]+)?)/);
+  if (!m) return null;
+  return { letter: m[1], num: parseFloat(m[2]), text: m[1] + m[2] };
+}
+
+function isMX(s) {
+  const p = parseFlareClass(s);
+  return !!(p && (p.letter === "M" || p.letter === "X"));
+}
+
+function fluxToClass(flux) {
+  if (flux == null || !isFinite(flux) || flux <= 0) return "";
+  if (flux >= 1e-4) return "X" + (flux / 1e-4).toFixed(1);
+  if (flux >= 1e-5) return "M" + (flux / 1e-5).toFixed(1);
+  if (flux >= 1e-6) return "C" + (flux / 1e-6).toFixed(1);
+  if (flux >= 1e-7) return "B" + (flux / 1e-7).toFixed(1);
+  return "A" + (flux / 1e-8).toFixed(1);
+}
+
+async function pollFlares() {
+  let latest = null, flux = null, fluxTime = "";
+  try {
+    latest = await solarFetch(SWPC_FLARES_LATEST, 10000);
+  } catch (e) { latest = null; }
+  try {
+    const rows = await solarFetch(SWPC_XRAYS_6H, 10000);
+    const short = (Array.isArray(rows) ? rows : []).filter((r) => String(r.energy || "").indexOf("0.1-0.8") >= 0);
+    const pool = short.length ? short : (Array.isArray(rows) ? rows : []);
+    if (pool.length) {
+      const last = pool[pool.length - 1];
+      flux = Number(last.flux);
+      fluxTime = last.time_tag || "";
+    }
+  } catch (e) {}
+  if (flux != null && isFinite(flux)) {
+    solarNow.xrayFlux = flux;
+    solarNow.flareClass = fluxToClass(flux) || solarNow.flareClass;
+  }
+  const rec = Array.isArray(latest) ? latest[0] : latest;
+  if (rec) {
+    const cur = rec.current_class || rec.current_xray_class || "";
+    const mx = rec.max_class || rec.max_xray_class || "";
+    const maxTime = rec.max_time || rec.time_tag || rec.begin_time || "";
+    if (cur) solarNow.flareClass = cur;
+    if (mx) solarNow.flareMax = mx;
+    if (maxTime) solarNow.flareMaxTime = maxTime;
+    const alertClass = isMX(mx) ? mx : (isMX(cur) ? cur : "");
+    if (alertClass && maxTime) {
+      const tms = Date.parse(maxTime);
+      const recent = isFinite(tms) && (Date.now() - tms) < 6 * 3600 * 1000 && (Date.now() - tms) > -10 * 60 * 1000;
+      const key = alertClass + "|" + maxTime;
+      if (recent && key !== lastFlareKey) {
+        lastFlareKey = key;
+        triggerFlareAlert({ klass: alertClass, time: maxTime });
+      }
+    }
+  }
+  if (!solarNow.flareClass && flux != null) solarNow.flareClass = fluxToClass(flux);
+}
+
+function unwrapSwpc(x) {
+  if (Array.isArray(x)) return x[0] || null;
+  return x;
+}
+
+async function pollSolarWind() {
+  try {
+    const speed = unwrapSwpc(await solarFetch(SWPC_WIND_SPEED, 8000));
+    if (speed && speed.proton_speed != null) {
+      solarNow.windSpeed = Number(speed.proton_speed);
+      solarNow.windTime = speed.time_tag || "";
+    }
+  } catch (e) {}
+  try {
+    const mag = unwrapSwpc(await solarFetch(SWPC_WIND_MAG, 8000));
+    if (mag) {
+      if (mag.bz_gsm != null) solarNow.bz = Number(mag.bz_gsm);
+      if (mag.bt != null) solarNow.bt = Number(mag.bt);
+      solarNow.magTime = mag.time_tag || "";
+    }
+  } catch (e) {}
+}
+
+async function pollDensity() {
+  const rows = await solarFetch(SWPC_RTSW_WIND, 20000);
+  if (!Array.isArray(rows)) return;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (r && r.active === true && r.proton_density != null && isFinite(Number(r.proton_density))) {
+      solarNow.density = Number(r.proton_density);
+      if (r.proton_speed != null && solarNow.windSpeed == null) solarNow.windSpeed = Number(r.proton_speed);
+      if (r.time_tag && !solarNow.windTime) solarNow.windTime = r.time_tag;
+      break;
+    }
+  }
+}
+
+function ovationValue(coords, lon, lat) {
+  /* OVATION: [lon 0-359, lat -90..90, intensity]. Integer-degree grid. */
+  let lon360 = lon;
+  while (lon360 < 0) lon360 += 360;
+  while (lon360 >= 360) lon360 -= 360;
+  const map = new Map();
+  for (let i = 0; i < coords.length; i++) {
+    const c = coords[i];
+    if (!c || c.length < 3) continue;
+    map.set((c[0] | 0) + "," + (c[1] | 0), Number(c[2]) || 0);
+  }
+  const l0 = Math.floor(lon360);
+  const b0 = Math.floor(lat);
+  const fx = lon360 - l0;
+  const fy = lat - b0;
+  const g = (L, B) => {
+    let ll = L;
+    if (ll >= 360) ll -= 360;
+    if (ll < 0) ll += 360;
+    const v = map.get(ll + "," + B);
+    return v == null ? 0 : v;
+  };
+  const v00 = g(l0, b0), v10 = g(l0 + 1, b0), v01 = g(l0, b0 + 1), v11 = g(l0 + 1, b0 + 1);
+  return v00 * (1 - fx) * (1 - fy) + v10 * fx * (1 - fy) + v01 * (1 - fx) * fy + v11 * fx * fy;
+}
+
+async function pollOvation() {
+  const data = await solarFetch(SWPC_OVATION, 15000);
+  const coords = (data && (data.coordinates || data.Data || data.data)) || null;
+  /* Official shape: { "Forecast Time", "Observation Time", "Data Format": [...], "coordinates":? } */
+  let pts = coords;
+  if (!pts && data && Array.isArray(data["coordinates"])) pts = data["coordinates"];
+  if (!pts && Array.isArray(data)) pts = data;
+  if (!pts && data && Array.isArray(data.Data)) pts = data.Data;
+  /* Some feeds put the grid under the field named after Data Format */
+  if (!pts && data && data["Data Format"] && !Array.isArray(data["Data Format"])) {
+    /* Data Format is a string; points are usually `coordinates` */
+  }
+  if (!pts && data) {
+    const keys = Object.keys(data);
+    for (let i = 0; i < keys.length; i++) {
+      if (Array.isArray(data[keys[i]]) && data[keys[i]].length > 1000 && Array.isArray(data[keys[i]][0])) {
+        pts = data[keys[i]];
+        break;
+      }
+    }
+  }
+  if (!pts || !pts.length) throw new Error("ovation empty");
+  solarNow.ovationForecast = data["Forecast Time"] || data.ForecastTime || data.forecast_time || "";
+  solarNow.ovationObs = data["Observation Time"] || data.ObservationTime || "";
+  solarNow.ovationNB = ovationValue(pts, NB_REF.lon, NB_REF.lat);
+  buildAuroraMesh(pts);
+  updateAuroraNbLine();
+}
+
+function buildAuroraMesh(pts) {
+  if (!scene) return;
+  const w = 360, h = 181;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  const img = ctx.createImageData(w, h);
+  for (let i = 0; i < pts.length; i++) {
+    const c = pts[i];
+    if (!c || c.length < 3) continue;
+    const lon = c[0], lat = c[1], val = c[2];
+    if (!(val > 0)) continue;
+    let x = Math.round(lon + 180);
+    if (x >= 360) x -= 360;
+    if (x < 0) x += 360;
+    const y = Math.round(90 - lat);
+    if (y < 0 || y >= h || x < 0 || x >= w) continue;
+    const p = (y * w + x) * 4;
+    const a = Math.min(255, 40 + val * 12);
+    img.data[p] = 40;
+    img.data[p + 1] = Math.min(255, 180 + val * 3);
+    img.data[p + 2] = 80;
+    img.data[p + 3] = a;
+  }
+  ctx.putImageData(img, 0, 0);
+  if (auroraTex) auroraTex.dispose();
+  auroraTex = new THREE.CanvasTexture(canvas);
+  auroraTex.colorSpace = THREE.SRGBColorSpace || auroraTex.colorSpace;
+  auroraTex.needsUpdate = true;
+  if (!auroraMesh) {
+    const mat = new THREE.MeshBasicMaterial({
+      map: auroraTex,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      opacity: 0.95,
+      side: THREE.FrontSide
+    });
+    auroraMesh = new THREE.Mesh(new THREE.SphereGeometry(EARTH_R * 1.012, 96, 96), mat);
+    auroraMesh.renderOrder = 3;
+    scene.add(auroraMesh);
+  } else {
+    auroraMesh.material.map = auroraTex;
+    auroraMesh.material.needsUpdate = true;
+  }
+  auroraMesh.visible = auroraOn;
+}
+
+function updateAuroraNbLine() {
+  const el = $("aurora-nb");
+  const ft = solarNow.ovationForecast ? String(solarNow.ovationForecast).replace(/\.\d+Z$/, "Z") : "";
+  let text;
+  if (solarNow.ovationNB == null) {
+    text = solarNow.ovationError
+      ? ("Aurora forecast could not be loaded (" + solarNow.ovationError + "). NOAA OVATION is not shown.")
+      : "Aurora forecast: loading NOAA OVATION…";
+  } else {
+    const v = solarNow.ovationNB;
+    const reaches = v >= 1;
+    text = "NOAA OVATION forecast" + (ft ? " for " + ft : "")
+      + ": intensity at the northern New Brunswick reference (47.62, −65.65) is "
+      + v.toFixed(1) + ". "
+      + (reaches
+        ? "The forecast oval reaches that latitude on this official forecast."
+        : "The forecast oval does not reach that latitude on this official forecast.");
+  }
+  if (el) el.textContent = text;
+}
+
+function donkiWindow() {
+  const end = new Date();
+  const start = new Date(end.getTime() - 10 * 86400000);
+  const iso = (d) => d.toISOString().slice(0, 10);
+  return DONKI_CME_BASE + "?startDate=" + iso(start) + "&endDate=" + iso(end);
+}
+
+function parseDonkiCmes(list) {
+  const found = [];
+  (list || []).forEach((cme) => {
+    const start = cme.startTime || cme.start_time || "";
+    const analyses = cme.cmeAnalyses || cme.CmeAnalyses || [];
+    analyses.forEach((a) => {
+      const enlil = a.enlilList || a.enlil || [];
+      enlil.forEach((e) => {
+        const arrival = e.estimatedShockArrivalTime || e.estimatedArrivalTime || e.arrivalTime || "";
+        const earth = e.isEarthGB === true || e.isEarthGB === "true" || e.isEarthGB === 1;
+        if (earth && arrival) {
+          found.push({
+            start,
+            arrival,
+            speed: a.speed || e.speed || null,
+            source: "NASA CCMC DONKI / WSA-ENLIL",
+            earth: true
+          });
+        }
+      });
+    });
+  });
+  found.sort((a, b) => Date.parse(b.arrival || 0) - Date.parse(a.arrival || 0));
+  return found;
+}
+
+async function pollCme() {
+  const list = await solarFetch(donkiWindow(), 12000);
+  const found = parseDonkiCmes(Array.isArray(list) ? list : []);
+  const upcoming = found.filter((c) => {
+    const t = Date.parse(c.arrival);
+    return isFinite(t) && t > Date.now() - 12 * 3600 * 1000;
+  });
+  if (upcoming.length) {
+    solarNow.cme = upcoming[0];
+    const arr = upcoming[0].arrival.replace(/\.\d+Z$/, "Z");
+    solarNow.cmeNote = "DONKI lists an Earth-directed CME with a WSA-ENLIL estimated arrival of "
+      + arr
+      + (upcoming[0].speed ? " (model speed " + upcoming[0].speed + " km/s)" : "")
+      + ". This is a model estimate, not a measured arrival.";
+  } else {
+    solarNow.cme = null;
+    solarNow.cmeNote = found.length
+      ? "DONKI lists recent CMEs, but none in this window have both an Earth-directed flag and an estimated arrival still ahead (or within the last 12 hours)."
+      : "No Earth-directed CME with an arrival estimate is listed in the last 10 days of the DONKI CME catalog.";
+  }
+  if (cmeGroup) cmeGroup.visible = !!solarNow.cme;
+}
+
+function updateSolarReadouts() {
+  const chip = $("solar-chip");
+  const klass = solarNow.flareClass || "—";
+  const wind = solarNow.windSpeed != null ? Math.round(solarNow.windSpeed) + " km/s" : "wind —";
+  if (chip) {
+    chip.innerHTML = "Sun · <b>" + klass + "</b> · " + wind;
+    chip.className = "";
+    chip.id = "solar-chip";
+    const p = parseFlareClass(klass);
+    if (p && p.letter === "X") chip.classList.add("flare-x");
+    else if (p && p.letter === "M") chip.classList.add("flare-m");
+  }
+  const xr = $("xray-readout");
+  if (xr) {
+    const bits = ["GOES X-ray (SWPC): " + (solarNow.flareClass || "not yet loaded")];
+    if (solarNow.flareMax) bits.push("latest listed max " + solarNow.flareMax + (solarNow.flareMaxTime ? " at " + String(solarNow.flareMaxTime).replace(/\.\d+Z$/, "Z") : ""));
+    if (solarNow.xrayFlux != null) bits.push("flux " + solarNow.xrayFlux.toExponential(2) + " W/m² (0.1–0.8 nm)");
+    xr.textContent = bits.join(" · ") + ".";
+  }
+  const wr = $("solar-wind-readout");
+  if (wr) {
+    const t = solarNow.windTime || solarNow.magTime || "";
+    wr.textContent = "Solar wind (NOAA SWPC): speed "
+      + (solarNow.windSpeed != null ? Math.round(solarNow.windSpeed) + " km/s" : "—")
+      + " · density " + (solarNow.density != null ? fmtSolarNum(solarNow.density, 2) + " cm⁻³" : "—")
+      + " · Bz " + (solarNow.bz != null ? fmtSolarNum(solarNow.bz, 1) + " nT" : "—")
+      + (t ? " · " + String(t).replace(/\.\d+Z$/, "Z") : "")
+      + ". The arrow is a direction sketch toward Earth, not to scale.";
+  }
+  const cr = $("cme-readout");
+  if (cr) cr.textContent = solarNow.cmeNote || "CME catalog: checking NASA CCMC DONKI…";
+  updateAuroraNbLine();
+}
+
+function countPairsUnique(flareMs, quakeMs, win) {
+  let i = 0, pairs = 0;
+  const hit = new Set();
+  for (let f = 0; f < flareMs.length; f++) {
+    const a = flareMs[f], b = a + win;
+    while (i < quakeMs.length && quakeMs[i] <= a) i++;
+    let j = i;
+    while (j < quakeMs.length && quakeMs[j] <= b) {
+      pairs++;
+      hit.add(quakeMs[j]);
+      j++;
+    }
+  }
+  return { pairs, unique: hit.size };
+}
+
+async function loadHonestTest() {
+  const el = $("honest-test");
+  if (el) el.textContent = "Loading the flare and M6+ catalogues for the chance check…";
+  try {
+    const [flPack, qPack] = await Promise.all([
+      solarFetch(MX_FLARES_URL, 15000),
+      solarFetch(M6_TIMES_URL, 15000)
+    ]);
+    const flares = (flPack.flares || []).map((row) => row[0]).filter((t) => isFinite(t)).sort((a, b) => a - b);
+    const quakes = (qPack.times || []).filter((t) => isFinite(t)).sort((a, b) => a - b);
+    const win = 48 * 3600 * 1000;
+    const obs = countPairsUnique(flares, quakes, win);
+    honestTestResult = {
+      status: "ok",
+      observed: obs,
+      nFlares: flares.length,
+      nQuakes: quakes.length,
+      precomputed: HONEST_PRECOMPUTED,
+      flareSource: flPack.source || HONEST_PRECOMPUTED.sources.flares,
+      quakeSource: qPack.source || HONEST_PRECOMPUTED.sources.quakes
+    };
+    renderHonestTest();
+  } catch (e) {
+    honestTestResult = { status: "fallback", error: String(e && e.message || e), precomputed: HONEST_PRECOMPUTED };
+    renderHonestTest();
+  }
+}
+
+function renderHonestTest() {
+  const el = $("honest-test");
+  if (!el) return;
+  const P = HONEST_PRECOMPUTED;
+  const obs = (honestTestResult.observed) || { pairs: P.random.pairs.obs, unique: P.random.unique.obs };
+  const nF = honestTestResult.nFlares || P.n_flares;
+  const nQ = honestTestResult.nQuakes || P.n_quakes;
+  const mismatch = (obs.pairs !== P.random.pairs.obs || obs.unique !== P.random.unique.obs || nF !== P.n_flares);
+  let html = "<b>Flare and M6+ check</b> — a statistical comparison, not a forecast and not a claim of cause. ";
+  html += "From the NOAA NCEI GOES XRS flare report, " + nF.toLocaleString() + " M- and X-class flares ("
+    + P.flare_start + " to " + P.flare_end + ") and " + nQ.toLocaleString() + " USGS M6+ earthquakes in the same span: ";
+  html += "there were <b>" + obs.pairs.toLocaleString() + "</b> (flare, M6+) pairs with the quake in the 48 hours after the flare, ";
+  html += "and <b>" + obs.unique.toLocaleString() + "</b> distinct M6+ quakes in those windows. ";
+  html += "A chance baseline that places the same number of flare times uniformly at random ("
+    + P.random.n_sims.toLocaleString() + " draws, seed " + P.seed + ") expects about <b>"
+    + P.random.pairs.expected.toFixed(0) + "</b> pairs (sd " + P.random.pairs.sd.toFixed(0)
+    + ") and <b>" + P.random.unique.expected.toFixed(0) + "</b> distinct quakes (sd " + P.random.unique.sd.toFixed(0)
+    + "). Observed counts fall below that baseline (two-sided p ≈ " + P.random.pairs.p_two
+    + "), mainly because real flares cluster in time and their 48-hour windows overlap. ";
+  html += "A second baseline that keeps the real spacing of flares and only slides the whole train around the catalogue ("
+    + P.shift.n_sims.toLocaleString() + " circular shifts, seed " + P.seed + ") expects about <b>"
+    + P.shift.pairs.expected.toFixed(0) + "</b> pairs (sd " + P.shift.pairs.sd.toFixed(0)
+    + ", two-sided p ≈ " + P.shift.pairs.p_two.toFixed(2) + ") and <b>"
+    + P.shift.unique.expected.toFixed(0) + "</b> distinct quakes (sd " + P.shift.unique.sd.toFixed(0)
+    + ", two-sided p ≈ " + P.shift.unique.p_two.toFixed(2) + "). ";
+  html += "Once clustering is preserved, the counts are not clearly different from chance. There is no excess of M6+ quakes in the 48 hours after M/X flares in this catalogue. ";
+  html += "No causal link is established (USGS).";
+  if (honestTestResult.status === "fallback") {
+    html += " The catalogues could not be re-counted in this browser (" + (honestTestResult.error || "load failed")
+      + "); the pair and unique totals above are the precomputed figures from the same public files.";
+    /* In fallback we already used P.obs in obs, so numbers stay honest. */
+  } else if (mismatch) {
+    html += " In-page recount: " + obs.pairs + " pairs, " + obs.unique + " unique (precomputed was "
+      + P.random.pairs.obs + " / " + P.random.unique.obs + ").";
+  }
+  el.innerHTML = html;
+}
+
+function initSolarAspectSafe() {
+  try { initSolarAspect(); } catch (e) { console.error(e); }
+}
+
+const _setMutedSolar = setMuted;
+setMuted = function (on) {
+  _setMutedSolar(on);
+  updateSunDrone();
+};
+
+
 window.__BELLNET_GLOBE__ = {
   get ready() { return globeReady; },
   get texOk() { return texOk; },
@@ -4072,6 +5078,19 @@ window.__BELLNET_GLOBE__ = {
   get toastOpen() { return $("feed-toast")?.classList.contains("show"); },
   get refLabel() { return $("ref-label")?.textContent || ""; },
   applyShareQuery,
+  get solarNow() { return solarNow; },
+  get subsolar() { return Object.assign({}, subsolar); },
+  get terminatorOn() { return terminatorOn; },
+  get auroraOn() { return auroraOn; },
+  get sunDroneOn() { return sunDroneOn; },
+  toggleTerminator: (on) => setTerminator(on == null ? !terminatorOn : !!on),
+  toggleAurora: (on) => setAurora(on == null ? !auroraOn : !!on),
+  setSunDrone: (on) => setSunDrone(on == null ? !sunDroneOn : !!on),
+  get honestTest() { return honestTestResult; },
+  testFlareFlash: (klass) => triggerFlareAlert({ klass: klass || "M1.0", time: new Date().toISOString(), test: true }),
+  setSunChannel: (ch) => { solarNow.sdoChannel = ch; const el = $("sun-channel"); if (el) el.value = ch; refreshSdoImage(); },
+  refreshSdo: refreshSdoImage,
+  pollSolar: () => pollSolarFeeds(true),
 
   openSatByName: (name) => {
     const rec = satRecords.find((r) => r.name === name) || satRecords.find((r) => r.name.toLowerCase().includes(String(name || "").toLowerCase()));
@@ -4085,6 +5104,7 @@ window.__BELLNET_GLOBE__ = {
 
 startLiveOverlayPolling();
 initSpaceLayers();
+initSolarAspectSafe();
 initGlobe().catch((e) => {
   console.error(e);
   $("webgl-error").classList.add("show");
