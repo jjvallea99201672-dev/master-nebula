@@ -257,6 +257,114 @@ body.sim-on #side-col{top:calc(156px + var(--safe-top))}
   #event-card{max-height:32vh;overflow-y:auto}
 }
 
+/* OPT-73 Top 3 Spec */
+#mode-banner{
+  position:absolute;top:0;left:0;right:0;height:28px;z-index:45;
+  display:flex;align-items:center;gap:10px;
+  padding:0 10px 0 14px;box-sizing:border-box;
+  font-size:12px;font-weight:700;letter-spacing:.02em;line-height:28px;
+  white-space:nowrap;overflow:hidden
+}
+#mode-banner #banner-main{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis}
+#mode-banner #banner-sub{flex:0 0 auto;font-weight:700;font-size:11px;opacity:.95}
+#mode-banner #btn-ledger{
+  flex:0 0 auto;height:22px;padding:0 8px;border-radius:6px;border:1px solid currentColor;
+  background:transparent;color:inherit;font-size:11px;font-weight:700;cursor:pointer
+}
+#mode-banner.live,#mode-banner.century{background:#00E5FF;color:#000000}
+#mode-banner.sim{background:#FFB300;color:#000000}
+#mode-banner.down{background:#FF3B30;color:#FFFFFF}
+#mode-banner.offline{background:#8E8E93;color:#FFFFFF}
+#mode-banner.replay{background:#00E5FF;color:#000000}
+.topbar{top:28px !important}
+#now-playing{top:calc(114px + var(--safe-top)) !important}
+body.sim-on #now-playing{top:calc(176px + var(--safe-top)) !important}
+#sim-banner{top:calc(106px + var(--safe-top)) !important}
+#event-card,#mountain-panel{top:calc(124px + var(--safe-top));width:min(340px,calc(100% - 32px))}
+#side-col{top:calc(114px + var(--safe-top)) !important}
+body.sim-on #side-col{top:calc(184px + var(--safe-top)) !important}
+#feed-stamp{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:11px;color:#c8d8e8;line-height:1.45;margin:0;white-space:normal;word-break:break-word
+}
+#filters-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#filters-row select,#filters-row button{background:#102038;border:1px solid #2a4668;border-radius:8px;padding:6px 8px;color:var(--ink);font-size:12px}
+#ref-label{font-size:12px;color:var(--gold2);min-height:1.2em}
+#scrub-row{display:flex;align-items:center;gap:8px;position:relative;flex-wrap:wrap}
+#scrub-row #scrub{flex:1 1 220px}
+#btn-scrub-start,#btn-live-now{flex:0 0 auto}
+#btn-live-now:disabled{opacity:.45;cursor:default}
+#scrub-tooltip{
+  position:absolute;left:0;bottom:calc(100% + 6px);z-index:20;
+  background:#0a1628;border:1px solid #2a5070;color:#e8f4ff;font-size:11px;
+  font-family:ui-monospace,Menlo,Consolas,monospace;padding:4px 8px;border-radius:6px;
+  pointer-events:none;white-space:nowrap;display:none
+}
+#scrub-tooltip.show{display:block}
+#scrub.disabled-sim,#scrub:disabled{opacity:.45}
+#scrub-disabled-msg{display:none;font-size:11px;color:var(--gold2);margin:0}
+#scrub-disabled-msg.show{display:block}
+#spec-legend{font-size:11px;color:var(--muted);line-height:1.45;margin:0;text-align:right}
+#spec-legend div{margin:0}
+.dock-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.dock-foot #feed-stamp{flex:1 1 280px}
+.dock-foot #spec-legend{flex:0 1 260px}
+#feed-toast{
+  display:none;position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);
+  z-index:46;width:min(420px,calc(100% - 32px));
+  background:var(--card);border:1px solid #ff5d73;border-radius:14px;
+  padding:14px 16px;box-shadow:0 16px 40px #000a;color:var(--ink)
+}
+#feed-toast.show{display:block}
+#feed-toast p{margin:0 0 10px;font-size:13px;line-height:1.45}
+#feed-toast .row{display:flex;gap:8px}
+#offline-msg{
+  display:none;position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);
+  z-index:11;color:#d0dde8;text-align:center;font-size:15px;max-width:360px;
+  text-shadow:0 2px 12px #000;pointer-events:none
+}
+#offline-msg.show{display:block}
+#ledger-drawer{
+  display:none;position:absolute;right:16px;top:36px;z-index:44;
+  width:min(420px,calc(100% - 32px));max-height:min(50vh,420px);
+  background:var(--card);border:1px solid #2a5070;border-radius:14px;
+  box-shadow:0 16px 40px #000a;padding:10px 12px 12px;flex-direction:column
+}
+#ledger-drawer.open{display:flex}
+#ledger-drawer h3{margin:0 28px 8px 0;font-family:Fraunces,serif;font-size:16px;color:var(--gold2)}
+#ledger-log{
+  flex:1;overflow:auto;font-family:ui-monospace,Menlo,Consolas,monospace;
+  font-size:11px;line-height:1.45;color:#c8d8e8;background:#07101f;
+  border-radius:8px;padding:8px;min-height:120px;white-space:pre-wrap
+}
+#ledger-drawer .card-actions{margin-top:8px}
+#event-card .receipt-kicker{
+  letter-spacing:.12em;text-transform:uppercase;font-size:11px;font-weight:700;
+  color:var(--gold2);margin:0 28px 6px 0
+}
+#receipt-fields{margin:0;display:grid;grid-template-columns:118px 1fr;gap:5px 8px;font-size:12px}
+#receipt-fields dt{color:var(--muted)}
+#receipt-fields dd{margin:0;color:var(--cyan2);word-break:break-word}
+#receipt-fields a{color:var(--gold2)}
+#receipt-hash{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+#mountain-panel{
+  position:absolute;right:16px;z-index:16;
+  background:var(--card);border:1px solid #2a5070;border-radius:16px;
+  padding:16px 16px 14px;box-shadow:0 12px 40px #000a;display:none
+}
+#mountain-panel.open{display:block}
+#mountain-panel h3{margin:0 28px 6px 0;font-family:Fraunces,serif;font-size:18px;color:var(--gold2)}
+#mountain-panel p{margin:0 0 8px;font-size:13px;color:var(--muted);line-height:1.45}
+#mountain-panel .close{position:absolute;top:8px;right:10px;background:transparent;border:0;color:var(--muted);font-size:18px}
+@media(max-width:700px){
+  #mode-banner{font-size:10px;padding:0 6px 0 8px}
+  #mode-banner #banner-sub{display:none}
+  #event-card,#mountain-panel{top:calc(100px + var(--safe-top));max-height:48vh}
+  #ledger-drawer{left:10px;right:10px;width:auto}
+  #side-col{top:calc(100px + var(--safe-top)) !important}
+  #spec-legend{text-align:left}
+}
+
 </style>
 </head>
 <body>
@@ -264,6 +372,39 @@ body.sim-on #side-col{top:calc(156px + var(--safe-top))}
 <canvas id="globe" aria-label="3D Earth with earthquake rings"></canvas>
 <div id="webgl-error">This browser could not start a WebGL globe. Try a current version of Chrome, Firefox, Safari, or Edge.</div>
 <div class="hud">
+  <div id="mode-banner" class="live" role="status">
+    <span id="banner-main">LIVE — USGS • Last 24h • M2.5+</span>
+    <span id="banner-sub">Feed: OK</span>
+    <button type="button" id="btn-ledger">Ledger</button>
+  </div>
+  <div id="offline-msg">No cached USGS data. Connect to load live feed.</div>
+  <div id="feed-toast" role="alertdialog" aria-label="Feed unreachable">
+    <p id="feed-toast-text">USGS feed unreachable. Showing last good data.</p>
+    <div class="row">
+      <button class="btn cyan" type="button" id="toast-retry">Retry now</button>
+      <button class="btn" type="button" id="toast-keep">Keep cached</button>
+    </div>
+  </div>
+  <aside id="ledger-drawer" aria-label="Ledger log">
+    <button class="panel-close" type="button" id="ledger-close" aria-label="Close ledger">×</button>
+    <h3>Ledger</h3>
+    <div id="ledger-log"></div>
+    <div class="card-actions">
+      <button class="btn" type="button" id="ledger-export">Export CSV</button>
+      <button class="btn" type="button" id="ledger-clear">Clear</button>
+      <button class="btn" type="button" id="ledger-copy">Copy log</button>
+    </div>
+  </aside>
+  <aside id="mountain-panel" aria-label="Mountain panel">
+    <button class="close" type="button" id="mtn-close" aria-label="Close mountain panel">×</button>
+    <h3 id="mtn-title">Peak</h3>
+    <p id="mtn-body"></p>
+    <div class="card-actions">
+      <button class="btn gold" type="button" id="mtn-hear">Hear peak bell</button>
+      <button class="btn" type="button" id="mtn-show">Show last 30d rings</button>
+      <button class="btn" type="button" id="mtn-close-2">Close</button>
+    </div>
+  </aside>
   <div class="topbar">
     <div class="brand">
       <small>Seismic sonification network</small>
@@ -276,18 +417,42 @@ body.sim-on #side-col{top:calc(156px + var(--safe-top))}
   <aside id="event-card" role="dialog" aria-labelledby="card-mag" hidden>
     <button class="close" id="card-close" aria-label="Close event card">×</button>
     <span id="card-sim">Simulated</span>
-    <h3 id="card-mag"></h3>
-    <p class="place" id="card-place"></p>
-    <dl>
-      <dt>Depth</dt><dd id="card-depth"></dd>
-      <dt>Time</dt><dd id="card-time"></dd>
-      <dt>Location</dt><dd id="card-ll"></dd>
-    </dl>
-    <div class="card-actions">
-      <a class="ext" id="card-link" target="_blank" rel="noopener">Open USGS event</a>
-      <button class="btn cyan" id="btn-aftershock" type="button" hidden>Replay aftershocks</button>
+    <div id="receipt-real">
+      <p class="receipt-kicker" id="receipt-header">EVENT RECEIPT — USGS</p>
+      <h3 id="card-mag"></h3>
+      <p class="place" id="card-place"></p>
+      <dl id="receipt-fields">
+        <dt>Magnitude</dt><dd id="rcpt-mag"></dd>
+        <dt>Time (UTC)</dt><dd id="rcpt-utc"></dd>
+        <dt>Time (Local)</dt><dd id="rcpt-local"></dd>
+        <dt>Latitude</dt><dd id="rcpt-lat"></dd>
+        <dt>Longitude</dt><dd id="rcpt-lon"></dd>
+        <dt>Depth</dt><dd id="rcpt-depth"></dd>
+        <dt>Place</dt><dd id="rcpt-place"></dd>
+        <dt>USGS ID</dt><dd id="rcpt-id"></dd>
+        <dt>USGS URL</dt><dd><a id="rcpt-url" target="_blank" rel="noopener"></a></dd>
+        <dt>Source</dt><dd id="rcpt-source"></dd>
+        <dt>Mode when viewed</dt><dd id="rcpt-mode"></dd>
+        <dt>Receipt hash (SHA-256 of USGS JSON)</dt><dd id="rcpt-hash" class="receipt-hash"></dd>
+      </dl>
+      <span id="card-depth" hidden></span><span id="card-time" hidden></span><span id="card-ll" hidden></span>
+      <div class="card-actions" id="receipt-actions">
+        <button class="btn gold" type="button" id="btn-copy-receipt">Copy receipt</button>
+        <button class="btn" type="button" id="btn-copy-usgs">Copy USGS link</button>
+        <button class="btn" type="button" id="btn-share-moment">Share this moment</button>
+        <button class="btn" type="button" id="btn-receipt-close">Close</button>
+        <a class="ext" id="card-link" target="_blank" rel="noopener" hidden>Open USGS event</a>
+        <button class="btn cyan" id="btn-aftershock" type="button" hidden>Replay aftershocks</button>
+      </div>
+      <div id="ground-move" hidden></div>
     </div>
-    <div id="ground-move" hidden></div>
+    <div id="receipt-sim" hidden>
+      <p class="receipt-kicker">SIMULATED EVENT — NOT REAL</p>
+      <p id="sim-receipt-body">This is a ghost ring from Continue mode. No USGS ID. No real place. Generated from fitted historical rates + aftershock decay. NOT A FORECAST.</p>
+      <div class="card-actions">
+        <button class="btn" type="button" id="btn-sim-close">Close</button>
+      </div>
+    </div>
   </aside>
 
   <div id="side-col">
@@ -351,7 +516,7 @@ body.sim-on #side-col{top:calc(156px + var(--safe-top))}
         <button class="btn gold" id="btn-play" type="button" disabled>Play replay</button>
         <button class="btn" id="btn-resim" type="button" hidden>New simulated future</button>
         <button class="btn" id="btn-pause" type="button" disabled>Pause</button>
-        <button class="btn" id="btn-mute" type="button" aria-pressed="false">Sound: off</button>
+        <button class="btn" id="btn-mute" type="button" aria-pressed="false">Sound: OFF</button>
         <label class="status" style="flex:0 0 auto">Speed
           <select id="speed" aria-label="Replay speed" style="margin-left:6px;background:#102038;border:1px solid #2a4668;border-radius:8px;padding:6px 8px">
             <option value="0.5">0.5× (1 h / 4 s)</option>
@@ -363,13 +528,17 @@ body.sim-on #side-col{top:calc(156px + var(--safe-top))}
         </label>
         <p class="status" id="status">Press Start to begin. Live mode fetches the public USGS feed and replays the last 24 hours; then it refreshes about every 5 minutes.</p>
       </div>
-      <div class="row timeline">
+      <div class="row timeline" id="scrub-row">
+        <button class="btn" id="btn-scrub-start" type="button">⏮ Start</button>
         <input id="scrub" type="range" min="0" max="1000" value="0" step="1" disabled aria-label="Replay timeline" />
-        <div class="readout" id="readout">—</div>
+        <div id="scrub-tooltip"></div>
+        <div class="readout" id="readout">Time: — UTC</div>
+        <button class="btn cyan" id="btn-live-now" type="button">Live ▶</button>
       </div>
+      <p id="scrub-disabled-msg">Scrub disabled in Simulated mode</p>
       <div class="row" id="tools-row">
         <button class="btn on" id="btn-live-overlay" type="button" aria-pressed="true">Live: last 24h</button>
-        <span id="live-stamp">Live feed: waiting…</span>
+        <span id="live-stamp" hidden>Live feed: waiting…</span>
         <button class="btn on" id="btn-plates" type="button" aria-pressed="true">Plates</button>
         <button class="btn" id="btn-depth" type="button" aria-pressed="false">Depth mode</button>
         <button class="btn" id="btn-crust" type="button" aria-pressed="false">Transparent crust</button>
@@ -386,8 +555,45 @@ body.sim-on #side-col{top:calc(156px + var(--safe-top))}
         <button class="btn" id="btn-space" type="button" aria-pressed="false">Space weather</button>
       </div>
       <p id="space-stamps"><span id="sat-stamp">Sats: off</span> · <span id="imagery-stamp">Imagery: default Blue Marble</span></p>
+      <div class="row" id="filters-row">
+        <label>M filter
+          <select id="filt-mag" aria-label="Magnitude filter">
+            <option value="2.5" selected>M2.5+</option>
+            <option value="4.5">M4.5+</option>
+            <option value="6">M6+ only</option>
+          </select>
+        </label>
+        <label>Depth
+          <select id="filt-depth" aria-label="Depth filter">
+            <option value="all" selected>All depths</option>
+            <option value="shallow">Shallow only</option>
+            <option value="intermediate">Intermediate only</option>
+            <option value="deep">Deep only</option>
+          </select>
+        </label>
+        <label>Sound
+          <select id="filt-sound" aria-label="Sound">
+            <option value="off" selected>Sound: OFF</option>
+            <option value="on">Sound: ON</option>
+          </select>
+        </label>
+        <button class="btn" id="btn-peak-chime" type="button" aria-pressed="false" title="Peak Chime is off">Peak Chime: OFF</button>
+        <button class="btn gold" id="btn-ring-ref" type="button">Ring reference</button>
+        <span id="ref-label"></span>
+      </div>
       <p id="sat-pass"></p>
       <div id="jumps" aria-label="Jump to famous events" hidden></div>
+      <div class="dock-foot">
+        <p id="feed-stamp">USGS feed: waiting… | Source: earthquake.usgs.gov</p>
+        <div id="spec-legend">
+          <div>● Live — solid ring — real USGS event</div>
+          <div>◌ Ghost — dashed ring — simulated, not real</div>
+          <div>Depth = Pitch • Magnitude = Loudness + Decay • Distance = Pan + Reverb</div>
+          <div>Deep = Low, Long • Shallow = Bright, Short</div>
+          <div>Reference: Northern NB — generic point</div>
+          <div>BellNet does not predict earthquakes.</div>
+        </div>
+      </div>
       <div class="legend">
         <span><i class="swatch" style="background:#f2c96a;color:#f2c96a"></i>Shallow (0–70 km)</span>
         <span><i class="swatch" style="background:#7ee7ff;color:#7ee7ff"></i>Intermediate (70–300 km)</span>
@@ -448,9 +654,7 @@ const fmtYear = (t) => String(new Date(t).getUTCFullYear());
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
 /* ---- Mappings (v3: exponent 0.42, anchor M2 = 420 Hz) ---- */
-const bellFreq = (k) => { const K = Math.max(0, Math.min(9.5, k.mag)); return Math.round(420 * Math.pow(2, -(K - 2) * 0.42)); };
-const bellDecay = (k) => Math.min(7.5, 1.1 + Math.max(0, k.depth) / 18 + k.mag / 8);
-const bellPan = (k) => Math.max(-0.85, Math.min(0.85, (k.lon || 0) / 180));
+/* bellFreq / bellDecay / bellPan defined in OPT-73 block */
 
 function depthColor(km) {
   const d = Math.max(0, km || 0);
@@ -474,84 +678,10 @@ let lastBellAt = 0;
 const BELL_GAP_MS = 180;
 const BELL_MAX_QUEUE = 24;
 
-async function ensureAudio() {
-  if (!audioCtx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    audioCtx = new AC();
-    masterGain = audioCtx.createGain();
-    masterGain.gain.value = muted ? 0 : volume / 100;
-    masterGain.connect(audioCtx.destination);
-  }
-  if (audioCtx.state === "suspended") await audioCtx.resume();
-  if (masterGain) masterGain.gain.setTargetAtTime(muted ? 0 : volume / 100, audioCtx.currentTime, 0.03);
-  audioReady = true;
-  return audioCtx;
-}
-
-function setMuted(on) {
-  muted = on;
-  $("btn-mute").textContent = on ? "Sound: off" : "Sound: on";
-  $("btn-mute").setAttribute("aria-pressed", on ? "false" : "true");
-  if (!on) ensureAudio();
-  if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(on ? 0 : volume / 100, audioCtx.currentTime, 0.03);
-}
-
-async function ringBell(k, gen, announce = true) {
-  const ctx = await ensureAudio();
-  if (!ctx || generation !== gen) return;
-  const freq = bellFreq(k), decay = bellDecay(k), pan = bellPan(k);
-  const t0 = ctx.currentTime;
-  const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-  if (panner) { panner.pan.value = pan; panner.connect(masterGain); }
-  const out = panner || masterGain;
-  const partials = [{ mult: 1, gain: 1 }, { mult: 2.01, gain: 0.42 }, { mult: 2.74, gain: 0.28 }, { mult: 3.76, gain: 0.16 }, { mult: 5.43, gain: 0.08 }];
-  const nodes = [];
-  partials.forEach((p) => {
-    const osc = ctx.createOscillator();
-    osc.type = p.mult === 1 ? "sine" : "triangle";
-    osc.frequency.setValueAtTime(freq * p.mult, t0);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq * p.mult * 0.985), t0 + Math.min(1.4, decay * 0.22));
-    const g = ctx.createGain();
-    const peak = 0.16 * p.gain * Math.min(1, 0.35 + k.mag / 9);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(peak, t0 + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
-    osc.connect(g); g.connect(out);
-    osc.start(t0); osc.stop(t0 + decay + 0.1);
-    nodes.push({ osc, gain: g });
-  });
-  const voice = { nodes };
-  voices.add(voice);
-  window.setTimeout(() => voices.delete(voice), decay * 1000 + 300);
-  if (announce) setNowPlaying("M" + fmtMag(k.mag) + " — " + k.place + " · " + freq + " Hz · " + decay.toFixed(1) + "s decay");
-}
-
-async function ringHomeBell(gen) {
-  const g = gen !== undefined ? gen : generation;
-  const ctx = await ensureAudio();
-  if (!ctx || generation !== g) return;
-  const freq = HOME.freq, decay = HOME.decay, pan = bellPan(HOME);
-  const t0 = ctx.currentTime;
-  const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-  if (panner) { panner.pan.value = pan; panner.connect(masterGain); }
-  const out = panner || masterGain;
-  const partials = [{ mult: 1, gain: 1 }, { mult: 2.01, gain: 0.42 }, { mult: 2.74, gain: 0.28 }, { mult: 3.76, gain: 0.16 }, { mult: 5.43, gain: 0.08 }];
-  partials.forEach((p) => {
-    const osc = ctx.createOscillator();
-    osc.type = p.mult === 1 ? "sine" : "triangle";
-    osc.frequency.setValueAtTime(freq * p.mult, t0);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq * p.mult * 0.985), t0 + Math.min(1.4, decay * 0.22));
-    const gg = ctx.createGain();
-    gg.gain.setValueAtTime(0.0001, t0);
-    gg.gain.exponentialRampToValueAtTime(0.2 * p.gain, t0 + 0.02);
-    gg.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
-    osc.connect(gg); gg.connect(out);
-    osc.start(t0); osc.stop(t0 + decay + 0.1);
-  });
-  setNowPlaying("Nearby — Northern New Brunswick · E2 · 82 Hz · 6.5s decay");
-}
-
+/* ensureAudio moved to OPT-73 block */
+/* setMuted moved to OPT-73 block */
+/* ringBell moved to OPT-73 block */
+/* ringHomeBell moved to OPT-73 block */
 function enqueueBell(k, gen) {
   if (!audioReady || muted) return;
   pendingBells.push({ k, gen, mag: k.mag || 0 });
@@ -602,7 +732,8 @@ function parseFeatures(feats, prefix) {
       depth: f.geometry?.coordinates?.[2] ?? 10,
       lat: f.geometry?.coordinates?.[1] ?? 0,
       lon: f.geometry?.coordinates?.[0] ?? 0,
-      url: f.properties?.url || ""
+      url: f.properties?.url || "",
+      rawJson: JSON.stringify(f)
     }))
     .sort((a, b) => a.time - b.time);
   return { list, dropped };
@@ -755,7 +886,7 @@ function generateSynthetic(model, tStart, years, seed) {
 function updateSimBanner() {
   const el = $("sim-banner");
   if (!el) return;
-  const on = mode === "continue" && dataEnd && playhead >= dataEnd;
+  const on = (typeof isSimPlaying === "function") ? isSimPlaying() : (mode === "continue" && dataEnd && playhead >= dataEnd);
   el.classList.toggle("show", !!on);
   document.body.classList.toggle("sim-on", !!on);
 }
@@ -764,13 +895,16 @@ function updateReadout() {
   const el = $("readout");
   if (!el) return;
   if (mode === "century" || mode === "continue") {
-    el.textContent = fmtYear(playhead) + (mode === "continue" && dataEnd && playhead >= dataEnd ? " · SIM" : "");
-  } else el.textContent = fmtLocal(playhead);
+    el.textContent = fmtYear(playhead) + (mode === "continue" && typeof isSimPlaying === "function" && isSimPlaying() ? " · SIM" : "");
+  } else {
+    el.textContent = "Time: " + (typeof utcStamp === "function" ? utcStamp(playhead, false) : fmtLocal(playhead));
+  }
   updateSimBanner();
+  if (typeof setModeBanner === "function") setModeBanner();
 }
 
 function rateScale() {
-  /* Live default 1× = 1 hour of data in 2 seconds of wall time (1800×). */
+  /* Live 1× = 1 min of catalogue time per 1 sec of wall time (60×). */
   const mul = Number($("speed").value) || 1;
   if (aftershockOpen) {
     /* 1× = 90 days of aftershock time per second, so a 3-year sequence lasts ~12 s. */
@@ -780,13 +914,19 @@ function rateScale() {
     /* 1× = 2 years of data per second of wall time. */
     return mul * (2 * 365.25 * 24 * 3600);
   }
-  return mul * (3600 / 2);
+  return mul * 60;
 }
 
 function appearEvent(ev, { sound, look, gen }) {
   if (appeared.has(ev.id)) return;
+  const firstGhost = !!(ev.simulated && !catalog.some((e) => e.simulated && appeared.has(e.id)));
   appeared.add(ev.id);
   spawnRing(ev);
+  if (firstGhost) {
+    if (typeof logLedger === "function") logLedger("mode LIVE -> SIMULATED", "first ghost ring");
+    if (typeof setModeBanner === "function") setModeBanner();
+    if (typeof updateSimBanner === "function") updateSimBanner();
+  }
   if (sound) enqueueBell(ev, gen);
   if (look && ev.mag >= 6) cueLook(ev);
   markDepthDirty();
@@ -1180,60 +1320,8 @@ function onPointerUp(ev) {
   if (best) openCard(best);
 }
 
-function openCard(ev) {
-  const card = $("event-card");
-  card.hidden = false;
-  card.classList.add("open");
-  if (ev.kind === "peak") {
-    $("card-mag").textContent = ev.name + " · " + ev.note;
-    $("card-place").textContent = ev.range;
-    $("card-depth").textContent = "Mountain bell marker";
-    $("card-time").textContent = "—";
-    $("card-ll").textContent = ev.lat.toFixed(2) + "°, " + ev.lon.toFixed(2) + "°";
-    $("card-link").style.display = "none";
-  } else if (ev.kind === "home" || ev.id === "ref-nb") {
-    $("card-mag").textContent = "Reference bell · E2";
-    $("card-place").textContent = "Northern New Brunswick, Canada";
-    $("card-depth").textContent = "Generic reference point";
-    $("card-time").textContent = "—";
-    $("card-ll").textContent = HOME.lat.toFixed(2) + "°, " + HOME.lon.toFixed(2) + "°";
-    $("card-link").style.display = "none";
-  } else {
-    $("card-mag").textContent = "M" + fmtMag(ev.mag);
-    $("card-place").textContent = ev.place;
-    $("card-depth").textContent = (ev.depth != null ? Number(ev.depth).toFixed(1) + " km" : "—");
-    $("card-time").textContent = ev.time ? fmtLocal(ev.time) : "—";
-    $("card-ll").textContent = ev.lat.toFixed(2) + "°, " + ev.lon.toFixed(2) + "°";
-    if (ev.url && !ev.simulated) {
-      $("card-link").href = ev.url;
-      $("card-link").style.display = "";
-    } else {
-      $("card-link").style.display = "none";
-    }
-  }
-  const badge = $("card-sim");
-  if (badge) badge.classList.toggle("show", !!ev.simulated);
-  const ab = $("btn-aftershock");
-  if (ab) {
-    const ok = !ev.kind && !ev.simulated && ev.mag >= 7;
-    ab.hidden = !ok;
-    ab.dataset.id = ok ? ev.id : "";
-  }
-  if (ev.kind || ev.lat == null) {
-    const gm = $("ground-move");
-    if (gm) { gm.hidden = true; gm.innerHTML = ""; }
-  } else {
-    setPassTargetFromEvent(ev);
-    renderGroundMove(ev);
-  }
-}
-
-function closeCard() {
-  const card = $("event-card");
-  card.hidden = true;
-  card.classList.remove("open");
-}
-
+/* openCard moved to OPT-73 block */
+/* closeCard moved to OPT-73 block */
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(0.05, clock.getDelta());
@@ -1277,57 +1365,14 @@ function animate() {
 }
 
 /* ---- Data ---- */
-async function fetchLive({ silent, autoplay } = {}) {
-  if (loadingLive) return;
-  loadingLive = true;
-  if (!silent) setStatus("Listening to USGS…");
-  try {
-    const res = await fetch(FEED_URL);
-    if (!res.ok) throw new Error("Feed returned " + res.status);
-    const data = await res.json();
-    const { list, dropped } = parseFeatures(data.features, "usgs-");
-    if (!list.length) throw new Error("Feed returned no events");
-    const prevIds = lastPollIds;
-    liveEvents = list;
-    lastPollIds = new Set(list.map((e) => e.id));
-    const newest = list[list.length - 1].time;
-    const oldest = list[0].time;
-    const windowStart = Math.min(oldest, newest - 86400000);
-    const windowEnd = Math.max(newest, Date.now());
-    if (mode === "live") {
-      const newOnes = list.filter((e) => !prevIds.has(e.id) && prevIds.size);
-      if (newOnes.length && started) {
-        for (const ev of newOnes) {
-          if (!appeared.has(ev.id)) appearEvent(ev, { sound: true, look: ev.mag >= 6, gen: generation });
-        }
-        liveEvents = list;
-        catalog = list.slice().sort((a, b) => a.time - b.time);
-        t0 = windowStart; t1 = windowEnd;
-        setStatus("Live feed updated — " + list.length.toLocaleString() + " events in the last 24 hours. " + newOnes.length + " new event" + (newOnes.length === 1 ? "" : "s") + " just rang." + (dropped ? " " + dropped + " without a magnitude omitted." : "") + " Auto-refresh every 60 s.");
-      } else if (!silent || !catalog.length) {
-        setCatalog(list, windowStart, windowEnd);
-        setStatus("Live feed connected — " + list.length.toLocaleString() + " events in the last 24 hours." + (dropped ? " " + dropped + " without a magnitude omitted." : "") + " Playing the day as a time-lapse (1 hour per 2 seconds at 1×). Then the page listens for new events.");
-        if (autoplay) startPlay();
-      }
-    } else {
-      liveEvents = list;
-    }
-    startAutoRefresh();
-  } catch (e) {
-    if (!silent) setStatus("Live feed unavailable in this browser or network. No events were invented. Try Start again.");
-  } finally {
-    loadingLive = false;
-  }
-}
-
-function startAutoRefresh() {
-  stopAutoRefresh();
-  refreshTimer = window.setInterval(() => {
-    if (!document.hidden && mode === "live") fetchLive({ silent: true });
-  }, 300000);
-}
+/* fetchLive moved to OPT-73 block */
+/* startAutoRefresh moved to OPT-73 block */
 function stopAutoRefresh() {
-  if (refreshTimer !== null) { window.clearInterval(refreshTimer); refreshTimer = null; }
+  if (refreshTimer !== null) {
+    window.clearInterval(refreshTimer);
+    window.clearTimeout(refreshTimer);
+    refreshTimer = null;
+  }
 }
 
 async function loadCentury() {
@@ -1388,6 +1433,7 @@ async function loadCentury() {
 
 function startPlay() {
   if (!catalog.length) return;
+  if (typeof setModeBanner === "function") { /* banner updates after playing flag */ }
   if (playhead >= t1) {
     appeared = new Set();
     clearQuakeVisuals();
@@ -1397,13 +1443,15 @@ function startPlay() {
   playing = true;
   $("btn-play").disabled = true;
   $("btn-pause").disabled = false;
-  $("scrub").disabled = false;
+  if ($("scrub") && !(typeof isSimPlaying === "function" && isSimPlaying())) $("scrub").disabled = false;
+  if (typeof setModeBanner === "function") setModeBanner();
 }
 
 function pausePlay() {
   playing = false;
   $("btn-play").disabled = false;
   $("btn-pause").disabled = true;
+  if (typeof setModeBanner === "function") setModeBanner();
 }
 
 async function onStart() {
@@ -1419,11 +1467,10 @@ async function onStart() {
 
 function syncSpeedLabels() {
   const live = [
-    ["0.5", "0.5× (1 h / 4 s)"],
-    ["1", "1× (1 h / 2 s)"],
-    ["2", "2× (1 h / 1 s)"],
-    ["4", "4×"],
-    ["8", "8×"]
+    ["0.5", "0.5× (0.5 min real = 1 sec)"],
+    ["1", "1× (1 min real = 1 sec)"],
+    ["4", "4× (4 min real = 1 sec)"],
+    ["16", "16× (16 min real = 1 sec)"]
   ];
   const cen = [
     ["0.5", "0.5× (1 year / s)"],
@@ -1459,6 +1506,12 @@ function applyContinueCatalog() {
   setStatus("Continue mode — " + real.length.toLocaleString() + " real USGS M6+ events (1976 to the catalogue's end), then " + nSim.toLocaleString() + " SIMULATED events over 50 years. Ghost rings are not predictions. Press Play, or draw a new future.");
   $("btn-play").disabled = false;
   $("btn-resim").hidden = false;
+  playhead = dataEnd;
+  resetAppearedToPlayhead({ sound: false });
+  syncScrub();
+  if (typeof logLedger === "function") logLedger("Continue start", nSim + " simulated events");
+  startPlay();
+  if (typeof setModeBanner === "function") setModeBanner();
   updateReadout();
 }
 
@@ -1478,6 +1531,7 @@ async function enterContinue({ redraw } = {}) {
 }
 
 function setMode(next) {
+  const wasSim = (typeof isSimPlaying === "function") && isSimPlaying();
   if (aftershockOpen) closeAftershockReplay();
   if (mode === next && next !== "continue") return;
   if (mode === next && next === "continue") { enterContinue({ redraw: false }); return; }
@@ -1491,6 +1545,8 @@ function setMode(next) {
   $("btn-resim").hidden = next !== "continue";
   closeCard();
   updateSimBanner();
+  if (wasSim && next !== "continue" && typeof logLedger === "function") logLedger("mode SIMULATED -> LIVE", next);
+  if (typeof setModeBanner === "function") setModeBanner();
   if (next === "live") {
     if (liveEvents.length) {
       const newest = liveEvents[liveEvents.length - 1].time;
@@ -1716,7 +1772,7 @@ function placeLiveMarkers() {
   }
   if (!liveOverlayOn) return;
   const mat = new THREE.MeshBasicMaterial({ color: 0xff5d73, transparent: true, opacity: 0.92 });
-  for (const ev of liveOverlay) {
+  for (const ev of liveOverlay.filter((e) => typeof passesFilters !== "function" || passesFilters(e))) {
     const r = Math.max(0.008, 0.006 + (ev.mag || 2.5) * 0.0022);
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 10), mat);
     mesh.position.copy(latLonToVec3(ev.lat, ev.lon, depthRadius(ev)));
@@ -2862,6 +2918,1018 @@ async function initSpaceLayers() {
 }
 
 
+/* ===== OPT-73: Feed banner, receipts, ledger, depth=pitch sound, mountain voices ===== */
+const FEED_TIMEOUT_MS = 10000;
+const FEED_OK_MS = 300000;
+const FEED_BACKOFF_S = [30, 60, 120, 300];
+const FEED_CACHE_KEY = "bellnet-globe-usgs-2.5-day";
+const LIVE_FEED_URL = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson";
+const PEAK_VOICES = [
+  { bell: "A", freq: 880, decay: 1.5 },
+  { bell: "B", freq: 740, decay: 1.5 },
+  { bell: "C", freq: 659, decay: 1.5 },
+  { bell: "D", freq: 587, decay: 1.5 },
+  { bell: "E", freq: 523, decay: 1.5 },
+  { bell: "F", freq: 440, decay: 3.0 }
+];
+const MAX_BELL_VOICES = 16;
+
+let feedState = "unknown"; /* ok | down | offline */
+let consecutiveFailures = 0;
+let lastGoodFetchAt = null;
+let lastGoodCount = 0;
+let lastFetchAttemptAt = null;
+let lastFetchError = "";
+let nextRefreshAt = 0;
+
+let stampTimer = null;
+let magFilter = 2.5;
+let depthFilter = "all";
+let peakChimeOn = false;
+let peakViewName = "";
+let peakViewRings = [];
+let ledger = [];
+let bannerModeKey = "";
+let lastBellInfo = null;
+let receiptCopyText = "";
+let receiptHashFull = "";
+let currentReceiptEvent = null;
+let shareUrl = "";
+let reverbNode = null, reverbGain = null, dryGain = null;
+let activeBells = [];
+let scrubDragging = false;
+let queryShareApplied = false;
+let liveNow = false;
+let offlineNoCache = false;
+
+function peakVoice(i) { return PEAK_VOICES[i] || PEAK_VOICES[0]; }
+function attachPeakVoices() {
+  PEAKS.forEach((p, i) => {
+    const v = peakVoice(i);
+    p.bell = v.bell; p.bellFreq = v.freq; p.bellDecay = v.decay;
+  });
+}
+
+function utcStamp(ms, withMs) {
+  const d = new Date(ms);
+  if (!isFinite(d.getTime())) return "—";
+  const z = d.toISOString();
+  return withMs ? z.slice(0, 10) + " " + z.slice(11, 23) + " UTC" : z.slice(0, 10) + " " + z.slice(11, 19) + " UTC";
+}
+function utcShort(ms) {
+  const d = new Date(ms);
+  if (!isFinite(d.getTime())) return "—";
+  return d.toISOString().slice(11, 16) + " UTC";
+}
+function localStamp(ms) {
+  const d = new Date(ms);
+  const parts = new Intl.DateTimeFormat(undefined, {
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+    hourCycle: "h23", timeZoneName: "short"
+  }).formatToParts(d);
+  const g = (t) => (parts.find((p) => p.type === t) || {}).value || "";
+  const tz = g("timeZoneName") || "local";
+  return g("year") + "-" + g("month") + "-" + g("day") + " " + g("hour") + ":" + g("minute") + ":" + g("second") + " " + tz;
+}
+function fmtLat(lat) { return Math.abs(lat).toFixed(4) + "° " + (lat >= 0 ? "N" : "S"); }
+function fmtLon(lon) { return Math.abs(lon).toFixed(4) + "° " + (lon >= 0 ? "E" : "W"); }
+function depthBand(km) {
+  const d = Number(km);
+  if (!isFinite(d) || d < 70) return "Shallow (0–70 km)";
+  if (d < 300) return "Intermediate (70–300 km)";
+  return "Deep (300+ km)";
+}
+function depthBandShort(km) {
+  const d = Number(km);
+  if (!isFinite(d) || d < 70) return "Shallow";
+  if (d < 300) return "Intermediate";
+  return "Deep";
+}
+function mmss(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  const m = Math.floor(s / 60);
+  return m + ":" + String(s % 60).padStart(2, "0");
+}
+function passesFilters(ev) {
+  if (!ev || ev.kind) return true;
+  if (ev.simulated) return true;
+  if (typeof ev.mag === "number" && ev.mag < magFilter) return false;
+  const d = ev.depth == null ? 0 : ev.depth;
+  if (depthFilter === "shallow" && d >= 70) return false;
+  if (depthFilter === "intermediate" && (d < 70 || d >= 300)) return false;
+  if (depthFilter === "deep" && d < 300) return false;
+  return true;
+}
+function magLabel() {
+  if (magFilter >= 6) return "M6+ only";
+  if (magFilter >= 4.5) return "M4.5+";
+  return "M2.5+";
+}
+
+function logLedger(event, detail) {
+  const ts = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  ledger.push({ ts, event, detail: detail || "" });
+  if (ledger.length > 500) ledger = ledger.slice(-500);
+  const el = $("ledger-log");
+  if (el) el.textContent = ledger.map((r) => "[" + r.ts + "] " + r.event + (r.detail ? " — " + r.detail : "")).join("\n");
+  if (el) el.scrollTop = el.scrollHeight;
+}
+function ledgerCSV() {
+  const lines = ["timestamp_utc,event,detail"];
+  for (const r of ledger) {
+    const ev = String(r.event).replace(/"/g, '""');
+    const det = String(r.detail).replace(/"/g, '""');
+    const needQ = (s) => /[",\n]/.test(s) ? '"' + s + '"' : s;
+    lines.push(r.ts + "," + needQ(ev) + "," + needQ(det));
+  }
+  return lines.join("\n") + "\n";
+}
+function openLedger(open) {
+  const el = $("ledger-drawer");
+  if (!el) return;
+  if (open === false) el.classList.remove("open");
+  else if (open === true) el.classList.add("open");
+  else el.classList.toggle("open");
+}
+
+function isSimPlaying() {
+  return !!(mode === "continue" && dataEnd && playhead >= dataEnd);
+}
+function isReplayScrub() {
+  if (mode !== "live" || isSimPlaying()) return false;
+  if (feedState === "down" || feedState === "offline") return false;
+  return (t1 - playhead) > 60 * 1000;
+}
+
+function setModeBanner() {
+  const el = $("mode-banner");
+  const main = $("banner-main");
+  const sub = $("banner-sub");
+  if (!el || !main || !sub) return;
+  let cls = "live", text = "", subtext = "Feed: OK";
+  const paused = started && !playing;
+  if (isSimPlaying()) {
+    cls = "sim";
+    text = "SIMULATED FUTURE — NOT A FORECAST • Ghost rings only";
+    subtext = "No real events in this mode";
+  } else if (mode === "live" && (feedState === "offline" && !lastGoodFetchAt)) {
+    cls = "offline";
+    text = "OFFLINE — CACHED DATA • NOT LIVE";
+    if (offlineNoCache) text = "OFFLINE — CACHED DATA • NOT LIVE";
+    subtext = "No cached USGS data";
+  } else if (mode === "live" && feedState === "offline" && lastGoodFetchAt) {
+    cls = "offline";
+    text = "OFFLINE — CACHED DATA • NOT LIVE";
+    subtext = "Last good: " + utcStamp(lastGoodFetchAt, false);
+  } else if (mode === "live" && feedState === "down") {
+    cls = "down";
+    text = "FEED DOWN — SHOWING LAST GOOD FETCH • NOT LIVE";
+    subtext = lastGoodFetchAt ? ("Last good: " + utcStamp(lastGoodFetchAt, false).replace(" UTC", " UTC")) : "No last good fetch";
+  } else if (mode === "century") {
+    cls = "century";
+    text = "USGS • Century M6+ • 1900–2026";
+    subtext = "Real catalogue";
+  } else if (mode === "continue" && !isSimPlaying()) {
+    cls = "century";
+    text = "USGS • Real catalogue, then a labelled simulation";
+    subtext = "Real events until the catalogue ends";
+  } else {
+    cls = "live";
+    text = "LIVE — USGS • Last 24h • " + magLabel();
+    subtext = "Feed: OK";
+  }
+  if (isReplayScrub() && cls === "live") {
+    text += " • REPLAY — " + utcShort(playhead);
+    cls = "replay";
+  }
+  if (aftershockOpen) text += " • REPLAY";
+  if (peakViewName) text += " • PEAK VIEW — " + peakViewName;
+  if (paused) text += " • PAUSED";
+  const key = cls + "|" + text + "|" + subtext;
+  if (key !== bannerModeKey) {
+    bannerModeKey = key;
+    el.className = cls;
+    main.textContent = text;
+    sub.textContent = subtext;
+  }
+}
+
+function visibleLiveCount() {
+  const src = (mode === "live" ? (catalog.length ? catalog : liveEvents) : liveEvents);
+  return src.filter((e) => !e.simulated && passesFilters(e)).length;
+}
+function unfilteredLiveCount() {
+  return (liveEvents && liveEvents.length) ? liveEvents.length : lastGoodCount;
+}
+
+function setFeedStamp() {
+  const el = $("feed-stamp");
+  if (!el) return;
+  const now = Date.now();
+  let line = "";
+  if (feedState === "offline" && !lastGoodFetchAt) {
+    line = "USGS feed: no cached data. Connect to load live feed. | Source: earthquake.usgs.gov";
+  } else if (feedState === "down") {
+    const failT = lastFetchAttemptAt ? utcStamp(lastFetchAttemptAt, false).slice(11, 19) + " UTC" : "—";
+    const goodT = lastGoodFetchAt ? utcStamp(lastGoodFetchAt, false).slice(11, 19) + " UTC" : "—";
+    const n = unfilteredLiveCount();
+    const retry = nextRefreshAt ? mmss(nextRefreshAt - now) : "—";
+    line = "USGS fetch FAILED " + failT + " | Last good: " + goodT + " (" + n + " events) | Retry in " + retry + " | Error: " + (lastFetchError || "network");
+  } else if (lastGoodFetchAt) {
+    const fetched = utcStamp(lastGoodFetchAt, true).replace(/(\.\d{3})? UTC/, (m) => (m.indexOf(".") >= 0 ? m : " UTC"));
+    /* always show seconds; add .000 if we only have seconds */
+    const fetchedLine = utcStamp(lastGoodFetchAt, true);
+    const drawn = (mode === "live") ? catalog.filter((e) => passesFilters(e) && !e.simulated).length : visibleLiveCount();
+    const total = unfilteredLiveCount();
+    const filt = magLabel();
+    const filtBit = (magFilter > 2.5 || depthFilter !== "all")
+      ? (filt + (depthFilter !== "all" ? " · " + depthFilter : "") + " (filtered from " + total + ")")
+      : (filt);
+    const retry = nextRefreshAt ? mmss(nextRefreshAt - now) : "—";
+    line = "USGS fetched " + fetchedLine + " | Window: last 24h | " + drawn + " events " + filtBit + " | Next refresh in " + retry + " | Source: earthquake.usgs.gov";
+    if (started && !playing) line += " | PAUSED — feed still refreshing in background";
+  } else {
+    line = "USGS feed: waiting… | Source: earthquake.usgs.gov";
+  }
+  el.textContent = line;
+  /* Live ▶ enabled state */
+  const liveBtn = $("btn-live-now");
+  if (liveBtn) {
+    const atLive = mode === "live" && !isReplayScrub() && feedState === "ok";
+    liveBtn.disabled = !!atLive;
+  }
+  const scrub = $("scrub");
+  const msg = $("scrub-disabled-msg");
+  const sim = isSimPlaying();
+  if (scrub) {
+    scrub.disabled = !!sim || (mode === "live" && !catalog.length && !liveEvents.length);
+    scrub.classList.toggle("disabled-sim", !!sim);
+  }
+  if (msg) msg.classList.toggle("show", !!sim);
+  setModeBanner();
+}
+
+function showFeedToast(show, text) {
+  const el = $("feed-toast");
+  if (!el) return;
+  if (show) {
+    $("feed-toast-text").textContent = text;
+    el.classList.add("show");
+  } else el.classList.remove("show");
+}
+function showOfflineMsg(show) {
+  const el = $("offline-msg");
+  if (!el) return;
+  el.classList.toggle("show", !!show);
+  offlineNoCache = !!show;
+}
+
+function readFeedCache() {
+  try {
+    const raw = localStorage.getItem(FEED_CACHE_KEY);
+    if (!raw) return null;
+    const o = JSON.parse(raw);
+    if (!o || !o.data || !Array.isArray(o.data.features)) return null;
+    return o;
+  } catch (e) { return null; }
+}
+function writeFeedCache(data, fetchedAt) {
+  try { localStorage.setItem(FEED_CACHE_KEY, JSON.stringify({ data, fetchedAt })); } catch (e) { /* quota */ }
+}
+
+async function sha256Hex(str) {
+  if (!window.crypto || !crypto.subtle) return "";
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function ingestFeedData(data, fetchedAt, { autoplay, silent } = {}) {
+  const { list, dropped } = parseFeatures(data.features, "usgs-");
+  if (!list.length) throw new Error("Feed returned no events");
+  const prevIds = lastPollIds;
+  liveEvents = list;
+  lastPollIds = new Set(list.map((e) => e.id));
+  lastGoodFetchAt = fetchedAt;
+  lastGoodCount = list.length;
+  lastFetchError = "";
+  feedState = "ok";
+  consecutiveFailures = 0;
+  showFeedToast(false);
+  showOfflineMsg(false);
+  writeFeedCache(data, fetchedAt);
+  const newest = list[list.length - 1].time;
+  const oldest = list[0].time;
+  const windowStart = Math.min(oldest, newest - 86400000);
+  const windowEnd = Math.max(newest, Date.now());
+  if (mode === "live") {
+    const visible = list.filter(passesFilters);
+    const newOnes = visible.filter((e) => !prevIds.has(e.id) && prevIds.size);
+    if (newOnes.length && started) {
+      for (const ev of newOnes) {
+        if (!appeared.has(ev.id)) appearEvent(ev, { sound: true, look: ev.mag >= 6, gen: generation });
+      }
+      catalog = visible.slice().sort((a, b) => a.time - b.time);
+      t0 = windowStart; t1 = windowEnd;
+      setStatus("Live feed updated — " + visible.length.toLocaleString() + " events in the last 24 hours. " + newOnes.length + " new event" + (newOnes.length === 1 ? "" : "s") + " just rang." + (dropped ? " " + dropped + " without a magnitude omitted." : ""));
+    } else if (!silent || !catalog.length) {
+      setCatalog(visible, windowStart, windowEnd);
+      setStatus("Live feed connected — " + visible.length.toLocaleString() + " events in the last 24 hours." + (dropped ? " " + dropped + " without a magnitude omitted." : "") + " Playing the day as a time-lapse (1 min real = 1 sec audio at 1×). Then the page listens for new events.");
+      if (autoplay) startPlay();
+    }
+  }
+  logLedger("fetch OK", list.length + " events " + magLabel());
+  setFeedStamp();
+  setModeBanner();
+}
+
+function scheduleFeedRefresh(ms) {
+  stopAutoRefresh();
+  nextRefreshAt = Date.now() + ms;
+  refreshTimer = window.setTimeout(() => {
+    refreshTimer = null;
+    if (!document.hidden) fetchLive({ silent: true });
+    else scheduleFeedRefresh(5000);
+  }, ms);
+  setFeedStamp();
+}
+
+async function fetchLive({ silent, autoplay } = {}) {
+  if (loadingLive) return;
+  loadingLive = true;
+  lastFetchAttemptAt = Date.now();
+  if (!silent) setStatus("Listening to USGS…");
+  const ctrl = new AbortController();
+  const timer = window.setTimeout(() => ctrl.abort(), FEED_TIMEOUT_MS);
+  try {
+    const res = await fetch(LIVE_FEED_URL, { cache: "no-store", signal: ctrl.signal });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (!data || !Array.isArray(data.features)) throw new Error("bad JSON");
+    const dateHdr = res.headers.get("Date");
+    const fetchedAt = dateHdr ? Date.parse(dateHdr) : Date.now();
+    ingestFeedData(data, isFinite(fetchedAt) ? fetchedAt : Date.now(), { autoplay, silent });
+    scheduleFeedRefresh(FEED_OK_MS);
+    applyShareQuery();
+  } catch (e) {
+    const name = (e && e.name === "AbortError") ? "timeout" : (e && e.message) || "network";
+    lastFetchError = name;
+    consecutiveFailures += 1;
+    lastFetchAttemptAt = Date.now();
+    const cached = readFeedCache();
+    const had = (liveEvents && liveEvents.length) || (cached && cached.data);
+    if (!liveEvents.length && cached && cached.data) {
+      try {
+        const { list } = parseFeatures(cached.data.features, "usgs-");
+        if (list.length) {
+          liveEvents = list;
+          lastGoodFetchAt = cached.fetchedAt || lastGoodFetchAt;
+          lastGoodCount = list.length;
+          if (mode === "live" && !catalog.length) {
+            const newest = list[list.length - 1].time;
+            const oldest = list[0].time;
+            setCatalog(list.filter(passesFilters), Math.min(oldest, newest - 86400000), Math.max(newest, Date.now()));
+          }
+        }
+      } catch (err) { /* ignore bad cache */ }
+    }
+    if (had || (liveEvents && liveEvents.length)) {
+      feedState = "down";
+      showOfflineMsg(false);
+      if (consecutiveFailures >= 3) {
+        const when = lastGoodFetchAt ? utcStamp(lastGoodFetchAt, false).slice(11, 16) + " UTC" : "the last good fetch";
+        showFeedToast(true, "USGS feed unreachable. Showing last good data from " + when + ".");
+      }
+    } else {
+      feedState = "offline";
+      showOfflineMsg(true);
+      if (mode === "live") setStatus("No cached USGS data. Connect to load live feed.");
+    }
+    logLedger("fetch FAILED", lastFetchError + (lastGoodFetchAt ? " — last good " + new Date(lastGoodFetchAt).toISOString() : " — no cache"));
+    const backoff = FEED_BACKOFF_S[Math.min(consecutiveFailures - 1, FEED_BACKOFF_S.length - 1)] * 1000;
+    scheduleFeedRefresh(backoff);
+    setModeBanner();
+    setFeedStamp();
+  } finally {
+    window.clearTimeout(timer);
+    loadingLive = false;
+  }
+}
+
+function applyMagFilter(v) {
+  const prev = magFilter;
+  magFilter = Number(v) || 2.5;
+  const sel = $("filt-mag");
+  if (sel) sel.value = String(magFilter);
+  if (mode === "live" && liveEvents.length) {
+    const newest = liveEvents[liveEvents.length - 1].time;
+    const oldest = liveEvents[0].time;
+    const keptHead = playhead;
+    setCatalog(liveEvents.filter(passesFilters), Math.min(oldest, newest - 86400000), Math.max(newest, Date.now()));
+    playhead = Math.min(t1, Math.max(t0, keptHead));
+    resetAppearedToPlayhead({ sound: false });
+    syncScrub();
+  } else if (catalog.length) {
+    /* re-apply visibility by resetting appeared for non-passing? century is all M6+ */
+    resetAppearedToPlayhead({ sound: false });
+  }
+  if (prev !== magFilter) logLedger("filter changed", magLabel());
+  setFeedStamp();
+  setModeBanner();
+  placeLiveMarkers && liveOverlayOn ? placeLiveMarkers() : null;
+}
+function applyDepthFilter(v) {
+  const prev = depthFilter;
+  depthFilter = v || "all";
+  const sel = $("filt-depth");
+  if (sel) sel.value = depthFilter;
+  applyMagFilter(magFilter);
+  if (prev !== depthFilter) logLedger("filter changed", "depth " + depthFilter);
+}
+
+function jumpScrubTo(ms, { play, replay } = {}) {
+  if (isSimPlaying()) return;
+  playhead = Math.min(t1, Math.max(t0, ms));
+  resetAppearedToPlayhead({ sound: false });
+  syncScrub();
+  updateReadout();
+  setModeBanner();
+  if (play) startPlay();
+  else pausePlay();
+  setFeedStamp();
+}
+function jumpToLiveEdge() {
+  if (mode !== "live") setMode("live");
+  t1 = Math.max(t1, Date.now());
+  playhead = t1;
+  resetAppearedToPlayhead({ sound: false });
+  syncScrub();
+  startPlay();
+  setModeBanner();
+  setFeedStamp();
+}
+function jumpScrubStart() {
+  jumpScrubTo(t0, { play: true });
+}
+
+function eventsInHour(ms) {
+  const a = Math.floor(ms / 3600000) * 3600000;
+  const b = a + 3600000;
+  return catalog.filter((e) => e.time >= a && e.time < b && passesFilters(e)).length;
+}
+function positionScrubTooltip(clientX) {
+  const tip = $("scrub-tooltip");
+  const el = $("scrub");
+  if (!tip || !el) return;
+  const rect = el.getBoundingClientRect();
+  const t = t0 + ((t1 - t0) * (Number(el.value) / 1000));
+  tip.textContent = utcStamp(t, false).replace(/:\d{2} UTC/, " UTC") + " — " + eventsInHour(t) + " events in this hour";
+  const x = Math.max(0, Math.min(rect.width - 8, clientX - rect.left));
+  tip.style.left = x + "px";
+  tip.classList.add("show");
+}
+
+/* ---- Sound: depth = pitch, magnitude = gain + decay ---- */
+/* freq = 880 * (0.5 ^ (depth / 300)), clamped 180–920 Hz. */
+const bellFreq = (k) => {
+  const depth = Math.max(0, Number(k && k.depth) || 0);
+  return Math.max(180, Math.min(920, 880 * Math.pow(0.5, depth / 300)));
+};
+function eventGain(mag) { return clamp(0.15 + (Number(mag) - 2.5) * 0.12, 0.15, 1.0); }
+function eventDecay(mag) {
+  const m = Number(mag);
+  if (m >= 7) return 8.0;
+  if (m >= 6) return 5.0;
+  if (m >= 5) return 3.2;
+  if (m >= 4) return 2.0;
+  return 1.2;
+}
+const bellDecay = (k) => eventDecay(k && k.mag);
+const bellPan = (k) => clamp(((k && k.lon) || 0) - HOME.lon, -180, 180) / 180;
+
+function makeImpulse(ctx, seconds) {
+  const rate = ctx.sampleRate;
+  const n = Math.max(1, Math.floor(rate * seconds));
+  const buf = ctx.createBuffer(2, n, rate);
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
+  }
+  return buf;
+}
+function setupReverb(ctx) {
+  if (reverbNode) return;
+  reverbNode = ctx.createConvolver();
+  reverbNode.buffer = makeImpulse(ctx, 1.6);
+  reverbGain = ctx.createGain();
+  reverbGain.gain.value = 0;
+  dryGain = ctx.createGain();
+  dryGain.gain.value = 1;
+  reverbNode.connect(reverbGain);
+  reverbGain.connect(masterGain);
+  dryGain.connect(masterGain);
+}
+
+async function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = muted ? 0 : volume / 100;
+    masterGain.connect(audioCtx.destination);
+    setupReverb(audioCtx);
+  }
+  if (audioCtx.state === "suspended") await audioCtx.resume();
+  if (masterGain) masterGain.gain.setTargetAtTime(muted ? 0 : volume / 100, audioCtx.currentTime, 0.03);
+  if (!reverbNode) setupReverb(audioCtx);
+  audioReady = true;
+  return audioCtx;
+}
+
+function stealOldestBell(ctx) {
+  if (activeBells.length < MAX_BELL_VOICES) return;
+  const old = activeBells.shift();
+  if (!old) return;
+  try {
+    const t = ctx.currentTime;
+    old.gains.forEach((g) => { try { g.gain.cancelScheduledValues(t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08); } catch (e) {} });
+  } catch (e) {}
+}
+
+function ringMappedBell({ freq, gain, decay, pan, reverbMix, announce, label }) {
+  lastBellInfo = { freq, gain, decay, pan, reverbMix, at: Date.now(), label: label || "" };
+  const ctx = audioCtx;
+  if (!ctx || !dryGain) return lastBellInfo;
+  stealOldestBell(ctx);
+  const t0 = ctx.currentTime;
+  const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  if (panner) { panner.pan.value = clamp(pan, -1, 1); panner.connect(dryGain); if (reverbNode) panner.connect(reverbNode); }
+  const out = panner || dryGain;
+  if (reverbGain) reverbGain.gain.setTargetAtTime(clamp(reverbMix, 0, 0.6), t0, 0.01);
+  const partials = [{ mult: 1, gain: 1 }, { mult: 2.76, gain: 0.42 }, { mult: 5.4, gain: 0.16 }];
+  const nodes = [], gains = [];
+  const g0 = Math.max(0.0001, gain);
+  partials.forEach((p) => {
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq * p.mult, t0);
+    const g = ctx.createGain();
+    const peak = g0 * p.gain;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
+    osc.connect(g); g.connect(out);
+    osc.start(t0); osc.stop(t0 + decay + 0.1);
+    nodes.push(osc); gains.push(g);
+  });
+  const voice = { nodes, gains };
+  activeBells.push(voice);
+  voices.add(voice);
+  window.setTimeout(() => { voices.delete(voice); activeBells = activeBells.filter((v) => v !== voice); }, decay * 1000 + 300);
+  if (announce && label) setNowPlaying(label);
+  return lastBellInfo;
+}
+
+async function ringBell(k, gen, announce = true) {
+  const ctx = await ensureAudio();
+  if (!ctx || generation !== gen) return;
+  const freq = bellFreq(k);
+  const decay = eventDecay(k.mag);
+  const gain = eventGain(k.mag);
+  const pan = bellPan(k);
+  const dist = haversineKm(k.lat, k.lon, HOME.lat, HOME.lon);
+  const reverbMix = clamp(dist / 20000, 0, 0.6);
+  const label = "M" + fmtMag(k.mag) + " — " + k.place + " · " + Math.round(freq) + " Hz · " + decay.toFixed(1) + "s decay";
+  ringMappedBell({ freq, gain, decay, pan, reverbMix, announce, label });
+  if (peakChimeOn && !k.simulated && k.kind == null) maybePeakChime(k, gen);
+}
+
+async function ringHomeBell(gen) {
+  const g = gen !== undefined ? gen : generation;
+  const ctx = await ensureAudio();
+  if (!ctx || generation !== g) return;
+  /* Reference: 10 km, M4.0, 880 Hz, gain 0.33, decay 2.0s */
+  const label = "Reference — Northern NB — 10 km — M4.0 — 880 Hz";
+  ringMappedBell({ freq: 880, gain: eventGain(4.0), decay: 2.0, pan: 0, reverbMix: 0, announce: true, label });
+  const el = $("ref-label");
+  if (el) el.textContent = label;
+}
+
+async function ringPeakBell(peak, { gain, announce } = {}) {
+  const ctx = await ensureAudio();
+  if (!ctx || !peak) return;
+  const v = peak;
+  const g = gain != null ? gain : 0.4;
+  const label = "Peak: " + peak.name + " — Bell " + peak.bell + " — " + peak.bellFreq + " Hz";
+  ringMappedBell({ freq: peak.bellFreq, gain: g, decay: peak.bellDecay, pan: bellPan(peak), reverbMix: 0.1, announce: announce !== false, label });
+}
+
+function maybePeakChime(ev, gen) {
+  let best = null, bestD = 200;
+  PEAKS.forEach((p) => {
+    const d = haversineKm(ev.lat, ev.lon, p.lat, p.lon);
+    if (d < bestD) { bestD = d; best = p; }
+  });
+  if (!best) return;
+  window.setTimeout(() => {
+    if (generation !== gen) return;
+    ringPeakBell(best, { gain: 0.15, announce: false });
+  }, 500);
+}
+
+function setMuted(on) {
+  muted = on;
+  const label = on ? "Sound: OFF" : "Sound: ON";
+  if ($("btn-mute")) {
+    $("btn-mute").textContent = label;
+    $("btn-mute").setAttribute("aria-pressed", on ? "false" : "true");
+  }
+  const sel = $("filt-sound");
+  if (sel && sel.value !== (on ? "off" : "on")) sel.value = on ? "off" : "on";
+  if (!on) ensureAudio();
+  if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(on ? 0 : volume / 100, audioCtx.currentTime, 0.03);
+}
+
+function setPeakChime(on) {
+  peakChimeOn = !!on;
+  const btn = $("btn-peak-chime");
+  if (btn) {
+    btn.textContent = peakChimeOn ? "Peak Chime: ON" : "Peak Chime: OFF";
+    btn.setAttribute("aria-pressed", peakChimeOn ? "true" : "false");
+    btn.title = peakChimeOn ? "Nearby events also chime their nearest peak at low volume" : "Peak Chime is off";
+  }
+}
+
+async function copyText(str) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(str); return true; }
+  } catch (e) {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = str; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove(); return true;
+  } catch (e) { return false; }
+}
+
+function receiptModeLabel(ev) {
+  if (ev && ev.simulated) return "SIMULATED — GHOST, NOT A REAL EVENT";
+  if (isSimPlaying()) return "SIMULATED — GHOST, NOT A REAL EVENT";
+  if (isReplayScrub()) return "REPLAY";
+  if (mode === "live" && feedState === "ok") return "LIVE";
+  if (mode === "century") return "CENTURY";
+  if (mode === "continue") return "LIVE"; /* still real catalogue */
+  return "LIVE";
+}
+
+async function fillReceipt(ev) {
+  currentReceiptEvent = ev;
+  const realBox = $("receipt-real");
+  const simBox = $("receipt-sim");
+  const badge = $("card-sim");
+  if (ev.simulated) {
+    if (realBox) realBox.hidden = true;
+    if (simBox) simBox.hidden = false;
+    if (badge) badge.classList.add("show");
+    $("card-mag").textContent = ev.mag != null ? ("M" + fmtMag(ev.mag)) : "Simulated";
+    receiptCopyText = "";
+    receiptHashFull = "";
+    return;
+  }
+  if (realBox) realBox.hidden = false;
+  if (simBox) simBox.hidden = true;
+  if (badge) badge.classList.remove("show");
+  $("receipt-header").textContent = "EVENT RECEIPT — USGS";
+  $("card-mag").textContent = "M " + fmtMag(ev.mag) + " — " + utcStamp(ev.time, false);
+  $("card-place").textContent = ev.place || "";
+  $("rcpt-mag").textContent = String(ev.mag);
+  $("rcpt-utc").textContent = utcStamp(ev.time, true);
+  $("rcpt-local").textContent = localStamp(ev.time);
+  $("rcpt-lat").textContent = fmtLat(ev.lat);
+  $("rcpt-lon").textContent = fmtLon(ev.lon);
+  $("rcpt-depth").textContent = (ev.depth != null ? Number(ev.depth).toFixed(1) + " km" : "—") + " — " + depthBand(ev.depth);
+  $("rcpt-place").textContent = ev.place || "";
+  $("rcpt-id").textContent = ev.id || "—";
+  const url = ev.url || (ev.id ? "https://earthquake.usgs.gov/earthquakes/eventpage/" + ev.id : "");
+  const link = $("rcpt-url");
+  if (link) { link.href = url; link.textContent = url; }
+  $("rcpt-source").textContent = "USGS — earthquake.usgs.gov";
+  $("rcpt-mode").textContent = receiptModeLabel(ev);
+  const raw = ev.rawJson || JSON.stringify({
+    id: ev.id, type: "Feature",
+    properties: { mag: ev.mag, place: ev.place, time: ev.time, url: ev.url },
+    geometry: { type: "Point", coordinates: [ev.lon, ev.lat, ev.depth] }
+  });
+  const hash = ev.hash || await sha256Hex(raw);
+  ev.hash = hash;
+  receiptHashFull = hash;
+  $("rcpt-hash").textContent = hash ? (hash.slice(0, 12) + "…") : "unavailable";
+  $("rcpt-hash").title = hash || "";
+  const modeStr = receiptModeLabel(ev);
+  receiptCopyText = [
+    "BellNet — Event Receipt",
+    "Magnitude: " + ev.mag,
+    "Time UTC: " + utcStamp(ev.time, false),
+    "Lat: " + Number(ev.lat).toFixed(4) + "    Lon: " + Number(ev.lon).toFixed(4),
+    "Depth: " + (ev.depth != null ? Number(ev.depth).toFixed(1) + " km" : "—") + " — " + depthBandShort(ev.depth),
+    "Place: " + (ev.place || ""),
+    "USGS ID: " + (ev.id || ""),
+    "USGS: " + url,
+    "Mode: " + modeStr,
+    "Source: USGS earthquake.usgs.gov",
+    "BellNet does not predict earthquakes. Bell is sonification, not waveform.",
+    "Hash: " + (hash || "unavailable")
+  ].join("\n");
+  const usgsLink = $("card-link");
+  if (usgsLink) {
+    if (url) { usgsLink.href = url; usgsLink.style.display = "none"; }
+  }
+}
+
+async function openCard(ev) {
+  if (ev && ev.kind === "peak") { openMountainPanel(ev); return; }
+  closeMountainPanel();
+  const card = $("event-card");
+  card.hidden = false;
+  card.classList.add("open");
+  if (ev.kind === "home" || ev.id === "ref-nb") {
+    $("receipt-real").hidden = false;
+    $("receipt-sim").hidden = true;
+    $("receipt-header").textContent = "REFERENCE BELL";
+    $("card-mag").textContent = "Reference bell · E2";
+    $("card-place").textContent = "Northern New Brunswick, Canada";
+    ["rcpt-mag","rcpt-utc","rcpt-local","rcpt-id","rcpt-hash"].forEach((id) => { const n=$(id); if(n) n.textContent="—"; });
+    $("rcpt-lat").textContent = fmtLat(HOME.lat);
+    $("rcpt-lon").textContent = fmtLon(HOME.lon);
+    $("rcpt-depth").textContent = "Generic reference point";
+    $("rcpt-place").textContent = "Northern New Brunswick, Canada";
+    $("rcpt-source").textContent = "BellNet reference — not a USGS event";
+    $("rcpt-mode").textContent = "REFERENCE";
+    $("rcpt-url").removeAttribute("href"); $("rcpt-url").textContent = "—";
+    $("receipt-actions") && ($("receipt-actions").querySelectorAll("button").forEach((b) => {
+      if (b.id === "btn-receipt-close") b.hidden = false;
+      else if (b.id !== "btn-aftershock") b.hidden = true;
+    }));
+    $("btn-aftershock").hidden = true;
+    $("card-link").style.display = "none";
+    const gm = $("ground-move"); if (gm) { gm.hidden = true; gm.innerHTML = ""; }
+    const badge = $("card-sim"); if (badge) badge.classList.remove("show");
+    return;
+  }
+  $("receipt-actions") && $("receipt-actions").querySelectorAll("button").forEach((b) => { b.hidden = false; });
+  await fillReceipt(ev);
+  if (ev.simulated) {
+    $("btn-copy-receipt").hidden = true;
+    $("btn-copy-usgs").hidden = true;
+    $("btn-share-moment").hidden = true;
+    $("btn-aftershock").hidden = true;
+    $("card-link").style.display = "none";
+    const gm = $("ground-move"); if (gm) { gm.hidden = true; gm.innerHTML = ""; }
+  } else {
+    $("btn-copy-receipt").hidden = false;
+    $("btn-copy-usgs").hidden = false;
+    $("btn-share-moment").hidden = false;
+    const ab = $("btn-aftershock");
+    if (ab) {
+      const ok = !ev.kind && !ev.simulated && ev.mag >= 7;
+      ab.hidden = !ok;
+      ab.dataset.id = ok ? ev.id : "";
+    }
+    $("card-link").style.display = "none";
+    setPassTargetFromEvent(ev);
+    renderGroundMove(ev);
+    logLedger("receipt opened", ev.id || "");
+  }
+}
+
+function closeCard() {
+  const card = $("event-card");
+  if (card) { card.hidden = true; card.classList.remove("open"); }
+  currentReceiptEvent = null;
+}
+
+async function copyReceipt() {
+  if (!receiptCopyText) return false;
+  const ok = await copyText(receiptCopyText);
+  return ok;
+}
+async function copyUsgsLink() {
+  const ev = currentReceiptEvent;
+  if (!ev) return false;
+  const url = ev.url || (ev.id ? "https://earthquake.usgs.gov/earthquakes/eventpage/" + ev.id : "");
+  return copyText(url);
+}
+function shareMoment() {
+  const ev = currentReceiptEvent;
+  if (!ev || ev.simulated) return "";
+  const t = new Date(ev.time).toISOString().replace(/\.\d+Z$/, "Z");
+  const u = new URL(window.location.href);
+  u.searchParams.set("t", t);
+  u.searchParams.set("event", ev.id);
+  shareUrl = u.toString();
+  try { history.replaceState({}, "", u.pathname + u.search + u.hash); } catch (e) {}
+  copyText(shareUrl);
+  logLedger("share link created", "t=" + t + "&event=" + ev.id);
+  return shareUrl;
+}
+
+function applyShareQuery() {
+  if (queryShareApplied) return;
+  const u = new URL(window.location.href);
+  const t = u.searchParams.get("t");
+  const evId = u.searchParams.get("event");
+  if (!t && !evId) return;
+  const when = t ? Date.parse(t) : NaN;
+  const tryOpen = () => {
+    const ev = (evId && (catalog.find((e) => e.id === evId) || liveEvents.find((e) => e.id === evId) || (centuryEvents || []).find((e) => e.id === evId)));
+    if (isFinite(when) && mode === "live") {
+      t1 = Math.max(t1, Date.now());
+      jumpScrubTo(when, { play: false });
+    } else if (ev && ev.time) {
+      jumpScrubTo(ev.time, { play: false });
+    }
+    if (ev) {
+      if (!appeared.has(ev.id)) { appeared.add(ev.id); spawnRing(ev); }
+      openCard(ev);
+      queryShareApplied = true;
+      setModeBanner();
+      return true;
+    }
+    if (isFinite(when)) { queryShareApplied = true; setModeBanner(); return true; }
+    return false;
+  };
+  if (tryOpen()) return;
+  /* Event may live in the century catalogue. */
+  if (evId && !centuryLoaded) {
+    loadCentury().then(() => {
+      const ev = (centuryEvents || []).find((e) => e.id === evId);
+      if (ev) {
+        setMode("century");
+        waitCentury && waitCentury().then(() => {
+          jumpToEvent && jumpToEvent(ev.place ? ev.place : ev.id);
+          playhead = ev.time;
+          resetAppearedToPlayhead({ sound: false });
+          openCard(ev);
+          queryShareApplied = true;
+          setModeBanner();
+        }).catch(() => {
+          openCard(ev);
+          queryShareApplied = true;
+        });
+      }
+    });
+  }
+}
+
+async function openMountainPanel(peak) {
+  closeCard();
+  const panel = $("mountain-panel");
+  if (!panel || !peak) return;
+  const p = PEAKS.find((x) => x.name === peak.name) || peak;
+  panel.classList.add("open");
+  $("mtn-title").textContent = "Peak: " + p.name + " — Bell " + p.bell + " — " + p.bellFreq + " Hz";
+  $("mtn-body").textContent = "Loading last 30 days within 200 km…";
+  $("mtn-hear").onclick = () => ringPeakBell(p, { announce: true });
+  $("mtn-show").onclick = () => showPeakView(p);
+  $("mtn-close").onclick = () => closeMountainPanel();
+  ringPeakBell(p, { announce: true });
+  try {
+    const end = new Date();
+    const start = new Date(end.getTime() - 30 * 86400000);
+    const url = "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=" + start.toISOString().slice(0, 19) +
+      "&endtime=" + end.toISOString().slice(0, 19) + "&minmagnitude=2.5&latitude=" + p.lat + "&longitude=" + p.lon +
+      "&maxradiuskm=200&orderby=time-asc&limit=20000";
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), 15000);
+    const res = await fetch(url, { signal: ctrl.signal });
+    window.clearTimeout(timer);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const { list } = parseFeatures(data.features, "peak-");
+    p._near30 = list;
+    const n = list.length;
+    const largest = list.slice().sort((a, b) => b.mag - a.mag)[0];
+    const last = list[list.length - 1];
+    const dist = (ev) => Math.round(haversineKm(ev.lat, ev.lon, p.lat, p.lon));
+    let html = "Last 30 days within 200 km: " + n + " events M2.5+";
+    if (largest) html += "\nLargest in 30d: M " + fmtMag(largest.mag) + " — " + utcStamp(largest.time, false) + " — " + dist(largest) + " km away";
+    else html += "\nLargest in 30d: none";
+    if (last) html += "\nLast event: M " + fmtMag(last.mag) + " — " + utcStamp(last.time, false) + " — " + dist(last) + " km";
+    else html += "\nLast event: none";
+    $("mtn-body").textContent = html;
+  } catch (e) {
+    $("mtn-body").textContent = "Could not load the 30-day USGS count for this peak. No numbers were invented.";
+  }
+}
+function closeMountainPanel() {
+  const panel = $("mountain-panel");
+  if (panel) panel.classList.remove("open");
+}
+function clearPeakView() {
+  peakViewName = "";
+  if (peakViewRings && peakViewRings.length && scene) {
+    /* rings are spawned into the normal ring pool; just clear the label */
+  }
+  peakViewRings = [];
+  setModeBanner();
+}
+function showPeakView(p) {
+  const list = p._near30 || [];
+  peakViewName = p.name;
+  setModeBanner();
+  list.forEach((ev) => {
+    if (!appeared.has(ev.id)) {
+      ev._peakView = true;
+      spawnRing(ev);
+      appeared.add(ev.id);
+    }
+  });
+  logLedger("filter changed", "PEAK VIEW — " + p.name + " · " + list.length + " events");
+}
+
+function bindOpt73Ui() {
+  attachPeakVoices();
+  const mag = $("filt-mag");
+  if (mag) mag.addEventListener("change", (e) => applyMagFilter(e.target.value));
+  const dep = $("filt-depth");
+  if (dep) dep.addEventListener("change", (e) => applyDepthFilter(e.target.value));
+  const snd = $("filt-sound");
+  if (snd) snd.addEventListener("change", (e) => setMuted(e.target.value === "off"));
+  $("btn-peak-chime") && $("btn-peak-chime").addEventListener("click", () => setPeakChime(!peakChimeOn));
+  $("btn-ring-ref") && $("btn-ring-ref").addEventListener("click", () => { if (muted) { /* still ring into lastBell; unmute not forced */ } ringHomeBell(); });
+  $("btn-ledger") && $("btn-ledger").addEventListener("click", () => openLedger());
+  $("ledger-close") && $("ledger-close").addEventListener("click", () => openLedger(false));
+  $("ledger-clear") && $("ledger-clear").addEventListener("click", () => { ledger = []; logLedger("filter changed", "log cleared"); ledger = ledger.slice(-1); $("ledger-log").textContent = ""; });
+  $("ledger-copy") && $("ledger-copy").addEventListener("click", () => copyText($("ledger-log").textContent || ""));
+  $("ledger-export") && $("ledger-export").addEventListener("click", () => {
+    const csv = ledgerCSV();
+    const blob = new Blob([csv], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "bellnet-ledger.csv";
+    a.click();
+    window.__LAST_LEDGER_CSV__ = csv;
+  });
+  $("btn-copy-receipt") && $("btn-copy-receipt").addEventListener("click", () => copyReceipt());
+  $("btn-copy-usgs") && $("btn-copy-usgs").addEventListener("click", () => copyUsgsLink());
+  $("btn-share-moment") && $("btn-share-moment").addEventListener("click", () => shareMoment());
+  $("btn-receipt-close") && $("btn-receipt-close").addEventListener("click", () => closeCard());
+  $("btn-sim-close") && $("btn-sim-close").addEventListener("click", () => closeCard());
+  $("toast-retry") && $("toast-retry").addEventListener("click", () => { showFeedToast(false); fetchLive({ silent: false }); });
+  $("toast-keep") && $("toast-keep").addEventListener("click", () => showFeedToast(false));
+  $("btn-scrub-start") && $("btn-scrub-start").addEventListener("click", () => jumpScrubStart());
+  $("btn-live-now") && $("btn-live-now").addEventListener("click", () => jumpToLiveEdge());
+  const scrub = $("scrub");
+  if (scrub) {
+    scrub.addEventListener("pointerdown", (e) => {
+      if (isSimPlaying()) return;
+      scrubDragging = true;
+      pausePlay();
+      positionScrubTooltip(e.clientX);
+    });
+    scrub.addEventListener("input", (e) => {
+      const t = t0 + ((t1 - t0) * (Number(e.target.value) / 1000));
+      playhead = t;
+      resetAppearedToPlayhead({ sound: false });
+      updateReadout();
+      setModeBanner();
+      if (e.clientX) positionScrubTooltip(e.clientX);
+    });
+    const endDrag = (e) => {
+      if (!scrubDragging) return;
+      scrubDragging = false;
+      $("scrub-tooltip") && $("scrub-tooltip").classList.remove("show");
+      if (!isSimPlaying()) startPlay();
+    };
+    scrub.addEventListener("pointerup", endDrag);
+    scrub.addEventListener("pointerleave", () => { $("scrub-tooltip") && $("scrub-tooltip").classList.remove("show"); });
+    scrub.addEventListener("pointercancel", endDrag);
+    scrub.addEventListener("mousemove", (e) => { if (scrubDragging || e.buttons) positionScrubTooltip(e.clientX); });
+  }
+  window.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) || "";
+    if (/INPUT|SELECT|TEXTAREA/.test(tag)) return;
+    if (e.code === "Space") { e.preventDefault(); if (playing) pausePlay(); else startPlay(); setModeBanner(); }
+    if (e.code === "ArrowLeft") { jumpScrubTo(playhead - 5 * 60000, { play: playing }); }
+    if (e.code === "ArrowRight") { jumpScrubTo(playhead + 5 * 60000, { play: playing }); }
+    if (e.key === "l" || e.key === "L") jumpToLiveEdge();
+  });
+  if (!stampTimer) stampTimer = window.setInterval(() => {
+    if (mode === "live") t1 = Math.max(t1, Date.now());
+    setFeedStamp();
+  }, 1000);
+  setPeakChime(false);
+  if (typeof syncSpeedLabels === "function") syncSpeedLabels();
+  if (typeof setMuted === "function") setMuted(muted);
+  setFeedStamp();
+  setModeBanner();
+}
+
+
+
+bindOpt73Ui();
+function startAutoRefresh() { scheduleFeedRefresh(FEED_OK_MS); }
+
 $("btn-start").addEventListener("click", onStart);
 $("btn-play").addEventListener("click", startPlay);
 $("btn-pause").addEventListener("click", pausePlay);
@@ -2893,20 +3961,8 @@ $("mode-century").addEventListener("click", () => setMode("century"));
 $("mode-continue").addEventListener("click", () => setMode("continue"));
 $("btn-resim").addEventListener("click", () => enterContinue({ redraw: true }));
 $("card-close").addEventListener("click", closeCard);
-$("scrub").addEventListener("input", (e) => {
-  if (!catalog.length) return;
-  const was = playing;
-  playing = false;
-  const u = Number(e.target.value) / 1000;
-  playhead = t0 + u * (t1 - t0);
-  resetAppearedToPlayhead({ sound: false });
-  updateReadout();
-  if (was) {
-    /* Stay paused while scrubbing; user can press Play. */
-    $("btn-play").disabled = false;
-    $("btn-pause").disabled = true;
-  }
-});
+$("mtn-close-2") && $("mtn-close-2").addEventListener("click", () => closeMountainPanel());
+/* scrub listeners bound in bindOpt73Ui (auto-pause on drag, play on release) */
 
 window.__BELLNET_GLOBE__ = {
   get ready() { return globeReady; },
@@ -2972,6 +4028,51 @@ window.__BELLNET_GLOBE__ = {
   get kpNow() { return kpNow; },
   get kpCorr() { return kpCorr; },
   get passText() { const el = $("sat-pass"); return el ? el.textContent : ""; },
+  get bannerText() { return (($("banner-main")?.textContent || "") + " | " + ($("banner-sub")?.textContent || "")).trim(); },
+  get bannerClass() { return $("mode-banner")?.className || ""; },
+  get feedStamp() { return $("feed-stamp")?.textContent || ""; },
+  get receiptText() { return receiptCopyText; },
+  get receiptHash() { return receiptHashFull; },
+  get receiptHeader() { return $("receipt-header")?.textContent || $("receipt-sim")?.innerText || ""; },
+  get receiptVisible() { return !!($("event-card") && !$("event-card").hidden && $("event-card").classList.contains("open")); },
+  get simReceiptOpen() { return !!($("receipt-sim") && !$("receipt-sim").hidden); },
+  get copyReceiptVisible() { return !!($("btn-copy-receipt") && !$("btn-copy-receipt").hidden && $("receipt-real") && !$("receipt-real").hidden); },
+  copyReceipt,
+  copyUsgsLink,
+  shareMoment,
+  get shareUrl() { return shareUrl; },
+  ledgerCSV,
+  get ledgerText() { return $("ledger-log")?.textContent || ""; },
+  openLedger,
+  ringReference: () => ringHomeBell(),
+  get lastBell() { return lastBellInfo; },
+  ringTestEvent: async (opts) => {
+    await ensureAudio();
+    const ev = { mag: opts.mag, depth: opts.depth, lat: opts.lat ?? HOME.lat, lon: opts.lon ?? HOME.lon, place: opts.place || "test", id: "test-bell" };
+    generation += 0;
+    await ringBell(ev, generation, true);
+    return lastBellInfo;
+  },
+  jumpLive: jumpToLiveEdge,
+  jumpScrubTo,
+  setMagFilter: applyMagFilter,
+  setDepthFilter: applyDepthFilter,
+  setPeakChime,
+  openPeak: (name) => {
+    const p = PEAKS.find((x) => x.name.toLowerCase() === String(name).toLowerCase()) || PEAKS[0];
+    return openMountainPanel(p);
+  },
+  get peakChimeOn() { return peakChimeOn; },
+  get peakViewName() { return peakViewName; },
+  get mountainText() { return (($("mtn-title")?.textContent || "") + "\n" + ($("mtn-body")?.textContent || "")).trim(); },
+  fetchLive,
+  get feedState() { return feedState; },
+  get consecutiveFailures() { return consecutiveFailures; },
+  get lastGoodFetchAt() { return lastGoodFetchAt; },
+  get toastOpen() { return $("feed-toast")?.classList.contains("show"); },
+  get refLabel() { return $("ref-label")?.textContent || ""; },
+  applyShareQuery,
+
   openSatByName: (name) => {
     const rec = satRecords.find((r) => r.name === name) || satRecords.find((r) => r.name.toLowerCase().includes(String(name || "").toLowerCase()));
     if (rec) {
