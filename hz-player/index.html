@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0614">
+<meta name="color-scheme" content="dark">
+<title>Hz Player — JAY.01</title>
+<meta name="description" content="A self-contained tone and bell-strike player. Set a frequency, play a waveform, strike a bell, and download a WAV.">
+<style>
+  :root {
+    --night: #0a0614;
+    --night-2: #120a24;
+    --surface: #171029;
+    --surface-2: #221840;
+    --purple: #3b2168;
+    --gold: #e8b64c;
+    --gold-soft: #f6d98a;
+    --cream: #fff7e8;
+    --mist: #c9bfe0;
+    --muted: #a99dc4;
+    --cyan: #5cecff;
+    --line: rgba(232, 182, 76, 0.28);
+    --ink: #fff7e8;
+    --danger: #f0c27a;
+    --safe: max(16px, env(safe-area-inset-bottom));
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--night); color: var(--ink); }
+  body {
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 20px 16px calc(28px + var(--safe));
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 8%, rgba(232, 182, 76, 0.14), transparent 62%),
+      radial-gradient(circle at 15% 88%, rgba(92, 236, 255, 0.06), transparent 42%),
+      radial-gradient(circle at 90% 70%, rgba(59, 33, 104, 0.55), transparent 45%),
+      var(--night);
+  }
+  .wrap { width: min(560px, 100%); margin: 0 auto; }
+  header { text-align: center; margin: 4px 0 18px; }
+  .eyebrow {
+    margin: 0 0 8px;
+    color: var(--cyan);
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    font-size: 11px;
+    text-shadow: 0 0 12px rgba(92, 236, 255, 0.45);
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-family: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
+    font-weight: 700;
+    font-size: clamp(28px, 8vw, 40px);
+    letter-spacing: 0.04em;
+    background: linear-gradient(180deg, #fff7e8, var(--gold));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 18px rgba(232, 182, 76, 0.35));
+  }
+  .sub { margin: 0; color: var(--muted); font-size: 15px; }
+  .stage {
+    position: relative;
+    margin: 0 auto 18px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 50%, #1a1230 0%, #0a0614 72%);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4), inset 0 0 40px rgba(232, 182, 76, 0.06);
+  }
+  canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; touch-action: none; }
+  .readout {
+    text-align: center;
+    margin: 0 0 14px;
+  }
+  .hz-big {
+    font-family: Georgia, Palatino, serif;
+    font-size: clamp(36px, 12vw, 56px);
+    line-height: 1;
+    color: var(--gold-soft);
+    text-shadow: 0 0 22px rgba(232, 182, 76, 0.45);
+    font-variant-numeric: tabular-nums;
+  }
+  .hz-big small { font-size: 0.42em; letter-spacing: 0.12em; margin-left: 6px; color: var(--gold); }
+  .lr { margin: 8px 0 0; color: var(--mist); font-size: 13px; min-height: 1.2em; }
+  .panel {
+    background: rgba(23, 16, 41, 0.72);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px;
+    margin: 0 0 14px;
+  }
+  label.block, .label {
+    display: block;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 8px;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 28px;
+    background: transparent;
+    margin: 0;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--cyan), var(--gold));
+    box-shadow: 0 0 10px rgba(92, 236, 255, 0.25);
+  }
+  input[type="range"]::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--cyan), var(--gold));
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    margin-top: -8px;
+    border-radius: 50%;
+    background: var(--cream);
+    border: 2px solid var(--gold);
+    box-shadow: 0 0 12px rgba(232, 182, 76, 0.7);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--cream);
+    border: 2px solid var(--gold);
+    box-shadow: 0 0 12px rgba(232, 182, 76, 0.7);
+  }
+  .freq-row, .nudge-row, .actions, .wave-row, .preset-row, .stereo-row, .vol-row {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  }
+  .freq-row { margin: 12px 0 8px; }
+  .freq-row input[type="number"] {
+    flex: 1 1 140px;
+    min-width: 0;
+    font: 600 20px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--cream);
+    background: var(--night);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .nudge {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--gold-soft);
+    border-radius: 10px;
+    min-width: 52px;
+    min-height: 44px;
+    padding: 8px 10px;
+    font: 600 14px/1 system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .nudge:active, button:active { transform: translateY(1px); }
+  .preset-row { margin-top: 4px; }
+  .chip, .wave, .btn {
+    appearance: none;
+    cursor: pointer;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--mist);
+    min-height: 40px;
+    padding: 8px 14px;
+    font: 600 13px/1 system-ui, sans-serif;
+    letter-spacing: 0.04em;
+  }
+  .chip.on, .wave.on {
+    color: var(--night);
+    background: linear-gradient(180deg, var(--gold-soft), var(--gold));
+    border-color: var(--gold);
+    box-shadow: 0 0 16px rgba(232, 182, 76, 0.4);
+  }
+  .actions { margin: 0 0 14px; }
+  .btn { flex: 1 1 120px; min-height: 48px; font-size: 15px; }
+  .btn.play {
+    color: var(--night);
+    background: linear-gradient(180deg, var(--gold-soft), var(--gold));
+    border-color: var(--gold);
+    box-shadow: 0 0 18px rgba(232, 182, 76, 0.35);
+  }
+  .btn.play.on {
+    color: var(--night);
+    background: linear-gradient(180deg, #9ff6ff, var(--cyan));
+    border-color: var(--cyan);
+    box-shadow: 0 0 18px rgba(92, 236, 255, 0.4);
+  }
+  .btn.strike {
+    color: var(--cyan);
+    border-color: rgba(92, 236, 255, 0.55);
+    background: rgba(92, 236, 255, 0.08);
+  }
+  .btn.down { color: var(--gold-soft); }
+  .wave-row { margin: 0 0 14px; }
+  .wave { flex: 1 1 70px; text-transform: capitalize; }
+  .vol-row { gap: 12px; }
+  .vol-row input[type="range"] { flex: 1; }
+  .vol-val { min-width: 3.2em; text-align: right; color: var(--gold-soft); font-variant-numeric: tabular-nums; }
+  .safety {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--danger);
+    line-height: 1.45;
+  }
+  .stereo-row { margin-top: 12px; gap: 10px; }
+  .stereo-row label { display: flex; align-items: center; gap: 8px; color: var(--cream); font-size: 14px; text-transform: none; letter-spacing: 0; }
+  .stereo-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
+  .stereo-row input[type="number"] {
+    width: 7.2em;
+    font: 16px ui-monospace, Menlo, Consolas, monospace;
+    color: var(--cream);
+    background: var(--night);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .hint { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+  .dl-row { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .dl-row span { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  select {
+    flex: 1 1 140px;
+    min-height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--night);
+    color: var(--cream);
+    padding: 8px 10px;
+    font: 14px system-ui, sans-serif;
+  }
+  footer {
+    margin-top: 22px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 0.02em;
+  }
+  .gold-rule {
+    height: 1px;
+    margin: 0 auto 14px;
+    max-width: 220px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  .err { color: #ffb4b4; font-size: 14px; text-align: center; }
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 3px;
+  }
+  .back {
+    display: inline-block;
+    margin: 0 0 14px;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-size: 11px;
+  }
+  .back:hover { color: var(--cyan); text-shadow: 0 0 12px rgba(92, 236, 255, 0.45); }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="../#software">← Back to Master Nebula</a>
+    <header>
+      <p class="eyebrow">JAY.01</p>
+      <h1>Hz Player</h1>
+      <p class="sub">Tone and bell strike, then download a WAV.</p>
+    </header>
+
+    <div class="stage">
+      <canvas id="viz" width="720" height="720" aria-hidden="true"></canvas>
+    </div>
+
+    <div class="readout">
+      <div class="hz-big" id="hzBig">888.0<small>Hz</small></div>
+      <div class="lr" id="lrLine"></div>
+    </div>
+
+    <div class="panel">
+      <label class="block" for="freqSlider">Frequency (log scale, 20–20,000 Hz)</label>
+      <input id="freqSlider" type="range" min="0" max="1000" step="1" value="0" aria-valuemin="20" aria-valuemax="20000">
+      <div class="freq-row">
+        <input id="freqNum" type="number" inputmode="decimal" min="20" max="20000" step="0.1" value="888" aria-label="Frequency in hertz">
+        <div class="nudge-row" role="group" aria-label="Fine adjust">
+          <button type="button" class="nudge" data-nudge="-1" aria-label="Minus 1 hertz">−1</button>
+          <button type="button" class="nudge" data-nudge="-0.1" aria-label="Minus 0.1 hertz">−0.1</button>
+          <button type="button" class="nudge" data-nudge="0.1" aria-label="Plus 0.1 hertz">+0.1</button>
+          <button type="button" class="nudge" data-nudge="1" aria-label="Plus 1 hertz">+1</button>
+        </div>
+      </div>
+      <div class="preset-row" id="presets" role="group" aria-label="Frequency presets"></div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn play" id="playBtn" aria-pressed="false">Play tone</button>
+      <button type="button" class="btn strike" id="strikeBtn">Strike bell</button>
+    </div>
+
+    <div class="panel">
+      <span class="label" id="waveLabel">Tone waveform</span>
+      <div class="wave-row" id="waves" role="group" aria-labelledby="waveLabel"></div>
+
+      <div class="vol-row">
+        <label class="block" for="volSlider" style="margin:0">Volume</label>
+        <input id="volSlider" type="range" min="0" max="1" step="0.01" value="0.2">
+        <span class="vol-val" id="volVal">0.20</span>
+      </div>
+      <p class="safety">Start quiet. Loud or long tones can damage hearing — especially with headphones.</p>
+
+      <div class="stereo-row">
+        <label for="stereoOn"><input id="stereoOn" type="checkbox"> Stereo offset</label>
+        <label class="block" for="deltaNum" style="margin:0">Δ Hz</label>
+        <input id="deltaNum" type="number" inputmode="decimal" step="0.1" value="4" min="-200" max="200" aria-label="Right-channel offset in hertz">
+      </div>
+      <p class="hint">When on, the left ear is at f and the right ear is at f+Δ. Use headphones. Δ is not applied to a mono download if the box is unchecked.</p>
+
+      <div class="dl-row">
+        <span>Download 10 s</span>
+        <select id="dlKind" aria-label="What to render">
+          <option value="tone">Tone</option>
+          <option value="bell">Bell strike</option>
+        </select>
+        <button type="button" class="btn down" id="dlBtn">Download WAV</button>
+      </div>
+    </div>
+
+    <div class="gold-rule"></div>
+    <footer>Made by JAY.01 with Another Intelligence</footer>
+    <p class="err" id="err" hidden></p>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var FMIN = 20;
+  var FMAX = 20000;
+  var PRESETS = [888, 432, 440, 528, 174, 963];
+  var WAVES = ["sine", "triangle", "square", "sawtooth"];
+  var WAVE_GAIN = { sine: 1, triangle: 0.85, square: 0.32, sawtooth: 0.38 };
+  var PARTIALS = [
+    { r: 0.5,  a: 0.35, d: 3.6 },
+    { r: 1.0,  a: 1.00, d: 2.9 },
+    { r: 1.19, a: 0.55, d: 2.2 },
+    { r: 1.56, a: 0.40, d: 1.8 },
+    { r: 2.0,  a: 0.28, d: 1.4 },
+    { r: 2.51, a: 0.18, d: 1.1 },
+    { r: 3.0,  a: 0.12, d: 0.85 }
+  ];
+  var FADE = 0.045;
+  var DEFAULT_F = 888;
+  var DEFAULT_VOL = 0.2;
+
+  var state = {
+    freq: DEFAULT_F,
+    vol: DEFAULT_VOL,
+    wave: "sine",
+    playing: false,
+    stereo: false,
+    delta: 4,
+    lastKind: "tone"
+  };
+
+  var el = {
+    slider: document.getElementById("freqSlider"),
+    num: document.getElementById("freqNum"),
+    hzBig: document.getElementById("hzBig"),
+    lrLine: document.getElementById("lrLine"),
+    presets: document.getElementById("presets"),
+    waves: document.getElementById("waves"),
+    play: document.getElementById("playBtn"),
+    strike: document.getElementById("strikeBtn"),
+    vol: document.getElementById("volSlider"),
+    volVal: document.getElementById("volVal"),
+    stereoOn: document.getElementById("stereoOn"),
+    delta: document.getElementById("deltaNum"),
+    dlKind: document.getElementById("dlKind"),
+    dl: document.getElementById("dlBtn"),
+    canvas: document.getElementById("viz"),
+    err: document.getElementById("err")
+  };
+
+  var ctx = null;
+  var master = null;
+  var analyser = null;
+  var tone = null;
+  var reduceMotion = false;
+  try {
+    reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch (e) {}
+
+  function clamp(n, a, b) { return Math.min(b, Math.max(a, n)); }
+  function roundHz(f) { return Math.round(f * 10) / 10; }
+  function fmtHz(f) {
+    var x = roundHz(f);
+    return (Math.abs(x - Math.round(x)) < 1e-9) ? x.toFixed(1) : x.toFixed(1);
+  }
+  function sliderFromFreq(f) {
+    return 1000 * Math.log(clamp(f, FMIN, FMAX) / FMIN) / Math.log(FMAX / FMIN);
+  }
+  function freqFromSlider(v) {
+    return FMIN * Math.pow(FMAX / FMIN, Number(v) / 1000);
+  }
+  function channels(f) {
+    var left = clamp(f, FMIN, FMAX);
+    var right = state.stereo ? clamp(f + state.delta, FMIN, FMAX) : left;
+    return { left: left, right: right };
+  }
+  function waveType(name) { return name === "saw" ? "sawtooth" : name; }
+
+  function showErr(msg) {
+    el.err.hidden = !msg;
+    el.err.textContent = msg || "";
+  }
+
+  function ensureAudio() {
+    if (ctx) return ctx;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) {
+      showErr("This browser has no Web Audio API, so the player cannot run.");
+      return null;
+    }
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = state.vol;
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    analyser.smoothingTimeConstant = 0.7;
+    master.connect(analyser);
+    analyser.connect(ctx.destination);
+    return ctx;
+  }
+
+  function resume() {
+    if (!ensureAudio()) return Promise.resolve(null);
+    if (ctx.state === "suspended") return ctx.resume().then(function () { return ctx; });
+    return Promise.resolve(ctx);
+  }
+
+  function fadeGain(g, value, dur) {
+    var now = ctx.currentTime;
+    var d = dur == null ? FADE : dur;
+    g.gain.cancelScheduledValues(now);
+    g.gain.setValueAtTime(g.gain.value, now);
+    g.gain.linearRampToValueAtTime(value, now + d);
+  }
+
+  function stopOscLater(osc, when) {
+    try { osc.stop(when); } catch (e) {}
+    osc.onended = function () {
+      try { osc.disconnect(); } catch (err) {}
+    };
+  }
+
+  function startPair(destination, type, leftF, rightF, t0) {
+    var merger = ctx.createChannelMerger(2);
+    var l = ctx.createOscillator();
+    var r = ctx.createOscillator();
+    l.type = type;
+    r.type = type;
+    l.frequency.setValueAtTime(leftF, t0);
+    r.frequency.setValueAtTime(rightF, t0);
+    l.connect(merger, 0, 0);
+    r.connect(merger, 0, 1);
+    merger.connect(destination);
+    l.start(t0);
+    r.start(t0);
+    return { left: l, right: r, merger: merger };
+  }
+
+  function setPairFreq(pair, leftF, rightF) {
+    if (!pair || !ctx) return;
+    var now = ctx.currentTime;
+    var tau = 0.012;
+    pair.left.frequency.setTargetAtTime(leftF, now, tau);
+    pair.right.frequency.setTargetAtTime(rightF, now, tau);
+  }
+
+  function setPairType(pair, type) {
+    if (!pair) return;
+    pair.left.type = type;
+    pair.right.type = type;
+  }
+
+  function startTone() {
+    if (!ctx || state.playing) return;
+    var ch = channels(state.freq);
+    var g = ctx.createGain();
+    g.gain.value = 0;
+    var type = waveType(state.wave);
+    var pair = startPair(g, type, ch.left, ch.right, ctx.currentTime);
+    g.connect(master);
+    var wg = WAVE_GAIN[type] || 1;
+    fadeGain(g, wg, FADE);
+    tone = { gain: g, pair: pair, type: type };
+    state.playing = true;
+    syncPlayBtn();
+  }
+
+  function stopTone() {
+    if (!tone || !ctx) {
+      state.playing = false;
+      syncPlayBtn();
+      return;
+    }
+    var g = tone.gain;
+    var pair = tone.pair;
+    var end = ctx.currentTime + FADE + 0.02;
+    fadeGain(g, 0, FADE);
+    stopOscLater(pair.left, end);
+    stopOscLater(pair.right, end);
+    setTimeout(function () {
+      try { g.disconnect(); } catch (e) {}
+    }, (FADE + 0.05) * 1000);
+    tone = null;
+    state.playing = false;
+    syncPlayBtn();
+  }
+
+  function updateToneLive() {
+    if (!tone || !ctx) return;
+    var ch = channels(state.freq);
+    var type = waveType(state.wave);
+    if (type !== tone.type) {
+      // Swap oscillators with a short crossfade so a waveform change does not click.
+      var now = ctx.currentTime;
+      var oldG = tone.gain;
+      var oldPair = tone.pair;
+      var g = ctx.createGain();
+      g.gain.value = 0;
+      var pair = startPair(g, type, ch.left, ch.right, now);
+      g.connect(master);
+      var wg = WAVE_GAIN[type] || 1;
+      fadeGain(g, wg, 0.03);
+      fadeGain(oldG, 0, 0.03);
+      stopOscLater(oldPair.left, now + 0.05);
+      stopOscLater(oldPair.right, now + 0.05);
+      setTimeout(function () {
+        try { oldG.disconnect(); } catch (e) {}
+      }, 70);
+      tone = { gain: g, pair: pair, type: type };
+      return;
+    }
+    setPairFreq(tone.pair, ch.left, ch.right);
+  }
+
+  function setMasterVol(v) {
+    state.vol = clamp(v, 0, 1);
+    if (master && ctx) {
+      var now = ctx.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setValueAtTime(master.gain.value, now);
+      master.gain.linearRampToValueAtTime(state.vol, now + 0.03);
+    }
+  }
+
+  function bellAmpScale() {
+    var s = 0;
+    for (var i = 0; i < PARTIALS.length; i++) s += PARTIALS[i].a;
+    return 0.9 / s;
+  }
+
+  function scheduleBell(audioCtx, dest, f, stereo, delta, t0, scale) {
+    var leftF = clamp(f, FMIN, FMAX);
+    var rightF = stereo ? clamp(f + delta, FMIN, FMAX) : leftF;
+    var nyq = (audioCtx.sampleRate || 44100) * 0.45;
+    var sc = scale == null ? bellAmpScale() : scale;
+    var voices = [];
+    for (var i = 0; i < PARTIALS.length; i++) {
+      var p = PARTIALS[i];
+      var lf = leftF * p.r;
+      var rf = rightF * p.r;
+      if (lf >= nyq && rf >= nyq) continue;
+      var merger = audioCtx.createChannelMerger(2);
+      var g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0001, p.a * sc), t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + p.d);
+      if (lf < nyq) {
+        var lo = audioCtx.createOscillator();
+        lo.type = "sine";
+        lo.frequency.setValueAtTime(lf, t0);
+        lo.connect(merger, 0, 0);
+        lo.start(t0);
+        lo.stop(t0 + p.d + 0.05);
+        voices.push(lo);
+      }
+      if (rf < nyq) {
+        var ro = audioCtx.createOscillator();
+        ro.type = "sine";
+        ro.frequency.setValueAtTime(rf, t0);
+        ro.connect(merger, 0, 1);
+        ro.start(t0);
+        ro.stop(t0 + p.d + 0.05);
+        voices.push(ro);
+      }
+      merger.connect(g);
+      g.connect(dest);
+    }
+    return voices;
+  }
+
+  function strikeBell() {
+    return resume().then(function (audio) {
+      if (!audio) return;
+      state.lastKind = "bell";
+      el.dlKind.value = "bell";
+      scheduleBell(ctx, master, state.freq, state.stereo, state.delta, ctx.currentTime, bellAmpScale());
+    });
+  }
+
+  function setFreq(f, fromSlider) {
+    var next = roundHz(clamp(Number(f), FMIN, FMAX));
+    if (!isFinite(next)) next = state.freq;
+    state.freq = next;
+    if (!fromSlider) el.slider.value = String(Math.round(sliderFromFreq(next)));
+    el.num.value = String(next);
+    el.hzBig.innerHTML = fmtHz(next) + "<small>Hz</small>";
+    el.slider.setAttribute("aria-valuenow", String(next));
+    el.slider.setAttribute("aria-valuetext", fmtHz(next) + " hertz");
+    syncPresets();
+    syncLR();
+    updateToneLive();
+  }
+
+  function syncLR() {
+    if (!state.stereo) {
+      el.lrLine.textContent = "";
+      return;
+    }
+    var ch = channels(state.freq);
+    el.lrLine.textContent = "L " + fmtHz(ch.left) + " Hz  ·  R " + fmtHz(ch.right) + " Hz";
+  }
+
+  function syncPresets() {
+    var chips = el.presets.querySelectorAll(".chip");
+    var matched = false;
+    for (var i = 0; i < chips.length; i++) {
+      var v = chips[i].getAttribute("data-hz");
+      var on = v !== "custom" && Math.abs(Number(v) - state.freq) < 0.05;
+      if (on) matched = true;
+      chips[i].classList.toggle("on", v === "custom" ? !matched && i === chips.length - 1 : on);
+    }
+    // second pass so Custom lights only when no preset matches
+    if (matched) {
+      var last = el.presets.querySelector('.chip[data-hz="custom"]');
+      if (last) last.classList.remove("on");
+    }
+  }
+
+  function syncPlayBtn() {
+    el.play.textContent = state.playing ? "Stop" : "Play tone";
+    el.play.classList.toggle("on", state.playing);
+    el.play.setAttribute("aria-pressed", state.playing ? "true" : "false");
+  }
+
+  function buildPresets() {
+    el.presets.innerHTML = "";
+    PRESETS.forEach(function (hz) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.setAttribute("data-hz", String(hz));
+      b.textContent = hz + " Hz";
+      el.presets.appendChild(b);
+    });
+    var c = document.createElement("button");
+    c.type = "button";
+    c.className = "chip";
+    c.setAttribute("data-hz", "custom");
+    c.textContent = "Custom";
+    el.presets.appendChild(c);
+  }
+
+  function buildWaves() {
+    el.waves.innerHTML = "";
+    var labels = { sine: "Sine", triangle: "Triangle", square: "Square", sawtooth: "Saw" };
+    WAVES.forEach(function (w) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "wave" + (w === state.wave ? " on" : "");
+      b.setAttribute("data-wave", w);
+      b.textContent = labels[w];
+      el.waves.appendChild(b);
+    });
+  }
+
+  function syncWaves() {
+    var btns = el.waves.querySelectorAll(".wave");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle("on", btns[i].getAttribute("data-wave") === state.wave);
+    }
+  }
+
+  function encodeWav(buffer) {
+    var n = buffer.length;
+    var ch = buffer.numberOfChannels;
+    var sr = buffer.sampleRate;
+    var bytes = n * ch * 2;
+    var out = new ArrayBuffer(44 + bytes);
+    var view = new DataView(out);
+    function str(off, s) { for (var i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); }
+    str(0, "RIFF");
+    view.setUint32(4, 36 + bytes, true);
+    str(8, "WAVE");
+    str(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, ch, true);
+    view.setUint32(24, sr, true);
+    view.setUint32(28, sr * ch * 2, true);
+    view.setUint16(32, ch * 2, true);
+    view.setUint16(34, 16, true);
+    str(36, "data");
+    view.setUint32(40, bytes, true);
+    var channels = [];
+    for (var c = 0; c < ch; c++) channels.push(buffer.getChannelData(c));
+    var off = 44;
+    for (var i = 0; i < n; i++) {
+      for (var c = 0; c < ch; c++) {
+        var s = Math.max(-1, Math.min(1, channels[c][i]));
+        view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        off += 2;
+      }
+    }
+    return out;
+  }
+
+  function renderOffline(kind) {
+    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OAC) {
+      showErr("This browser cannot render an offline WAV.");
+      return Promise.reject(new Error("no OfflineAudioContext"));
+    }
+    var sr = 44100;
+    var dur = 10;
+    var offline = new OAC(2, Math.ceil(sr * dur), sr);
+    var out = offline.createGain();
+    out.gain.value = state.vol;
+    out.connect(offline.destination);
+    var ch = channels(state.freq);
+    if (kind === "bell") {
+      scheduleBell(offline, out, state.freq, state.stereo, state.delta, 0.05, bellAmpScale());
+    } else {
+      var type = waveType(state.wave);
+      var g = offline.createGain();
+      var wg = WAVE_GAIN[type] || 1;
+      g.gain.setValueAtTime(0.0001, 0);
+      g.gain.linearRampToValueAtTime(wg, FADE);
+      g.gain.setValueAtTime(wg, dur - FADE);
+      g.gain.linearRampToValueAtTime(0.0001, dur);
+      var merger = offline.createChannelMerger(2);
+      var l = offline.createOscillator();
+      var r = offline.createOscillator();
+      l.type = type;
+      r.type = type;
+      l.frequency.setValueAtTime(ch.left, 0);
+      r.frequency.setValueAtTime(ch.right, 0);
+      l.connect(merger, 0, 0);
+      r.connect(merger, 0, 1);
+      merger.connect(g);
+      g.connect(out);
+      l.start(0);
+      r.start(0);
+      l.stop(dur);
+      r.stop(dur);
+    }
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      function ok(buf) { if (!settled) { settled = true; resolve(buf); } }
+      function bad(err) { if (!settled) { settled = true; reject(err); } }
+      offline.oncomplete = function (ev) { ok(ev.renderedBuffer); };
+      try {
+        var p = offline.startRendering();
+        if (p && typeof p.then === "function") p.then(ok, bad);
+      } catch (err) { bad(err); }
+    });
+  }
+
+  function downloadWav() {
+    var kind = el.dlKind.value === "bell" ? "bell" : "tone";
+    state.lastKind = kind;
+    el.dl.disabled = true;
+    showErr("");
+    renderOffline(kind).then(function (buffer) {
+      var wav = encodeWav(buffer);
+      var blob = new Blob([wav], { type: "audio/wav" });
+      var name = "hz-" + fmtHz(state.freq);
+      if (kind === "bell") name += "-bell";
+      else name += "-" + (state.wave === "sawtooth" ? "saw" : state.wave);
+      if (state.stereo) name += "-stereo" + fmtHz(state.delta);
+      name += "-10s.wav";
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2500);
+    }).catch(function (err) {
+      showErr("Could not render the WAV.");
+      console.error(err);
+    }).then(function () {
+      el.dl.disabled = false;
+    });
+  }
+
+  // ----- visuals -----
+  var vctx = el.canvas.getContext("2d");
+  var timeData = new Uint8Array(2048);
+  var t0 = performance.now();
+
+  function resizeCanvas() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var css = el.canvas.clientWidth || 360;
+    el.canvas.width = Math.round(css * dpr);
+    el.canvas.height = Math.round(css * dpr);
+  }
+
+  function rmsFrom(data) {
+    var s = 0;
+    var n = data.length;
+    for (var i = 0; i < n; i++) {
+      var v = (data[i] - 128) / 128;
+      s += v * v;
+    }
+    return Math.sqrt(s / n);
+  }
+
+  function draw() {
+    var w = el.canvas.width;
+    var h = el.canvas.height;
+    var cx = w / 2;
+    var cy = h / 2;
+    var now = performance.now();
+    var t = (now - t0) / 1000;
+    var rms = 0;
+    if (analyser) {
+      analyser.getByteTimeDomainData(timeData);
+      rms = rmsFrom(timeData);
+    }
+    var idle = reduceMotion ? 0 : 0.12 + 0.08 * Math.sin(t * 0.7);
+    var energy = Math.min(1, rms * 4.5) + (state.playing || rms > 0.02 ? 0 : idle * 0.4);
+
+    vctx.clearRect(0, 0, w, h);
+    var bg = vctx.createRadialGradient(cx, cy, 0, cx, cy, w * 0.62);
+    bg.addColorStop(0, "rgba(34, 24, 64, 0.95)");
+    bg.addColorStop(0.55, "rgba(12, 8, 24, 0.96)");
+    bg.addColorStop(1, "rgba(8, 5, 16, 1)");
+    vctx.fillStyle = bg;
+    vctx.fillRect(0, 0, w, h);
+
+    var rings = 9;
+    for (var i = rings; i >= 1; i--) {
+      var u = i / rings;
+      var pulse = reduceMotion ? 0 : Math.sin(t * 1.4 - i * 0.55) * 0.018 * w;
+      var rad = (0.10 * w) + u * (0.36 * w) + pulse * energy;
+      var gold = i % 2 === 0;
+      vctx.beginPath();
+      vctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      vctx.strokeStyle = gold
+        ? "rgba(232, 182, 76," + (0.12 + 0.45 * energy * (1 - u * 0.4)).toFixed(3) + ")"
+        : "rgba(92, 236, 255," + (0.10 + 0.40 * energy * (1 - u * 0.35)).toFixed(3) + ")";
+      vctx.lineWidth = Math.max(1, w * (0.003 + 0.006 * energy));
+      vctx.shadowColor = gold ? "rgba(232, 182, 76, 0.65)" : "rgba(92, 236, 255, 0.55)";
+      vctx.shadowBlur = 8 + 18 * energy;
+      vctx.stroke();
+    }
+    vctx.shadowBlur = 0;
+
+    // Core disc
+    var core = vctx.createRadialGradient(cx, cy, 0, cx, cy, w * 0.08);
+    core.addColorStop(0, "rgba(255, 247, 232," + (0.55 + 0.4 * energy) + ")");
+    core.addColorStop(0.45, "rgba(232, 182, 76," + (0.35 + 0.4 * energy) + ")");
+    core.addColorStop(1, "rgba(232, 182, 76, 0)");
+    vctx.beginPath();
+    vctx.arc(cx, cy, w * (0.055 + 0.03 * energy), 0, Math.PI * 2);
+    vctx.fillStyle = core;
+    vctx.fill();
+
+    // Radial oscilloscope
+    if (analyser && (state.playing || rms > 0.015)) {
+      var n = analyser.fftSize;
+      var base = w * 0.28;
+      var amp = w * 0.09;
+      vctx.beginPath();
+      for (var k = 0; k <= n; k++) {
+        var sample = (timeData[k % n] - 128) / 128;
+        var ang = (k / n) * Math.PI * 2 - Math.PI / 2;
+        var rr = base + sample * amp;
+        var x = cx + Math.cos(ang) * rr;
+        var y = cy + Math.sin(ang) * rr;
+        if (k === 0) vctx.moveTo(x, y);
+        else vctx.lineTo(x, y);
+      }
+      vctx.closePath();
+      vctx.strokeStyle = "rgba(246, 217, 138, 0.85)";
+      vctx.lineWidth = Math.max(1.2, w * 0.0035);
+      vctx.shadowColor = "rgba(92, 236, 255, 0.55)";
+      vctx.shadowBlur = 12;
+      vctx.stroke();
+      vctx.shadowBlur = 0;
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  // ----- events -----
+  el.slider.addEventListener("input", function () {
+    setFreq(freqFromSlider(el.slider.value), true);
+  });
+  el.num.addEventListener("input", function () {
+    var v = Number(el.num.value);
+    if (!isFinite(v)) return;
+    setFreq(v, false);
+  });
+  el.num.addEventListener("change", function () {
+    setFreq(el.num.value, false);
+  });
+  document.querySelectorAll("[data-nudge]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      setFreq(state.freq + Number(btn.getAttribute("data-nudge")), false);
+    });
+  });
+  el.presets.addEventListener("click", function (ev) {
+    var b = ev.target.closest(".chip");
+    if (!b) return;
+    var hz = b.getAttribute("data-hz");
+    if (hz === "custom") {
+      el.num.focus();
+      syncPresets();
+      return;
+    }
+    setFreq(Number(hz), false);
+  });
+  el.waves.addEventListener("click", function (ev) {
+    var b = ev.target.closest(".wave");
+    if (!b) return;
+    state.wave = b.getAttribute("data-wave");
+    syncWaves();
+    updateToneLive();
+  });
+  el.play.addEventListener("click", function () {
+    if (state.playing) {
+      stopTone();
+      return;
+    }
+    state.lastKind = "tone";
+    el.dlKind.value = "tone";
+    resume().then(function (audio) {
+      if (audio) startTone();
+    });
+  });
+  el.strike.addEventListener("click", function () { strikeBell(); });
+  el.vol.addEventListener("input", function () {
+    var v = Number(el.vol.value);
+    setMasterVol(v);
+    el.volVal.textContent = state.vol.toFixed(2);
+  });
+  el.stereoOn.addEventListener("change", function () {
+    state.stereo = el.stereoOn.checked;
+    syncLR();
+    updateToneLive();
+  });
+  el.delta.addEventListener("input", function () {
+    var v = Number(el.delta.value);
+    if (!isFinite(v)) return;
+    state.delta = clamp(v, -200, 200);
+    syncLR();
+    updateToneLive();
+  });
+  el.dl.addEventListener("click", function () { downloadWav(); });
+
+  window.addEventListener("resize", resizeCanvas);
+
+  buildPresets();
+  buildWaves();
+  el.slider.value = String(Math.round(sliderFromFreq(DEFAULT_F)));
+  el.vol.value = String(DEFAULT_VOL);
+  el.volVal.textContent = DEFAULT_VOL.toFixed(2);
+  setFreq(DEFAULT_F, false);
+  resizeCanvas();
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
