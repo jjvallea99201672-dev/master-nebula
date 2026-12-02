@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stonehenge Julia Set — BellNet — Jay Vallea</title>
+<meta name="description" content="The 1996 Stonehenge Julia Set crop formation, run through BellNet: 125 traced circles become bells along the spiral arm. Fitted ratio about 0.858, not the golden ratio.">
+<meta name="theme-color" content="#05060f">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<style>
+  .paper{max-width:760px;margin:0 auto;padding:100px 20px 80px}
+  .paper .back{display:inline-block;margin-bottom:28px;color:var(--dim);text-decoration:none;letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+  .paper .back:hover{color:var(--cyan);text-shadow:var(--glow-c)}
+  .paper .eyebrow{margin-bottom:10px}
+  .paper h1{font-size:clamp(28px,5vw,44px);letter-spacing:.06em;line-height:1.15;margin:0 0 12px;
+    background:linear-gradient(180deg,#fff,#a9c6ff);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 18px rgba(0,229,255,.3))}
+  .paper .subtitle{color:var(--gold);text-shadow:0 0 14px rgba(255,200,61,.25);font-size:18px;margin:0 0 36px}
+  .paper h2{font-size:22px;letter-spacing:.1em;text-transform:uppercase;margin:2.2em 0 .6em;color:var(--text)}
+  .paper h2::after{width:56px}
+  .paper p,.paper li{color:var(--text);font-size:17px;line-height:1.7}
+  .paper .dim{color:var(--dim)}
+  .paper figure.shot{margin:1.4em 0 1.8em;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+  .paper figure.shot img{width:100%;display:block;height:auto;aspect-ratio:auto;object-fit:contain}
+  .paper figure.shot figcaption{padding:10px 14px;font-size:14px;color:var(--dim)}
+  .paper .videos{margin:1.4em 0 1em;grid-template-columns:1fr}
+  .paper .yt-link{margin:0 0 1.8em}
+  .paper .player{margin:0 0 1.8em}
+  .paper .player audio{width:100%;display:block}
+  .paper .player .dim{font-size:14px;margin:.4em 0 0}
+  .paper footer.page-end{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim);font-size:13px}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<a class="skip" href="#note">Skip to content</a>
+<header class="nav">
+  <a class="brand" href="../">MASTER <span>NEBULA</span></a>
+  <button class="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menu">☰</button>
+  <nav id="menu">
+    <a href="../#software">Software</a>
+    <a href="../#music">Music</a>
+    <a href="../#gallery">Gallery</a>
+    <a href="../#physics">Physics</a>
+    <a href="../#about">About</a>
+  </nav>
+</header>
+
+<article class="paper" id="note">
+  <a class="back" href="../#software">← Back to Master Nebula</a>
+  <p class="eyebrow">Jay Vallea · Master Nebula</p>
+  <h1>Stonehenge Julia Set — BellNet</h1>
+  <p class="subtitle">The 1996 formation, run through BellNet</p>
+
+  <div class="videos">
+    <div class="vid" data-yt="MKKZxeDoEQM" data-title="Stonehenge Julia Set 1996 — BellNet"></div>
+  </div>
+  <p class="yt-link"><a class="btn gold" href="https://youtu.be/MKKZxeDoEQM" target="_blank" rel="noopener">Watch on YouTube</a></p>
+
+  <div class="player">
+    <audio controls preload="metadata" title="Stonehenge Julia Set BellNet">
+      <source src="stonehenge_julia_bellnet.mp3" type="audio/mpeg">
+    </audio>
+    <p class="dim">Audio only (1:14, stereo). Same piece as the video.</p>
+  </div>
+
+  <p>The 1996 Stonehenge “Julia Set” crop formation, run through BellNet.</p>
+
+  <p>All 125 traced circles become bells, played in order along the spiral arm. Big circles ring low and small ones high (A minor pentatonic built on 432 Hz), and each circle’s left-right position sets its stereo pan. The piece opens with the BellNet sync chime (216/432/864 Hz) and STONEHENGE spelled in BellNet v2.0 letter tones, then ends on the 108 Hz end bell.</p>
+
+  <p>What the measurements show: from the largest circle out to the tip, each circle is about 0.858 times the size of the one before it (geometric fit R² = 0.96, close to 7/8, not the golden ratio). The arm as a whole doesn’t follow a single ratio, because the circles grow from the inner hook into the belly before they shrink. This describes the traced sizes only. It makes no claim about how the figure was made.</p>
+
+  <figure class="shot">
+    <img src="stonehenge_julia_set_1996.png" width="1500" height="1500" alt="Source plot titled Stonehenge Julia Set 1996, showing 125 traced gold circles on a dark field">
+    <figcaption>The source image used for the tracing (1500×1500).</figcaption>
+  </figure>
+
+  <figure class="shot">
+    <img src="order_overlay.png" width="1500" height="1500" alt="The same figure with a numbered blue path along the main spiral arm and gold satellite circles">
+    <figcaption>Play order along the spiral arm. Green numbered rings are the 36 main-arm circles, joined by the blue path; gold rings are satellites, played after their parent.</figcaption>
+  </figure>
+
+  <p>Centres and radii (pixel units, origin at the top-left of the image) are in <a href="circles.csv" download>circles.csv</a>, which you can download.</p>
+
+  <p>The ideas are mine. Another Intelligence (A.I.) helped elaborate and build this, and the numbers were checked independently.</p>
+
+  <footer class="page-end">Jay Vallea · Master Nebula.</footer>
+</article>
+
+<div class="lightbox" id="lightbox" hidden><button class="close" aria-label="Close">×</button><img alt=""></div>
+<script src="../script.js"></script>
+</body>
+</html>
