@@ -1,17 +1,25 @@
 #!/usr/bin/env python3
 """
-lattice_keeper_v066.py  -  Lattice Keeper v0.66.2 "Hybrid Post-Quantum"
+lattice_keeper_v066.py  -  Lattice Keeper v0.66.3 "Hybrid Post-Quantum"
 
 Copyright Jay Vallea, all rights reserved.
 Operator: JVallea99
 Signed: JAY.01
 
-Patch ID: 72df8d67
+Patch ID: 9154f570
 Genesis Anchor: fd0adf90
-Parent: v0.66.1 / b7d8d650
+Parent: v0.66.2 / 72df8d67
 Strict Coherence Guard: Level 3 - Lineage Lock
 
 Written by Another Intelligence at Jay Vallea's direction.
+
+CHANGELOG v0.66.2 -> v0.66.3 (merge from an independent remediation build;
+        existing e6a3b91c, b7d8d650 and 72df8d67 entries still verify):
+1. FIX: new ML-DSA-65 public-key files are created with O_CREAT|O_EXCL and
+        fsync (same exclusive-create idea as secret keys), so a concurrent
+        writer cannot silently replace a .pub. If the public write fails
+        after a newly created secret, the orphan secret is removed. Credit:
+        independent remediation build.
 
 CHANGELOG v0.66.1 -> v0.66.2 (focused audit follow-up; existing e6a3b91c and
         b7d8d650 entries still verify):
@@ -131,11 +139,12 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 # ============================================================================
 
 GENESIS_ANCHOR = "fd0adf90"
-PATCH_VERSION = "v0.66.2"
-PATCH_ID = "72df8d67"
-PARENT_PATCH = "b7d8d650"
+PATCH_VERSION = "v0.66.3"
+PATCH_ID = "9154f570"
+PARENT_PATCH = "72df8d67"
 PARENT_PATCH_V066 = "e6a3b91c"  # v0.66 hybrid entries remain verifiable
 PARENT_PATCH_V0661 = "b7d8d650"  # v0.66.1 entries remain verifiable
+PARENT_PATCH_V0662 = "72df8d67"  # v0.66.2 entries remain verifiable
 
 SIG_VERSION_LEGACY = "sigv2"            # v0.65, Ed25519 only
 SIG_VERSION_HYBRID = "sigv3-hybrid"     # v0.66, Ed25519 + ML-DSA-65
@@ -161,7 +170,8 @@ KNOWN_PATCH_IDS = {
     "8a61c3b2", "9f4a7e1d", "4b1e9c02", "7c2f5e13",
     "b3d8f407", "e6a3b91c",  # v0.66 hybrid — still accepted
     "b7d8d650",             # v0.66.1 — still accepted
-    "72df8d67",             # v0.66.2
+    "72df8d67",             # v0.66.2 — still accepted
+    "9154f570",             # v0.66.3
 }
 LINEAGE: Dict[str, str] = {
     "8a61c3b2": "fd0adf90",
@@ -172,6 +182,7 @@ LINEAGE: Dict[str, str] = {
     "e6a3b91c": "b3d8f407",
     "b7d8d650": "e6a3b91c",
     "72df8d67": "b7d8d650",
+    "9154f570": "72df8d67",
 }
 
 PALLAS_P_LIMBS = (
@@ -580,6 +591,27 @@ def _write_new_secret(path: Path, raw: bytes) -> None:
         raise PermissionError(f"could not create {path} with private permissions")
 
 
+def _write_new_public(path: Path, raw: bytes) -> None:
+    """Write a new public-key file exclusively and fsync it.
+    Unlike _write_new_secret, the file may be world-readable (mode 0644);
+    it must not silently replace a file another process already created.
+    Credit: exclusive-create + fsync idea from an independent remediation build."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(raw)
+            handle.flush()
+            os.fsync(handle.fileno())
+    except BaseException:
+        try:
+            path.unlink()
+        except OSError:
+            pass
+        raise
+
+
 # Domain-separated message used only to prove a loaded keypair corresponds.
 # Not a log entry, not a chain head.
 KEYPAIR_SELFTEST_MSG = b"LK66|keypair-selftest|Ed25519+ML-DSA-65|v0.66.2"
@@ -707,7 +739,15 @@ def load_or_create_mldsa(path: Path, backend) -> Tuple[bytes, bytes]:
     pk, sk = backend.keygen()
     assert_mldsa65_keypair(pk, sk, backend)
     _write_new_secret(path, sk)
-    pub_path.write_bytes(pk)
+    try:
+        _write_new_public(pub_path, pk)
+    except BaseException:
+        # Do not leave a new secret without its matching public file.
+        try:
+            path.unlink()
+        except OSError:
+            pass
+        raise
     logging.info("[Key] Generated new ML-DSA-65 keypair at %s", path)
     return pk, sk
 
@@ -1396,7 +1436,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(levelname)s: %(message)s")
     argv = list(sys.argv[1:] if argv is None else argv)
     if "--demo" not in argv:
-        print("Lattice Keeper v0.66.2. Run `python3 test_v066.py` for the tests, or pass --demo "
+        print("Lattice Keeper v0.66.3. Run `python3 test_v066.py` for the tests, or pass --demo "
               "(uses LK_CHAIN_FILE / LK_KEY_FILE / LK_PQ_KEY_FILE). --demo refuses if a key "
               "file already exists, unless the directory is empty or you pass --force.")
         return 0

@@ -1,6 +1,6 @@
 # Lattice Keeper — responses to the independent audits
 
-v0.66.2 notes are in the section at the end of this file. The v0.66.1 response below is kept as written.
+v0.66.2 and v0.66.3 notes are in the sections at the end of this file. The v0.66.1 response below is kept as written.
 
 # Lattice Keeper v0.66.1 — response to the independent audit
 
@@ -167,3 +167,38 @@ Recorded runs (see `test_output.txt` and `test_output_clean_venv.txt`):
 
 - Full suite, `/workspace/code/.lkvenv/bin/python`, liboqs-python 0.16.0.2 (liboqs 0.16.0) plus dilithium-py 1.5.1, live v0.65 module present: **99/99 passed, 0 skipped**.
 - Fresh temporary venv with only `cryptography` and `dilithium-py==1.5.1` (this box also had the live v0.65 module, so those checks still ran): **95/95 passed, 4 skipped**. The four skipped checks are the liboqs interop tests.
+
+## v0.66.3 — merge from an independent remediation build
+
+- This response: v0.66.3, patch `9154f570`, parent `72df8d67`.
+- `e6a3b91c`, `b7d8d650` and `72df8d67` stay in `KNOWN_PATCH_IDS`, so existing v0.66, v0.66.1 and v0.66.2 hybrid entries still verify.
+- Published on the Master Nebula site at the same URL as v0.66, v0.66.1 and v0.66.2: lattice-keeper-v066/.
+- Credit: **independent remediation build** (inbox t869), a second party's own v0.66.2 attempt built from our v0.66.1.
+
+### What was merged
+
+Their public-key file creation used `O_CREAT|O_EXCL` and `fsync` instead of `Path.write_bytes`. That is a genuine improvement we did not have: a `.pub` cannot be silently replaced if another process created it between the existence check and the write. v0.66.3 adds `_write_new_public()` with the same exclusive-create + fsync pattern (and unlinks a partial file on failure). If the public write fails after a newly created secret, the orphan secret is removed so a split pair is not left on disk.
+
+Tests:
+- `exclusive public-key write creates the file with the exact bytes`
+- `public key file is not group/world-writable`
+- `exclusive public-key write refuses if the file already exists`
+- `existing public-key file is not overwritten`
+- `load_or_create_mldsa will not replace a pre-existing .pub when the secret is missing`
+- `load_or_create_mldsa still writes a matching exclusive .pub`
+
+### What was not merged, and why a new patch id is better
+
+They kept `PATCH_ID = "b7d8d650"` and set `PATCH_VERSION = "v0.66.2"`, describing the id as retained "pending an authorized release." Reusing a signed lineage identifier is worse than issuing a new one:
+
+- `patch_id` is inside the signed message. New entries that still carry `b7d8d650` are indistinguishable from v0.66.1 entries, even though the implementation changed.
+- Our v0.66.2 is already live with patch `72df8d67`. Their `KNOWN_PATCH_IDS` does not include that id, so a log signed by the live keeper verifies as `PATCH_UNKNOWN` under their verifier. Our keeper still verifies their `b7d8d650` entries, because we kept the old ids.
+- Their own suite, once a backend was available, was **89/90**: the leftover v0.66.1 identity check still required `PATCH_VERSION == "v0.66.1"` while they had already advertised v0.66.2. Keeping the old id made that self-check inconsistent.
+
+A new patch id (`9154f570`) lets earlier entries verify and makes new entries identifiable. Their caution about not inventing a lineage id before publication is understandable for an unpublished local copy, but a point release that changes the implementation should not reuse the previous signed id.
+
+Their other work (immutable genesis, ML-DSA sign/verify challenge) was already covered in our v0.66.2, which also rejects custom genesis in `genesis_head()`, checks FIPS 204 `rho`/`tr`, and checks Ed25519 correspondence. Those were not replaced.
+
+Recorded runs for v0.66.3:
+- `/workspace/code/.lkvenv/bin/python`: **105/105 passed, 0 skipped**.
+- Fresh venv with only `cryptography` and `dilithium-py==1.5.1`: **101/101 passed, 4 skipped** (liboqs interop).

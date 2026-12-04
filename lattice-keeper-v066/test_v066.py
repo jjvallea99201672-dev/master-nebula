@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-test_v066.py - tests for Lattice Keeper v0.66.2 (hybrid Ed25519 + ML-DSA-65).
+test_v066.py - tests for Lattice Keeper v0.66.3 (hybrid Ed25519 + ML-DSA-65).
 
 Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
 Written by Another Intelligence.
@@ -506,11 +506,13 @@ def main() -> int:
 
         # ------------------------------------------------------------------
         section("11. Audit point-release fixes (v0.66.1)")
-        check("e6a3b91c and b7d8d650 remain in KNOWN_PATCH_IDS so earlier hybrid entries still verify",
+        check("e6a3b91c, b7d8d650 and 72df8d67 remain in KNOWN_PATCH_IDS so earlier hybrid entries still verify",
               "e6a3b91c" in lk.KNOWN_PATCH_IDS and "b7d8d650" in lk.KNOWN_PATCH_IDS
+              and "72df8d67" in lk.KNOWN_PATCH_IDS
               and lk.LINEAGE["b7d8d650"] == "e6a3b91c"
-              and lk.LINEAGE[lk.PATCH_ID] == "b7d8d650"
-              and lk.PATCH_ID == "72df8d67" and lk.PATCH_VERSION == "v0.66.2")
+              and lk.LINEAGE["72df8d67"] == "b7d8d650"
+              and lk.LINEAGE[lk.PATCH_ID] == "72df8d67"
+              and lk.PATCH_ID == "9154f570" and lk.PATCH_VERSION == "v0.66.3")
         check("finding 11: genesis anchor is in GENESIS_IDS, not KNOWN_PATCH_IDS",
               lk.GENESIS_ANCHOR in lk.GENESIS_IDS and lk.GENESIS_ANCHOR not in lk.KNOWN_PATCH_IDS
               and lk.verify_genesis_anchor(lk.PATCH_ID, lk.GENESIS_ANCHOR))
@@ -720,9 +722,9 @@ def main() -> int:
               raised is not None and "immutable" in raised.lower() and "cafebabe" in raised,
               raised or "no error")
 
-        check("e6a3b91c and b7d8d650 stay accepted patch ids (v0.66 / v0.66.1 entries still verify)",
+        check("e6a3b91c, b7d8d650 and 72df8d67 stay accepted patch ids (earlier hybrid entries still verify)",
               "e6a3b91c" in lk.KNOWN_PATCH_IDS and "b7d8d650" in lk.KNOWN_PATCH_IDS
-              and "72df8d67" in lk.KNOWN_PATCH_IDS
+              and "72df8d67" in lk.KNOWN_PATCH_IDS and "9154f570" in lk.KNOWN_PATCH_IDS
               and lk.GENESIS_ANCHOR not in lk.KNOWN_PATCH_IDS)
 
         # Matching ML-DSA pair reloads.
@@ -823,6 +825,52 @@ def main() -> int:
               and "rollback" in note and "operational security" in note,
               a["implementation_status"] + " | " + a["release_note"])
         check("release_approved stays None", a["release_approved"] is None)
+
+        # ------------------------------------------------------------------
+        section("13. v0.66.3: exclusive public-key file creation")
+        # Idea merged from an independent remediation build: create the
+        # ML-DSA .pub with O_CREAT|O_EXCL and fsync, never overwrite.
+        marker = b"DO-NOT-OVERWRITE" + (b"\x00" * (lk.MLDSA65_PK_SIZE - 16))
+        pub_new = tmp / "excl.pub"
+        lk._write_new_public(pub_new, pk_a)
+        check("exclusive public-key write creates the file with the exact bytes",
+              pub_new.read_bytes() == pk_a)
+        if os.name == "posix":
+            mode = pub_new.stat().st_mode & 0o777
+            check("public key file is not group/world-writable",
+                  (mode & 0o022) == 0, oct(mode))
+        pub_new.write_bytes(marker)
+        raised = None
+        try:
+            lk._write_new_public(pub_new, pk_b)
+        except FileExistsError:
+            raised = "FileExistsError"
+        except Exception as exc:
+            raised = f"WRONG {type(exc).__name__}: {exc}"
+        check("exclusive public-key write refuses if the file already exists",
+              raised == "FileExistsError", raised or "no error")
+        check("existing public-key file is not overwritten",
+              pub_new.read_bytes() == marker)
+
+        lone = tmp / "lone3.key"
+        lone_pub = lone.with_suffix(lone.suffix + ".pub")
+        lone_pub.write_bytes(marker)
+        raised = None
+        try:
+            lk.load_or_create_mldsa(lone, backend)
+        except FileExistsError:
+            raised = "FileExistsError"
+        except Exception as exc:
+            raised = type(exc).__name__
+        check("load_or_create_mldsa will not replace a pre-existing .pub when the secret is missing",
+              raised == "FileExistsError" and lone_pub.read_bytes() == marker
+              and not lone.exists(), raised or "no error")
+
+        created = tmp / "excl_ok.key"
+        pk_n, sk_n = lk.load_or_create_mldsa(created, backend)
+        check("load_or_create_mldsa still writes a matching exclusive .pub",
+              created.with_suffix(created.suffix + ".pub").read_bytes() == pk_n
+              and lk.mldsa65_sk_corresponds_to_pk(pk_n, sk_n))
 
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
