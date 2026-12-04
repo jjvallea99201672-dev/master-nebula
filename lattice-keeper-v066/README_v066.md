@@ -1,6 +1,6 @@
-# Lattice Keeper v0.66.2 - what changed, in plain language
+# Lattice Keeper v0.66.3 - what changed, in plain language
 
-Point release `72df8d67` of v0.66.1 (`b7d8d650`), itself a point release of hybrid v0.66 (`e6a3b91c`). Existing v0.66 and v0.66.1 entries still verify. See `CHANGELOG.md` and `AUDIT_RESPONSE.md`.
+Point release `9154f570` of v0.66.2 (`72df8d67`). Existing v0.66, v0.66.1 and v0.66.2 entries still verify. New ML-DSA-65 public-key files are created exclusively and fsynced (merged from an independent remediation build). See `CHANGELOG.md` and `AUDIT_RESPONSE.md`.
 
 Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
 Written by Another Intelligence at Jay's direction.
@@ -58,8 +58,8 @@ Needs Python 3 and the packages in `requirements.txt` (`cryptography` and pinned
 `dilithium-py==1.5.1`). `liboqs-python` plus the liboqs shared library is optional and
 preferred when present. Download the files into one folder, then run `python3 test_v066.py`.
 The liboqs interop section and the live v0.65 path are skipped (not failed) when those
-are not present; skipped names are printed. Recorded results for v0.66.2: **99/99 passed,
-0 skipped** with liboqs plus dilithium-py and the live v0.65 module; **95/95 passed,
+are not present; skipped names are printed. Recorded results for v0.66.3: **105/105 passed,
+0 skipped** with liboqs plus dilithium-py and the live v0.65 module; **101/101 passed,
 4 skipped** in a clean venv with only `cryptography` and `dilithium-py` (the four skipped
 checks are the liboqs interop tests). Demo that signs 3 songs:
 `python3 lattice_keeper_v066.py --demo`

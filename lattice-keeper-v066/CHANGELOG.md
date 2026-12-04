@@ -2,6 +2,14 @@
 
 Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
 
+## v0.66.3 - Exclusive public-key file creation (patch `9154f570`)
+Parent: v0.66.2 / `72df8d67`. Existing v0.66 (`e6a3b91c`), v0.66.1 (`b7d8d650`) and v0.66.2 (`72df8d67`) hybrid entries still verify. Published on the Master Nebula site at lattice-keeper-v066/ (the same URL as v0.66, v0.66.1 and v0.66.2).
+
+Merged from an independent remediation build (a second v0.66.2 attempt based on our v0.66.1, which kept patch id `b7d8d650`):
+- New ML-DSA-65 public-key files are created with `O_CREAT|O_EXCL` and `fsync`, so a concurrent writer cannot silently replace a `.pub`. If that write fails after a newly created secret, the orphan secret is removed. Secret keys already used exclusive-create + fsync.
+
+A new patch id is used, rather than reusing `b7d8d650` or `72df8d67`, so new entries are identifiable and earlier entries stay verifiable. See `AUDIT_RESPONSE.md`.
+
 ## v0.66.2 - Focused audit follow-up (patch `72df8d67`)
 Parent: v0.66.1 / `b7d8d650`. Existing v0.66 (`e6a3b91c`) and v0.66.1 (`b7d8d650`) hybrid entries still verify (`KNOWN_PATCH_IDS` keeps both). Published on the Master Nebula site at lattice-keeper-v066/ (the same URL as v0.66 and v0.66.1).
 

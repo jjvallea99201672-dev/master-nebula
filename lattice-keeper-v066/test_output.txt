@@ -16,7 +16,7 @@ WARNING:root:[BroadcastChain] 4 entries but no signed checkpoint; a log with no 
   [PASS] both signatures are over the SAME canonical message: Ed25519 verifies it directly
   [PASS]   ML-DSA-65 verifies the canonical message directly
   [PASS] message names the algorithm pair, hash and version
-         -> LK66|sigv3-hybrid|Ed25519+ML-DSA-65|sha256|1e43d2c6bf6a6e1d7cba3d6fd787b7b3a7948507175d8ee...
+         -> LK66|sigv3-hybrid|Ed25519+ML-DSA-65|sha256|1d24a1512b880fc3b7ec82d15568dc8c93735fef779683c...
   [PASS] signature sizes: Ed25519 = 64 B (64), ML-DSA-65 = 3309 B (3309)
   [PASS] key sizes: Ed25519 pk 32 B, ML-DSA-65 pk 1952 B (1952), sk 4032 B (4032)
 
@@ -133,15 +133,15 @@ WARNING:root:[BroadcastChain] 4 entries but no signed checkpoint; a log with no 
 
 === 10. Sizes and timings (this machine, one run) ===
   operation                                mean          min          max
-  Ed25519 keygen                       0.032 ms     0.031 ms     0.049 ms
-  Ed25519 sign                         0.039 ms     0.031 ms     2.964 ms
-  Ed25519 verify                       0.085 ms     0.081 ms     0.127 ms
-  ML-DSA-65 keygen [liboqs]            0.030 ms     0.027 ms     0.040 ms
-  ML-DSA-65 sign   [liboqs]            0.091 ms     0.040 ms     0.327 ms
-  ML-DSA-65 verify [liboqs]            0.028 ms     0.027 ms     0.038 ms
-  ML-DSA-65 keygen [dilithium-py]      6.001 ms     5.716 ms     8.753 ms
-  ML-DSA-65 sign   [dilithium-py]     32.943 ms    13.545 ms    63.802 ms
-  ML-DSA-65 verify [dilithium-py]      6.913 ms     6.378 ms    10.054 ms
+  Ed25519 keygen                       0.031 ms     0.031 ms     0.038 ms
+  Ed25519 sign                         0.032 ms     0.031 ms     0.057 ms
+  Ed25519 verify                       0.084 ms     0.081 ms     0.114 ms
+  ML-DSA-65 keygen [liboqs]            0.029 ms     0.028 ms     0.047 ms
+  ML-DSA-65 sign   [liboqs]            0.087 ms     0.040 ms     0.336 ms
+  ML-DSA-65 verify [liboqs]            0.029 ms     0.027 ms     0.048 ms
+  ML-DSA-65 keygen [dilithium-py]      5.970 ms     5.775 ms     8.204 ms
+  ML-DSA-65 sign   [dilithium-py]     34.236 ms    13.587 ms   158.601 ms
+  ML-DSA-65 verify [dilithium-py]      6.471 ms     6.340 ms     6.891 ms
 
   Sizes (bytes):
     Ed25519      public key 32 | secret key 32 | signature 64
@@ -150,26 +150,26 @@ WARNING:root:[BroadcastChain] 4 entries but no signed checkpoint; a log with no 
     one hybrid log entry as JSON: ~7426 B; the 100-entry log file: ~733 KiB (a v0.65 entry was ~645 B)
 
   100-entry log, liboqs-python 0.16.0.2 (liboqs 0.16.0) ML-DSA-65 backend:
-    key generation (both): 6.460 ms
-    sign 100 entries (both signatures + chaining + re-saving the log each time): 153.6 ms (1.54 ms/entry)
-    verify 100 entries (both signatures each): 17.0 ms (0.17 ms/entry)
+    key generation (both): 11.352 ms
+    sign 100 entries (both signatures + chaining + re-saving the log each time): 138.9 ms (1.39 ms/entry)
+    verify 100 entries (both signatures each): 17.1 ms (0.17 ms/entry)
 
   100-entry log, dilithium-py (pure Python) backend:
-    sign 100 entries: 3987 ms (39.9 ms/entry); verify 100 entries: 689 ms (6.9 ms/entry)  ok=True
+    sign 100 entries: 3481 ms (34.8 ms/entry); verify 100 entries: 675 ms (6.8 ms/entry)  ok=True
 
 === 11. Audit point-release fixes (v0.66.1) ===
-  [PASS] e6a3b91c and b7d8d650 remain in KNOWN_PATCH_IDS so earlier hybrid entries still verify
+  [PASS] e6a3b91c, b7d8d650 and 72df8d67 remain in KNOWN_PATCH_IDS so earlier hybrid entries still verify
   [PASS] finding 11: genesis anchor is in GENESIS_IDS, not KNOWN_PATCH_IDS
   [PASS] finding 1: --demo refuses in a directory that already has keeper.key
          -> rc=2 --demo key paths:
-  Ed25519:   /tmp/lk066_test_tsd8ihi1/demo_existing/keeper.key
-  ML-DSA-65: /tmp/lk066_test_tsd8ihi1/demo_existing/keeper_mldsa65.key
+  Ed25519:   /tmp/lk066_test_5ipb1gzz/demo_existing/keeper.key
+  ML-DSA-65: /tmp/lk066_test_5ipb1gzz/demo_existing/keeper_mldsa65.key
 --demo refused: a key file already exists at keeper.key. Run in a fresh empty directory, or pass --force if you really intend to sign with this key (this will add demo entries under it).
 
   [PASS] finding 1: --demo prints the key paths before refusing
          -> --demo key paths:
-  Ed25519:   /tmp/lk066_test_tsd8ihi1/demo_existing/keeper.key
-  ML-DSA-65: /tmp/lk066_test_tsd8ihi1/demo_existing/keeper_mldsa65.key
+  Ed25519:   /tmp/lk066_test_5ipb1gzz/demo_existing/keeper.key
+  ML-DSA-65: /tmp/lk066_test_5ipb1gzz/demo_existing/keeper_mldsa65.key
 --demo refused: a key file already exists at keeper.key. Run in a fresh empty directory, or pass --force if you really intend to sign with this key (this will add demo entries under it).
 
   [PASS] finding 1: existing key file is unchanged (no demo signatures written under it)
@@ -203,15 +203,15 @@ WARNING:root:[BroadcastChain] 4 entries but no signed checkpoint; a log with no 
   [PASS] finding 9: tampering with the unauthenticated state header does not change verify_log
          -> chain valid (1 hybrid entries, Ed25519 + ML-DSA-65)
 
-  legacy v0.65 verification, 5 entries: 0.540 ms
+  legacy v0.65 verification, 5 entries: 0.559 ms
 
 === 12. v0.66.2: immutable genesis and keypair correspondence ===
   [PASS] constructor accepts the canonical genesis (default fd0adf90)
   [PASS] constructor rejects a custom genesis_anchor with GenesisAnchorError
-         -> genesis is immutable in Lattice Keeper v0.66.2; only the canonical anchor fd0adf90 is accepted, got 'deadbeef'
+         -> genesis is immutable in Lattice Keeper v0.66.3; only the canonical anchor fd0adf90 is accepted, got 'deadbeef'
   [PASS] genesis_head() also rejects a non-canonical anchor
-         -> genesis is immutable in Lattice Keeper v0.66.2; only the canonical anchor fd0adf90 is accepted, got 'cafebabe'
-  [PASS] e6a3b91c and b7d8d650 stay accepted patch ids (v0.66 / v0.66.1 entries still verify)
+         -> genesis is immutable in Lattice Keeper v0.66.3; only the canonical anchor fd0adf90 is accepted, got 'cafebabe'
+  [PASS] e6a3b91c, b7d8d650 and 72df8d67 stay accepted patch ids (earlier hybrid entries still verify)
   [PASS] matching ML-DSA-65 public/secret pair loads
   [PASS] mismatched ML-DSA-65 public/secret pair from two keypairs is refused
          -> ML-DSA-65 public and secret keys do not correspond (rho mismatch, or tr != SHAKE256(pk, 64))
@@ -225,8 +225,19 @@ WARNING:root:[BroadcastChain] 4 entries but no signed checkpoint; a log with no 
          -> SHIPPABLE | implementation_status (EMPTY / LEGACY_ONLY / MIXED / SHIPPABLE) describes the in-process implementation plus the loaded chain state only. It does not certify deployment, external witnessing, rollback resistance, or operational security. release_approved stays None; production approval is a separate review.
   [PASS] release_approved stays None
 
-(temporary key directory /tmp/lk066_test_tsd8ihi1 deleted: True)
+=== 13. v0.66.3: exclusive public-key file creation ===
+  [PASS] exclusive public-key write creates the file with the exact bytes
+  [PASS] public key file is not group/world-writable
+         -> 0o644
+  [PASS] exclusive public-key write refuses if the file already exists
+         -> FileExistsError
+  [PASS] existing public-key file is not overwritten
+  [PASS] load_or_create_mldsa will not replace a pre-existing .pub when the secret is missing
+         -> FileExistsError
+  [PASS] load_or_create_mldsa still writes a matching exclusive .pub
+
+(temporary key directory /tmp/lk066_test_5ipb1gzz deleted: True)
 
 ============================================================
-RESULT: 99/99 checks passed, 0 skipped
+RESULT: 105/105 checks passed, 0 skipped
 ============================================================
