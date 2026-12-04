@@ -1,6 +1,6 @@
-# Lattice Keeper v0.66.1 - what changed, in plain language
+# Lattice Keeper v0.66.2 - what changed, in plain language
 
-Point release `b7d8d650` of hybrid v0.66 (`e6a3b91c`). Existing v0.66 entries still verify. See `CHANGELOG.md` and `AUDIT_RESPONSE.md` for the audit fixes.
+Point release `72df8d67` of v0.66.1 (`b7d8d650`), itself a point release of hybrid v0.66 (`e6a3b91c`). Existing v0.66 and v0.66.1 entries still verify. See `CHANGELOG.md` and `AUDIT_RESPONSE.md`.
 
 Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
 Written by Another Intelligence at Jay's direction.
@@ -41,14 +41,27 @@ the same one your toroidal package uses.
 - Speed is fine with liboqs: signing 100 entries took about 0.15 s, verifying them about 0.02 s
   on the machine where this was first built. The pure-Python (dilithium-py) backend is much slower, and the time varies by machine: about 4–9 seconds to sign 100 entries and about 0.7–1.4 seconds to verify (roughly 40–90 ms to sign and 7–14 ms to verify per entry). Prefer liboqs when it is available.
 
+## What "SHIPPABLE" means (and what it does not)
+`audit()` may report `implementation_status` of `SHIPPABLE` when the in-process
+checks pass and the loaded chain is non-empty and fully hybrid. That label
+describes the implementation plus the loaded chain state only. It does **not**
+certify deployment, external witnessing, rollback resistance, or operational
+security. `release_approved` is always `None`. Production approval is a
+separate review.
+
 ## Files
 On this page: `lattice_keeper_v066.py`, `test_v066.py`, `README_v066.md`, `CHANGELOG.md`,
 `AUDIT_RESPONSE.md` and `requirements.txt`. **No private keys, test fixtures or zip archive are included.**
 
 ## Running it
-Needs Python 3, `cryptography`, and one ML-DSA-65 library (`liboqs-python` with its liboqs
-shared library, or `pip install dilithium-py`). Download the files into one folder, then run
-`python3 test_v066.py`. The recorded result for v0.66.1 is 87/87 checks passed. Demo that signs 3 songs:
+Needs Python 3 and the packages in `requirements.txt` (`cryptography` and pinned
+`dilithium-py==1.5.1`). `liboqs-python` plus the liboqs shared library is optional and
+preferred when present. Download the files into one folder, then run `python3 test_v066.py`.
+The liboqs interop section and the live v0.65 path are skipped (not failed) when those
+are not present; skipped names are printed. Recorded results for v0.66.2: **99/99 passed,
+0 skipped** with liboqs plus dilithium-py and the live v0.65 module; **95/95 passed,
+4 skipped** in a clean venv with only `cryptography` and `dilithium-py` (the four skipped
+checks are the liboqs interop tests). Demo that signs 3 songs:
 `python3 lattice_keeper_v066.py --demo`
 
 `--demo` prints the key paths it will use, then **refuses** if a key file already exists

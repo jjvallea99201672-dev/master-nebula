@@ -1,0 +1,234 @@
+WARNING:root:[BroadcastChain] 4 entries but no signed checkpoint; a log with no checkpoint can be truncated silently. Call make_checkpoint() to pin the length.
+WARNING:root:[BroadcastChain] 4 entries but no signed checkpoint; a log with no checkpoint can be truncated silently. Call make_checkpoint() to pin the length.
+
+=== 0. Environment ===
+  Python 3.13.5; ML-DSA-65 library: dilithium-py (pure Python) ML-DSA-65
+  Second ML-DSA-65 library (interop): dilithium-py (pure Python) ML-DSA-65
+  [PASS] a genuine ML-DSA-65 library is loaded
+         -> dilithium-py (pure Python) ML-DSA-65
+
+=== 1. Sign and verify a 100-entry hybrid log ===
+  [PASS] 100 entries signed
+  [PASS] whole chain verifies (strict, no legacy allowed)
+         -> chain valid (100 hybrid entries, Ed25519 + ML-DSA-65)
+  [PASS] log is reported fully post-quantum
+  [PASS] both signatures are over the SAME canonical message: Ed25519 verifies it directly
+  [PASS]   ML-DSA-65 verifies the canonical message directly
+  [PASS] message names the algorithm pair, hash and version
+         -> LK66|sigv3-hybrid|Ed25519+ML-DSA-65|sha256|338b8f48b144e02275790b9a0b3ae89c208db0eb2d44b13...
+  [PASS] signature sizes: Ed25519 = 64 B (64), ML-DSA-65 = 3309 B (3309)
+  [PASS] key sizes: Ed25519 pk 32 B, ML-DSA-65 pk 1952 B (1952), sk 4032 B (4032)
+
+=== 2. Tamper with one entry's data ===
+  [PASS] data tamper at entry 57 detected at index 57
+         -> entry 57 invalid: fp_element mismatch (entry data was changed)
+  [PASS] timestamp tamper detected
+         -> entry 10 invalid: fp_element mismatch (entry data was changed)
+  [PASS] deleting an entry (chain break) detected
+         -> chain break at entry 30: prev_hash mismatch
+  [PASS] swapping patch_id detected (patch_id is signed)
+         -> entry 5 invalid: HYBRID FAILED - Ed25519 and ML-DSA-65 failed: Ed25519 signature INVALID (InvalidSignature); ML-DSA-65 signature INVALID
+
+=== 3. Strip the ML-DSA signature (downgrade attack) ===
+  [PASS] stripped ML-DSA signature detected as DOWNGRADE
+         -> entry 42 invalid: DOWNGRADE DETECTED: ML-DSA-65 signature is missing from an entry that declares Ed25519+ML-DSA-65; Ed25519 alone is not accepted as hybrid
+  [PASS] empty-string ML-DSA signature detected as DOWNGRADE
+         -> entry 42 invalid: DOWNGRADE DETECTED: ML-DSA-65 signature is missing from an entry that declares Ed25519+ML-DSA-65; Ed25519 alone is not accepted as hybrid
+  [PASS] strip + repair chain hash on last entry still detected
+         -> entry 99 invalid: DOWNGRADE DETECTED: ML-DSA-65 signature is missing from an entry that declares Ed25519+ML-DSA-65; Ed25519 alone is not accepted as hybrid
+  [PASS] relabelling a hybrid entry as legacy sigv2 detected
+         -> DOWNGRADE DETECTED at entry 3: a legacy (Ed25519-only) entry appears after a hybrid entry
+  [PASS] changing alg_id to 'Ed25519' detected
+         -> entry 4 invalid: algorithm id 'Ed25519' is not 'Ed25519+ML-DSA-65'
+  [PASS] signature over a different algorithm label does not verify
+         -> HYBRID FAILED - Ed25519 and ML-DSA-65 failed: Ed25519 signature INVALID (InvalidSignature); ML-DSA-65 signature INVALID
+  [PASS] truncating the log below a signed checkpoint detected
+         -> checkpoint 0 invalid: TRUNCATION DETECTED: checkpoint covers 100 entries but the log has only 60
+
+=== 4. Corrupt only ONE of the two signatures ===
+  [PASS] only Ed25519 corrupted -> failure names Ed25519 only
+         -> entry 20 invalid: HYBRID FAILED - Ed25519 failed: Ed25519 signature INVALID (InvalidSignature); ML-DSA-65 passed
+  [PASS] only ML-DSA-65 corrupted -> failure names ML-DSA-65 only
+         -> entry 20 invalid: HYBRID FAILED - ML-DSA-65 failed: ML-DSA-65 signature INVALID; Ed25519 passed
+  [PASS] both corrupted -> both named
+         -> entry 20 invalid: HYBRID FAILED - Ed25519 and ML-DSA-65 failed: Ed25519 signature INVALID (InvalidSignature); ML-DSA-65 signature INVALID
+  [PASS] truncated ML-DSA signature (wrong size) rejected
+         -> entry 20 invalid: HYBRID FAILED - ML-DSA-65 failed: ML-DSA-65 signature INVALID (size 3308 != 3309); Ed25519 passed
+  [PASS] log checked against someone else's keys is rejected
+         -> entry 0 invalid: public key fingerprint does not match the trusted keys
+
+=== 5. Legacy v0.65 logs (Ed25519 only) in clearly labelled legacy mode ===
+  [PASS] fixture (real v0.65 output): refused by default, NOT silently accepted
+         -> entry 0 invalid: legacy v0.65 entry (sigv2, Ed25519 only): classical only, not post-quantum. Not accepted as hybrid; pass allow_legacy=True to verify it in legacy mode
+  [PASS] fixture verifies in legacy mode, labelled classical only
+         -> 5 legacy entries valid - classical only, not post-quantum
+  [PASS] tampered legacy entry still detected
+         -> entry 2 invalid: legacy fp_element mismatch (entry data was changed)
+  [PASS] corrupted legacy Ed25519 signature detected
+         -> entry 1 invalid: legacy Ed25519 signature INVALID (InvalidSignature)
+  [PASS] legacy proof metadata carries the 'classical only, not post-quantum' label
+  [PASS] LIVE v0.65 code output verifies in legacy mode (same Ed25519 key)
+         -> 4 legacy entries valid - classical only, not post-quantum
+  [PASS] LIVE v0.65 log refused in strict mode
+         -> entry 0 invalid: legacy v0.65 entry (sigv2, Ed25519 only): classical only, not post-quantum. Not accepted as hybrid; pass allow_legacy=True to verify it in legacy mode
+  [PASS] v0.65 chain upgraded in place: 4 legacy + 3 hybrid + checkpoint
+         -> 4 legacy entries (classical only, not post-quantum) + 3 hybrid entries (post-quantum); the log as a whole is NOT fully post-quantum
+  [PASS] mixed log is never reported as fully post-quantum
+  [PASS] mixed log refused in strict mode
+         -> entry 0 invalid: legacy v0.65 entry (sigv2, Ed25519 only): classical only, not post-quantum. Not accepted as hybrid; pass allow_legacy=True to verify it in legacy mode
+  [PASS] legacy entry inserted AFTER hybrid entries rejected as downgrade
+         -> DOWNGRADE DETECTED at entry 5: a legacy (Ed25519-only) entry appears after a hybrid entry
+  [PASS] hybrid entry relabelled legacy inside mixed log rejected
+         -> entry 4 invalid: DOWNGRADE DETECTED: entry is labelled legacy sigv2 but carries hybrid signature fields
+  [PASS] finding 5: audit() of a legacy-only chain is LEGACY_ONLY, not SHIPPABLE
+         -> LEGACY_ONLY
+  [PASS] finding 5: audit() of a mixed chain is MIXED, not SHIPPABLE
+         -> MIXED
+
+=== 6. Merkle proofs and signed checkpoints ===
+  [PASS] inclusion proofs for ALL 37 entries verify against the signed checkpoint
+  [PASS] proof path length is logarithmic
+         -> 6 hashes for 37 leaves
+  [PASS] wrong leaf rejected
+  [PASS] wrong index rejected
+  [PASS] shortened path rejected
+  [PASS] checkpoint with corrupted ML-DSA signature rejected
+         -> checkpoint: HYBRID FAILED - ML-DSA-65 failed: ML-DSA-65 signature INVALID; Ed25519 passed
+  [PASS] checkpoint with corrupted Ed25519 signature rejected
+         -> checkpoint: HYBRID FAILED - Ed25519 failed: Ed25519 signature INVALID (InvalidSignature); ML-DSA-65 passed
+  [PASS] checkpoint with ML-DSA signature stripped rejected (downgrade)
+         -> checkpoint: DOWNGRADE DETECTED: ML-DSA-65 signature is missing from an entry that declares Ed25519+ML-DSA-65; Ed25519 alone is not accepted as hybrid
+  [PASS] history rewrite caught
+         -> entry 5 invalid: fp_element mismatch (entry data was changed)
+  [PASS] checkpoint root edited -> signature check fails
+         -> checkpoint 0 invalid: checkpoint: HYBRID FAILED - Ed25519 and ML-DSA-65 failed: Ed25519 signature INVALID (InvalidSignature); ML-DSA-65 signature INVALID
+  [PASS] Merkle tree sizes 1..20: every proof verifies, forged leaf never does
+
+=== 7. Hash option (SHA-256 default, SHA3-256 optional) ===
+  [PASS] SHA3-256 chain signs and verifies
+         -> chain valid (10 hybrid entries, Ed25519 + ML-DSA-65)
+  [PASS] SHA-256 and SHA3-256 give different chain hashes for same input
+  [PASS] swapping hash_alg on one entry detected
+         -> entry 2 invalid: entry hash_alg 'sha256' differs from the chain's 'sha3_256'
+  [PASS] relabelling the WHOLE chain's hash as sha256 detected (hash is bound into the signature)
+         -> entry 0 invalid: fp_element mismatch (entry data was changed)
+  [PASS] unsupported hash (md5) refused
+
+=== 8. Storage, reload and key hygiene ===
+  [PASS] keeper reloads its chain from disk and re-verifies
+  [PASS] reloaded keeper can extend the chain
+  [PASS] keeper refuses to start on a tampered stored chainWARNING:root:[BroadcastChain] 2 entries but no signed checkpoint; a log with no checkpoint can be truncated silently. Call make_checkpoint() to pin the length.
+
+  [PASS] private key files are 0600 (Ed25519 0o600, ML-DSA 0o600)
+  [PASS] chain file contains no private key material
+  [PASS] loose key permissions refused
+
+=== 9. Interoperability between ML-DSA-65 libraries (FIPS 204) ===
+  (liboqs / dilithium-py interop tests skipped)
+  [SKIP] signature from dilithium-py verifies in the other ML-DSA-65 library
+         -> only one ML-DSA-65 library available (liboqs interop needs both liboqs and dilithium-py)
+  [SKIP] the other ML-DSA-65 library's signature verifies in dilithium-py
+         -> only one ML-DSA-65 library available (liboqs interop needs both liboqs and dilithium-py)
+  [SKIP] forged message rejected by both
+         -> only one ML-DSA-65 library available (liboqs interop needs both liboqs and dilithium-py)
+  [SKIP] log signed with dilithium-py verifies using liboqs
+         -> only one ML-DSA-65 library available (liboqs interop needs both liboqs and dilithium-py)
+
+=== 10. Sizes and timings (this machine, one run) ===
+  operation                                mean          min          max
+  Ed25519 keygen                       0.039 ms     0.025 ms     2.716 ms
+  Ed25519 sign                         0.026 ms     0.025 ms     0.044 ms
+  Ed25519 verify                       0.091 ms     0.081 ms     3.992 ms
+  ML-DSA-65 keygen [dilithium-py]      5.872 ms     5.704 ms     6.139 ms
+  ML-DSA-65 sign   [dilithium-py]     36.707 ms    13.653 ms    66.650 ms
+  ML-DSA-65 verify [dilithium-py]      6.771 ms     6.392 ms     9.385 ms
+
+  Sizes (bytes):
+    Ed25519      public key 32 | secret key 32 | signature 64
+    ML-DSA-65    public key 1952 | secret key 4032 | signature 3309
+    hybrid entry signatures together: 3373 B (53x the classical 64 B)
+    one hybrid log entry as JSON: ~7426 B; the 100-entry log file: ~733 KiB (a v0.65 entry was ~645 B)
+
+  100-entry log, dilithium-py (pure Python) ML-DSA-65 backend:
+    key generation (both): 39.344 ms
+    sign 100 entries (both signatures + chaining + re-saving the log each time): 4211.0 ms (42.11 ms/entry)
+    verify 100 entries (both signatures each): 699.4 ms (6.99 ms/entry)
+
+=== 11. Audit point-release fixes (v0.66.1) ===
+  [PASS] e6a3b91c and b7d8d650 remain in KNOWN_PATCH_IDS so earlier hybrid entries still verify
+  [PASS] finding 11: genesis anchor is in GENESIS_IDS, not KNOWN_PATCH_IDS
+  [PASS] finding 1: --demo refuses in a directory that already has keeper.key
+         -> rc=2 --demo key paths:
+  Ed25519:   /tmp/lk066_test_7s51zceq/demo_existing/keeper.key
+  ML-DSA-65: /tmp/lk066_test_7s51zceq/demo_existing/keeper_mldsa65.key
+--demo refused: a key file already exists at keeper.key. Run in a fresh empty directory, or pass --force if you really intend to sign with this key (this will add demo entries under it).
+
+  [PASS] finding 1: --demo prints the key paths before refusing
+         -> --demo key paths:
+  Ed25519:   /tmp/lk066_test_7s51zceq/demo_existing/keeper.key
+  ML-DSA-65: /tmp/lk066_test_7s51zceq/demo_existing/keeper_mldsa65.key
+--demo refused: a key file already exists at keeper.key. Run in a fresh empty directory, or pass --force if you really intend to sign with this key (this will add demo entries under it).
+
+  [PASS] finding 1: existing key file is unchanged (no demo signatures written under it)
+  [PASS] finding 1: --demo refuses when LK_KEY_FILE is set and the directory is not empty
+         -> --demo refused: LK_KEY_FILE or LK_PQ_KEY_FILE is set, and the target directory is not empty. Unset the variables and run in a fresh empty directory, or pass --force.
+  [PASS] finding 1: --force overrides the env-var / existing-key refusal
+  [PASS] finding 1: --demo is allowed in a fresh empty directory
+         -> ok
+  [PASS] finding 2: hybrid_message rejects empty, short, or non-hex fp/prev/fingerprints
+         -> all rejected
+  [PASS] finding 3: checkpoint_message rejects a '|' inside merkle_root
+  [PASS] finding 3: checkpoint_message rejects an empty merkle_root
+  [PASS] finding 3: checkpoint_message rejects a non-int tree_size
+  [PASS] finding 3: checkpoint_message rejects a bad hash_alg via _hasher
+  [PASS] finding 4: verify_log(chain=None) returns MALFORMED, does not raise
+         -> malformed log: 'chain' must be a list
+  [PASS] finding 4: verify_log(checkpoints=None) returns MALFORMED, does not raise
+         -> malformed log: 'checkpoints' must be a list
+  [PASS] finding 4: verify_inclusion({}) returns (False, 'malformed proof')
+         -> malformed proof
+  [PASS] finding 5: audit() of an empty chain is EMPTY, not SHIPPABLE
+         -> EMPTY
+  [PASS] finding 5: audit() of a non-empty hybrid chain is SHIPPABLE
+         -> SHIPPABLE
+  [PASS] finding 7: verify_log notes that a log with no checkpoint can be truncated silently
+         -> ['WARNING: this log has entries but no signed checkpoint; without a checkpoint the tail can be truncated silently']
+  [PASS] finding 7: a log truncated after deleting the checkpoint verifies as a shorter log
+         -> chain valid (1 hybrid entries, Ed25519 + ML-DSA-65)
+  [PASS] finding 7: loading a chain with entries but no checkpoint logs a warning
+         -> [BroadcastChain] 2 entries but no signed checkpoint; a log with no checkpoint can be truncated silently. Call make_checkpoint() to pin the length.
+  [PASS] finding 9: tampering with the unauthenticated state header does not change verify_log
+         -> chain valid (1 hybrid entries, Ed25519 + ML-DSA-65)
+
+  legacy v0.65 verification, 5 entries: 0.612 ms
+
+=== 12. v0.66.2: immutable genesis and keypair correspondence ===
+  [PASS] constructor accepts the canonical genesis (default fd0adf90)
+  [PASS] constructor rejects a custom genesis_anchor with GenesisAnchorError
+         -> genesis is immutable in Lattice Keeper v0.66.2; only the canonical anchor fd0adf90 is accepted, got 'deadbeef'
+  [PASS] genesis_head() also rejects a non-canonical anchor
+         -> genesis is immutable in Lattice Keeper v0.66.2; only the canonical anchor fd0adf90 is accepted, got 'cafebabe'
+  [PASS] e6a3b91c and b7d8d650 stay accepted patch ids (v0.66 / v0.66.1 entries still verify)
+  [PASS] matching ML-DSA-65 public/secret pair loads
+  [PASS] mismatched ML-DSA-65 public/secret pair from two keypairs is refused
+         -> ML-DSA-65 public and secret keys do not correspond (rho mismatch, or tr != SHAKE256(pk, 64))
+  [PASS] ML-DSA-65 secret key with corrupted tr is refused even if rho matches
+         -> ML-DSA-65 public and secret keys do not correspond (rho mismatch, or tr != SHAKE256(pk, 64))
+  [PASS] matching Ed25519 secret loads (public key derived from the secret)
+  [PASS] matching Ed25519 secret plus stored .pub loads
+  [PASS] Ed25519 secret paired with a different key's .pub is refused
+         -> Ed25519 stored public key does not match the key derived from the secret key
+  [PASS] SHIPPABLE note says it does not certify deployment, witnessing, rollback, or operational security
+         -> SHIPPABLE | implementation_status (EMPTY / LEGACY_ONLY / MIXED / SHIPPABLE) describes the in-process implementation plus the loaded chain state only. It does not certify deployment, external witnessing, rollback resistance, or operational security. release_approved stays None; production approval is a separate review.
+  [PASS] release_approved stays None
+
+(temporary key directory /tmp/lk066_test_7s51zceq deleted: True)
+
+============================================================
+RESULT: 95/95 checks passed, 4 skipped
+Skipped:
+  - signature from dilithium-py verifies in the other ML-DSA-65 library (only one ML-DSA-65 library available (liboqs interop needs both liboqs and dilithium-py))
+  - the other ML-DSA-65 library's signature verifies in dilithium-py (only one ML-DSA-65 library available (liboqs interop needs both liboqs and dilithium-py))
+  - forged message rejected by both (only one ML-DSA-65 library available (liboqs interop needs both liboqs and dilithium-py))
+  - log signed with dilithium-py verifies using liboqs (only one ML-DSA-65 library available (liboqs interop needs both liboqs and dilithium-py))
+============================================================

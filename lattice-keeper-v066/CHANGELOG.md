@@ -2,6 +2,24 @@
 
 Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
 
+## v0.66.2 - Focused audit follow-up (patch `72df8d67`)
+Parent: v0.66.1 / `b7d8d650`. Existing v0.66 (`e6a3b91c`) and v0.66.1 (`b7d8d650`) hybrid entries still verify (`KNOWN_PATCH_IDS` keeps both). Published on the Master Nebula site at lattice-keeper-v066/ (the same URL as v0.66 and v0.66.1).
+
+Fixed
+- Genesis is immutable. `SoulForgeBroadcastKeeper` and `genesis_head()` reject any anchor other than the canonical `fd0adf90` with `GenesisAnchorError`. Custom genesis was not used by tests or `--demo`, so the safer design (one canonical genesis, checked by the constructor and the verifiers) is used rather than threading a caller-supplied anchor into verification. (Second review, remaining finding 1.)
+- `load_or_create_mldsa()` now proves a loaded public and secret key belong together: it checks the FIPS 204 `rho` prefix and `tr = SHAKE256(pk, 64)` encoded in the secret key, then signs a domain-separated test message (`LK66|keypair-selftest|...`) and verifies it with the public key. A mismatch raises `KeypairMismatchError` and the keeper will not start. (Second review, remaining finding 2.)
+- `load_or_create_ed25519()` derives the public key from the secret key, compares it with any stored `.pub` file or trusted fingerprint, and runs the same self-test.
+
+Documented
+- `audit()` `SHIPPABLE` describes the in-process implementation plus the loaded chain state only. It does not certify deployment, external witnessing, rollback resistance, or operational security. `release_approved` stays `None`.
+
+Reproducibility
+- `requirements.txt` now requires `cryptography` and pins `dilithium-py==1.5.1`. liboqs is optional.
+- `test_v066.py` skips (does not fail) the liboqs interop section and the live v0.65 path when those are absent, and prints the skipped names.
+- Suite results: 99/99 passed, 0 skipped (`/workspace/code/.lkvenv/bin/python`, liboqs 0.16.0 + dilithium-py 1.5.1 + live v0.65); 95/95 passed, 4 skipped (fresh venv with only cryptography + dilithium-py; the four skipped checks are liboqs interop).
+
+See the v0.66.2 section of `AUDIT_RESPONSE.md`.
+
 ## v0.66.1 - Audit point release (patch `b7d8d650`)
 Parent: v0.66 / `e6a3b91c`. Existing v0.66 hybrid entries still verify (`e6a3b91c` stays in `KNOWN_PATCH_IDS`). Published on the Master Nebula site at lattice-keeper-v066/ (the same URL as v0.66).
 
