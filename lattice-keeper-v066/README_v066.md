@@ -1,4 +1,6 @@
-# Lattice Keeper v0.66 - what changed, in plain language
+# Lattice Keeper v0.66.1 - what changed, in plain language
+
+Point release `b7d8d650` of hybrid v0.66 (`e6a3b91c`). Existing v0.66 entries still verify. See `CHANGELOG.md` and `AUDIT_RESPONSE.md` for the audit fixes.
 
 Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
 Written by Another Intelligence at Jay's direction.
@@ -37,18 +39,36 @@ the same one your toroidal package uses.
 - ML-DSA-65 signature: **3309 bytes** (Ed25519: 64). Public key 1952 bytes (32), secret key 4032 bytes.
 - A hybrid entry is about 7 KB as JSON (a v0.65 entry was about 0.6 KB), so a 100-entry log is about 730 KB.
 - Speed is fine with liboqs: signing 100 entries took about 0.15 s, verifying them about 0.02 s
-  on this box. The pure-Python backend is far slower (about 7 ms to verify and 40 ms to sign per entry, so 100 entries sign in about 4 s) but works.
+  on the machine where this was first built. The pure-Python (dilithium-py) backend is much slower, and the time varies by machine: about 4–9 seconds to sign 100 entries and about 0.7–1.4 seconds to verify (roughly 40–90 ms to sign and 7–14 ms to verify per entry). Prefer liboqs when it is available.
 
 ## Files
-On this page: `lattice_keeper_v066.py`, `test_v066.py`, `README_v066.md`, `CHANGELOG.md`
-and `requirements.txt`. **No private keys, test fixtures or zip archive are included.**
+On this page: `lattice_keeper_v066.py`, `test_v066.py`, `README_v066.md`, `CHANGELOG.md`,
+`AUDIT_RESPONSE.md` and `requirements.txt`. **No private keys, test fixtures or zip archive are included.**
 
 ## Running it
 Needs Python 3, `cryptography`, and one ML-DSA-65 library (`liboqs-python` with its liboqs
 shared library, or `pip install dilithium-py`). Download the files into one folder, then run
-`python3 test_v066.py`. The recorded result was 63/63 checks passed. Demo that signs 3 songs
-(keys and chain are created in the *current* folder; keep them private):
+`python3 test_v066.py`. The recorded result for v0.66.1 is 87/87 checks passed. Demo that signs 3 songs:
 `python3 lattice_keeper_v066.py --demo`
+
+`--demo` prints the key paths it will use, then **refuses** if a key file already exists
+there (for example `./keeper.key` in the current folder), or if `LK_KEY_FILE` /
+`LK_PQ_KEY_FILE` is set and the target directory is not empty. Use a fresh empty
+directory, or pass `--force` only if you really intend to sign with that key.
+Never run `--demo` in a folder that holds a real or adopted key.
 
 If no genuine ML-DSA library is found, the keeper stops with an error. It never quietly
 signs with Ed25519 alone.
+
+## Checkpoints pin the length
+A log with no checkpoint can be truncated silently: anyone holding a copy can drop
+the tail, repair `current_hash`, and the shorter log still verifies. A hybrid-signed
+checkpoint pins the length (and the Merkle root). Make a checkpoint when you care
+about that. The keeper warns if it loads a chain that has entries but no checkpoint.
+
+## The state header is not a signature
+The top-level fields `patch_id`, `version` and `public_key_fingerprints` in the
+JSON file are metadata. They are not authenticated. A verifier must use the
+entries themselves and the trusted public keys (`TrustedKeys`), never those
+header fields alone.
+

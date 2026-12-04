@@ -2,6 +2,30 @@
 
 Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
 
+## v0.66.1 - Audit point release (patch `b7d8d650`)
+Parent: v0.66 / `e6a3b91c`. Existing v0.66 hybrid entries still verify (`e6a3b91c` stays in `KNOWN_PATCH_IDS`). Published on the Master Nebula site at lattice-keeper-v066/ (the same URL as v0.66).
+
+Fixed
+- `--demo` refuses to run if a key file already exists at the resolved path, or if `LK_KEY_FILE` / `LK_PQ_KEY_FILE` is set and the target directory is not empty, unless `--force` is passed. The key paths are printed before any signing. (Audit finding 1, MEDIUM.)
+- `hybrid_message` requires 64 lowercase hex characters for fp, prev_hash and both key fingerprints (`_HEX_RE` uses `+`, not `*`). (Finding 2.)
+- `checkpoint_message` validates `merkle_root` / `head_hash` as 64-hex, `hash_alg` via `_hasher`, and tree size / counts / timestamp as non-negative ints. A `|` inside the root is rejected. (Finding 3.)
+- `verify_log` returns `MALFORMED` when `chain` or `checkpoints` is not a list (including `None`). `verify_inclusion` returns `(False, "malformed proof")` on `KeyError` / `TypeError` / `ValueError`. (Finding 4.)
+- `audit()` `implementation_status` is `EMPTY`, `LEGACY_ONLY`, `MIXED`, or `SHIPPABLE`. `SHIPPABLE` only when the chain is non-empty and fully hybrid and the in-process checks pass. `release_approved` stays `None`. (Finding 5.)
+
+Documented
+- A log with no checkpoint can be truncated silently. The keeper warns on load when there are entries but no checkpoint. (Finding 7.)
+- The state header (`patch_id`, `version`, `public_key_fingerprints`) is not authenticated. Verifiers must use the entries and `TrustedKeys`. (Finding 9.)
+- `PATCH_UNKNOWN` / `GENESIS_MISMATCH` sit after signature checks; they are signer-side guards. (Finding 8, comment.)
+- The genesis anchor lives in `GENESIS_IDS`, not `KNOWN_PATCH_IDS`. (Finding 11.)
+- dilithium-py timings are given as a range, because they vary by machine. (Finding 14.)
+
+Accepted, no code change
+- The legacy `|`-injection fingerprint collision is a carried v0.65 weakness; hybrid entries use a JSON list and do not collide. Legacy stays classical-only. (Finding 6.)
+- The genesis head is always SHA-256, even on a SHA3-256 chain, for v0.65 compatibility. (Finding 10.)
+- The ML-DSA `.pub` file is not mode 0600; it is public key material. Secret keys stay 0600. (Finding 12.)
+
+See `AUDIT_RESPONSE.md` for the finding-by-finding map and test names.
+
 ## v0.66 - Hybrid post-quantum (Ed25519 + ML-DSA-65)
 Patch ID `e6a3b91c` - Parent v0.65 / `b3d8f407` - Genesis `fd0adf90`
 
