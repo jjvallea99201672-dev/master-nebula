@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lattice Keeper v0.66 Source — Jay Vallea</title>
-<meta name="description" content="Lattice Keeper v0.66, patch e6a3b91c: hybrid post-quantum signatures, Ed25519 plus ML-DSA-65.">
+<title>Lattice Keeper v0.66.1 Source — Jay Vallea</title>
+<meta name="description" content="Lattice Keeper v0.66.1, patch b7d8d650: hybrid post-quantum signatures (Ed25519 plus ML-DSA-65) after an independent audit.">
 <meta name="theme-color" content="#05060f">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
@@ -53,15 +53,16 @@
 <article class="paper" id="note">
   <a class="back" href="../#software">← Back to Master Nebula</a>
   <p class="eyebrow">Jay Vallea · Master Nebula</p>
-  <h1>Lattice Keeper v0.66</h1>
-  <p class="subtitle">Patch e6a3b91c · parent v0.65 / b3d8f407 · genesis anchor fd0adf90 · hybrid post-quantum</p>
-  <p>A post-quantum upgrade of the <a href="../lattice-keeper-v065/">v0.65</a> signed, hash-chained log. Every entry, and every Merkle checkpoint, is signed twice over the same message: Ed25519 and ML-DSA-65 (NIST FIPS 204). Both signatures must pass, and a failure says which one failed. No keys are included.</p>
+  <h1>Lattice Keeper v0.66.1</h1>
+  <p class="subtitle">Patch b7d8d650 · parent v0.66 / e6a3b91c · genesis anchor fd0adf90 · hybrid post-quantum point release</p>
+  <p>A point release of the <strong>v0.66</strong> post-quantum upgrade of the <a href="../lattice-keeper-v065/">v0.65</a> signed, hash-chained log, after an independent audit (verdict: adopt with fixes). Every entry, and every Merkle checkpoint, is signed twice over the same message: Ed25519 and ML-DSA-65 (NIST FIPS 204). Both signatures must pass, and a failure says which one failed. Existing v0.66 entries (patch <code>e6a3b91c</code>) still verify. No keys are included.</p>
   <p>Copyright Jay Vallea, all rights reserved. Operator JVallea99. Signed JAY.01. Written by Another Intelligence at Jay Vallea&rsquo;s direction.</p>
   <div class="row files">
     <a class="btn gold" href="lattice_keeper_v066.py" download>Download the .py</a>
     <a class="btn" href="test_v066.py" download>test_v066.py</a>
     <a class="btn" href="README_v066.md" download>README</a>
     <a class="btn" href="CHANGELOG.md" download>Changelog</a>
+    <a class="btn" href="AUDIT_RESPONSE.md" download>Audit response</a>
     <a class="btn" href="requirements.txt" download>requirements.txt</a>
   </div>
 
@@ -92,13 +93,40 @@
     <li><code>python3 test_v066.py</code> &mdash; the test suite</li>
     <li><code>python3 lattice_keeper_v066.py --demo</code> &mdash; signs three sample titles (this creates key files and a chain file in the current folder; keep those private, mode 0600)</li>
   </ul>
-  <p class="dim">The recorded 63/63 run used a small <code>fixtures/</code> folder with a real v0.65 log (public key and signatures only, no private keys). That folder is not published here. The tests can also point at a local copy of v0.65 with the <code>LK_V065_PATH</code> environment variable.</p>
+  <p><code>--demo</code> prints the key paths it will use, then <strong>refuses</strong> if a key file already exists there (for example <code>./keeper.key</code> in the current folder), or if <code>LK_KEY_FILE</code> / <code>LK_PQ_KEY_FILE</code> is set and the target directory is not empty. Use a fresh empty directory, or pass <code>--force</code> only if you really intend to sign with that key. Never run <code>--demo</code> in a folder that holds a real or adopted key.</p>
+  <p class="dim">The recorded 87/87 run used a small <code>fixtures/</code> folder with a real v0.65 log (public key and signatures only, no private keys). That folder is not published here. The tests can also point at a local copy of v0.65 with the <code>LK_V065_PATH</code> environment variable.</p>
 
   <h2>Test summary</h2>
-  <p>All <strong>63 of 63</strong> checks passed. The suite signs and verifies a 100-entry hybrid log; catches a tampered entry, a deleted entry and a swapped patch ID; detects a stripped ML-DSA signature as a downgrade (including after the chain hash is repaired, and if the entry is relabelled as legacy); names the correct algorithm when only Ed25519 or only ML-DSA-65 is corrupted; verifies a real v0.65 log in legacy mode and refuses it in strict mode; checks Merkle inclusion proofs against a hybrid-signed checkpoint; and confirms that a log signed with dilithium-py verifies under liboqs, and the other way around.</p>
+  <p>All <strong>87 of 87</strong> checks passed, including the original hybrid-log suite and the v0.66.1 audit-fix tests. The suite signs and verifies a 100-entry hybrid log; catches a tampered entry, a deleted entry and a swapped patch ID; detects a stripped ML-DSA signature as a downgrade; names the correct algorithm when only Ed25519 or only ML-DSA-65 is corrupted; verifies a real v0.65 log in legacy mode and refuses it in strict mode; checks Merkle inclusion proofs against a hybrid-signed checkpoint; confirms that a log signed with dilithium-py verifies under liboqs, and the other way around; and covers the audit probes (empty hex, a <code>|</code> in a Merkle root, <code>None</code> chain or checkpoints, a malformed proof, an empty-chain audit, and <code>--demo</code> refusing in a directory that already has <code>keeper.key</code>).</p>
+
+  <h2>Independent audit and fixes</h2>
+  <p>An independent audit of hybrid v0.66 (patch <code>e6a3b91c</code>) returned the verdict <strong>adopt with fixes</strong>. The core cryptography was found sound. v0.66.1 (patch <code>b7d8d650</code>) is the point release that follows that audit. The full finding-by-finding map, with test names, is in <a href="AUDIT_RESPONSE.md">AUDIT_RESPONSE.md</a> (also a download above).</p>
+  <h3>Fixed</h3>
+  <ul>
+    <li><strong>1 (medium).</strong> <code>--demo</code> no longer silently signs with an existing key. It prints the paths and refuses unless the directory is empty or you pass <code>--force</code>.</li>
+    <li><strong>2.</strong> Signing messages reject empty or short hex fields (fp, previous hash, key fingerprints must be 64 hex characters).</li>
+    <li><strong>3.</strong> Checkpoint messages validate the Merkle root and head as hex, the hash algorithm, and the integer counts, so a <code>|</code> cannot be injected into the root.</li>
+    <li><strong>4.</strong> A malformed log (<code>chain</code> or <code>checkpoints</code> set to <code>None</code>, or a junk inclusion proof) returns a clear failure instead of crashing.</li>
+    <li><strong>5.</strong> <code>audit()</code> no longer reports <code>SHIPPABLE</code> for an empty or legacy-only chain. The label is now <code>EMPTY</code>, <code>LEGACY_ONLY</code>, <code>MIXED</code>, or <code>SHIPPABLE</code> (only when the chain is non-empty and fully hybrid).</li>
+    <li><strong>11.</strong> The genesis anchor lives in its own set, so it is not treated as a signable patch id.</li>
+  </ul>
+  <h3>Documented</h3>
+  <ul>
+    <li><strong>7.</strong> A log with no checkpoint can be truncated silently. The keeper warns on load when there are entries but no checkpoint. Make a checkpoint to pin the length.</li>
+    <li><strong>8.</strong> Some status labels (<code>PATCH_UNKNOWN</code>, <code>GENESIS_MISMATCH</code>) are signer-side guards after the signature check, not typical tamper outcomes.</li>
+    <li><strong>9.</strong> The JSON file&rsquo;s top-level header (<code>patch_id</code>, <code>version</code>, public-key fingerprints) is not authenticated. Verifiers must use the entries and the trusted public keys.</li>
+    <li><strong>14.</strong> dilithium-py timings vary by machine; the figures below are a range, not a single number.</li>
+  </ul>
+  <h3>Accepted, no code change</h3>
+  <ul>
+    <li><strong>6.</strong> The old v0.65 fingerprint formula can still collide on a <code>|</code> in an artist or title. That is a carried weakness. Hybrid entries use a JSON list and do not collide. Legacy entries stay labelled classical only.</li>
+    <li><strong>10.</strong> The genesis head hash stays SHA-256 even on a SHA3-256 chain, for v0.65 compatibility.</li>
+    <li><strong>12.</strong> The ML-DSA <code>.pub</code> file is not mode 0600; it is public key material. Secret keys stay 0600.</li>
+    <li><strong>13.</strong> The auditor could not run the liboqs interop or live v0.65 tests (that machine had no liboqs). Those checks were run here and passed; the details are in the audit response.</li>
+  </ul>
 
   <h2>Sizes and timings</h2>
-  <p>Measured on the build machine, one run. liboqs is the preferred backend.</p>
+  <p>liboqs is the preferred backend. The liboqs figures below are from one run of the v0.66.1 suite on the build machine. dilithium-py is much slower, and the time varies by machine, so those figures are given as a range: about 4–9 seconds to sign 100 entries and about 0.7–1.4 seconds to verify (roughly 40–90 ms to sign and 7–14 ms to verify per entry). On this machine the v0.66.1 run was 3.8 s to sign and 0.7 s to verify; the auditor&rsquo;s VM was about 8.9 s and 1.4 s.</p>
   <table>
     <thead>
       <tr><th>Item</th><th>Ed25519</th><th>ML-DSA-65</th></tr>
@@ -107,21 +135,23 @@
       <tr><td>Signature</td><td>64 B</td><td>3309 B</td></tr>
       <tr><td>Public key</td><td>32 B</td><td>1952 B</td></tr>
       <tr><td>Secret key</td><td>32 B</td><td>4032 B</td></tr>
-      <tr><td>Sign (liboqs, mean)</td><td>0.032 ms</td><td>0.080 ms</td></tr>
-      <tr><td>Verify (liboqs, mean)</td><td>0.084 ms</td><td>0.029 ms</td></tr>
-      <tr><td>Sign (dilithium-py, mean)</td><td>&mdash;</td><td>44 ms</td></tr>
-      <tr><td>Verify (dilithium-py, mean)</td><td>&mdash;</td><td>6.7 ms</td></tr>
+      <tr><td>Sign (liboqs, mean)</td><td>0.032 ms</td><td>0.085 ms</td></tr>
+      <tr><td>Verify (liboqs, mean)</td><td>0.086 ms</td><td>0.029 ms</td></tr>
+      <tr><td>Sign (dilithium-py)</td><td>&mdash;</td><td>about 40–90 ms</td></tr>
+      <tr><td>Verify (dilithium-py)</td><td>&mdash;</td><td>about 7–14 ms</td></tr>
     </tbody>
   </table>
   <ul>
     <li>Together, the two signatures on a hybrid entry are 3373 B, about 53 times a classical 64-byte signature.</li>
     <li>One hybrid log entry as JSON is about 7.4 KB (a v0.65 entry was about 0.6 KB). A 100-entry log file is about 730 KB.</li>
-    <li>100-entry log, liboqs: sign 144 ms (including rewriting the log file after each entry), verify 17 ms.</li>
-    <li>100-entry log, dilithium-py: sign about 4 s, verify 0.7 s.</li>
+    <li>100-entry log, liboqs (v0.66.1 run): sign 166 ms (including rewriting the log file after each entry), verify 26 ms.</li>
+    <li>100-entry log, dilithium-py: about 4–9 s to sign, about 0.7–1.4 s to verify, depending on the machine.</li>
   </ul>
 
   <h2>Changelog</h2>
-  <p class="dim">The v0.65 history is kept. This is the short v0.65 → v0.66 entry; the full notes are in <a href="CHANGELOG.md">CHANGELOG.md</a>.</p>
+  <p class="dim">The v0.66 and v0.65 history is kept below. The full notes are in <a href="CHANGELOG.md">CHANGELOG.md</a>.</p>
+  <h3>v0.66.1 &mdash; audit point release (patch <code>b7d8d650</code>)</h3>
+  <p>Parent v0.66 / <code>e6a3b91c</code>. Existing v0.66 hybrid entries still verify. Fixes and documentation from the independent audit are listed in the section above and in <a href="AUDIT_RESPONSE.md">AUDIT_RESPONSE.md</a>.</p>
   <h3>v0.66 &mdash; hybrid post-quantum (Ed25519 + ML-DSA-65)</h3>
   <p>Patch ID <code>e6a3b91c</code>. Parent v0.65 / <code>b3d8f407</code>. Genesis <code>fd0adf90</code>.</p>
   <ul>
@@ -142,24 +172,49 @@
 
   <h2>Source files</h2>
   <p>The files below are also served for download from the buttons at the top. No private keys, no test fixtures and no zip archive are published here.</p>
-  <p class="dim">lattice_keeper_v066.py · 50,828 bytes · test_v066.py · 27,291 bytes · README_v066.md · 3,494 bytes · CHANGELOG.md · 3,522 bytes · requirements.txt · 310 bytes</p>
+  <p class="dim">lattice_keeper_v066.py · 59,782 bytes · test_v066.py · 38,135 bytes · README_v066.md · 4,828 bytes · CHANGELOG.md · 5,898 bytes · AUDIT_RESPONSE.md · 8,262 bytes · requirements.txt · 310 bytes</p>
 
   <h3>lattice_keeper_v066.py</h3>
   <div class="row"><a class="btn" href="lattice_keeper_v066.py" download>Download lattice_keeper_v066.py</a></div>
 <div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)">#!/usr/bin/env python3
 &quot;&quot;&quot;
-lattice_keeper_v066.py  -  Lattice Keeper v0.66 &quot;Hybrid Post-Quantum&quot;
+lattice_keeper_v066.py  -  Lattice Keeper v0.66.1 &quot;Hybrid Post-Quantum&quot;
 
 Copyright Jay Vallea, all rights reserved.
 Operator: JVallea99
 Signed: JAY.01
 
-Patch ID: e6a3b91c
+Patch ID: b7d8d650
 Genesis Anchor: fd0adf90
-Parent: v0.65 / b3d8f407
+Parent: v0.66 / e6a3b91c
 Strict Coherence Guard: Level 3 - Lineage Lock
 
 Written by Another Intelligence at Jay Vallea&#x27;s direction.
+
+CHANGELOG v0.66 -&gt; v0.66.1 (audit point release; existing e6a3b91c entries still verify):
+1. FIX (Medium): --demo refuses to run if a key file already exists at the
+        resolved path, or if LK_KEY_FILE / LK_PQ_KEY_FILE is set and the
+        target directory is not empty, unless --force is passed. The key
+        paths are printed before any signing.
+2. FIX (Low): hybrid_message requires 64 lowercase hex characters for fp,
+        prev_hash and both key fingerprints (_HEX_RE uses +, not *).
+3. FIX (Low): checkpoint_message validates merkle_root / head_hash as
+        64-hex, hash_alg via _hasher, and tree_size / counts / timestamp
+        as non-negative ints, so a &quot;|&quot; cannot be injected into the root.
+4. FIX (Low): verify_log returns MALFORMED when chain or checkpoints is
+        not a list (including None). verify_inclusion returns
+        (False, &quot;malformed proof&quot;) on KeyError / TypeError / ValueError.
+5. FIX (Low): audit() implementation_status is EMPTY, LEGACY_ONLY, MIXED,
+        or SHIPPABLE (SHIPPABLE only when the chain is non-empty and fully
+        hybrid and the in-process checks pass). release_approved stays None.
+6. DOC: a log with no checkpoint can be truncated silently; the keeper
+        warns on load when there are entries but no checkpoint.
+7. DOC: the state header (patch_id, version, public_key_fingerprints) is
+        not authenticated; verifiers must use the entries and TrustedKeys.
+8. COMMENT: PATCH_UNKNOWN / GENESIS_MISMATCH sit after signature checks
+        and are signer-side guards, not typcial tamper outcomes.
+9. COMMENT: genesis anchor lives in GENESIS_IDS, not KNOWN_PATCH_IDS, so
+        fd0adf90 is not a signable patch id. e6a3b91c stays in the set.
 
 CHANGELOG v0.65 -&gt; v0.66 (hybrid post-quantum upgrade; v0.65 history kept):
 1. NEW: every log entry AND every Merkle checkpoint carries TWO signatures
@@ -238,9 +293,10 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 # ============================================================================
 
 GENESIS_ANCHOR = &quot;fd0adf90&quot;
-PATCH_VERSION = &quot;v0.66&quot;
-PATCH_ID = &quot;e6a3b91c&quot;
-PARENT_PATCH = &quot;b3d8f407&quot;
+PATCH_VERSION = &quot;v0.66.1&quot;
+PATCH_ID = &quot;b7d8d650&quot;
+PARENT_PATCH = &quot;e6a3b91c&quot;
+PARENT_PATCH_V066 = &quot;e6a3b91c&quot;  # v0.66 hybrid entries remain verifiable
 
 SIG_VERSION_LEGACY = &quot;sigv2&quot;            # v0.65, Ed25519 only
 SIG_VERSION_HYBRID = &quot;sigv3-hybrid&quot;     # v0.66, Ed25519 + ML-DSA-65
@@ -260,9 +316,12 @@ SUPPORTED_HASHES: Dict[str, Callable[..., &quot;hashlib._Hash&quot;]] = {
 }
 DEFAULT_HASH = &quot;sha256&quot;
 
+# Finding 11: the genesis anchor is not a signable patch id.
+GENESIS_IDS = frozenset({GENESIS_ANCHOR})
 KNOWN_PATCH_IDS = {
-    &quot;fd0adf90&quot;, &quot;8a61c3b2&quot;, &quot;9f4a7e1d&quot;, &quot;4b1e9c02&quot;, &quot;7c2f5e13&quot;,
-    &quot;b3d8f407&quot;, &quot;e6a3b91c&quot;,
+    &quot;8a61c3b2&quot;, &quot;9f4a7e1d&quot;, &quot;4b1e9c02&quot;, &quot;7c2f5e13&quot;,
+    &quot;b3d8f407&quot;, &quot;e6a3b91c&quot;,  # v0.66 hybrid — still accepted
+    &quot;b7d8d650&quot;,             # v0.66.1
 }
 LINEAGE: Dict[str, str] = {
     &quot;8a61c3b2&quot;: &quot;fd0adf90&quot;,
@@ -271,6 +330,7 @@ LINEAGE: Dict[str, str] = {
     &quot;7c2f5e13&quot;: &quot;4b1e9c02&quot;,
     &quot;b3d8f407&quot;: &quot;7c2f5e13&quot;,
     &quot;e6a3b91c&quot;: &quot;b3d8f407&quot;,
+    &quot;b7d8d650&quot;: &quot;e6a3b91c&quot;,
 }
 
 PALLAS_P_LIMBS = (
@@ -287,7 +347,8 @@ DEFAULT_CHAIN_FILE = Path(os.getenv(&quot;LK_CHAIN_FILE&quot;, &quot;./broadcast
 DEFAULT_ED_KEY_FILE = Path(os.getenv(&quot;LK_KEY_FILE&quot;, &quot;./keeper.key&quot;))
 DEFAULT_PQ_KEY_FILE = Path(os.getenv(&quot;LK_PQ_KEY_FILE&quot;, &quot;./keeper_mldsa65.key&quot;))
 
-_HEX_RE = re.compile(r&quot;^[0-9a-f]*$&quot;)
+_HEX_RE = re.compile(r&quot;^[0-9a-f]+$&quot;)  # + : empty strings are invalid
+HEX_DIGEST_LEN = 64  # sha256 / sha3_256 hex digest; also Fp and key fingerprints
 _FP_HEX_RE = re.compile(r&quot;^(?:0x)?[0-9a-fA-F]{1,64}$&quot;)
 _PATCH_RE = re.compile(r&quot;^[0-9a-f]{8}$&quot;)
 
@@ -453,7 +514,7 @@ def validate_pallas_limbs(limbs) -&gt; bool:
 
 
 def verify_genesis_anchor(patch_id: str, anchor: str) -&gt; bool:
-    return anchor == GENESIS_ANCHOR and patch_id in KNOWN_PATCH_IDS
+    return anchor in GENESIS_IDS and patch_id in KNOWN_PATCH_IDS
 
 
 def verify_lineage(patch_id: str, parent_id: str) -&gt; bool:
@@ -495,9 +556,10 @@ def hybrid_message(hash_alg, fp_hex, genesis, previous_hash, patch_id,
     &quot;&quot;&quot;The ONE message both Ed25519 and ML-DSA-65 sign for an entry.
     It names the algorithm pair, so removing a signature (a downgrade)
     changes what the remaining signature must have signed.&quot;&quot;&quot;
-    for name, value, rx in ((&quot;fp&quot;, fp_hex, _HEX_RE), (&quot;prev&quot;, previous_hash, _HEX_RE),
-                            (&quot;ed_fpr&quot;, ed_fpr, _HEX_RE), (&quot;pq_fpr&quot;, pq_fpr, _HEX_RE)):
-        if not isinstance(value, str) or not rx.fullmatch(value):
+    for name, value in ((&quot;fp&quot;, fp_hex), (&quot;prev&quot;, previous_hash),
+                        (&quot;ed_fpr&quot;, ed_fpr), (&quot;pq_fpr&quot;, pq_fpr)):
+        if (not isinstance(value, str) or not _HEX_RE.fullmatch(value)
+                or len(value) != HEX_DIGEST_LEN):
             raise ValueError(f&quot;invalid {name} in signing message&quot;)
     if not _PATCH_RE.fullmatch(patch_id) or not re.fullmatch(r&quot;[0-9a-f]{8}&quot;, genesis):
         raise ValueError(&quot;invalid patch_id/genesis in signing message&quot;)
@@ -514,7 +576,36 @@ def hybrid_chain_hash(hash_alg, previous_hash, ed_sig, pq_sig, artist, title, ti
     return _h(hash_alg, data.encode(&quot;utf-8&quot;)).hex()
 
 
+def _require_hex(name: str, value: object, length: int = HEX_DIGEST_LEN) -&gt; str:
+    if not isinstance(value, str) or not _HEX_RE.fullmatch(value) or len(value) != length:
+        raise ValueError(f&quot;invalid {name} in signing message&quot;)
+    return value
+
+
+def _require_nonneg_int(name: str, value: object) -&gt; int:
+    # bool is a subclass of int; reject it.
+    if type(value) is not int or value &lt; 0:
+        raise ValueError(f&quot;invalid {name} in checkpoint (need a non-negative int)&quot;)
+    return value
+
+
 def checkpoint_message(cp: Dict, ed_fpr: str, pq_fpr: str) -&gt; bytes:
+    &quot;&quot;&quot;Canonical checkpoint message. Fields are validated before joining
+    so a &#x27;|&#x27; inside merkle_root or a stringified int cannot shift columns.&quot;&quot;&quot;
+    if not isinstance(cp, dict):
+        raise ValueError(&quot;checkpoint must be an object&quot;)
+    _hasher(cp[&quot;hash_alg&quot;])
+    _require_hex(&quot;merkle_root&quot;, cp[&quot;merkle_root&quot;])
+    _require_hex(&quot;head_hash&quot;, cp[&quot;head_hash&quot;])
+    _require_hex(&quot;ed_fpr&quot;, ed_fpr)
+    _require_hex(&quot;pq_fpr&quot;, pq_fpr)
+    if not _PATCH_RE.fullmatch(str(cp.get(&quot;patch_id&quot;, &quot;&quot;))) or not _PATCH_RE.fullmatch(
+            str(cp.get(&quot;genesis_anchor&quot;, &quot;&quot;))):
+        raise ValueError(&quot;invalid patch_id/genesis in checkpoint&quot;)
+    _require_nonneg_int(&quot;tree_size&quot;, cp[&quot;tree_size&quot;])
+    _require_nonneg_int(&quot;legacy_entries&quot;, cp[&quot;legacy_entries&quot;])
+    _require_nonneg_int(&quot;hybrid_entries&quot;, cp[&quot;hybrid_entries&quot;])
+    _require_nonneg_int(&quot;timestamp&quot;, cp[&quot;timestamp&quot;])
     return &quot;|&quot;.join([
         &quot;LK66&quot;, &quot;checkpoint&quot;, SIG_VERSION_HYBRID, ALG_ID_HYBRID, cp[&quot;hash_alg&quot;],
         cp[&quot;genesis_anchor&quot;], cp[&quot;patch_id&quot;], str(cp[&quot;tree_size&quot;]), cp[&quot;merkle_root&quot;],
@@ -936,7 +1027,11 @@ def verify_entry(entry: BroadcastProof, keys: TrustedKeys, chain_hash_alg: str,
                                  entry.mldsa65_signature, entry.artist, entry.title, entry.timestamp)
     if expected != entry.proof_chain_hash:
         return VerifyResult(False, &quot;proof_chain_hash mismatch&quot;, &quot;CHAIN_HASH_MISMATCH&quot;)
-    if entry.genesis_anchor != GENESIS_ANCHOR:
+    # GENESIS_MISMATCH / PATCH_UNKNOWN sit AFTER signature verification on
+    # purpose: an attacker without the keys cannot reach them (tampering
+    # first fails the signature or the fp). They are signer-side guards
+    # for a buggy or malicious signer, not typical tamper outcomes.
+    if entry.genesis_anchor not in GENESIS_IDS:
         return VerifyResult(False, &quot;genesis_anchor mismatch&quot;, &quot;GENESIS_MISMATCH&quot;)
     if entry.patch_id not in KNOWN_PATCH_IDS:
         return VerifyResult(False, f&quot;unknown patch_id {entry.patch_id}&quot;, &quot;PATCH_UNKNOWN&quot;)
@@ -976,7 +1071,7 @@ def _verify_legacy_entry(entry: BroadcastProof, keys: TrustedKeys, allow_legacy:
     if _legacy_chain_hash(entry.prev_hash, entry.signature, entry.artist, entry.title,
                           entry.timestamp) != entry.proof_chain_hash:
         return VerifyResult(False, &quot;legacy proof_chain_hash mismatch&quot;, &quot;CHAIN_HASH_MISMATCH&quot;)
-    if entry.genesis_anchor != GENESIS_ANCHOR or entry.patch_id not in KNOWN_PATCH_IDS:
+    if entry.genesis_anchor not in GENESIS_IDS or entry.patch_id not in KNOWN_PATCH_IDS:
         return VerifyResult(False, &quot;legacy genesis/patch_id mismatch&quot;, &quot;GENESIS_MISMATCH&quot;)
     return VerifyResult(True, f&quot;legacy entry valid - {LEGACY_LABEL}&quot;, &quot;LEGACY_CLASSICAL_ONLY&quot;,
                         legacy_entries=1, post_quantum=False)
@@ -1023,9 +1118,22 @@ def verify_checkpoint(cp: Dict, keys: TrustedKeys, entries: List[BroadcastProof]
 def verify_log(state: Dict, keys: TrustedKeys, allow_legacy: bool = False) -&gt; VerifyResult:
     &quot;&quot;&quot;Verify a whole log (v0.66 file, or a v0.65 file which has no
     &#x27;format&#x27; key). Needs only PUBLIC keys. Nothing is accepted silently:
-    legacy entries need allow_legacy=True and are always labelled.&quot;&quot;&quot;
+    legacy entries need allow_legacy=True and are always labelled.
+
+    The top-level state header (patch_id, version, public_key_fingerprints)
+    is NOT authenticated. Verifiers must use the entries and TrustedKeys,
+    never those header fields, to decide what the log says.
+    &quot;&quot;&quot;
+    if not isinstance(state, dict):
+        return VerifyResult(False, &quot;malformed log: state must be an object&quot;, &quot;MALFORMED&quot;)
+    chain_raw = state.get(&quot;chain&quot;, [])
+    if not isinstance(chain_raw, list):
+        return VerifyResult(False, &quot;malformed log: &#x27;chain&#x27; must be a list&quot;, &quot;MALFORMED&quot;)
+    checkpoints = state.get(&quot;checkpoints&quot;, [])
+    if not isinstance(checkpoints, list):
+        return VerifyResult(False, &quot;malformed log: &#x27;checkpoints&#x27; must be a list&quot;, &quot;MALFORMED&quot;)
     try:
-        entries = [BroadcastProof.from_dict(d) for d in state.get(&quot;chain&quot;, [])]
+        entries = [BroadcastProof.from_dict(d) for d in chain_raw]
     except ValueError as exc:
         return VerifyResult(False, f&quot;malformed log: {exc}&quot;, &quot;MALFORMED&quot;)
     is_v065_file = &quot;format&quot; not in state
@@ -1061,7 +1169,6 @@ def verify_log(state: Dict, keys: TrustedKeys, allow_legacy: bool = False) -&gt;
                             &quot;HEAD_MISMATCH&quot;)
 
     notes: List[str] = []
-    checkpoints = state.get(&quot;checkpoints&quot;, [])
     for n, cp in enumerate(checkpoints):
         cr = verify_checkpoint(cp, keys, entries)
         if not cr.ok:
@@ -1069,6 +1176,9 @@ def verify_log(state: Dict, keys: TrustedKeys, allow_legacy: bool = False) -&gt;
                                 failed_algorithms=cr.failed_algorithms)
     if checkpoints:
         notes.append(f&quot;{len(checkpoints)} hybrid-signed checkpoint(s) verified&quot;)
+    elif entries:
+        notes.append(&quot;WARNING: this log has entries but no signed checkpoint; &quot;
+                     &quot;without a checkpoint the tail can be truncated silently&quot;)
 
     total = legacy_n + hybrid_n
     if legacy_n and not hybrid_n:
@@ -1125,7 +1235,14 @@ class SoulForgeBroadcastKeeper:
             if not result.ok:   # refuse to extend a log that does not verify
                 raise ValueError(f&quot;stored chain failed verification, refusing to start: {result.reason}&quot;)
             self.chain = [BroadcastProof.from_dict(d) for d in state[&quot;chain&quot;]]
-            self.checkpoints = list(state.get(&quot;checkpoints&quot;, []))
+            self.checkpoints = list(state.get(&quot;checkpoints&quot;) or [])
+            if self.chain and not self.checkpoints:
+                logging.warning(
+                    &quot;[BroadcastChain] %d entries but no signed checkpoint; &quot;
+                    &quot;a log with no checkpoint can be truncated silently. &quot;
+                    &quot;Call make_checkpoint() to pin the length.&quot;,
+                    len(self.chain),
+                )
         self.current_hash = self.chain[-1].proof_chain_hash if self.chain else genesis_head(genesis_anchor)
 
     # -- signing ------------------------------------------------------------
@@ -1183,24 +1300,30 @@ class SoulForgeBroadcastKeeper:
                          keys: Optional[TrustedKeys] = None) -&gt; Tuple[bool, str]:
         &quot;&quot;&quot;Check an inclusion proof. If a checkpoint and keys are given the
         checkpoint&#x27;s two signatures must also pass and its root must match.&quot;&quot;&quot;
-        ok = verify_merkle_inclusion(proof[&quot;hash_alg&quot;], proof[&quot;leaf&quot;].encode(&quot;ascii&quot;),
-                                     proof[&quot;index&quot;], proof[&quot;tree_size&quot;], proof[&quot;path&quot;], proof[&quot;root&quot;])
-        if not ok:
-            return False, &quot;Merkle inclusion proof does not reproduce the root&quot;
-        if checkpoint is not None:
-            if keys is None:
-                return False, &quot;keys are required to check a checkpoint&quot;
-            dual = _verify_dual(checkpoint_message(checkpoint, keys.ed_fpr, keys.pq_fpr),
-                                checkpoint.get(&quot;ed25519_signature&quot;),
-                                checkpoint.get(&quot;mldsa65_signature&quot;), keys)
-            if not dual.ok:
-                return False, &quot;checkpoint: &quot; + dual.reason
-            if checkpoint[&quot;merkle_root&quot;] != proof[&quot;root&quot;] or checkpoint[&quot;tree_size&quot;] != proof[&quot;tree_size&quot;]:
-                return False, &quot;proof root/size differ from the signed checkpoint&quot;
-        return True, &quot;inclusion proof valid&quot;
+        try:
+            ok = verify_merkle_inclusion(proof[&quot;hash_alg&quot;], proof[&quot;leaf&quot;].encode(&quot;ascii&quot;),
+                                         proof[&quot;index&quot;], proof[&quot;tree_size&quot;], proof[&quot;path&quot;], proof[&quot;root&quot;])
+            if not ok:
+                return False, &quot;Merkle inclusion proof does not reproduce the root&quot;
+            if checkpoint is not None:
+                if keys is None:
+                    return False, &quot;keys are required to check a checkpoint&quot;
+                dual = _verify_dual(checkpoint_message(checkpoint, keys.ed_fpr, keys.pq_fpr),
+                                    checkpoint.get(&quot;ed25519_signature&quot;),
+                                    checkpoint.get(&quot;mldsa65_signature&quot;), keys)
+                if not dual.ok:
+                    return False, &quot;checkpoint: &quot; + dual.reason
+                if checkpoint[&quot;merkle_root&quot;] != proof[&quot;root&quot;] or checkpoint[&quot;tree_size&quot;] != proof[&quot;tree_size&quot;]:
+                    return False, &quot;proof root/size differ from the signed checkpoint&quot;
+            return True, &quot;inclusion proof valid&quot;
+        except (KeyError, TypeError, ValueError):
+            return False, &quot;malformed proof&quot;
 
     # -- verification / state ---------------------------------------------------
     def get_state(self) -&gt; Dict:
+        # Header fields (patch_id, version, public_key_fingerprints) are
+        # metadata. They are not in any signature. verify_log ignores them
+        # and uses the entries + TrustedKeys. Do not trust the header alone.
         state = {&quot;format&quot;: CHAIN_FORMAT, &quot;hash_alg&quot;: self.hash_alg, &quot;patch_id&quot;: self.patch_id,
                  &quot;version&quot;: self.version, &quot;alg_id&quot;: ALG_ID_HYBRID,
                  &quot;public_key_fingerprints&quot;: {&quot;ed25519&quot;: self.keys.ed_fpr,
@@ -1232,26 +1355,107 @@ class LatticeKeeperV066:
                   (&quot;lineage_verified&quot;, verify_lineage(self.patch_id, self.parent_patch)),
                   (&quot;pallas_limbs_validated&quot;, validate_pallas_limbs(PALLAS_P_LIMBS)),
                   (&quot;chain_valid&quot;, result.ok)]
+        # implementation_status describes THIS chain, not a release decision.
+        # SHIPPABLE only if the in-process checks pass AND the chain is
+        # non-empty and fully hybrid. release_approved stays None.
+        if not all(value for _, value in checks):
+            impl = &quot;NOT_SHIPPABLE&quot;
+        elif result.legacy_entries == 0 and result.hybrid_entries == 0:
+            impl = &quot;EMPTY&quot;
+        elif result.legacy_entries and not result.hybrid_entries:
+            impl = &quot;LEGACY_ONLY&quot;
+        elif result.legacy_entries:
+            impl = &quot;MIXED&quot;
+        elif result.post_quantum and result.hybrid_entries:
+            impl = &quot;SHIPPABLE&quot;
+        else:
+            impl = &quot;NOT_SHIPPABLE&quot;
         return {**dict(checks), &quot;version&quot;: self.version, &quot;patch_id&quot;: self.patch_id,
                 &quot;signature_alg&quot;: ALG_ID_HYBRID, &quot;hash_alg&quot;: k.hash_alg,
                 &quot;pq_library&quot;: k.backend.name, &quot;chain_status&quot;: result.status,
                 &quot;chain_message&quot;: result.reason, &quot;hybrid_entries&quot;: result.hybrid_entries,
                 &quot;legacy_entries&quot;: result.legacy_entries,
                 &quot;fully_post_quantum&quot;: result.post_quantum,
-                &quot;implementation_status&quot;: &quot;SHIPPABLE&quot; if all(v for _, v in checks) else &quot;NOT_SHIPPABLE&quot;,
+                &quot;implementation_status&quot;: impl,
                 &quot;release_approved&quot;: None,
                 &quot;release_note&quot;: &quot;release approval needs deployment review; it is not derivable &quot;
-                                &quot;from in-process checks&quot;}
+                                &quot;from in-process checks. implementation_status describes the &quot;
+                                &quot;loaded chain (EMPTY / LEGACY_ONLY / MIXED / SHIPPABLE), not &quot;
+                                &quot;a release decision.&quot;}
+
+
+def resolve_key_paths(ed_key_path: Optional[Path] = None,
+                      pq_key_path: Optional[Path] = None) -&gt; Tuple[Path, Path]:
+    &quot;&quot;&quot;Resolve key paths at call time (env vars may have changed since import).&quot;&quot;&quot;
+    ed = Path(ed_key_path if ed_key_path is not None else os.getenv(&quot;LK_KEY_FILE&quot;, &quot;./keeper.key&quot;))
+    pq = Path(pq_key_path if pq_key_path is not None else os.getenv(&quot;LK_PQ_KEY_FILE&quot;, &quot;./keeper_mldsa65.key&quot;))
+    return ed, pq
+
+
+def directory_is_fresh(path: Path) -&gt; bool:
+    &quot;&quot;&quot;True if the directory does not exist or contains no entries.&quot;&quot;&quot;
+    path = Path(path)
+    if not path.exists():
+        return True
+    if not path.is_dir():
+        return False
+    try:
+        next(path.iterdir())
+    except StopIteration:
+        return True
+    return False
+
+
+def check_demo_keys(ed_path: Path, pq_path: Path, *, force: bool = False) -&gt; Tuple[bool, str]:
+    &quot;&quot;&quot;--demo must not silently sign with an existing (possibly adopted) key.
+
+    Refuses if a key file already exists at the resolved paths, or if
+    LK_KEY_FILE / LK_PQ_KEY_FILE is set and the target directory is not
+    empty, unless --force is passed. A fresh empty directory is allowed.
+    &quot;&quot;&quot;
+    ed_path, pq_path = Path(ed_path), Path(pq_path)
+    existing = [p for p in (ed_path, pq_path, pq_path.with_suffix(pq_path.suffix + &quot;.pub&quot;))
+                if p.exists()]
+    env_set = (&quot;LK_KEY_FILE&quot; in os.environ) or (&quot;LK_PQ_KEY_FILE&quot; in os.environ)
+    dirs = {ed_path.resolve().parent, pq_path.resolve().parent}
+    fresh = all(directory_is_fresh(d) for d in dirs)
+    if force:
+        return True, &quot;--force: will sign with the printed key paths&quot;
+    if existing:
+        return False, (
+            f&quot;--demo refused: a key file already exists at {existing[0]}. &quot;
+            &quot;Run in a fresh empty directory, or pass --force if you really &quot;
+            &quot;intend to sign with this key (this will add demo entries under it).&quot;
+        )
+    if env_set and not fresh:
+        return False, (
+            &quot;--demo refused: LK_KEY_FILE or LK_PQ_KEY_FILE is set, and the &quot;
+            &quot;target directory is not empty. Unset the variables and run in a &quot;
+            &quot;fresh empty directory, or pass --force.&quot;
+        )
+    return True, &quot;ok&quot;
 
 
 def main(argv: Optional[List[str]] = None) -&gt; int:
     logging.basicConfig(level=logging.INFO, format=&quot;[%(asctime)s] %(levelname)s: %(message)s&quot;)
     argv = list(sys.argv[1:] if argv is None else argv)
     if &quot;--demo&quot; not in argv:
-        print(&quot;Lattice Keeper v0.66. Run `python3 test_v066.py` for the tests, or pass --demo &quot;
-              &quot;(uses LK_CHAIN_FILE / LK_KEY_FILE / LK_PQ_KEY_FILE in the current directory).&quot;)
+        print(&quot;Lattice Keeper v0.66.1. Run `python3 test_v066.py` for the tests, or pass --demo &quot;
+              &quot;(uses LK_CHAIN_FILE / LK_KEY_FILE / LK_PQ_KEY_FILE). --demo refuses if a key &quot;
+              &quot;file already exists, unless the directory is empty or you pass --force.&quot;)
         return 0
-    keeper = LatticeKeeperV066()
+    force = &quot;--force&quot; in argv
+    ed_path, pq_path = resolve_key_paths()
+    print(&quot;--demo key paths:&quot;)
+    print(f&quot;  Ed25519:   {ed_path.resolve()}&quot;)
+    print(f&quot;  ML-DSA-65: {pq_path.resolve()}&quot;)
+    ok, reason = check_demo_keys(ed_path, pq_path, force=force)
+    if not ok:
+        print(reason, file=sys.stderr)
+        return 2
+    if force:
+        print(&quot;WARNING: --force is set; signing with the key paths printed above.&quot;)
+    keeper = LatticeKeeperV066(ed_key_path=ed_path, pq_key_path=pq_path)
     k = keeper.broadcast_keeper
     print(f&quot;LATTICE KEEPER {PATCH_VERSION} | {ALG_ID_HYBRID} | {k.backend.name}&quot;)
     for title, artist in [(&quot;TRLY LOOP&quot;, &quot;MOYSES&quot;), (&quot;BEMMMM&quot;, &quot;BRITTY&quot;), (&quot;XIBA&quot;, &quot;MNGOOA&quot;)]:
@@ -1287,13 +1491,16 @@ from __future__ import annotations
 
 import copy
 import importlib.util
+import io
 import json
+import logging
 import os
 import shutil
 import statistics
 import sys
 import tempfile
 import time
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -1433,9 +1640,9 @@ def main() -&gt; int:
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey  # noqa
         bad = copy.deepcopy(state)
         e = bad[&quot;chain&quot;][8]
-        alt_msg = lk.hybrid_message(e[&quot;hash_alg&quot;], e[&quot;fp_element&quot;], e[&quot;genesis_anchor&quot;], e[&quot;prev_hash&quot;],
-                                    e[&quot;patch_id&quot;], e[&quot;ed25519_pk_fpr&quot;], &quot;&quot;).replace(
-            b&quot;Ed25519+ML-DSA-65&quot;, b&quot;Ed25519&quot;)
+        real_msg = lk.hybrid_message(e[&quot;hash_alg&quot;], e[&quot;fp_element&quot;], e[&quot;genesis_anchor&quot;], e[&quot;prev_hash&quot;],
+                                     e[&quot;patch_id&quot;], e[&quot;ed25519_pk_fpr&quot;], e[&quot;mldsa65_pk_fpr&quot;])
+        alt_msg = real_msg.replace(b&quot;Ed25519+ML-DSA-65&quot;, b&quot;Ed25519&quot;)
         r2 = lk._verify_dual(alt_msg, e[&quot;ed25519_signature&quot;], e[&quot;mldsa65_signature&quot;], keeper.keys)
         check(&quot;signature over a different algorithm label does not verify&quot;, not r2.ok, r2.reason)
         # whole-log downgrade: keep ONLY classical parts, drop all PQ + checkpoints
@@ -1542,6 +1749,19 @@ def main() -&gt; int:
             st3[&quot;chain&quot;][4][&quot;sig_version&quot;] = &quot;sigv2&quot;
             r = lk.verify_log(st3, tk, allow_legacy=True)
             check(&quot;hybrid entry relabelled legacy inside mixed log rejected&quot;, not r.ok, r.reason)
+            store_leg = lk.MemoryStore(); store_leg.state = json.loads(json.dumps(live))
+            wrap_leg = lk.LatticeKeeperV066(store=store_leg, ed_key_path=tmp / &quot;mixed_ed.key&quot;,
+                                            pq_key_path=tmp / &quot;audit_leg_pq.key&quot;, backend=backend)
+            a = wrap_leg.audit()
+            check(&quot;finding 5: audit() of a legacy-only chain is LEGACY_ONLY, not SHIPPABLE&quot;,
+                  a[&quot;implementation_status&quot;] == &quot;LEGACY_ONLY&quot; and a[&quot;release_approved&quot;] is None,
+                  a[&quot;implementation_status&quot;])
+            wrap_mix = lk.LatticeKeeperV066(store=store, ed_key_path=tmp / &quot;mixed_ed.key&quot;,
+                                            pq_key_path=tmp / &quot;mixed_pq.key&quot;, backend=backend)
+            a = wrap_mix.audit()
+            check(&quot;finding 5: audit() of a mixed chain is MIXED, not SHIPPABLE&quot;,
+                  a[&quot;implementation_status&quot;] == &quot;MIXED&quot; and a[&quot;release_approved&quot;] is None,
+                  a[&quot;implementation_status&quot;])
         else:
             print(f&quot;  (live v0.65 module not found at {V065_PATH}; live + mixed tests skipped; &quot;
                   &quot;fixture tests above still ran)&quot;)
@@ -1729,6 +1949,188 @@ def main() -&gt; int:
             print(&quot;\n  100-entry log, dilithium-py (pure Python) backend:&quot;)
             print(f&quot;    sign 100 entries: {ts * 1000:.0f} ms ({ts * 10:.1f} ms/entry); &quot;
                   f&quot;verify 100 entries: {tv * 1000:.0f} ms ({tv * 10:.1f} ms/entry)  ok={rr.ok}&quot;)
+
+        # ------------------------------------------------------------------
+        section(&quot;11. Audit point-release fixes (v0.66.1)&quot;)
+        check(&quot;e6a3b91c remains in KNOWN_PATCH_IDS so v0.66 entries still verify&quot;,
+              &quot;e6a3b91c&quot; in lk.KNOWN_PATCH_IDS and lk.LINEAGE[lk.PATCH_ID] == &quot;e6a3b91c&quot;
+              and lk.PATCH_ID == &quot;b7d8d650&quot; and lk.PATCH_VERSION == &quot;v0.66.1&quot;)
+        check(&quot;finding 11: genesis anchor is in GENESIS_IDS, not KNOWN_PATCH_IDS&quot;,
+              lk.GENESIS_ANCHOR in lk.GENESIS_IDS and lk.GENESIS_ANCHOR not in lk.KNOWN_PATCH_IDS
+              and lk.verify_genesis_anchor(lk.PATCH_ID, lk.GENESIS_ANCHOR))
+
+        # Finding 1: --demo refuses when keeper.key already exists
+        demo_dir = tmp / &quot;demo_existing&quot;
+        demo_dir.mkdir()
+        throwaway = demo_dir / &quot;keeper.key&quot;
+        throwaway.write_bytes(os.urandom(32))
+        throwaway.chmod(0o600)
+        before = throwaway.read_bytes()
+        old_cwd = Path.cwd()
+        env_home = {k: os.environ.pop(k) for k in (&quot;LK_KEY_FILE&quot;, &quot;LK_PQ_KEY_FILE&quot;, &quot;LK_CHAIN_FILE&quot;)
+                    if k in os.environ}
+        try:
+            os.chdir(demo_dir)
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                rc = lk.main([&quot;--demo&quot;])
+            text = out.getvalue() + err.getvalue()
+            check(&quot;finding 1: --demo refuses in a directory that already has keeper.key&quot;,
+                  rc == 2 and &quot;refused&quot; in text.lower() and &quot;keeper.key&quot; in text,
+                  f&quot;rc={rc} {text[:400]}&quot;)
+            check(&quot;finding 1: --demo prints the key paths before refusing&quot;,
+                  &quot;Ed25519&quot; in text and &quot;ML-DSA-65&quot; in text and &quot;keeper.key&quot; in text, text[:400])
+            check(&quot;finding 1: existing key file is unchanged (no demo signatures written under it)&quot;,
+                  throwaway.read_bytes() == before and not (demo_dir / &quot;broadcast_chain.json&quot;).exists())
+        finally:
+            os.chdir(old_cwd)
+            os.environ.update(env_home)
+
+        env_dir = tmp / &quot;demo_env&quot;
+        env_dir.mkdir()
+        (env_dir / &quot;notes.txt&quot;).write_text(&quot;not empty&quot;)
+        os.environ[&quot;LK_KEY_FILE&quot;] = str(env_dir / &quot;keeper.key&quot;)
+        os.environ[&quot;LK_PQ_KEY_FILE&quot;] = str(env_dir / &quot;keeper_mldsa65.key&quot;)
+        try:
+            ok, reason = lk.check_demo_keys(Path(os.environ[&quot;LK_KEY_FILE&quot;]),
+                                            Path(os.environ[&quot;LK_PQ_KEY_FILE&quot;]), force=False)
+            check(&quot;finding 1: --demo refuses when LK_KEY_FILE is set and the directory is not empty&quot;,
+                  (not ok) and &quot;LK_KEY_FILE&quot; in reason, reason)
+            ok_f, _ = lk.check_demo_keys(Path(os.environ[&quot;LK_KEY_FILE&quot;]),
+                                         Path(os.environ[&quot;LK_PQ_KEY_FILE&quot;]), force=True)
+            check(&quot;finding 1: --force overrides the env-var / existing-key refusal&quot;, ok_f)
+        finally:
+            os.environ.pop(&quot;LK_KEY_FILE&quot;, None)
+            os.environ.pop(&quot;LK_PQ_KEY_FILE&quot;, None)
+
+        empty = tmp / &quot;demo_empty&quot;
+        empty.mkdir()
+        ok, reason = lk.check_demo_keys(empty / &quot;keeper.key&quot;, empty / &quot;keeper_mldsa65.key&quot;, force=False)
+        check(&quot;finding 1: --demo is allowed in a fresh empty directory&quot;, ok, reason)
+
+        # Finding 2: empty / short hex rejected (auditor probes A5/A6/J7)
+        good_msg = dict(hash_alg=&quot;sha256&quot;, fp_hex=&quot;ab&quot; * 32, genesis=lk.GENESIS_ANCHOR,
+                        previous_hash=&quot;cd&quot; * 32, patch_id=lk.PATCH_ID,
+                        ed_fpr=&quot;11&quot; * 32, pq_fpr=&quot;22&quot; * 32)
+        lk.hybrid_message(**good_msg)
+        empty_rejected, details = True, []
+        for field in (&quot;fp_hex&quot;, &quot;previous_hash&quot;, &quot;ed_fpr&quot;, &quot;pq_fpr&quot;):
+            for bad in (&quot;&quot;, &quot;aa&quot;, &quot;zz&quot;, &quot;ab&quot; * 31):
+                args = dict(good_msg)
+                args[field] = bad
+                try:
+                    lk.hybrid_message(**args)
+                    empty_rejected = False
+                    details.append(f&quot;{field}={bad!r} accepted&quot;)
+                except ValueError:
+                    pass
+        check(&quot;finding 2: hybrid_message rejects empty, short, or non-hex fp/prev/fingerprints&quot;,
+              empty_rejected, &quot;; &quot;.join(details) or &quot;all rejected&quot;)
+
+        # Finding 3: &#x27;|&#x27; in merkle_root, empty hex, bad ints (auditor probe J5)
+        def sample_cp(**over):
+            cp = {&quot;hash_alg&quot;: &quot;sha256&quot;, &quot;genesis_anchor&quot;: lk.GENESIS_ANCHOR,
+                  &quot;patch_id&quot;: lk.PATCH_ID, &quot;tree_size&quot;: 1,
+                  &quot;merkle_root&quot;: &quot;aa&quot; * 32, &quot;head_hash&quot;: &quot;bb&quot; * 32,
+                  &quot;legacy_entries&quot;: 0, &quot;hybrid_entries&quot;: 1, &quot;timestamp&quot;: 1}
+            cp.update(over)
+            return cp
+        lk.checkpoint_message(sample_cp(), &quot;11&quot; * 32, &quot;22&quot; * 32)
+        pipe_rejected = False
+        try:
+            lk.checkpoint_message(sample_cp(merkle_root=&quot;NOT-HEX|injected&quot;), &quot;11&quot; * 32, &quot;22&quot; * 32)
+        except ValueError:
+            pipe_rejected = True
+        check(&quot;finding 3: checkpoint_message rejects a &#x27;|&#x27; inside merkle_root&quot;, pipe_rejected)
+        empty_root = False
+        try:
+            lk.checkpoint_message(sample_cp(merkle_root=&quot;&quot;), &quot;11&quot; * 32, &quot;22&quot; * 32)
+        except ValueError:
+            empty_root = True
+        check(&quot;finding 3: checkpoint_message rejects an empty merkle_root&quot;, empty_root)
+        bad_int = False
+        try:
+            lk.checkpoint_message(sample_cp(tree_size=&quot;1|2&quot;), &quot;11&quot; * 32, &quot;22&quot; * 32)
+        except (ValueError, TypeError):
+            bad_int = True
+        check(&quot;finding 3: checkpoint_message rejects a non-int tree_size&quot;, bad_int)
+        bad_alg = False
+        try:
+            lk.checkpoint_message(sample_cp(hash_alg=&quot;md5&quot;), &quot;11&quot; * 32, &quot;22&quot; * 32)
+        except ValueError:
+            bad_alg = True
+        check(&quot;finding 3: checkpoint_message rejects a bad hash_alg via _hasher&quot;, bad_alg)
+
+        # Finding 4: None chain/checkpoints, {} proof (auditor probes I11/I12/I14)
+        k11 = fresh_keeper(tmp, &quot;audit11&quot;, backend)
+        k11.sign_broadcast(&quot;one&quot;, &quot;a&quot;)
+        k11.make_checkpoint()
+        st = k11.get_state()
+        r = lk.verify_log({**st, &quot;chain&quot;: None}, k11.keys)
+        check(&quot;finding 4: verify_log(chain=None) returns MALFORMED, does not raise&quot;,
+              (not r.ok) and r.status == &quot;MALFORMED&quot;, r.reason)
+        r = lk.verify_log({**st, &quot;checkpoints&quot;: None}, k11.keys)
+        check(&quot;finding 4: verify_log(checkpoints=None) returns MALFORMED, does not raise&quot;,
+              (not r.ok) and r.status == &quot;MALFORMED&quot;, r.reason)
+        ok, why = k11.verify_inclusion({})
+        check(&quot;finding 4: verify_inclusion({}) returns (False, &#x27;malformed proof&#x27;)&quot;,
+              (not ok) and why == &quot;malformed proof&quot;, why)
+
+        # Finding 5: empty-chain audit is EMPTY, not SHIPPABLE (auditor probes J3/J4)
+        empty_k = lk.LatticeKeeperV066(store=lk.MemoryStore(), ed_key_path=tmp / &quot;empty_ed.key&quot;,
+                                       pq_key_path=tmp / &quot;empty_pq.key&quot;, backend=backend)
+        a = empty_k.audit()
+        check(&quot;finding 5: audit() of an empty chain is EMPTY, not SHIPPABLE&quot;,
+              a[&quot;implementation_status&quot;] == &quot;EMPTY&quot; and a[&quot;release_approved&quot;] is None
+              and a[&quot;fully_post_quantum&quot;] is False, a[&quot;implementation_status&quot;])
+        empty_k.broadcast_keeper.sign_broadcast(&quot;first&quot;, &quot;a&quot;)
+        a = empty_k.audit()
+        check(&quot;finding 5: audit() of a non-empty hybrid chain is SHIPPABLE&quot;,
+              a[&quot;implementation_status&quot;] == &quot;SHIPPABLE&quot; and a[&quot;fully_post_quantum&quot;] is True,
+              a[&quot;implementation_status&quot;])
+
+        # Finding 7: warn on load when entries exist but no checkpoint
+        no_cp_store = lk.MemoryStore()
+        k_ncp = lk.SoulForgeBroadcastKeeper(store=no_cp_store, ed_key_path=tmp / &quot;ncp_ed.key&quot;,
+                                            pq_key_path=tmp / &quot;ncp_pq.key&quot;, backend=backend)
+        k_ncp.sign_broadcast(&quot;unpin&quot;, &quot;a&quot;)
+        r = k_ncp.verify_chain()
+        check(&quot;finding 7: verify_log notes that a log with no checkpoint can be truncated silently&quot;,
+              r.ok and any(&quot;no signed checkpoint&quot; in n for n in r.notes), str(r.notes))
+        k_ncp.sign_broadcast(&quot;two&quot;, &quot;a&quot;)
+        st_full = k_ncp.get_state()
+        st_trunc = copy.deepcopy(st_full)
+        st_trunc[&quot;chain&quot;] = st_trunc[&quot;chain&quot;][:1]
+        st_trunc[&quot;current_hash&quot;] = st_trunc[&quot;chain&quot;][0][&quot;proof_chain_hash&quot;]
+        st_trunc[&quot;checkpoints&quot;] = []
+        r = lk.verify_log(st_trunc, k_ncp.keys)
+        check(&quot;finding 7: a log truncated after deleting the checkpoint verifies as a shorter log&quot;,
+              r.ok and r.hybrid_entries == 1, r.reason)
+        captured = []
+
+        class _Warn(logging.Handler):
+            def emit(self, record):
+                captured.append(record.getMessage())
+
+        handler = _Warn()
+        logging.getLogger().addHandler(handler)
+        try:
+            lk.SoulForgeBroadcastKeeper(store=no_cp_store, ed_key_path=tmp / &quot;ncp_ed.key&quot;,
+                                        pq_key_path=tmp / &quot;ncp_pq.key&quot;, backend=backend)
+        finally:
+            logging.getLogger().removeHandler(handler)
+        check(&quot;finding 7: loading a chain with entries but no checkpoint logs a warning&quot;,
+              any(&quot;no signed checkpoint&quot; in m for m in captured), &quot; | &quot;.join(captured))
+
+        # Finding 9: header tamper does not affect verify_log (documented; still true)
+        st_h = k11.get_state()
+        st_h[&quot;patch_id&quot;] = &quot;deadbeef&quot;
+        st_h[&quot;version&quot;] = &quot;forged&quot;
+        st_h[&quot;public_key_fingerprints&quot;] = {&quot;ed25519&quot;: &quot;00&quot; * 32, &quot;ml_dsa_65&quot;: &quot;00&quot; * 32}
+        r = lk.verify_log(st_h, k11.keys)
+        check(&quot;finding 9: tampering with the unauthenticated state header does not change verify_log&quot;,
+              r.ok and r.status == &quot;HYBRID_VALID&quot;, r.reason)
+
         t = time.perf_counter(); lk.verify_log(fx_chain, fx_keys, allow_legacy=True)
         print(f&quot;\n  legacy v0.65 verification, 5 entries: {ms(time.perf_counter() - t)}&quot;)
     finally:
@@ -1752,7 +2154,9 @@ if __name__ == &quot;__main__&quot;:
   <details>
     <summary>README_v066.md</summary>
     <div class="row" style="margin-top:.6em"><a class="btn" href="README_v066.md" download>Download README_v066.md</a></div>
-<div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)"># Lattice Keeper v0.66 - what changed, in plain language
+<div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)"># Lattice Keeper v0.66.1 - what changed, in plain language
+
+Point release `b7d8d650` of hybrid v0.66 (`e6a3b91c`). Existing v0.66 entries still verify. See `CHANGELOG.md` and `AUDIT_RESPONSE.md` for the audit fixes.
 
 Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
 Written by Another Intelligence at Jay&#x27;s direction.
@@ -1791,21 +2195,39 @@ the same one your toroidal package uses.
 - ML-DSA-65 signature: **3309 bytes** (Ed25519: 64). Public key 1952 bytes (32), secret key 4032 bytes.
 - A hybrid entry is about 7 KB as JSON (a v0.65 entry was about 0.6 KB), so a 100-entry log is about 730 KB.
 - Speed is fine with liboqs: signing 100 entries took about 0.15 s, verifying them about 0.02 s
-  on this box. The pure-Python backend is far slower (about 7 ms to verify and 40 ms to sign per entry, so 100 entries sign in about 4 s) but works.
+  on the machine where this was first built. The pure-Python (dilithium-py) backend is much slower, and the time varies by machine: about 4–9 seconds to sign 100 entries and about 0.7–1.4 seconds to verify (roughly 40–90 ms to sign and 7–14 ms to verify per entry). Prefer liboqs when it is available.
 
 ## Files
-On this page: `lattice_keeper_v066.py`, `test_v066.py`, `README_v066.md`, `CHANGELOG.md`
-and `requirements.txt`. **No private keys, test fixtures or zip archive are included.**
+On this page: `lattice_keeper_v066.py`, `test_v066.py`, `README_v066.md`, `CHANGELOG.md`,
+`AUDIT_RESPONSE.md` and `requirements.txt`. **No private keys, test fixtures or zip archive are included.**
 
 ## Running it
 Needs Python 3, `cryptography`, and one ML-DSA-65 library (`liboqs-python` with its liboqs
 shared library, or `pip install dilithium-py`). Download the files into one folder, then run
-`python3 test_v066.py`. The recorded result was 63/63 checks passed. Demo that signs 3 songs
-(keys and chain are created in the *current* folder; keep them private):
+`python3 test_v066.py`. The recorded result for v0.66.1 is 87/87 checks passed. Demo that signs 3 songs:
 `python3 lattice_keeper_v066.py --demo`
+
+`--demo` prints the key paths it will use, then **refuses** if a key file already exists
+there (for example `./keeper.key` in the current folder), or if `LK_KEY_FILE` /
+`LK_PQ_KEY_FILE` is set and the target directory is not empty. Use a fresh empty
+directory, or pass `--force` only if you really intend to sign with that key.
+Never run `--demo` in a folder that holds a real or adopted key.
 
 If no genuine ML-DSA library is found, the keeper stops with an error. It never quietly
 signs with Ed25519 alone.
+
+## Checkpoints pin the length
+A log with no checkpoint can be truncated silently: anyone holding a copy can drop
+the tail, repair `current_hash`, and the shorter log still verifies. A hybrid-signed
+checkpoint pins the length (and the Merkle root). Make a checkpoint when you care
+about that. The keeper warns if it loads a chain that has entries but no checkpoint.
+
+## The state header is not a signature
+The top-level fields `patch_id`, `version` and `public_key_fingerprints` in the
+JSON file are metadata. They are not authenticated. A verifier must use the
+entries themselves and the trusted public keys (`TrustedKeys`), never those
+header fields alone.
+
 </div>
   </details>
   <details>
@@ -1814,6 +2236,30 @@ signs with Ed25519 alone.
 <div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)"># Lattice Keeper changelog
 
 Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
+
+## v0.66.1 - Audit point release (patch `b7d8d650`)
+Parent: v0.66 / `e6a3b91c`. Existing v0.66 hybrid entries still verify (`e6a3b91c` stays in `KNOWN_PATCH_IDS`). Published on the Master Nebula site at lattice-keeper-v066/ (the same URL as v0.66).
+
+Fixed
+- `--demo` refuses to run if a key file already exists at the resolved path, or if `LK_KEY_FILE` / `LK_PQ_KEY_FILE` is set and the target directory is not empty, unless `--force` is passed. The key paths are printed before any signing. (Audit finding 1, MEDIUM.)
+- `hybrid_message` requires 64 lowercase hex characters for fp, prev_hash and both key fingerprints (`_HEX_RE` uses `+`, not `*`). (Finding 2.)
+- `checkpoint_message` validates `merkle_root` / `head_hash` as 64-hex, `hash_alg` via `_hasher`, and tree size / counts / timestamp as non-negative ints. A `|` inside the root is rejected. (Finding 3.)
+- `verify_log` returns `MALFORMED` when `chain` or `checkpoints` is not a list (including `None`). `verify_inclusion` returns `(False, &quot;malformed proof&quot;)` on `KeyError` / `TypeError` / `ValueError`. (Finding 4.)
+- `audit()` `implementation_status` is `EMPTY`, `LEGACY_ONLY`, `MIXED`, or `SHIPPABLE`. `SHIPPABLE` only when the chain is non-empty and fully hybrid and the in-process checks pass. `release_approved` stays `None`. (Finding 5.)
+
+Documented
+- A log with no checkpoint can be truncated silently. The keeper warns on load when there are entries but no checkpoint. (Finding 7.)
+- The state header (`patch_id`, `version`, `public_key_fingerprints`) is not authenticated. Verifiers must use the entries and `TrustedKeys`. (Finding 9.)
+- `PATCH_UNKNOWN` / `GENESIS_MISMATCH` sit after signature checks; they are signer-side guards. (Finding 8, comment.)
+- The genesis anchor lives in `GENESIS_IDS`, not `KNOWN_PATCH_IDS`. (Finding 11.)
+- dilithium-py timings are given as a range, because they vary by machine. (Finding 14.)
+
+Accepted, no code change
+- The legacy `|`-injection fingerprint collision is a carried v0.65 weakness; hybrid entries use a JSON list and do not collide. Legacy stays classical-only. (Finding 6.)
+- The genesis head is always SHA-256, even on a SHA3-256 chain, for v0.65 compatibility. (Finding 10.)
+- The ML-DSA `.pub` file is not mode 0600; it is public key material. Secret keys stay 0600. (Finding 12.)
+
+See `AUDIT_RESPONSE.md` for the finding-by-finding map and test names.
 
 ## v0.66 - Hybrid post-quantum (Ed25519 + ML-DSA-65)
 Patch ID `e6a3b91c` - Parent v0.65 / `b3d8f407` - Genesis `fd0adf90`
@@ -1865,6 +2311,121 @@ verifies every proof before serving and fails closed; CORS allowlist and bearer 
 lineage map; strict `Fp.from_hex`; `implementation_status` separated from `release_approved`
 (reported as None). Signed with Ed25519 only, hashed with SHA-256. Full v0.64 -&gt; v0.65 notes are
 at the top of `lattice-keeper-v065/lattice_keeper_v065.py` on the site.
+</div>
+  </details>
+  <details>
+    <summary>AUDIT_RESPONSE.md</summary>
+    <div class="row" style="margin-top:.6em"><a class="btn" href="AUDIT_RESPONSE.md" download>Download AUDIT_RESPONSE.md</a></div>
+<div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)"># Lattice Keeper v0.66.1 — response to the independent audit
+
+Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
+Written by Another Intelligence at Jay Vallea&#x27;s direction.
+
+Published on the Master Nebula site at the same URL as v0.66: lattice-keeper-v066/.
+
+- Audited file: v0.66 hybrid, patch `e6a3b91c`. Verdict: **ADOPT WITH FIXES**.
+- This response: v0.66.1, patch `b7d8d650`, parent `e6a3b91c`.
+- `e6a3b91c` stays in `KNOWN_PATCH_IDS`, so existing v0.66 hybrid entries still verify.
+- Tests: `/workspace/code/.lkvenv/bin/python test_v066.py` (liboqs 0.16.0 + dilithium-py 1.5.1). Result: **87/87 passed**. See `test_output.txt`.
+
+The original v0.66 changelog entry is kept below this point release in `CHANGELOG.md`. It is not rewritten.
+
+## Finding map
+
+### 1. MEDIUM — `--demo` could sign with an existing `./keeper.key` — **FIXED**
+`--demo` now prints the resolved Ed25519 and ML-DSA-65 key paths, then refuses (exit 2) if a key file already exists at those paths, or if `LK_KEY_FILE` / `LK_PQ_KEY_FILE` is set and the target directory is not empty, unless `--force` is passed. A fresh empty directory is allowed.
+
+Tests:
+- `finding 1: --demo refuses in a directory that already has keeper.key`
+- `finding 1: --demo prints the key paths before refusing`
+- `finding 1: existing key file is unchanged (no demo signatures written under it)`
+- `finding 1: --demo refuses when LK_KEY_FILE is set and the directory is not empty`
+- `finding 1: --force overrides the env-var / existing-key refusal`
+- `finding 1: --demo is allowed in a fresh empty directory`
+
+### 2. LOW — `hybrid_message` accepted empty hex fields — **FIXED**
+`_HEX_RE` now uses `+`. `fp`, `prev_hash` and both fingerprints must be exactly 64 lowercase hex characters.
+
+Tests:
+- `finding 2: hybrid_message rejects empty, short, or non-hex fp/prev/fingerprints`
+  (covers the auditor&#x27;s empty-string probes A5/A6/J7)
+
+### 3. LOW — `checkpoint_message` did not validate its fields — **FIXED**
+`merkle_root` and `head_hash` must be 64-hex; `hash_alg` is checked with `_hasher`; `tree_size`, `legacy_entries`, `hybrid_entries` and `timestamp` must be non-negative ints (not bools, not strings). A `|` inside the root is rejected.
+
+Tests:
+- `finding 3: checkpoint_message rejects a &#x27;|&#x27; inside merkle_root` (auditor probe J5)
+- `finding 3: checkpoint_message rejects an empty merkle_root`
+- `finding 3: checkpoint_message rejects a non-int tree_size`
+- `finding 3: checkpoint_message rejects a bad hash_alg via _hasher`
+
+### 4. LOW — malformed input raised instead of returning a result — **FIXED**
+`verify_log` returns `MALFORMED` when `chain` or `checkpoints` is not a list, including `None`. `verify_inclusion` returns `(False, &quot;malformed proof&quot;)` on `KeyError`, `TypeError` or `ValueError`.
+
+Tests:
+- `finding 4: verify_log(chain=None) returns MALFORMED, does not raise` (I12)
+- `finding 4: verify_log(checkpoints=None) returns MALFORMED, does not raise` (I11)
+- `finding 4: verify_inclusion({}) returns (False, &#x27;malformed proof&#x27;)` (I14)
+
+### 5. LOW — `audit()` said `SHIPPABLE` for an empty or legacy-only chain — **FIXED**
+`implementation_status` is now `EMPTY`, `LEGACY_ONLY`, `MIXED`, or `SHIPPABLE`. `SHIPPABLE` only when the in-process checks pass and the chain is non-empty and fully hybrid. `release_approved` stays `None`.
+
+Tests:
+- `finding 5: audit() of an empty chain is EMPTY, not SHIPPABLE` (J3/J4)
+- `finding 5: audit() of a non-empty hybrid chain is SHIPPABLE`
+- `finding 5: audit() of a legacy-only chain is LEGACY_ONLY, not SHIPPABLE`
+- `finding 5: audit() of a mixed chain is MIXED, not SHIPPABLE`
+
+### 6. Legacy `|`-injection in the v0.65 fingerprint formula — **ACCEPTED**
+This is a carried v0.65 weakness. The hybrid formula uses a JSON list and does not collide. Legacy entries stay labelled &quot;classical only, not post-quantum&quot;. Dropping legacy verification would be the only full fix; that would break v0.65 log reading, which v0.66 promised to keep. Noted in `CHANGELOG.md`. No code change.
+
+### 7. Truncation without a checkpoint is undetectable — **DOCUMENTED**
+A shorter log is a valid log; only a signed checkpoint pins the length. The README now states this plainly. `verify_log` adds a warning note when there are entries but no checkpoint, and the keeper logs a warning on load in that case.
+
+Tests:
+- `finding 7: verify_log notes that a log with no checkpoint can be truncated silently`
+- `finding 7: a log truncated after deleting the checkpoint verifies as a shorter log`
+- `finding 7: loading a chain with entries but no checkpoint logs a warning`
+
+### 8. `PATCH_UNKNOWN` / `GENESIS_MISMATCH` sit after signature checks — **DOCUMENTED** (comment)
+A comment in `verify_entry` now says these are signer-side guards, not typical tamper outcomes. An attacker without the keys still fails at the signature or the fingerprint first. The check order is unchanged.
+
+### 9. State header is not authenticated — **DOCUMENTED**
+`verify_log`&#x27;s docstring, a comment on `get_state`, and the README now say that `patch_id`, `version` and `public_key_fingerprints` in the file header are metadata. Verifiers must use the entries and `TrustedKeys`.
+
+Tests:
+- `finding 9: tampering with the unauthenticated state header does not change verify_log`
+
+### 10. Genesis head is always SHA-256, even on a SHA3-256 chain — **ACCEPTED**
+Documented as v0.65 compatible in the existing `genesis_head()` docstring. Harmless: `prev_hash` is a constant, and entry hashes still use the chain&#x27;s algorithm. No change.
+
+### 11. `fd0adf90` was in `KNOWN_PATCH_IDS` — **FIXED** (separate set)
+The genesis anchor now lives in `GENESIS_IDS`. It is no longer a signable patch id. `verify_genesis_anchor` checks `anchor in GENESIS_IDS` and `patch_id in KNOWN_PATCH_IDS`.
+
+Tests:
+- `finding 11: genesis anchor is in GENESIS_IDS, not KNOWN_PATCH_IDS`
+- `e6a3b91c remains in KNOWN_PATCH_IDS so v0.66 entries still verify`
+
+### 12. ML-DSA `.pub` file is not mode 0600 — **ACCEPTED**
+The `.pub` file is public key material. Secret keys are still created at mode 0600. No change. The &quot;key files are 0600&quot; claim is about secret keys.
+
+### 13. liboqs interop and live v0.65 path were not verified by the auditor — **RECORDED HERE**
+The auditor ran the v0.66 suite with dilithium-py only: 52/52 passed, 0 failed. The 11 checks not run were the liboqs interop section and the live v0.65 upgrade path, skipped because that machine had no liboqs and did not load the v0.65 module. The auditor did confirm a hand-built legacy-prefix upgrade.
+
+This environment has both libraries and the live v0.65 module at `/workspace/websites/master-nebula/lattice-keeper-v065/lattice_keeper_v065.py`. Results in `test_output.txt`:
+
+- Full v0.66.1 suite, liboqs-python 0.16.0.2 (liboqs 0.16.0) plus dilithium-py 1.5.1: **87/87 passed**.
+- Section 9 (interop): a dilithium-py signature verifies under liboqs, a liboqs signature verifies under dilithium-py, a forged message is rejected by both, and a 10-entry log signed with dilithium-py verifies using liboqs.
+- Section 5 (live v0.65): a log produced by the real v0.65 code verifies in legacy mode, is refused in strict mode, upgrades in place to 4 legacy + 3 hybrid entries (`MIXED_LEGACY_PREFIX_PLUS_HYBRID`, never fully post-quantum), and `audit()` reports `LEGACY_ONLY` or `MIXED` rather than `SHIPPABLE`.
+- The earlier v0.66 run on this same box was 63/63, with the same libraries, before these audit fixes.
+
+### 14. dilithium-py timing varies by machine — **DOCUMENTED**
+The README no longer quotes a single &quot;~4 s&quot; figure. It now gives an honest range: about 4–9 seconds to sign 100 entries and about 0.7–1.4 seconds to verify, depending on the machine (this box: 3.8 s / 0.7 s in the v0.66.1 run; the auditor&#x27;s VM: about 8.9 s / 1.4 s). liboqs remains the preferred backend (this run: 166 ms to sign 100 entries, 26 ms to verify). Prefer liboqs when it is available.
+
+## What was not changed
+- The live Master Nebula site was not updated. v0.66 (`e6a3b91c`) stays up until Jay asks for this point release to be published.
+- No private keys are included. The fixtures are still a public key plus signatures only.
+- &quot;Another Intelligence&quot; wording and the JAY.01 / Copyright Jay Vallea header are kept.
 </div>
   </details>
   <details>

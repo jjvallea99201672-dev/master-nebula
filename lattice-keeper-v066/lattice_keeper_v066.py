@@ -1,17 +1,42 @@
 #!/usr/bin/env python3
 """
-lattice_keeper_v066.py  -  Lattice Keeper v0.66 "Hybrid Post-Quantum"
+lattice_keeper_v066.py  -  Lattice Keeper v0.66.1 "Hybrid Post-Quantum"
 
 Copyright Jay Vallea, all rights reserved.
 Operator: JVallea99
 Signed: JAY.01
 
-Patch ID: e6a3b91c
+Patch ID: b7d8d650
 Genesis Anchor: fd0adf90
-Parent: v0.65 / b3d8f407
+Parent: v0.66 / e6a3b91c
 Strict Coherence Guard: Level 3 - Lineage Lock
 
 Written by Another Intelligence at Jay Vallea's direction.
+
+CHANGELOG v0.66 -> v0.66.1 (audit point release; existing e6a3b91c entries still verify):
+1. FIX (Medium): --demo refuses to run if a key file already exists at the
+        resolved path, or if LK_KEY_FILE / LK_PQ_KEY_FILE is set and the
+        target directory is not empty, unless --force is passed. The key
+        paths are printed before any signing.
+2. FIX (Low): hybrid_message requires 64 lowercase hex characters for fp,
+        prev_hash and both key fingerprints (_HEX_RE uses +, not *).
+3. FIX (Low): checkpoint_message validates merkle_root / head_hash as
+        64-hex, hash_alg via _hasher, and tree_size / counts / timestamp
+        as non-negative ints, so a "|" cannot be injected into the root.
+4. FIX (Low): verify_log returns MALFORMED when chain or checkpoints is
+        not a list (including None). verify_inclusion returns
+        (False, "malformed proof") on KeyError / TypeError / ValueError.
+5. FIX (Low): audit() implementation_status is EMPTY, LEGACY_ONLY, MIXED,
+        or SHIPPABLE (SHIPPABLE only when the chain is non-empty and fully
+        hybrid and the in-process checks pass). release_approved stays None.
+6. DOC: a log with no checkpoint can be truncated silently; the keeper
+        warns on load when there are entries but no checkpoint.
+7. DOC: the state header (patch_id, version, public_key_fingerprints) is
+        not authenticated; verifiers must use the entries and TrustedKeys.
+8. COMMENT: PATCH_UNKNOWN / GENESIS_MISMATCH sit after signature checks
+        and are signer-side guards, not typcial tamper outcomes.
+9. COMMENT: genesis anchor lives in GENESIS_IDS, not KNOWN_PATCH_IDS, so
+        fd0adf90 is not a signable patch id. e6a3b91c stays in the set.
 
 CHANGELOG v0.65 -> v0.66 (hybrid post-quantum upgrade; v0.65 history kept):
 1. NEW: every log entry AND every Merkle checkpoint carries TWO signatures
@@ -90,9 +115,10 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 # ============================================================================
 
 GENESIS_ANCHOR = "fd0adf90"
-PATCH_VERSION = "v0.66"
-PATCH_ID = "e6a3b91c"
-PARENT_PATCH = "b3d8f407"
+PATCH_VERSION = "v0.66.1"
+PATCH_ID = "b7d8d650"
+PARENT_PATCH = "e6a3b91c"
+PARENT_PATCH_V066 = "e6a3b91c"  # v0.66 hybrid entries remain verifiable
 
 SIG_VERSION_LEGACY = "sigv2"            # v0.65, Ed25519 only
 SIG_VERSION_HYBRID = "sigv3-hybrid"     # v0.66, Ed25519 + ML-DSA-65
@@ -112,9 +138,12 @@ SUPPORTED_HASHES: Dict[str, Callable[..., "hashlib._Hash"]] = {
 }
 DEFAULT_HASH = "sha256"
 
+# Finding 11: the genesis anchor is not a signable patch id.
+GENESIS_IDS = frozenset({GENESIS_ANCHOR})
 KNOWN_PATCH_IDS = {
-    "fd0adf90", "8a61c3b2", "9f4a7e1d", "4b1e9c02", "7c2f5e13",
-    "b3d8f407", "e6a3b91c",
+    "8a61c3b2", "9f4a7e1d", "4b1e9c02", "7c2f5e13",
+    "b3d8f407", "e6a3b91c",  # v0.66 hybrid — still accepted
+    "b7d8d650",             # v0.66.1
 }
 LINEAGE: Dict[str, str] = {
     "8a61c3b2": "fd0adf90",
@@ -123,6 +152,7 @@ LINEAGE: Dict[str, str] = {
     "7c2f5e13": "4b1e9c02",
     "b3d8f407": "7c2f5e13",
     "e6a3b91c": "b3d8f407",
+    "b7d8d650": "e6a3b91c",
 }
 
 PALLAS_P_LIMBS = (
@@ -139,7 +169,8 @@ DEFAULT_CHAIN_FILE = Path(os.getenv("LK_CHAIN_FILE", "./broadcast_chain.json"))
 DEFAULT_ED_KEY_FILE = Path(os.getenv("LK_KEY_FILE", "./keeper.key"))
 DEFAULT_PQ_KEY_FILE = Path(os.getenv("LK_PQ_KEY_FILE", "./keeper_mldsa65.key"))
 
-_HEX_RE = re.compile(r"^[0-9a-f]*$")
+_HEX_RE = re.compile(r"^[0-9a-f]+$")  # + : empty strings are invalid
+HEX_DIGEST_LEN = 64  # sha256 / sha3_256 hex digest; also Fp and key fingerprints
 _FP_HEX_RE = re.compile(r"^(?:0x)?[0-9a-fA-F]{1,64}$")
 _PATCH_RE = re.compile(r"^[0-9a-f]{8}$")
 
@@ -305,7 +336,7 @@ def validate_pallas_limbs(limbs) -> bool:
 
 
 def verify_genesis_anchor(patch_id: str, anchor: str) -> bool:
-    return anchor == GENESIS_ANCHOR and patch_id in KNOWN_PATCH_IDS
+    return anchor in GENESIS_IDS and patch_id in KNOWN_PATCH_IDS
 
 
 def verify_lineage(patch_id: str, parent_id: str) -> bool:
@@ -347,9 +378,10 @@ def hybrid_message(hash_alg, fp_hex, genesis, previous_hash, patch_id,
     """The ONE message both Ed25519 and ML-DSA-65 sign for an entry.
     It names the algorithm pair, so removing a signature (a downgrade)
     changes what the remaining signature must have signed."""
-    for name, value, rx in (("fp", fp_hex, _HEX_RE), ("prev", previous_hash, _HEX_RE),
-                            ("ed_fpr", ed_fpr, _HEX_RE), ("pq_fpr", pq_fpr, _HEX_RE)):
-        if not isinstance(value, str) or not rx.fullmatch(value):
+    for name, value in (("fp", fp_hex), ("prev", previous_hash),
+                        ("ed_fpr", ed_fpr), ("pq_fpr", pq_fpr)):
+        if (not isinstance(value, str) or not _HEX_RE.fullmatch(value)
+                or len(value) != HEX_DIGEST_LEN):
             raise ValueError(f"invalid {name} in signing message")
     if not _PATCH_RE.fullmatch(patch_id) or not re.fullmatch(r"[0-9a-f]{8}", genesis):
         raise ValueError("invalid patch_id/genesis in signing message")
@@ -366,7 +398,36 @@ def hybrid_chain_hash(hash_alg, previous_hash, ed_sig, pq_sig, artist, title, ti
     return _h(hash_alg, data.encode("utf-8")).hex()
 
 
+def _require_hex(name: str, value: object, length: int = HEX_DIGEST_LEN) -> str:
+    if not isinstance(value, str) or not _HEX_RE.fullmatch(value) or len(value) != length:
+        raise ValueError(f"invalid {name} in signing message")
+    return value
+
+
+def _require_nonneg_int(name: str, value: object) -> int:
+    # bool is a subclass of int; reject it.
+    if type(value) is not int or value < 0:
+        raise ValueError(f"invalid {name} in checkpoint (need a non-negative int)")
+    return value
+
+
 def checkpoint_message(cp: Dict, ed_fpr: str, pq_fpr: str) -> bytes:
+    """Canonical checkpoint message. Fields are validated before joining
+    so a '|' inside merkle_root or a stringified int cannot shift columns."""
+    if not isinstance(cp, dict):
+        raise ValueError("checkpoint must be an object")
+    _hasher(cp["hash_alg"])
+    _require_hex("merkle_root", cp["merkle_root"])
+    _require_hex("head_hash", cp["head_hash"])
+    _require_hex("ed_fpr", ed_fpr)
+    _require_hex("pq_fpr", pq_fpr)
+    if not _PATCH_RE.fullmatch(str(cp.get("patch_id", ""))) or not _PATCH_RE.fullmatch(
+            str(cp.get("genesis_anchor", ""))):
+        raise ValueError("invalid patch_id/genesis in checkpoint")
+    _require_nonneg_int("tree_size", cp["tree_size"])
+    _require_nonneg_int("legacy_entries", cp["legacy_entries"])
+    _require_nonneg_int("hybrid_entries", cp["hybrid_entries"])
+    _require_nonneg_int("timestamp", cp["timestamp"])
     return "|".join([
         "LK66", "checkpoint", SIG_VERSION_HYBRID, ALG_ID_HYBRID, cp["hash_alg"],
         cp["genesis_anchor"], cp["patch_id"], str(cp["tree_size"]), cp["merkle_root"],
@@ -788,7 +849,11 @@ def verify_entry(entry: BroadcastProof, keys: TrustedKeys, chain_hash_alg: str,
                                  entry.mldsa65_signature, entry.artist, entry.title, entry.timestamp)
     if expected != entry.proof_chain_hash:
         return VerifyResult(False, "proof_chain_hash mismatch", "CHAIN_HASH_MISMATCH")
-    if entry.genesis_anchor != GENESIS_ANCHOR:
+    # GENESIS_MISMATCH / PATCH_UNKNOWN sit AFTER signature verification on
+    # purpose: an attacker without the keys cannot reach them (tampering
+    # first fails the signature or the fp). They are signer-side guards
+    # for a buggy or malicious signer, not typical tamper outcomes.
+    if entry.genesis_anchor not in GENESIS_IDS:
         return VerifyResult(False, "genesis_anchor mismatch", "GENESIS_MISMATCH")
     if entry.patch_id not in KNOWN_PATCH_IDS:
         return VerifyResult(False, f"unknown patch_id {entry.patch_id}", "PATCH_UNKNOWN")
@@ -828,7 +893,7 @@ def _verify_legacy_entry(entry: BroadcastProof, keys: TrustedKeys, allow_legacy:
     if _legacy_chain_hash(entry.prev_hash, entry.signature, entry.artist, entry.title,
                           entry.timestamp) != entry.proof_chain_hash:
         return VerifyResult(False, "legacy proof_chain_hash mismatch", "CHAIN_HASH_MISMATCH")
-    if entry.genesis_anchor != GENESIS_ANCHOR or entry.patch_id not in KNOWN_PATCH_IDS:
+    if entry.genesis_anchor not in GENESIS_IDS or entry.patch_id not in KNOWN_PATCH_IDS:
         return VerifyResult(False, "legacy genesis/patch_id mismatch", "GENESIS_MISMATCH")
     return VerifyResult(True, f"legacy entry valid - {LEGACY_LABEL}", "LEGACY_CLASSICAL_ONLY",
                         legacy_entries=1, post_quantum=False)
@@ -875,9 +940,22 @@ def verify_checkpoint(cp: Dict, keys: TrustedKeys, entries: List[BroadcastProof]
 def verify_log(state: Dict, keys: TrustedKeys, allow_legacy: bool = False) -> VerifyResult:
     """Verify a whole log (v0.66 file, or a v0.65 file which has no
     'format' key). Needs only PUBLIC keys. Nothing is accepted silently:
-    legacy entries need allow_legacy=True and are always labelled."""
+    legacy entries need allow_legacy=True and are always labelled.
+
+    The top-level state header (patch_id, version, public_key_fingerprints)
+    is NOT authenticated. Verifiers must use the entries and TrustedKeys,
+    never those header fields, to decide what the log says.
+    """
+    if not isinstance(state, dict):
+        return VerifyResult(False, "malformed log: state must be an object", "MALFORMED")
+    chain_raw = state.get("chain", [])
+    if not isinstance(chain_raw, list):
+        return VerifyResult(False, "malformed log: 'chain' must be a list", "MALFORMED")
+    checkpoints = state.get("checkpoints", [])
+    if not isinstance(checkpoints, list):
+        return VerifyResult(False, "malformed log: 'checkpoints' must be a list", "MALFORMED")
     try:
-        entries = [BroadcastProof.from_dict(d) for d in state.get("chain", [])]
+        entries = [BroadcastProof.from_dict(d) for d in chain_raw]
     except ValueError as exc:
         return VerifyResult(False, f"malformed log: {exc}", "MALFORMED")
     is_v065_file = "format" not in state
@@ -913,7 +991,6 @@ def verify_log(state: Dict, keys: TrustedKeys, allow_legacy: bool = False) -> Ve
                             "HEAD_MISMATCH")
 
     notes: List[str] = []
-    checkpoints = state.get("checkpoints", [])
     for n, cp in enumerate(checkpoints):
         cr = verify_checkpoint(cp, keys, entries)
         if not cr.ok:
@@ -921,6 +998,9 @@ def verify_log(state: Dict, keys: TrustedKeys, allow_legacy: bool = False) -> Ve
                                 failed_algorithms=cr.failed_algorithms)
     if checkpoints:
         notes.append(f"{len(checkpoints)} hybrid-signed checkpoint(s) verified")
+    elif entries:
+        notes.append("WARNING: this log has entries but no signed checkpoint; "
+                     "without a checkpoint the tail can be truncated silently")
 
     total = legacy_n + hybrid_n
     if legacy_n and not hybrid_n:
@@ -977,7 +1057,14 @@ class SoulForgeBroadcastKeeper:
             if not result.ok:   # refuse to extend a log that does not verify
                 raise ValueError(f"stored chain failed verification, refusing to start: {result.reason}")
             self.chain = [BroadcastProof.from_dict(d) for d in state["chain"]]
-            self.checkpoints = list(state.get("checkpoints", []))
+            self.checkpoints = list(state.get("checkpoints") or [])
+            if self.chain and not self.checkpoints:
+                logging.warning(
+                    "[BroadcastChain] %d entries but no signed checkpoint; "
+                    "a log with no checkpoint can be truncated silently. "
+                    "Call make_checkpoint() to pin the length.",
+                    len(self.chain),
+                )
         self.current_hash = self.chain[-1].proof_chain_hash if self.chain else genesis_head(genesis_anchor)
 
     # -- signing ------------------------------------------------------------
@@ -1035,24 +1122,30 @@ class SoulForgeBroadcastKeeper:
                          keys: Optional[TrustedKeys] = None) -> Tuple[bool, str]:
         """Check an inclusion proof. If a checkpoint and keys are given the
         checkpoint's two signatures must also pass and its root must match."""
-        ok = verify_merkle_inclusion(proof["hash_alg"], proof["leaf"].encode("ascii"),
-                                     proof["index"], proof["tree_size"], proof["path"], proof["root"])
-        if not ok:
-            return False, "Merkle inclusion proof does not reproduce the root"
-        if checkpoint is not None:
-            if keys is None:
-                return False, "keys are required to check a checkpoint"
-            dual = _verify_dual(checkpoint_message(checkpoint, keys.ed_fpr, keys.pq_fpr),
-                                checkpoint.get("ed25519_signature"),
-                                checkpoint.get("mldsa65_signature"), keys)
-            if not dual.ok:
-                return False, "checkpoint: " + dual.reason
-            if checkpoint["merkle_root"] != proof["root"] or checkpoint["tree_size"] != proof["tree_size"]:
-                return False, "proof root/size differ from the signed checkpoint"
-        return True, "inclusion proof valid"
+        try:
+            ok = verify_merkle_inclusion(proof["hash_alg"], proof["leaf"].encode("ascii"),
+                                         proof["index"], proof["tree_size"], proof["path"], proof["root"])
+            if not ok:
+                return False, "Merkle inclusion proof does not reproduce the root"
+            if checkpoint is not None:
+                if keys is None:
+                    return False, "keys are required to check a checkpoint"
+                dual = _verify_dual(checkpoint_message(checkpoint, keys.ed_fpr, keys.pq_fpr),
+                                    checkpoint.get("ed25519_signature"),
+                                    checkpoint.get("mldsa65_signature"), keys)
+                if not dual.ok:
+                    return False, "checkpoint: " + dual.reason
+                if checkpoint["merkle_root"] != proof["root"] or checkpoint["tree_size"] != proof["tree_size"]:
+                    return False, "proof root/size differ from the signed checkpoint"
+            return True, "inclusion proof valid"
+        except (KeyError, TypeError, ValueError):
+            return False, "malformed proof"
 
     # -- verification / state ---------------------------------------------------
     def get_state(self) -> Dict:
+        # Header fields (patch_id, version, public_key_fingerprints) are
+        # metadata. They are not in any signature. verify_log ignores them
+        # and uses the entries + TrustedKeys. Do not trust the header alone.
         state = {"format": CHAIN_FORMAT, "hash_alg": self.hash_alg, "patch_id": self.patch_id,
                  "version": self.version, "alg_id": ALG_ID_HYBRID,
                  "public_key_fingerprints": {"ed25519": self.keys.ed_fpr,
@@ -1084,26 +1177,107 @@ class LatticeKeeperV066:
                   ("lineage_verified", verify_lineage(self.patch_id, self.parent_patch)),
                   ("pallas_limbs_validated", validate_pallas_limbs(PALLAS_P_LIMBS)),
                   ("chain_valid", result.ok)]
+        # implementation_status describes THIS chain, not a release decision.
+        # SHIPPABLE only if the in-process checks pass AND the chain is
+        # non-empty and fully hybrid. release_approved stays None.
+        if not all(value for _, value in checks):
+            impl = "NOT_SHIPPABLE"
+        elif result.legacy_entries == 0 and result.hybrid_entries == 0:
+            impl = "EMPTY"
+        elif result.legacy_entries and not result.hybrid_entries:
+            impl = "LEGACY_ONLY"
+        elif result.legacy_entries:
+            impl = "MIXED"
+        elif result.post_quantum and result.hybrid_entries:
+            impl = "SHIPPABLE"
+        else:
+            impl = "NOT_SHIPPABLE"
         return {**dict(checks), "version": self.version, "patch_id": self.patch_id,
                 "signature_alg": ALG_ID_HYBRID, "hash_alg": k.hash_alg,
                 "pq_library": k.backend.name, "chain_status": result.status,
                 "chain_message": result.reason, "hybrid_entries": result.hybrid_entries,
                 "legacy_entries": result.legacy_entries,
                 "fully_post_quantum": result.post_quantum,
-                "implementation_status": "SHIPPABLE" if all(v for _, v in checks) else "NOT_SHIPPABLE",
+                "implementation_status": impl,
                 "release_approved": None,
                 "release_note": "release approval needs deployment review; it is not derivable "
-                                "from in-process checks"}
+                                "from in-process checks. implementation_status describes the "
+                                "loaded chain (EMPTY / LEGACY_ONLY / MIXED / SHIPPABLE), not "
+                                "a release decision."}
+
+
+def resolve_key_paths(ed_key_path: Optional[Path] = None,
+                      pq_key_path: Optional[Path] = None) -> Tuple[Path, Path]:
+    """Resolve key paths at call time (env vars may have changed since import)."""
+    ed = Path(ed_key_path if ed_key_path is not None else os.getenv("LK_KEY_FILE", "./keeper.key"))
+    pq = Path(pq_key_path if pq_key_path is not None else os.getenv("LK_PQ_KEY_FILE", "./keeper_mldsa65.key"))
+    return ed, pq
+
+
+def directory_is_fresh(path: Path) -> bool:
+    """True if the directory does not exist or contains no entries."""
+    path = Path(path)
+    if not path.exists():
+        return True
+    if not path.is_dir():
+        return False
+    try:
+        next(path.iterdir())
+    except StopIteration:
+        return True
+    return False
+
+
+def check_demo_keys(ed_path: Path, pq_path: Path, *, force: bool = False) -> Tuple[bool, str]:
+    """--demo must not silently sign with an existing (possibly adopted) key.
+
+    Refuses if a key file already exists at the resolved paths, or if
+    LK_KEY_FILE / LK_PQ_KEY_FILE is set and the target directory is not
+    empty, unless --force is passed. A fresh empty directory is allowed.
+    """
+    ed_path, pq_path = Path(ed_path), Path(pq_path)
+    existing = [p for p in (ed_path, pq_path, pq_path.with_suffix(pq_path.suffix + ".pub"))
+                if p.exists()]
+    env_set = ("LK_KEY_FILE" in os.environ) or ("LK_PQ_KEY_FILE" in os.environ)
+    dirs = {ed_path.resolve().parent, pq_path.resolve().parent}
+    fresh = all(directory_is_fresh(d) for d in dirs)
+    if force:
+        return True, "--force: will sign with the printed key paths"
+    if existing:
+        return False, (
+            f"--demo refused: a key file already exists at {existing[0]}. "
+            "Run in a fresh empty directory, or pass --force if you really "
+            "intend to sign with this key (this will add demo entries under it)."
+        )
+    if env_set and not fresh:
+        return False, (
+            "--demo refused: LK_KEY_FILE or LK_PQ_KEY_FILE is set, and the "
+            "target directory is not empty. Unset the variables and run in a "
+            "fresh empty directory, or pass --force."
+        )
+    return True, "ok"
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(levelname)s: %(message)s")
     argv = list(sys.argv[1:] if argv is None else argv)
     if "--demo" not in argv:
-        print("Lattice Keeper v0.66. Run `python3 test_v066.py` for the tests, or pass --demo "
-              "(uses LK_CHAIN_FILE / LK_KEY_FILE / LK_PQ_KEY_FILE in the current directory).")
+        print("Lattice Keeper v0.66.1. Run `python3 test_v066.py` for the tests, or pass --demo "
+              "(uses LK_CHAIN_FILE / LK_KEY_FILE / LK_PQ_KEY_FILE). --demo refuses if a key "
+              "file already exists, unless the directory is empty or you pass --force.")
         return 0
-    keeper = LatticeKeeperV066()
+    force = "--force" in argv
+    ed_path, pq_path = resolve_key_paths()
+    print("--demo key paths:")
+    print(f"  Ed25519:   {ed_path.resolve()}")
+    print(f"  ML-DSA-65: {pq_path.resolve()}")
+    ok, reason = check_demo_keys(ed_path, pq_path, force=force)
+    if not ok:
+        print(reason, file=sys.stderr)
+        return 2
+    if force:
+        print("WARNING: --force is set; signing with the key paths printed above.")
+    keeper = LatticeKeeperV066(ed_key_path=ed_path, pq_key_path=pq_path)
     k = keeper.broadcast_keeper
     print(f"LATTICE KEEPER {PATCH_VERSION} | {ALG_ID_HYBRID} | {k.backend.name}")
     for title, artist in [("TRLY LOOP", "MOYSES"), ("BEMMMM", "BRITTY"), ("XIBA", "MNGOOA")]:

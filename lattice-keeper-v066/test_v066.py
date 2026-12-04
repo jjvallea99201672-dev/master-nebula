@@ -16,13 +16,16 @@ from __future__ import annotations
 
 import copy
 import importlib.util
+import io
 import json
+import logging
 import os
 import shutil
 import statistics
 import sys
 import tempfile
 import time
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -162,9 +165,9 @@ def main() -> int:
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey  # noqa
         bad = copy.deepcopy(state)
         e = bad["chain"][8]
-        alt_msg = lk.hybrid_message(e["hash_alg"], e["fp_element"], e["genesis_anchor"], e["prev_hash"],
-                                    e["patch_id"], e["ed25519_pk_fpr"], "").replace(
-            b"Ed25519+ML-DSA-65", b"Ed25519")
+        real_msg = lk.hybrid_message(e["hash_alg"], e["fp_element"], e["genesis_anchor"], e["prev_hash"],
+                                     e["patch_id"], e["ed25519_pk_fpr"], e["mldsa65_pk_fpr"])
+        alt_msg = real_msg.replace(b"Ed25519+ML-DSA-65", b"Ed25519")
         r2 = lk._verify_dual(alt_msg, e["ed25519_signature"], e["mldsa65_signature"], keeper.keys)
         check("signature over a different algorithm label does not verify", not r2.ok, r2.reason)
         # whole-log downgrade: keep ONLY classical parts, drop all PQ + checkpoints
@@ -271,6 +274,19 @@ def main() -> int:
             st3["chain"][4]["sig_version"] = "sigv2"
             r = lk.verify_log(st3, tk, allow_legacy=True)
             check("hybrid entry relabelled legacy inside mixed log rejected", not r.ok, r.reason)
+            store_leg = lk.MemoryStore(); store_leg.state = json.loads(json.dumps(live))
+            wrap_leg = lk.LatticeKeeperV066(store=store_leg, ed_key_path=tmp / "mixed_ed.key",
+                                            pq_key_path=tmp / "audit_leg_pq.key", backend=backend)
+            a = wrap_leg.audit()
+            check("finding 5: audit() of a legacy-only chain is LEGACY_ONLY, not SHIPPABLE",
+                  a["implementation_status"] == "LEGACY_ONLY" and a["release_approved"] is None,
+                  a["implementation_status"])
+            wrap_mix = lk.LatticeKeeperV066(store=store, ed_key_path=tmp / "mixed_ed.key",
+                                            pq_key_path=tmp / "mixed_pq.key", backend=backend)
+            a = wrap_mix.audit()
+            check("finding 5: audit() of a mixed chain is MIXED, not SHIPPABLE",
+                  a["implementation_status"] == "MIXED" and a["release_approved"] is None,
+                  a["implementation_status"])
         else:
             print(f"  (live v0.65 module not found at {V065_PATH}; live + mixed tests skipped; "
                   "fixture tests above still ran)")
@@ -458,6 +474,188 @@ def main() -> int:
             print("\n  100-entry log, dilithium-py (pure Python) backend:")
             print(f"    sign 100 entries: {ts * 1000:.0f} ms ({ts * 10:.1f} ms/entry); "
                   f"verify 100 entries: {tv * 1000:.0f} ms ({tv * 10:.1f} ms/entry)  ok={rr.ok}")
+
+        # ------------------------------------------------------------------
+        section("11. Audit point-release fixes (v0.66.1)")
+        check("e6a3b91c remains in KNOWN_PATCH_IDS so v0.66 entries still verify",
+              "e6a3b91c" in lk.KNOWN_PATCH_IDS and lk.LINEAGE[lk.PATCH_ID] == "e6a3b91c"
+              and lk.PATCH_ID == "b7d8d650" and lk.PATCH_VERSION == "v0.66.1")
+        check("finding 11: genesis anchor is in GENESIS_IDS, not KNOWN_PATCH_IDS",
+              lk.GENESIS_ANCHOR in lk.GENESIS_IDS and lk.GENESIS_ANCHOR not in lk.KNOWN_PATCH_IDS
+              and lk.verify_genesis_anchor(lk.PATCH_ID, lk.GENESIS_ANCHOR))
+
+        # Finding 1: --demo refuses when keeper.key already exists
+        demo_dir = tmp / "demo_existing"
+        demo_dir.mkdir()
+        throwaway = demo_dir / "keeper.key"
+        throwaway.write_bytes(os.urandom(32))
+        throwaway.chmod(0o600)
+        before = throwaway.read_bytes()
+        old_cwd = Path.cwd()
+        env_home = {k: os.environ.pop(k) for k in ("LK_KEY_FILE", "LK_PQ_KEY_FILE", "LK_CHAIN_FILE")
+                    if k in os.environ}
+        try:
+            os.chdir(demo_dir)
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                rc = lk.main(["--demo"])
+            text = out.getvalue() + err.getvalue()
+            check("finding 1: --demo refuses in a directory that already has keeper.key",
+                  rc == 2 and "refused" in text.lower() and "keeper.key" in text,
+                  f"rc={rc} {text[:400]}")
+            check("finding 1: --demo prints the key paths before refusing",
+                  "Ed25519" in text and "ML-DSA-65" in text and "keeper.key" in text, text[:400])
+            check("finding 1: existing key file is unchanged (no demo signatures written under it)",
+                  throwaway.read_bytes() == before and not (demo_dir / "broadcast_chain.json").exists())
+        finally:
+            os.chdir(old_cwd)
+            os.environ.update(env_home)
+
+        env_dir = tmp / "demo_env"
+        env_dir.mkdir()
+        (env_dir / "notes.txt").write_text("not empty")
+        os.environ["LK_KEY_FILE"] = str(env_dir / "keeper.key")
+        os.environ["LK_PQ_KEY_FILE"] = str(env_dir / "keeper_mldsa65.key")
+        try:
+            ok, reason = lk.check_demo_keys(Path(os.environ["LK_KEY_FILE"]),
+                                            Path(os.environ["LK_PQ_KEY_FILE"]), force=False)
+            check("finding 1: --demo refuses when LK_KEY_FILE is set and the directory is not empty",
+                  (not ok) and "LK_KEY_FILE" in reason, reason)
+            ok_f, _ = lk.check_demo_keys(Path(os.environ["LK_KEY_FILE"]),
+                                         Path(os.environ["LK_PQ_KEY_FILE"]), force=True)
+            check("finding 1: --force overrides the env-var / existing-key refusal", ok_f)
+        finally:
+            os.environ.pop("LK_KEY_FILE", None)
+            os.environ.pop("LK_PQ_KEY_FILE", None)
+
+        empty = tmp / "demo_empty"
+        empty.mkdir()
+        ok, reason = lk.check_demo_keys(empty / "keeper.key", empty / "keeper_mldsa65.key", force=False)
+        check("finding 1: --demo is allowed in a fresh empty directory", ok, reason)
+
+        # Finding 2: empty / short hex rejected (auditor probes A5/A6/J7)
+        good_msg = dict(hash_alg="sha256", fp_hex="ab" * 32, genesis=lk.GENESIS_ANCHOR,
+                        previous_hash="cd" * 32, patch_id=lk.PATCH_ID,
+                        ed_fpr="11" * 32, pq_fpr="22" * 32)
+        lk.hybrid_message(**good_msg)
+        empty_rejected, details = True, []
+        for field in ("fp_hex", "previous_hash", "ed_fpr", "pq_fpr"):
+            for bad in ("", "aa", "zz", "ab" * 31):
+                args = dict(good_msg)
+                args[field] = bad
+                try:
+                    lk.hybrid_message(**args)
+                    empty_rejected = False
+                    details.append(f"{field}={bad!r} accepted")
+                except ValueError:
+                    pass
+        check("finding 2: hybrid_message rejects empty, short, or non-hex fp/prev/fingerprints",
+              empty_rejected, "; ".join(details) or "all rejected")
+
+        # Finding 3: '|' in merkle_root, empty hex, bad ints (auditor probe J5)
+        def sample_cp(**over):
+            cp = {"hash_alg": "sha256", "genesis_anchor": lk.GENESIS_ANCHOR,
+                  "patch_id": lk.PATCH_ID, "tree_size": 1,
+                  "merkle_root": "aa" * 32, "head_hash": "bb" * 32,
+                  "legacy_entries": 0, "hybrid_entries": 1, "timestamp": 1}
+            cp.update(over)
+            return cp
+        lk.checkpoint_message(sample_cp(), "11" * 32, "22" * 32)
+        pipe_rejected = False
+        try:
+            lk.checkpoint_message(sample_cp(merkle_root="NOT-HEX|injected"), "11" * 32, "22" * 32)
+        except ValueError:
+            pipe_rejected = True
+        check("finding 3: checkpoint_message rejects a '|' inside merkle_root", pipe_rejected)
+        empty_root = False
+        try:
+            lk.checkpoint_message(sample_cp(merkle_root=""), "11" * 32, "22" * 32)
+        except ValueError:
+            empty_root = True
+        check("finding 3: checkpoint_message rejects an empty merkle_root", empty_root)
+        bad_int = False
+        try:
+            lk.checkpoint_message(sample_cp(tree_size="1|2"), "11" * 32, "22" * 32)
+        except (ValueError, TypeError):
+            bad_int = True
+        check("finding 3: checkpoint_message rejects a non-int tree_size", bad_int)
+        bad_alg = False
+        try:
+            lk.checkpoint_message(sample_cp(hash_alg="md5"), "11" * 32, "22" * 32)
+        except ValueError:
+            bad_alg = True
+        check("finding 3: checkpoint_message rejects a bad hash_alg via _hasher", bad_alg)
+
+        # Finding 4: None chain/checkpoints, {} proof (auditor probes I11/I12/I14)
+        k11 = fresh_keeper(tmp, "audit11", backend)
+        k11.sign_broadcast("one", "a")
+        k11.make_checkpoint()
+        st = k11.get_state()
+        r = lk.verify_log({**st, "chain": None}, k11.keys)
+        check("finding 4: verify_log(chain=None) returns MALFORMED, does not raise",
+              (not r.ok) and r.status == "MALFORMED", r.reason)
+        r = lk.verify_log({**st, "checkpoints": None}, k11.keys)
+        check("finding 4: verify_log(checkpoints=None) returns MALFORMED, does not raise",
+              (not r.ok) and r.status == "MALFORMED", r.reason)
+        ok, why = k11.verify_inclusion({})
+        check("finding 4: verify_inclusion({}) returns (False, 'malformed proof')",
+              (not ok) and why == "malformed proof", why)
+
+        # Finding 5: empty-chain audit is EMPTY, not SHIPPABLE (auditor probes J3/J4)
+        empty_k = lk.LatticeKeeperV066(store=lk.MemoryStore(), ed_key_path=tmp / "empty_ed.key",
+                                       pq_key_path=tmp / "empty_pq.key", backend=backend)
+        a = empty_k.audit()
+        check("finding 5: audit() of an empty chain is EMPTY, not SHIPPABLE",
+              a["implementation_status"] == "EMPTY" and a["release_approved"] is None
+              and a["fully_post_quantum"] is False, a["implementation_status"])
+        empty_k.broadcast_keeper.sign_broadcast("first", "a")
+        a = empty_k.audit()
+        check("finding 5: audit() of a non-empty hybrid chain is SHIPPABLE",
+              a["implementation_status"] == "SHIPPABLE" and a["fully_post_quantum"] is True,
+              a["implementation_status"])
+
+        # Finding 7: warn on load when entries exist but no checkpoint
+        no_cp_store = lk.MemoryStore()
+        k_ncp = lk.SoulForgeBroadcastKeeper(store=no_cp_store, ed_key_path=tmp / "ncp_ed.key",
+                                            pq_key_path=tmp / "ncp_pq.key", backend=backend)
+        k_ncp.sign_broadcast("unpin", "a")
+        r = k_ncp.verify_chain()
+        check("finding 7: verify_log notes that a log with no checkpoint can be truncated silently",
+              r.ok and any("no signed checkpoint" in n for n in r.notes), str(r.notes))
+        k_ncp.sign_broadcast("two", "a")
+        st_full = k_ncp.get_state()
+        st_trunc = copy.deepcopy(st_full)
+        st_trunc["chain"] = st_trunc["chain"][:1]
+        st_trunc["current_hash"] = st_trunc["chain"][0]["proof_chain_hash"]
+        st_trunc["checkpoints"] = []
+        r = lk.verify_log(st_trunc, k_ncp.keys)
+        check("finding 7: a log truncated after deleting the checkpoint verifies as a shorter log",
+              r.ok and r.hybrid_entries == 1, r.reason)
+        captured = []
+
+        class _Warn(logging.Handler):
+            def emit(self, record):
+                captured.append(record.getMessage())
+
+        handler = _Warn()
+        logging.getLogger().addHandler(handler)
+        try:
+            lk.SoulForgeBroadcastKeeper(store=no_cp_store, ed_key_path=tmp / "ncp_ed.key",
+                                        pq_key_path=tmp / "ncp_pq.key", backend=backend)
+        finally:
+            logging.getLogger().removeHandler(handler)
+        check("finding 7: loading a chain with entries but no checkpoint logs a warning",
+              any("no signed checkpoint" in m for m in captured), " | ".join(captured))
+
+        # Finding 9: header tamper does not affect verify_log (documented; still true)
+        st_h = k11.get_state()
+        st_h["patch_id"] = "deadbeef"
+        st_h["version"] = "forged"
+        st_h["public_key_fingerprints"] = {"ed25519": "00" * 32, "ml_dsa_65": "00" * 32}
+        r = lk.verify_log(st_h, k11.keys)
+        check("finding 9: tampering with the unauthenticated state header does not change verify_log",
+              r.ok and r.status == "HYBRID_VALID", r.reason)
+
         t = time.perf_counter(); lk.verify_log(fx_chain, fx_keys, allow_legacy=True)
         print(f"\n  legacy v0.65 verification, 5 entries: {ms(time.perf_counter() - t)}")
     finally:
