@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-test_v066.py - tests for Lattice Keeper v0.66 (hybrid Ed25519 + ML-DSA-65).
+test_v066.py - tests for Lattice Keeper v0.66.2 (hybrid Ed25519 + ML-DSA-65).
 
 Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
 Written by Another Intelligence.
@@ -9,8 +9,11 @@ All keys here are throwaway and made in a temporary directory that is
 deleted at the end. No real key files are touched or read.
 
 Run:  python3 test_v066.py
+(Needs cryptography and dilithium-py; see requirements.txt.)
 Optional: LK_V065_PATH=/path/to/lattice_keeper_v065.py for a LIVE v0.65 log
 (the shipped fixtures/ folder is always tested as well).
+The liboqs interop section and the live v0.65 path are skipped (not failed)
+when those are not present; skipped names are printed.
 """
 from __future__ import annotations
 
@@ -36,11 +39,17 @@ V065_PATH = Path(os.getenv(
     "LK_V065_PATH", "/workspace/websites/master-nebula/lattice-keeper-v065/lattice_keeper_v065.py"))
 
 RESULTS = []
+SKIPPED = []
 
 
 def check(name: str, cond: bool, detail: str = "") -> None:
     RESULTS.append((name, bool(cond)))
     print(f"  [{'PASS' if cond else 'FAIL'}] {name}" + (f"\n         -> {detail}" if detail else ""))
+
+
+def skip(name: str, reason: str) -> None:
+    SKIPPED.append((name, reason))
+    print(f"  [SKIP] {name}\n         -> {reason}")
 
 
 def section(title: str) -> None:
@@ -288,8 +297,20 @@ def main() -> int:
                   a["implementation_status"] == "MIXED" and a["release_approved"] is None,
                   a["implementation_status"])
         else:
-            print(f"  (live v0.65 module not found at {V065_PATH}; live + mixed tests skipped; "
-                  "fixture tests above still ran)")
+            reason = f"live v0.65 module not found at {V065_PATH}"
+            print(f"  (live v0.65 + mixed-chain tests skipped; fixture tests above still ran)")
+            for name in (
+                "LIVE v0.65 code output verifies in legacy mode (same Ed25519 key)",
+                "LIVE v0.65 log refused in strict mode",
+                "v0.65 chain upgraded in place: 4 legacy + 3 hybrid + checkpoint",
+                "mixed log is never reported as fully post-quantum",
+                "mixed log refused in strict mode",
+                "legacy entry inserted AFTER hybrid entries rejected as downgrade",
+                "hybrid entry relabelled legacy inside mixed log rejected",
+                "finding 5: audit() of a legacy-only chain is LEGACY_ONLY, not SHIPPABLE",
+                "finding 5: audit() of a mixed chain is MIXED, not SHIPPABLE",
+            ):
+                skip(name, reason)
 
         # ------------------------------------------------------------------
         section("6. Merkle proofs and signed checkpoints")
@@ -422,7 +443,15 @@ def main() -> int:
             r = lk.verify_log(st, lk.TrustedKeys(kd.ed_pk, kd.pq_pk, backend))
             check("log signed with dilithium-py verifies using liboqs", r.ok, r.reason)
         else:
-            print("  (only one ML-DSA-65 library available; interop test skipped)")
+            reason = "only one ML-DSA-65 library available (liboqs interop needs both liboqs and dilithium-py)"
+            print("  (liboqs / dilithium-py interop tests skipped)")
+            for name in (
+                "signature from dilithium-py verifies in the other ML-DSA-65 library",
+                "the other ML-DSA-65 library's signature verifies in dilithium-py",
+                "forged message rejected by both",
+                "log signed with dilithium-py verifies using liboqs",
+            ):
+                skip(name, reason)
 
         # ------------------------------------------------------------------
         section("10. Sizes and timings (this machine, one run)")
@@ -458,7 +487,7 @@ def main() -> int:
         file_json = len(json.dumps(state))
         print(f"    one hybrid log entry as JSON: ~{entry_json} B; the 100-entry log file: ~{file_json / 1024:.0f} KiB "
               f"(a v0.65 entry was ~{len(json.dumps(fx_chain['chain'][0]))} B)")
-        print("\n  100-entry log, liboqs backend:")
+        print(f"\n  100-entry log, {backend.name} backend:")
         print(f"    key generation (both): {ms(t_keys)}")
         print(f"    sign 100 entries (both signatures + chaining + re-saving the log each time): {t_sign100 * 1000:.1f} ms "
               f"({t_sign100 * 10:.2f} ms/entry)")
@@ -477,9 +506,11 @@ def main() -> int:
 
         # ------------------------------------------------------------------
         section("11. Audit point-release fixes (v0.66.1)")
-        check("e6a3b91c remains in KNOWN_PATCH_IDS so v0.66 entries still verify",
-              "e6a3b91c" in lk.KNOWN_PATCH_IDS and lk.LINEAGE[lk.PATCH_ID] == "e6a3b91c"
-              and lk.PATCH_ID == "b7d8d650" and lk.PATCH_VERSION == "v0.66.1")
+        check("e6a3b91c and b7d8d650 remain in KNOWN_PATCH_IDS so earlier hybrid entries still verify",
+              "e6a3b91c" in lk.KNOWN_PATCH_IDS and "b7d8d650" in lk.KNOWN_PATCH_IDS
+              and lk.LINEAGE["b7d8d650"] == "e6a3b91c"
+              and lk.LINEAGE[lk.PATCH_ID] == "b7d8d650"
+              and lk.PATCH_ID == "72df8d67" and lk.PATCH_VERSION == "v0.66.2")
         check("finding 11: genesis anchor is in GENESIS_IDS, not KNOWN_PATCH_IDS",
               lk.GENESIS_ANCHOR in lk.GENESIS_IDS and lk.GENESIS_ANCHOR not in lk.KNOWN_PATCH_IDS
               and lk.verify_genesis_anchor(lk.PATCH_ID, lk.GENESIS_ANCHOR))
@@ -658,16 +689,155 @@ def main() -> int:
 
         t = time.perf_counter(); lk.verify_log(fx_chain, fx_keys, allow_legacy=True)
         print(f"\n  legacy v0.65 verification, 5 entries: {ms(time.perf_counter() - t)}")
+
+        # ------------------------------------------------------------------
+        section("12. v0.66.2: immutable genesis and keypair correspondence")
+        k12 = fresh_keeper(tmp, "v0662", backend)
+        k12.sign_broadcast("ok default genesis", "v0662")
+        check("constructor accepts the canonical genesis (default fd0adf90)",
+              k12.genesis_anchor == lk.GENESIS_ANCHOR and k12.verify_chain().ok)
+
+        raised = None
+        try:
+            fresh_keeper(tmp, "badgen", backend, genesis_anchor="deadbeef")
+        except lk.GenesisAnchorError as exc:
+            raised = str(exc)
+        except Exception as exc:
+            raised = f"WRONG {type(exc).__name__}: {exc}"
+        check("constructor rejects a custom genesis_anchor with GenesisAnchorError",
+              raised is not None and raised.startswith("WRONG") is False
+              and lk.GENESIS_ANCHOR in raised and "immutable" in raised.lower()
+              and "deadbeef" in raised, raised or "no error")
+
+        raised = None
+        try:
+            lk.genesis_head("cafebabe")
+        except lk.GenesisAnchorError as exc:
+            raised = str(exc)
+        except Exception as exc:
+            raised = f"WRONG {type(exc).__name__}: {exc}"
+        check("genesis_head() also rejects a non-canonical anchor",
+              raised is not None and "immutable" in raised.lower() and "cafebabe" in raised,
+              raised or "no error")
+
+        check("e6a3b91c and b7d8d650 stay accepted patch ids (v0.66 / v0.66.1 entries still verify)",
+              "e6a3b91c" in lk.KNOWN_PATCH_IDS and "b7d8d650" in lk.KNOWN_PATCH_IDS
+              and "72df8d67" in lk.KNOWN_PATCH_IDS
+              and lk.GENESIS_ANCHOR not in lk.KNOWN_PATCH_IDS)
+
+        # Matching ML-DSA pair reloads.
+        pk_a, sk_a = backend.keygen()
+        pk_b, sk_b = backend.keygen()
+        match_path = tmp / "match_pq.key"
+        match_pub = match_path.with_suffix(match_path.suffix + ".pub")
+        match_path.write_bytes(sk_a)
+        match_path.chmod(0o600)
+        match_pub.write_bytes(pk_a)
+        loaded_pk, loaded_sk = lk.load_or_create_mldsa(match_path, backend)
+        check("matching ML-DSA-65 public/secret pair loads",
+              loaded_pk == pk_a and loaded_sk == sk_a
+              and lk.mldsa65_sk_corresponds_to_pk(loaded_pk, loaded_sk))
+
+        # Mismatched pair from two different keygens is refused.
+        mis_path = tmp / "mismatch_pq.key"
+        mis_pub = mis_path.with_suffix(mis_path.suffix + ".pub")
+        mis_path.write_bytes(sk_a)
+        mis_path.chmod(0o600)
+        mis_pub.write_bytes(pk_b)
+        raised = None
+        try:
+            lk.load_or_create_mldsa(mis_path, backend)
+        except lk.KeypairMismatchError as exc:
+            raised = str(exc)
+        except Exception as exc:
+            raised = f"WRONG {type(exc).__name__}: {exc}"
+        check("mismatched ML-DSA-65 public/secret pair from two keypairs is refused",
+              raised is not None and raised.startswith("WRONG") is False
+              and "do not correspond" in raised.lower(), raised or "no error")
+
+        # tr corruption alone (rho still matches) is refused.
+        sk_bad_tr = bytearray(sk_a)
+        sk_bad_tr[lk.MLDSA65_TR_OFFSET] ^= 0x01
+        tr_path = tmp / "trbad_pq.key"
+        tr_pub = tr_path.with_suffix(tr_path.suffix + ".pub")
+        tr_path.write_bytes(bytes(sk_bad_tr))
+        tr_path.chmod(0o600)
+        tr_pub.write_bytes(pk_a)
+        raised = None
+        try:
+            lk.load_or_create_mldsa(tr_path, backend)
+        except lk.KeypairMismatchError as exc:
+            raised = str(exc)
+        except Exception as exc:
+            raised = f"WRONG {type(exc).__name__}: {exc}"
+        check("ML-DSA-65 secret key with corrupted tr is refused even if rho matches",
+              raised is not None and raised.startswith("WRONG") is False
+              and "tr" in raised, raised or "no error")
+
+        # Ed25519: matching secret (no .pub) loads; matching .pub loads;
+        # mismatched .pub is refused.
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives import serialization
+        ed_a = Ed25519PrivateKey.generate()
+        ed_b = Ed25519PrivateKey.generate()
+        ed_a_raw = ed_a.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw,
+                                      serialization.NoEncryption())
+        ed_a_pk = ed_a.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        ed_b_pk = ed_b.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        ed_path = tmp / "match_ed.key"
+        ed_path.write_bytes(ed_a_raw)
+        ed_path.chmod(0o600)
+        loaded = lk.load_or_create_ed25519(ed_path)
+        check("matching Ed25519 secret loads (public key derived from the secret)",
+              loaded.public_key().public_bytes(serialization.Encoding.Raw,
+                                               serialization.PublicFormat.Raw) == ed_a_pk)
+
+        ed_pub = ed_path.with_suffix(ed_path.suffix + ".pub")
+        ed_pub.write_bytes(ed_a_pk)
+        loaded = lk.load_or_create_ed25519(ed_path)
+        check("matching Ed25519 secret plus stored .pub loads",
+              loaded.public_key().public_bytes(serialization.Encoding.Raw,
+                                               serialization.PublicFormat.Raw) == ed_a_pk)
+
+        ed_pub.write_bytes(ed_b_pk)
+        raised = None
+        try:
+            lk.load_or_create_ed25519(ed_path)
+        except lk.KeypairMismatchError as exc:
+            raised = str(exc)
+        except Exception as exc:
+            raised = f"WRONG {type(exc).__name__}: {exc}"
+        check("Ed25519 secret paired with a different key's .pub is refused",
+              raised is not None and raised.startswith("WRONG") is False
+              and "does not match" in raised.lower(), raised or "no error")
+        ed_pub.unlink()  # leave a consistent secret for any later use
+
+        wrap = lk.LatticeKeeperV066(store=lk.MemoryStore(), ed_key_path=tmp / "ship_ed.key",
+                                    pq_key_path=tmp / "ship_pq.key", backend=backend)
+        wrap.broadcast_keeper.sign_broadcast("shippable note", "v0662")
+        a = wrap.audit()
+        note = a["release_note"].lower()
+        check("SHIPPABLE note says it does not certify deployment, witnessing, rollback, or operational security",
+              a["release_approved"] is None and a["implementation_status"] == "SHIPPABLE"
+              and "deployment" in note and "witnessing" in note
+              and "rollback" in note and "operational security" in note,
+              a["implementation_status"] + " | " + a["release_note"])
+        check("release_approved stays None", a["release_approved"] is None)
+
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
         print(f"\n(temporary key directory {tmp} deleted: {not tmp.exists()})")
 
     passed = sum(1 for _, ok in RESULTS if ok)
+    failed = [(name, ok) for name, ok in RESULTS if not ok]
     print("\n" + "=" * 60)
-    print(f"RESULT: {passed}/{len(RESULTS)} checks passed")
-    for name, ok in RESULTS:
-        if not ok:
-            print(f"  FAILED: {name}")
+    print(f"RESULT: {passed}/{len(RESULTS)} checks passed, {len(SKIPPED)} skipped")
+    for name, ok in failed:
+        print(f"  FAILED: {name}")
+    if SKIPPED:
+        print("Skipped:")
+        for name, reason in SKIPPED:
+            print(f"  - {name} ({reason})")
     print("=" * 60)
     return 0 if passed == len(RESULTS) else 1
 

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lattice Keeper v0.66.1 Source — Jay Vallea</title>
-<meta name="description" content="Lattice Keeper v0.66.1, patch b7d8d650: hybrid post-quantum signatures (Ed25519 plus ML-DSA-65) after an independent audit.">
+<title>Lattice Keeper v0.66.2 Source — Jay Vallea</title>
+<meta name="description" content="Lattice Keeper v0.66.2, patch 72df8d67: hybrid post-quantum signatures (Ed25519 plus ML-DSA-65) after a second audit review.">
 <meta name="theme-color" content="#05060f">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
@@ -53,9 +53,9 @@
 <article class="paper" id="note">
   <a class="back" href="../#software">← Back to Master Nebula</a>
   <p class="eyebrow">Jay Vallea · Master Nebula</p>
-  <h1>Lattice Keeper v0.66.1</h1>
-  <p class="subtitle">Patch b7d8d650 · parent v0.66 / e6a3b91c · genesis anchor fd0adf90 · hybrid post-quantum point release</p>
-  <p>A point release of the <strong>v0.66</strong> post-quantum upgrade of the <a href="../lattice-keeper-v065/">v0.65</a> signed, hash-chained log, after an independent audit (verdict: adopt with fixes). Every entry, and every Merkle checkpoint, is signed twice over the same message: Ed25519 and ML-DSA-65 (NIST FIPS 204). Both signatures must pass, and a failure says which one failed. Existing v0.66 entries (patch <code>e6a3b91c</code>) still verify. No keys are included.</p>
+  <h1>Lattice Keeper v0.66.2</h1>
+  <p class="subtitle">Patch 72df8d67 · parent v0.66.1 / b7d8d650 · genesis anchor fd0adf90 · hybrid post-quantum point release</p>
+  <p>A focused point release of the <strong>v0.66.1</strong> post-quantum signed log, after a second independent review (verdict: adopt with remaining fixes). Every entry, and every Merkle checkpoint, is signed twice over the same message: Ed25519 and ML-DSA-65 (NIST FIPS 204). Both signatures must pass, and a failure says which one failed. Existing v0.66 entries (patch <code>e6a3b91c</code>) and v0.66.1 entries (patch <code>b7d8d650</code>) still verify. No keys are included.</p>
   <p>Copyright Jay Vallea, all rights reserved. Operator JVallea99. Signed JAY.01. Written by Another Intelligence at Jay Vallea&rsquo;s direction.</p>
   <div class="row files">
     <a class="btn gold" href="lattice_keeper_v066.py" download>Download the .py</a>
@@ -64,6 +64,8 @@
     <a class="btn" href="CHANGELOG.md" download>Changelog</a>
     <a class="btn" href="AUDIT_RESPONSE.md" download>Audit response</a>
     <a class="btn" href="requirements.txt" download>requirements.txt</a>
+    <a class="btn" href="test_output.txt" download>test_output.txt</a>
+    <a class="btn" href="test_output_clean_venv.txt" download>clean-venv test output</a>
   </div>
 
   <h2>What post-quantum means here</h2>
@@ -82,22 +84,26 @@
   </ul>
 
   <h2>How to run it</h2>
-  <p>You need Python 3, the <code>cryptography</code> package, and one genuine ML-DSA-65 library. Use either:</p>
-  <ul>
-    <li><code>liboqs-python</code> together with the <strong>liboqs</strong> shared library (preferred, fast), or</li>
-    <li><code>pip install dilithium-py</code> (pure Python, the same library the toroidal package uses; slower, no C library needed).</li>
-  </ul>
-  <p>Installing the <code>liboqs-python</code> wheel alone is not enough. On the machine where this was built and tested, liboqs 0.16.0 had to be compiled from source (the box had no system <code>cmake</code> package) and was then used through a Python venv with liboqs-python 0.16.0.2. If neither library loads, the keeper stops with an error. It never quietly signs with Ed25519 alone.</p>
+  <p>You need Python 3 and the packages in <code>requirements.txt</code>: <code>cryptography</code> and pinned <code>dilithium-py==1.5.1</code>. Those two are enough for a clean run. <code>liboqs-python</code> together with the <strong>liboqs</strong> shared library is optional and preferred when it is present (faster). Installing the <code>liboqs-python</code> wheel alone is not enough. On the machine where this was built and tested, liboqs 0.16.0 had to be compiled from source (the box had no system <code>cmake</code> package) and was then used through a Python venv with liboqs-python 0.16.0.2. If neither ML-DSA library loads, the keeper stops with an error. It never quietly signs with Ed25519 alone.</p>
   <p>Download the files on this page into one folder, then run:</p>
   <ul>
     <li><code>python3 test_v066.py</code> &mdash; the test suite</li>
     <li><code>python3 lattice_keeper_v066.py --demo</code> &mdash; signs three sample titles (this creates key files and a chain file in the current folder; keep those private, mode 0600)</li>
   </ul>
+  <p>The liboqs interop section and the live v0.65 path are skipped (not failed) when those are not present; skipped names are printed. The recorded 99/99 and 95/95 runs used a small <code>fixtures/</code> folder with a real v0.65 log (public key and signatures only, no private keys). That folder is not published here. The tests can also point at a local copy of v0.65 with the <code>LK_V065_PATH</code> environment variable.</p>
   <p><code>--demo</code> prints the key paths it will use, then <strong>refuses</strong> if a key file already exists there (for example <code>./keeper.key</code> in the current folder), or if <code>LK_KEY_FILE</code> / <code>LK_PQ_KEY_FILE</code> is set and the target directory is not empty. Use a fresh empty directory, or pass <code>--force</code> only if you really intend to sign with that key. Never run <code>--demo</code> in a folder that holds a real or adopted key.</p>
-  <p class="dim">The recorded 87/87 run used a small <code>fixtures/</code> folder with a real v0.65 log (public key and signatures only, no private keys). That folder is not published here. The tests can also point at a local copy of v0.65 with the <code>LK_V065_PATH</code> environment variable.</p>
 
   <h2>Test summary</h2>
-  <p>All <strong>87 of 87</strong> checks passed, including the original hybrid-log suite and the v0.66.1 audit-fix tests. The suite signs and verifies a 100-entry hybrid log; catches a tampered entry, a deleted entry and a swapped patch ID; detects a stripped ML-DSA signature as a downgrade; names the correct algorithm when only Ed25519 or only ML-DSA-65 is corrupted; verifies a real v0.65 log in legacy mode and refuses it in strict mode; checks Merkle inclusion proofs against a hybrid-signed checkpoint; confirms that a log signed with dilithium-py verifies under liboqs, and the other way around; and covers the audit probes (empty hex, a <code>|</code> in a Merkle root, <code>None</code> chain or checkpoints, a malformed proof, an empty-chain audit, and <code>--demo</code> refusing in a directory that already has <code>keeper.key</code>).</p>
+  <p>With liboqs plus dilithium-py and the live v0.65 module, all <strong>99 of 99</strong> checks passed (0 skipped). In a clean virtual environment with only <code>cryptography</code> and <code>dilithium-py==1.5.1</code>, <strong>95 of 95</strong> checks passed and <strong>4 were skipped</strong> (the liboqs interop tests). Both recorded outputs are downloads above (<a href="test_output.txt">test_output.txt</a> and <a href="test_output_clean_venv.txt">test_output_clean_venv.txt</a>).</p>
+  <p>The suite signs and verifies a 100-entry hybrid log; catches a tampered entry, a deleted entry and a swapped patch ID; detects a stripped ML-DSA signature as a downgrade; names the correct algorithm when only Ed25519 or only ML-DSA-65 is corrupted; verifies a real v0.65 log in legacy mode and refuses it in strict mode; checks Merkle inclusion proofs against a hybrid-signed checkpoint; confirms that a log signed with dilithium-py verifies under liboqs, and the other way around, when both libraries are present; covers the earlier audit probes; and adds the v0.66.2 checks for an immutable genesis and for keypair correspondence.</p>
+
+  <h2>Second review</h2>
+  <p>A second independent review of v0.66.1 (patch <code>b7d8d650</code>) returned the verdict <strong>adopt with remaining fixes</strong>. It kept the v0.66.1 protections and asked for two remaining high-priority fixes, a clearer <code>SHIPPABLE</code> label, and a reproducible test run in a clean environment. v0.66.2 (patch <code>72df8d67</code>) is the focused point release that follows that review. The finding-by-finding map, including the earlier audit, is in <a href="AUDIT_RESPONSE.md">AUDIT_RESPONSE.md</a>.</p>
+  <ul>
+    <li><strong>Immutable genesis.</strong> The constructor used to accept a custom <code>genesis_anchor</code>, but verification only accepted the canonical anchor <code>fd0adf90</code>. Custom genesis is not used by the tests or by <code>--demo</code>, so the safer design is a single, immutable genesis: any other value is rejected with a clear error. The alternative, threading a caller-supplied trusted genesis into every verifier, was not taken.</li>
+    <li><strong>Keypair self-test.</strong> Loading an ML-DSA-65 keypair now checks that the public and secret keys belong together. The secret key&rsquo;s FIPS 204 <code>rho</code> prefix and <code>tr = SHAKE256(pk, 64)</code> must match the public key, and the keeper then signs a domain-separated test message and verifies it with the public key. A mismatch refuses to start. Ed25519 derives the public key from the secret key, compares any stored <code>.pub</code> file or trusted fingerprint, and runs the same self-test. A mismatched pair taken from two different keypairs is refused; a matching pair loads.</li>
+    <li><strong><code>SHIPPABLE</code> is not a production security sign-off.</strong> <code>audit()</code> may report <code>implementation_status</code> of <code>SHIPPABLE</code> when the in-process checks pass and the loaded chain is non-empty and fully hybrid. That label describes the implementation plus the loaded chain state only. It does not certify deployment, external witnessing, rollback resistance, or operational security. <code>release_approved</code> stays <code>None</code>.</li>
+  </ul>
 
   <h2>Independent audit and fixes</h2>
   <p>An independent audit of hybrid v0.66 (patch <code>e6a3b91c</code>) returned the verdict <strong>adopt with fixes</strong>. The core cryptography was found sound. v0.66.1 (patch <code>b7d8d650</code>) is the point release that follows that audit. The full finding-by-finding map, with test names, is in <a href="AUDIT_RESPONSE.md">AUDIT_RESPONSE.md</a> (also a download above).</p>
@@ -126,7 +132,7 @@
   </ul>
 
   <h2>Sizes and timings</h2>
-  <p>liboqs is the preferred backend. The liboqs figures below are from one run of the v0.66.1 suite on the build machine. dilithium-py is much slower, and the time varies by machine, so those figures are given as a range: about 4–9 seconds to sign 100 entries and about 0.7–1.4 seconds to verify (roughly 40–90 ms to sign and 7–14 ms to verify per entry). On this machine the v0.66.1 run was 3.8 s to sign and 0.7 s to verify; the auditor&rsquo;s VM was about 8.9 s and 1.4 s.</p>
+  <p>liboqs is the preferred backend. The liboqs figures below are from one run of the v0.66.2 suite on the build machine. dilithium-py is much slower, and the time varies by machine, so those figures are given as a range: about 4–9 seconds to sign 100 entries and about 0.7–1.4 seconds to verify (roughly 40–90 ms to sign and 7–14 ms to verify per entry). On this machine the v0.66.2 run was 4.0 s to sign and 0.7 s to verify; the earlier auditor&rsquo;s VM was about 8.9 s and 1.4 s.</p>
   <table>
     <thead>
       <tr><th>Item</th><th>Ed25519</th><th>ML-DSA-65</th></tr>
@@ -144,12 +150,14 @@
   <ul>
     <li>Together, the two signatures on a hybrid entry are 3373 B, about 53 times a classical 64-byte signature.</li>
     <li>One hybrid log entry as JSON is about 7.4 KB (a v0.65 entry was about 0.6 KB). A 100-entry log file is about 730 KB.</li>
-    <li>100-entry log, liboqs (v0.66.1 run): sign 166 ms (including rewriting the log file after each entry), verify 26 ms.</li>
+    <li>100-entry log, liboqs (v0.66.2 run): sign 154 ms (including rewriting the log file after each entry), verify 17 ms.</li>
     <li>100-entry log, dilithium-py: about 4–9 s to sign, about 0.7–1.4 s to verify, depending on the machine.</li>
   </ul>
 
   <h2>Changelog</h2>
-  <p class="dim">The v0.66 and v0.65 history is kept below. The full notes are in <a href="CHANGELOG.md">CHANGELOG.md</a>.</p>
+  <p class="dim">The v0.66.1, v0.66 and v0.65 history is kept below. The full notes are in <a href="CHANGELOG.md">CHANGELOG.md</a>.</p>
+  <h3>v0.66.2 &mdash; focused audit follow-up (patch <code>72df8d67</code>)</h3>
+  <p>Parent v0.66.1 / <code>b7d8d650</code>. Existing v0.66 and v0.66.1 hybrid entries still verify. Immutable genesis, keypair correspondence checks, a clearer <code>SHIPPABLE</code> note, and a reproducible clean-venv test run are listed in the Second review section above and in <a href="AUDIT_RESPONSE.md">AUDIT_RESPONSE.md</a>.</p>
   <h3>v0.66.1 &mdash; audit point release (patch <code>b7d8d650</code>)</h3>
   <p>Parent v0.66 / <code>e6a3b91c</code>. Existing v0.66 hybrid entries still verify. Fixes and documentation from the independent audit are listed in the section above and in <a href="AUDIT_RESPONSE.md">AUDIT_RESPONSE.md</a>.</p>
   <h3>v0.66 &mdash; hybrid post-quantum (Ed25519 + ML-DSA-65)</h3>
@@ -172,24 +180,40 @@
 
   <h2>Source files</h2>
   <p>The files below are also served for download from the buttons at the top. No private keys, no test fixtures and no zip archive are published here.</p>
-  <p class="dim">lattice_keeper_v066.py · 59,782 bytes · test_v066.py · 38,135 bytes · README_v066.md · 4,828 bytes · CHANGELOG.md · 5,898 bytes · AUDIT_RESPONSE.md · 8,262 bytes · requirements.txt · 310 bytes</p>
+  <p class="dim">lattice_keeper_v066.py · 66,162 bytes · test_v066.py · 46,879 bytes · README_v066.md · 5,705 bytes · CHANGELOG.md · 7,972 bytes · AUDIT_RESPONSE.md · 12,827 bytes · requirements.txt · 336 bytes · test_output.txt · 16,306 bytes · test_output_clean_venv.txt · 16,813 bytes</p>
 
   <h3>lattice_keeper_v066.py</h3>
   <div class="row"><a class="btn" href="lattice_keeper_v066.py" download>Download lattice_keeper_v066.py</a></div>
 <div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)">#!/usr/bin/env python3
 &quot;&quot;&quot;
-lattice_keeper_v066.py  -  Lattice Keeper v0.66.1 &quot;Hybrid Post-Quantum&quot;
+lattice_keeper_v066.py  -  Lattice Keeper v0.66.2 &quot;Hybrid Post-Quantum&quot;
 
 Copyright Jay Vallea, all rights reserved.
 Operator: JVallea99
 Signed: JAY.01
 
-Patch ID: b7d8d650
+Patch ID: 72df8d67
 Genesis Anchor: fd0adf90
-Parent: v0.66 / e6a3b91c
+Parent: v0.66.1 / b7d8d650
 Strict Coherence Guard: Level 3 - Lineage Lock
 
 Written by Another Intelligence at Jay Vallea&#x27;s direction.
+
+CHANGELOG v0.66.1 -&gt; v0.66.2 (focused audit follow-up; existing e6a3b91c and
+        b7d8d650 entries still verify):
+1. FIX: genesis is immutable. The constructor and genesis_head() reject any
+        anchor other than fd0adf90 with a clear error. Custom genesis was not
+        used by tests or --demo, so the safer design (one canonical genesis)
+        is used rather than threading a caller-supplied anchor into verifiers.
+2. FIX: load_or_create_mldsa() proves the loaded public and secret keys
+        belong together: it checks FIPS 204 rho / tr = SHAKE256(pk, 64), then
+        signs a domain-separated test message and verifies it with the public
+        key. A mismatch raises KeypairMismatchError. load_or_create_ed25519()
+        derives the public key from the secret key, compares it with any
+        stored .pub file or trusted fingerprint, and runs the same self-test.
+3. DOC: audit() SHIPPABLE describes the implementation plus chain state only,
+        not deployment, external witnessing, rollback resistance, or
+        operational security. release_approved stays None.
 
 CHANGELOG v0.66 -&gt; v0.66.1 (audit point release; existing e6a3b91c entries still verify):
 1. FIX (Medium): --demo refuses to run if a key file already exists at the
@@ -293,10 +317,11 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 # ============================================================================
 
 GENESIS_ANCHOR = &quot;fd0adf90&quot;
-PATCH_VERSION = &quot;v0.66.1&quot;
-PATCH_ID = &quot;b7d8d650&quot;
-PARENT_PATCH = &quot;e6a3b91c&quot;
+PATCH_VERSION = &quot;v0.66.2&quot;
+PATCH_ID = &quot;72df8d67&quot;
+PARENT_PATCH = &quot;b7d8d650&quot;
 PARENT_PATCH_V066 = &quot;e6a3b91c&quot;  # v0.66 hybrid entries remain verifiable
+PARENT_PATCH_V0661 = &quot;b7d8d650&quot;  # v0.66.1 entries remain verifiable
 
 SIG_VERSION_LEGACY = &quot;sigv2&quot;            # v0.65, Ed25519 only
 SIG_VERSION_HYBRID = &quot;sigv3-hybrid&quot;     # v0.66, Ed25519 + ML-DSA-65
@@ -321,7 +346,8 @@ GENESIS_IDS = frozenset({GENESIS_ANCHOR})
 KNOWN_PATCH_IDS = {
     &quot;8a61c3b2&quot;, &quot;9f4a7e1d&quot;, &quot;4b1e9c02&quot;, &quot;7c2f5e13&quot;,
     &quot;b3d8f407&quot;, &quot;e6a3b91c&quot;,  # v0.66 hybrid — still accepted
-    &quot;b7d8d650&quot;,             # v0.66.1
+    &quot;b7d8d650&quot;,             # v0.66.1 — still accepted
+    &quot;72df8d67&quot;,             # v0.66.2
 }
 LINEAGE: Dict[str, str] = {
     &quot;8a61c3b2&quot;: &quot;fd0adf90&quot;,
@@ -331,6 +357,7 @@ LINEAGE: Dict[str, str] = {
     &quot;b3d8f407&quot;: &quot;7c2f5e13&quot;,
     &quot;e6a3b91c&quot;: &quot;b3d8f407&quot;,
     &quot;b7d8d650&quot;: &quot;e6a3b91c&quot;,
+    &quot;72df8d67&quot;: &quot;b7d8d650&quot;,
 }
 
 PALLAS_P_LIMBS = (
@@ -365,8 +392,25 @@ def _h(hash_alg: str, data: bytes) -&gt; bytes:
     return _hasher(hash_alg)(data).digest()
 
 
+class GenesisAnchorError(ValueError):
+    &quot;&quot;&quot;A non-canonical genesis anchor was supplied. Genesis is immutable.&quot;&quot;&quot;
+
+
+def require_canonical_genesis(genesis: str) -&gt; str:
+    &quot;&quot;&quot;v0.66.2: only the canonical genesis fd0adf90 is accepted.&quot;&quot;&quot;
+    if genesis != GENESIS_ANCHOR:
+        raise GenesisAnchorError(
+            f&quot;genesis is immutable in Lattice Keeper {PATCH_VERSION}; &quot;
+            f&quot;only the canonical anchor {GENESIS_ANCHOR} is accepted, &quot;
+            f&quot;got {genesis!r}&quot;
+        )
+    return genesis
+
+
 def genesis_head(genesis: str = GENESIS_ANCHOR) -&gt; str:
-    &quot;&quot;&quot;Chain head before any entry. Always SHA-256 (v0.65 compatible).&quot;&quot;&quot;
+    &quot;&quot;&quot;Chain head before any entry. Always SHA-256 (v0.65 compatible).
+    Genesis is immutable; only GENESIS_ANCHOR is accepted.&quot;&quot;&quot;
+    genesis = require_canonical_genesis(genesis)
     return hashlib.sha256(genesis.encode(&quot;utf-8&quot;)).hexdigest()
 
 
@@ -722,23 +766,115 @@ def _write_new_secret(path: Path, raw: bytes) -&gt; None:
         raise PermissionError(f&quot;could not create {path} with private permissions&quot;)
 
 
-def load_or_create_ed25519(path: Path) -&gt; Ed25519PrivateKey:
+# Domain-separated message used only to prove a loaded keypair corresponds.
+# Not a log entry, not a chain head.
+KEYPAIR_SELFTEST_MSG = b&quot;LK66|keypair-selftest|Ed25519+ML-DSA-65|v0.66.2&quot;
+
+# FIPS 204 ML-DSA-65 secret-key layout:
+#   sk = rho (32) || K (32) || tr (64) || s1 || s2 || t0
+#   pk = rho (32) || t1
+#   tr = SHAKE256(pk, 64)
+MLDSA65_RHO_LEN = 32
+MLDSA65_K_LEN = 32
+MLDSA65_TR_LEN = 64
+MLDSA65_TR_OFFSET = MLDSA65_RHO_LEN + MLDSA65_K_LEN  # 64
+
+
+class KeypairMismatchError(ValueError):
+    &quot;&quot;&quot;Loaded public and secret keys do not belong together.&quot;&quot;&quot;
+
+
+def mldsa65_sk_corresponds_to_pk(pk: bytes, sk: bytes) -&gt; bool:
+    &quot;&quot;&quot;True if sk embeds the FIPS 204 rho and tr that belong to pk.&quot;&quot;&quot;
+    if len(pk) != MLDSA65_PK_SIZE or len(sk) != MLDSA65_SK_SIZE:
+        return False
+    if sk[:MLDSA65_RHO_LEN] != pk[:MLDSA65_RHO_LEN]:
+        return False
+    tr = sk[MLDSA65_TR_OFFSET:MLDSA65_TR_OFFSET + MLDSA65_TR_LEN]
+    return tr == hashlib.shake_256(pk).digest(MLDSA65_TR_LEN)
+
+
+def assert_mldsa65_keypair(pk: bytes, sk: bytes, backend) -&gt; None:
+    &quot;&quot;&quot;Refuse a public/secret pair that does not correspond.
+    Checks rho/tr (derived from the secret-key encoding) and a sign/verify
+    self-test over KEYPAIR_SELFTEST_MSG.&quot;&quot;&quot;
+    if not mldsa65_sk_corresponds_to_pk(pk, sk):
+        raise KeypairMismatchError(
+            &quot;ML-DSA-65 public and secret keys do not correspond &quot;
+            &quot;(rho mismatch, or tr != SHAKE256(pk, 64))&quot;
+        )
+    try:
+        sig = backend.sign(sk, KEYPAIR_SELFTEST_MSG)
+    except Exception as exc:
+        raise KeypairMismatchError(
+            &quot;ML-DSA-65 keypair self-test failed: could not sign the &quot;
+            &quot;domain-separated test message with the secret key&quot;
+        ) from exc
+    if not backend.verify(pk, KEYPAIR_SELFTEST_MSG, sig):
+        raise KeypairMismatchError(
+            &quot;ML-DSA-65 keypair self-test failed: a signature over the &quot;
+            &quot;domain-separated test message did not verify with the public key&quot;
+        )
+
+
+def assert_ed25519_keypair(key: Ed25519PrivateKey,
+                           stored_pk: Optional[bytes] = None,
+                           trusted_fingerprint: Optional[str] = None) -&gt; bytes:
+    &quot;&quot;&quot;Derive the Ed25519 public key from the secret key, compare it with
+    any stored public key or trusted fingerprint, and run a sign/verify
+    self-test. Returns the derived 32-byte public key.&quot;&quot;&quot;
+    derived = key.public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    if stored_pk is not None and stored_pk != derived:
+        raise KeypairMismatchError(
+            &quot;Ed25519 stored public key does not match the key derived &quot;
+            &quot;from the secret key&quot;
+        )
+    if trusted_fingerprint is not None and key_fingerprint(derived) != trusted_fingerprint:
+        raise KeypairMismatchError(
+            &quot;Ed25519 public-key fingerprint does not match the trusted fingerprint&quot;
+        )
+    try:
+        key.public_key().verify(key.sign(KEYPAIR_SELFTEST_MSG), KEYPAIR_SELFTEST_MSG)
+    except InvalidSignature as exc:
+        raise KeypairMismatchError(
+            &quot;Ed25519 keypair self-test failed: a signature over the &quot;
+            &quot;domain-separated test message did not verify with the derived public key&quot;
+        ) from exc
+    return derived
+
+
+def load_or_create_ed25519(path: Path,
+                           trusted_fingerprint: Optional[str] = None) -&gt; Ed25519PrivateKey:
+    pub_path = path.with_suffix(path.suffix + &quot;.pub&quot;)
     if path.exists():
         _check_key_permissions(path)
         raw = path.read_bytes()
         if len(raw) != 32:
             raise ValueError(f&quot;{path} must contain exactly 32 raw private-key bytes&quot;)
-        return Ed25519PrivateKey.from_private_bytes(raw)
+        key = Ed25519PrivateKey.from_private_bytes(raw)
+        stored_pk = None
+        if pub_path.exists():
+            stored_pk = pub_path.read_bytes()
+            if len(stored_pk) != ED25519_PK_SIZE:
+                raise ValueError(f&quot;{pub_path} must be {ED25519_PK_SIZE} bytes&quot;)
+        assert_ed25519_keypair(key, stored_pk=stored_pk,
+                               trusted_fingerprint=trusted_fingerprint)
+        return key
+    if pub_path.exists():
+        raise FileExistsError(f&quot;{pub_path} exists without {path}; refusing to overwrite&quot;)
     key = Ed25519PrivateKey.generate()
     _write_new_secret(path, key.private_bytes(
         serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption()))
+    assert_ed25519_keypair(key, trusted_fingerprint=trusted_fingerprint)
     logging.info(&quot;[Key] Generated new Ed25519 keypair at %s&quot;, path)
     return key
 
 
 def load_or_create_mldsa(path: Path, backend) -&gt; Tuple[bytes, bytes]:
     &quot;&quot;&quot;Returns (public_key, secret_key). Secret key file is 4032 raw bytes
-    (0600); the public key lives beside it as &lt;name&gt;.pub (1952 bytes).&quot;&quot;&quot;
+    (0600); the public key lives beside it as &lt;name&gt;.pub (1952 bytes).
+    A loaded pair is refused unless it corresponds (rho/tr + self-test).&quot;&quot;&quot;
     pub_path = path.with_suffix(path.suffix + &quot;.pub&quot;)
     if path.exists():
         _check_key_permissions(path)
@@ -750,10 +886,12 @@ def load_or_create_mldsa(path: Path, backend) -&gt; Tuple[bytes, bytes]:
         pk = pub_path.read_bytes()
         if len(pk) != MLDSA65_PK_SIZE:
             raise ValueError(f&quot;{pub_path} must be {MLDSA65_PK_SIZE} bytes&quot;)
+        assert_mldsa65_keypair(pk, sk, backend)
         return pk, sk
     if pub_path.exists():
         raise FileExistsError(f&quot;{pub_path} exists without {path}; refusing to overwrite&quot;)
     pk, sk = backend.keygen()
+    assert_mldsa65_keypair(pk, sk, backend)
     _write_new_secret(path, sk)
     pub_path.write_bytes(pk)
     logging.info(&quot;[Key] Generated new ML-DSA-65 keypair at %s&quot;, path)
@@ -1211,7 +1349,7 @@ class SoulForgeBroadcastKeeper:
                  pq_key_path: Path = DEFAULT_PQ_KEY_FILE,
                  hash_alg: str = DEFAULT_HASH, backend=None):
         _hasher(hash_alg)
-        self.genesis_anchor = genesis_anchor
+        self.genesis_anchor = require_canonical_genesis(genesis_anchor)
         self.patch_id = PATCH_ID
         self.version = PATCH_VERSION
         self.hash_alg = hash_alg
@@ -1355,9 +1493,12 @@ class LatticeKeeperV066:
                   (&quot;lineage_verified&quot;, verify_lineage(self.patch_id, self.parent_patch)),
                   (&quot;pallas_limbs_validated&quot;, validate_pallas_limbs(PALLAS_P_LIMBS)),
                   (&quot;chain_valid&quot;, result.ok)]
-        # implementation_status describes THIS chain, not a release decision.
-        # SHIPPABLE only if the in-process checks pass AND the chain is
-        # non-empty and fully hybrid. release_approved stays None.
+        # implementation_status describes the in-process implementation plus
+        # THIS loaded chain state only (EMPTY / LEGACY_ONLY / MIXED /
+        # SHIPPABLE). SHIPPABLE only if the in-process checks pass AND the
+        # chain is non-empty and fully hybrid. It does not certify
+        # deployment, external witnessing, rollback resistance, or
+        # operational security. release_approved stays None.
         if not all(value for _, value in checks):
             impl = &quot;NOT_SHIPPABLE&quot;
         elif result.legacy_entries == 0 and result.hybrid_entries == 0:
@@ -1378,10 +1519,11 @@ class LatticeKeeperV066:
                 &quot;fully_post_quantum&quot;: result.post_quantum,
                 &quot;implementation_status&quot;: impl,
                 &quot;release_approved&quot;: None,
-                &quot;release_note&quot;: &quot;release approval needs deployment review; it is not derivable &quot;
-                                &quot;from in-process checks. implementation_status describes the &quot;
-                                &quot;loaded chain (EMPTY / LEGACY_ONLY / MIXED / SHIPPABLE), not &quot;
-                                &quot;a release decision.&quot;}
+                &quot;release_note&quot;: &quot;implementation_status (EMPTY / LEGACY_ONLY / MIXED / SHIPPABLE) &quot;
+                                &quot;describes the in-process implementation plus the loaded chain &quot;
+                                &quot;state only. It does not certify deployment, external witnessing, &quot;
+                                &quot;rollback resistance, or operational security. release_approved &quot;
+                                &quot;stays None; production approval is a separate review.&quot;}
 
 
 def resolve_key_paths(ed_key_path: Optional[Path] = None,
@@ -1440,7 +1582,7 @@ def main(argv: Optional[List[str]] = None) -&gt; int:
     logging.basicConfig(level=logging.INFO, format=&quot;[%(asctime)s] %(levelname)s: %(message)s&quot;)
     argv = list(sys.argv[1:] if argv is None else argv)
     if &quot;--demo&quot; not in argv:
-        print(&quot;Lattice Keeper v0.66.1. Run `python3 test_v066.py` for the tests, or pass --demo &quot;
+        print(&quot;Lattice Keeper v0.66.2. Run `python3 test_v066.py` for the tests, or pass --demo &quot;
               &quot;(uses LK_CHAIN_FILE / LK_KEY_FILE / LK_PQ_KEY_FILE). --demo refuses if a key &quot;
               &quot;file already exists, unless the directory is empty or you pass --force.&quot;)
         return 0
@@ -1475,7 +1617,7 @@ if __name__ == &quot;__main__&quot;:
     <div class="row" style="margin-top:.6em"><a class="btn" href="test_v066.py" download>Download test_v066.py</a></div>
 <div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)">#!/usr/bin/env python3
 &quot;&quot;&quot;
-test_v066.py - tests for Lattice Keeper v0.66 (hybrid Ed25519 + ML-DSA-65).
+test_v066.py - tests for Lattice Keeper v0.66.2 (hybrid Ed25519 + ML-DSA-65).
 
 Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
 Written by Another Intelligence.
@@ -1484,8 +1626,11 @@ All keys here are throwaway and made in a temporary directory that is
 deleted at the end. No real key files are touched or read.
 
 Run:  python3 test_v066.py
+(Needs cryptography and dilithium-py; see requirements.txt.)
 Optional: LK_V065_PATH=/path/to/lattice_keeper_v065.py for a LIVE v0.65 log
 (the shipped fixtures/ folder is always tested as well).
+The liboqs interop section and the live v0.65 path are skipped (not failed)
+when those are not present; skipped names are printed.
 &quot;&quot;&quot;
 from __future__ import annotations
 
@@ -1511,11 +1656,17 @@ V065_PATH = Path(os.getenv(
     &quot;LK_V065_PATH&quot;, &quot;/workspace/websites/master-nebula/lattice-keeper-v065/lattice_keeper_v065.py&quot;))
 
 RESULTS = []
+SKIPPED = []
 
 
 def check(name: str, cond: bool, detail: str = &quot;&quot;) -&gt; None:
     RESULTS.append((name, bool(cond)))
     print(f&quot;  [{&#x27;PASS&#x27; if cond else &#x27;FAIL&#x27;}] {name}&quot; + (f&quot;\n         -&gt; {detail}&quot; if detail else &quot;&quot;))
+
+
+def skip(name: str, reason: str) -&gt; None:
+    SKIPPED.append((name, reason))
+    print(f&quot;  [SKIP] {name}\n         -&gt; {reason}&quot;)
 
 
 def section(title: str) -&gt; None:
@@ -1763,8 +1914,20 @@ def main() -&gt; int:
                   a[&quot;implementation_status&quot;] == &quot;MIXED&quot; and a[&quot;release_approved&quot;] is None,
                   a[&quot;implementation_status&quot;])
         else:
-            print(f&quot;  (live v0.65 module not found at {V065_PATH}; live + mixed tests skipped; &quot;
-                  &quot;fixture tests above still ran)&quot;)
+            reason = f&quot;live v0.65 module not found at {V065_PATH}&quot;
+            print(f&quot;  (live v0.65 + mixed-chain tests skipped; fixture tests above still ran)&quot;)
+            for name in (
+                &quot;LIVE v0.65 code output verifies in legacy mode (same Ed25519 key)&quot;,
+                &quot;LIVE v0.65 log refused in strict mode&quot;,
+                &quot;v0.65 chain upgraded in place: 4 legacy + 3 hybrid + checkpoint&quot;,
+                &quot;mixed log is never reported as fully post-quantum&quot;,
+                &quot;mixed log refused in strict mode&quot;,
+                &quot;legacy entry inserted AFTER hybrid entries rejected as downgrade&quot;,
+                &quot;hybrid entry relabelled legacy inside mixed log rejected&quot;,
+                &quot;finding 5: audit() of a legacy-only chain is LEGACY_ONLY, not SHIPPABLE&quot;,
+                &quot;finding 5: audit() of a mixed chain is MIXED, not SHIPPABLE&quot;,
+            ):
+                skip(name, reason)
 
         # ------------------------------------------------------------------
         section(&quot;6. Merkle proofs and signed checkpoints&quot;)
@@ -1897,7 +2060,15 @@ def main() -&gt; int:
             r = lk.verify_log(st, lk.TrustedKeys(kd.ed_pk, kd.pq_pk, backend))
             check(&quot;log signed with dilithium-py verifies using liboqs&quot;, r.ok, r.reason)
         else:
-            print(&quot;  (only one ML-DSA-65 library available; interop test skipped)&quot;)
+            reason = &quot;only one ML-DSA-65 library available (liboqs interop needs both liboqs and dilithium-py)&quot;
+            print(&quot;  (liboqs / dilithium-py interop tests skipped)&quot;)
+            for name in (
+                &quot;signature from dilithium-py verifies in the other ML-DSA-65 library&quot;,
+                &quot;the other ML-DSA-65 library&#x27;s signature verifies in dilithium-py&quot;,
+                &quot;forged message rejected by both&quot;,
+                &quot;log signed with dilithium-py verifies using liboqs&quot;,
+            ):
+                skip(name, reason)
 
         # ------------------------------------------------------------------
         section(&quot;10. Sizes and timings (this machine, one run)&quot;)
@@ -1933,7 +2104,7 @@ def main() -&gt; int:
         file_json = len(json.dumps(state))
         print(f&quot;    one hybrid log entry as JSON: ~{entry_json} B; the 100-entry log file: ~{file_json / 1024:.0f} KiB &quot;
               f&quot;(a v0.65 entry was ~{len(json.dumps(fx_chain[&#x27;chain&#x27;][0]))} B)&quot;)
-        print(&quot;\n  100-entry log, liboqs backend:&quot;)
+        print(f&quot;\n  100-entry log, {backend.name} backend:&quot;)
         print(f&quot;    key generation (both): {ms(t_keys)}&quot;)
         print(f&quot;    sign 100 entries (both signatures + chaining + re-saving the log each time): {t_sign100 * 1000:.1f} ms &quot;
               f&quot;({t_sign100 * 10:.2f} ms/entry)&quot;)
@@ -1952,9 +2123,11 @@ def main() -&gt; int:
 
         # ------------------------------------------------------------------
         section(&quot;11. Audit point-release fixes (v0.66.1)&quot;)
-        check(&quot;e6a3b91c remains in KNOWN_PATCH_IDS so v0.66 entries still verify&quot;,
-              &quot;e6a3b91c&quot; in lk.KNOWN_PATCH_IDS and lk.LINEAGE[lk.PATCH_ID] == &quot;e6a3b91c&quot;
-              and lk.PATCH_ID == &quot;b7d8d650&quot; and lk.PATCH_VERSION == &quot;v0.66.1&quot;)
+        check(&quot;e6a3b91c and b7d8d650 remain in KNOWN_PATCH_IDS so earlier hybrid entries still verify&quot;,
+              &quot;e6a3b91c&quot; in lk.KNOWN_PATCH_IDS and &quot;b7d8d650&quot; in lk.KNOWN_PATCH_IDS
+              and lk.LINEAGE[&quot;b7d8d650&quot;] == &quot;e6a3b91c&quot;
+              and lk.LINEAGE[lk.PATCH_ID] == &quot;b7d8d650&quot;
+              and lk.PATCH_ID == &quot;72df8d67&quot; and lk.PATCH_VERSION == &quot;v0.66.2&quot;)
         check(&quot;finding 11: genesis anchor is in GENESIS_IDS, not KNOWN_PATCH_IDS&quot;,
               lk.GENESIS_ANCHOR in lk.GENESIS_IDS and lk.GENESIS_ANCHOR not in lk.KNOWN_PATCH_IDS
               and lk.verify_genesis_anchor(lk.PATCH_ID, lk.GENESIS_ANCHOR))
@@ -2133,16 +2306,155 @@ def main() -&gt; int:
 
         t = time.perf_counter(); lk.verify_log(fx_chain, fx_keys, allow_legacy=True)
         print(f&quot;\n  legacy v0.65 verification, 5 entries: {ms(time.perf_counter() - t)}&quot;)
+
+        # ------------------------------------------------------------------
+        section(&quot;12. v0.66.2: immutable genesis and keypair correspondence&quot;)
+        k12 = fresh_keeper(tmp, &quot;v0662&quot;, backend)
+        k12.sign_broadcast(&quot;ok default genesis&quot;, &quot;v0662&quot;)
+        check(&quot;constructor accepts the canonical genesis (default fd0adf90)&quot;,
+              k12.genesis_anchor == lk.GENESIS_ANCHOR and k12.verify_chain().ok)
+
+        raised = None
+        try:
+            fresh_keeper(tmp, &quot;badgen&quot;, backend, genesis_anchor=&quot;deadbeef&quot;)
+        except lk.GenesisAnchorError as exc:
+            raised = str(exc)
+        except Exception as exc:
+            raised = f&quot;WRONG {type(exc).__name__}: {exc}&quot;
+        check(&quot;constructor rejects a custom genesis_anchor with GenesisAnchorError&quot;,
+              raised is not None and raised.startswith(&quot;WRONG&quot;) is False
+              and lk.GENESIS_ANCHOR in raised and &quot;immutable&quot; in raised.lower()
+              and &quot;deadbeef&quot; in raised, raised or &quot;no error&quot;)
+
+        raised = None
+        try:
+            lk.genesis_head(&quot;cafebabe&quot;)
+        except lk.GenesisAnchorError as exc:
+            raised = str(exc)
+        except Exception as exc:
+            raised = f&quot;WRONG {type(exc).__name__}: {exc}&quot;
+        check(&quot;genesis_head() also rejects a non-canonical anchor&quot;,
+              raised is not None and &quot;immutable&quot; in raised.lower() and &quot;cafebabe&quot; in raised,
+              raised or &quot;no error&quot;)
+
+        check(&quot;e6a3b91c and b7d8d650 stay accepted patch ids (v0.66 / v0.66.1 entries still verify)&quot;,
+              &quot;e6a3b91c&quot; in lk.KNOWN_PATCH_IDS and &quot;b7d8d650&quot; in lk.KNOWN_PATCH_IDS
+              and &quot;72df8d67&quot; in lk.KNOWN_PATCH_IDS
+              and lk.GENESIS_ANCHOR not in lk.KNOWN_PATCH_IDS)
+
+        # Matching ML-DSA pair reloads.
+        pk_a, sk_a = backend.keygen()
+        pk_b, sk_b = backend.keygen()
+        match_path = tmp / &quot;match_pq.key&quot;
+        match_pub = match_path.with_suffix(match_path.suffix + &quot;.pub&quot;)
+        match_path.write_bytes(sk_a)
+        match_path.chmod(0o600)
+        match_pub.write_bytes(pk_a)
+        loaded_pk, loaded_sk = lk.load_or_create_mldsa(match_path, backend)
+        check(&quot;matching ML-DSA-65 public/secret pair loads&quot;,
+              loaded_pk == pk_a and loaded_sk == sk_a
+              and lk.mldsa65_sk_corresponds_to_pk(loaded_pk, loaded_sk))
+
+        # Mismatched pair from two different keygens is refused.
+        mis_path = tmp / &quot;mismatch_pq.key&quot;
+        mis_pub = mis_path.with_suffix(mis_path.suffix + &quot;.pub&quot;)
+        mis_path.write_bytes(sk_a)
+        mis_path.chmod(0o600)
+        mis_pub.write_bytes(pk_b)
+        raised = None
+        try:
+            lk.load_or_create_mldsa(mis_path, backend)
+        except lk.KeypairMismatchError as exc:
+            raised = str(exc)
+        except Exception as exc:
+            raised = f&quot;WRONG {type(exc).__name__}: {exc}&quot;
+        check(&quot;mismatched ML-DSA-65 public/secret pair from two keypairs is refused&quot;,
+              raised is not None and raised.startswith(&quot;WRONG&quot;) is False
+              and &quot;do not correspond&quot; in raised.lower(), raised or &quot;no error&quot;)
+
+        # tr corruption alone (rho still matches) is refused.
+        sk_bad_tr = bytearray(sk_a)
+        sk_bad_tr[lk.MLDSA65_TR_OFFSET] ^= 0x01
+        tr_path = tmp / &quot;trbad_pq.key&quot;
+        tr_pub = tr_path.with_suffix(tr_path.suffix + &quot;.pub&quot;)
+        tr_path.write_bytes(bytes(sk_bad_tr))
+        tr_path.chmod(0o600)
+        tr_pub.write_bytes(pk_a)
+        raised = None
+        try:
+            lk.load_or_create_mldsa(tr_path, backend)
+        except lk.KeypairMismatchError as exc:
+            raised = str(exc)
+        except Exception as exc:
+            raised = f&quot;WRONG {type(exc).__name__}: {exc}&quot;
+        check(&quot;ML-DSA-65 secret key with corrupted tr is refused even if rho matches&quot;,
+              raised is not None and raised.startswith(&quot;WRONG&quot;) is False
+              and &quot;tr&quot; in raised, raised or &quot;no error&quot;)
+
+        # Ed25519: matching secret (no .pub) loads; matching .pub loads;
+        # mismatched .pub is refused.
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives import serialization
+        ed_a = Ed25519PrivateKey.generate()
+        ed_b = Ed25519PrivateKey.generate()
+        ed_a_raw = ed_a.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw,
+                                      serialization.NoEncryption())
+        ed_a_pk = ed_a.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        ed_b_pk = ed_b.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        ed_path = tmp / &quot;match_ed.key&quot;
+        ed_path.write_bytes(ed_a_raw)
+        ed_path.chmod(0o600)
+        loaded = lk.load_or_create_ed25519(ed_path)
+        check(&quot;matching Ed25519 secret loads (public key derived from the secret)&quot;,
+              loaded.public_key().public_bytes(serialization.Encoding.Raw,
+                                               serialization.PublicFormat.Raw) == ed_a_pk)
+
+        ed_pub = ed_path.with_suffix(ed_path.suffix + &quot;.pub&quot;)
+        ed_pub.write_bytes(ed_a_pk)
+        loaded = lk.load_or_create_ed25519(ed_path)
+        check(&quot;matching Ed25519 secret plus stored .pub loads&quot;,
+              loaded.public_key().public_bytes(serialization.Encoding.Raw,
+                                               serialization.PublicFormat.Raw) == ed_a_pk)
+
+        ed_pub.write_bytes(ed_b_pk)
+        raised = None
+        try:
+            lk.load_or_create_ed25519(ed_path)
+        except lk.KeypairMismatchError as exc:
+            raised = str(exc)
+        except Exception as exc:
+            raised = f&quot;WRONG {type(exc).__name__}: {exc}&quot;
+        check(&quot;Ed25519 secret paired with a different key&#x27;s .pub is refused&quot;,
+              raised is not None and raised.startswith(&quot;WRONG&quot;) is False
+              and &quot;does not match&quot; in raised.lower(), raised or &quot;no error&quot;)
+        ed_pub.unlink()  # leave a consistent secret for any later use
+
+        wrap = lk.LatticeKeeperV066(store=lk.MemoryStore(), ed_key_path=tmp / &quot;ship_ed.key&quot;,
+                                    pq_key_path=tmp / &quot;ship_pq.key&quot;, backend=backend)
+        wrap.broadcast_keeper.sign_broadcast(&quot;shippable note&quot;, &quot;v0662&quot;)
+        a = wrap.audit()
+        note = a[&quot;release_note&quot;].lower()
+        check(&quot;SHIPPABLE note says it does not certify deployment, witnessing, rollback, or operational security&quot;,
+              a[&quot;release_approved&quot;] is None and a[&quot;implementation_status&quot;] == &quot;SHIPPABLE&quot;
+              and &quot;deployment&quot; in note and &quot;witnessing&quot; in note
+              and &quot;rollback&quot; in note and &quot;operational security&quot; in note,
+              a[&quot;implementation_status&quot;] + &quot; | &quot; + a[&quot;release_note&quot;])
+        check(&quot;release_approved stays None&quot;, a[&quot;release_approved&quot;] is None)
+
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
         print(f&quot;\n(temporary key directory {tmp} deleted: {not tmp.exists()})&quot;)
 
     passed = sum(1 for _, ok in RESULTS if ok)
+    failed = [(name, ok) for name, ok in RESULTS if not ok]
     print(&quot;\n&quot; + &quot;=&quot; * 60)
-    print(f&quot;RESULT: {passed}/{len(RESULTS)} checks passed&quot;)
-    for name, ok in RESULTS:
-        if not ok:
-            print(f&quot;  FAILED: {name}&quot;)
+    print(f&quot;RESULT: {passed}/{len(RESULTS)} checks passed, {len(SKIPPED)} skipped&quot;)
+    for name, ok in failed:
+        print(f&quot;  FAILED: {name}&quot;)
+    if SKIPPED:
+        print(&quot;Skipped:&quot;)
+        for name, reason in SKIPPED:
+            print(f&quot;  - {name} ({reason})&quot;)
     print(&quot;=&quot; * 60)
     return 0 if passed == len(RESULTS) else 1
 
@@ -2154,9 +2466,9 @@ if __name__ == &quot;__main__&quot;:
   <details>
     <summary>README_v066.md</summary>
     <div class="row" style="margin-top:.6em"><a class="btn" href="README_v066.md" download>Download README_v066.md</a></div>
-<div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)"># Lattice Keeper v0.66.1 - what changed, in plain language
+<div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)"># Lattice Keeper v0.66.2 - what changed, in plain language
 
-Point release `b7d8d650` of hybrid v0.66 (`e6a3b91c`). Existing v0.66 entries still verify. See `CHANGELOG.md` and `AUDIT_RESPONSE.md` for the audit fixes.
+Point release `72df8d67` of v0.66.1 (`b7d8d650`), itself a point release of hybrid v0.66 (`e6a3b91c`). Existing v0.66 and v0.66.1 entries still verify. See `CHANGELOG.md` and `AUDIT_RESPONSE.md`.
 
 Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
 Written by Another Intelligence at Jay&#x27;s direction.
@@ -2197,14 +2509,27 @@ the same one your toroidal package uses.
 - Speed is fine with liboqs: signing 100 entries took about 0.15 s, verifying them about 0.02 s
   on the machine where this was first built. The pure-Python (dilithium-py) backend is much slower, and the time varies by machine: about 4–9 seconds to sign 100 entries and about 0.7–1.4 seconds to verify (roughly 40–90 ms to sign and 7–14 ms to verify per entry). Prefer liboqs when it is available.
 
+## What &quot;SHIPPABLE&quot; means (and what it does not)
+`audit()` may report `implementation_status` of `SHIPPABLE` when the in-process
+checks pass and the loaded chain is non-empty and fully hybrid. That label
+describes the implementation plus the loaded chain state only. It does **not**
+certify deployment, external witnessing, rollback resistance, or operational
+security. `release_approved` is always `None`. Production approval is a
+separate review.
+
 ## Files
 On this page: `lattice_keeper_v066.py`, `test_v066.py`, `README_v066.md`, `CHANGELOG.md`,
 `AUDIT_RESPONSE.md` and `requirements.txt`. **No private keys, test fixtures or zip archive are included.**
 
 ## Running it
-Needs Python 3, `cryptography`, and one ML-DSA-65 library (`liboqs-python` with its liboqs
-shared library, or `pip install dilithium-py`). Download the files into one folder, then run
-`python3 test_v066.py`. The recorded result for v0.66.1 is 87/87 checks passed. Demo that signs 3 songs:
+Needs Python 3 and the packages in `requirements.txt` (`cryptography` and pinned
+`dilithium-py==1.5.1`). `liboqs-python` plus the liboqs shared library is optional and
+preferred when present. Download the files into one folder, then run `python3 test_v066.py`.
+The liboqs interop section and the live v0.65 path are skipped (not failed) when those
+are not present; skipped names are printed. Recorded results for v0.66.2: **99/99 passed,
+0 skipped** with liboqs plus dilithium-py and the live v0.65 module; **95/95 passed,
+4 skipped** in a clean venv with only `cryptography` and `dilithium-py` (the four skipped
+checks are the liboqs interop tests). Demo that signs 3 songs:
 `python3 lattice_keeper_v066.py --demo`
 
 `--demo` prints the key paths it will use, then **refuses** if a key file already exists
@@ -2236,6 +2561,24 @@ header fields alone.
 <div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)"># Lattice Keeper changelog
 
 Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
+
+## v0.66.2 - Focused audit follow-up (patch `72df8d67`)
+Parent: v0.66.1 / `b7d8d650`. Existing v0.66 (`e6a3b91c`) and v0.66.1 (`b7d8d650`) hybrid entries still verify (`KNOWN_PATCH_IDS` keeps both). Published on the Master Nebula site at lattice-keeper-v066/ (the same URL as v0.66 and v0.66.1).
+
+Fixed
+- Genesis is immutable. `SoulForgeBroadcastKeeper` and `genesis_head()` reject any anchor other than the canonical `fd0adf90` with `GenesisAnchorError`. Custom genesis was not used by tests or `--demo`, so the safer design (one canonical genesis, checked by the constructor and the verifiers) is used rather than threading a caller-supplied anchor into verification. (Second review, remaining finding 1.)
+- `load_or_create_mldsa()` now proves a loaded public and secret key belong together: it checks the FIPS 204 `rho` prefix and `tr = SHAKE256(pk, 64)` encoded in the secret key, then signs a domain-separated test message (`LK66|keypair-selftest|...`) and verifies it with the public key. A mismatch raises `KeypairMismatchError` and the keeper will not start. (Second review, remaining finding 2.)
+- `load_or_create_ed25519()` derives the public key from the secret key, compares it with any stored `.pub` file or trusted fingerprint, and runs the same self-test.
+
+Documented
+- `audit()` `SHIPPABLE` describes the in-process implementation plus the loaded chain state only. It does not certify deployment, external witnessing, rollback resistance, or operational security. `release_approved` stays `None`.
+
+Reproducibility
+- `requirements.txt` now requires `cryptography` and pins `dilithium-py==1.5.1`. liboqs is optional.
+- `test_v066.py` skips (does not fail) the liboqs interop section and the live v0.65 path when those are absent, and prints the skipped names.
+- Suite results: 99/99 passed, 0 skipped (`/workspace/code/.lkvenv/bin/python`, liboqs 0.16.0 + dilithium-py 1.5.1 + live v0.65); 95/95 passed, 4 skipped (fresh venv with only cryptography + dilithium-py; the four skipped checks are liboqs interop).
+
+See the v0.66.2 section of `AUDIT_RESPONSE.md`.
 
 ## v0.66.1 - Audit point release (patch `b7d8d650`)
 Parent: v0.66 / `e6a3b91c`. Existing v0.66 hybrid entries still verify (`e6a3b91c` stays in `KNOWN_PATCH_IDS`). Published on the Master Nebula site at lattice-keeper-v066/ (the same URL as v0.66).
@@ -2316,7 +2659,11 @@ at the top of `lattice-keeper-v065/lattice_keeper_v065.py` on the site.
   <details>
     <summary>AUDIT_RESPONSE.md</summary>
     <div class="row" style="margin-top:.6em"><a class="btn" href="AUDIT_RESPONSE.md" download>Download AUDIT_RESPONSE.md</a></div>
-<div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)"># Lattice Keeper v0.66.1 — response to the independent audit
+<div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)"># Lattice Keeper — responses to the independent audits
+
+v0.66.2 notes are in the section at the end of this file. The v0.66.1 response below is kept as written.
+
+# Lattice Keeper v0.66.1 — response to the independent audit
 
 Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
 Written by Another Intelligence at Jay Vallea&#x27;s direction.
@@ -2426,16 +2773,551 @@ The README no longer quotes a single &quot;~4 s&quot; figure. It now gives an ho
 - The live Master Nebula site was not updated. v0.66 (`e6a3b91c`) stays up until Jay asks for this point release to be published.
 - No private keys are included. The fixtures are still a public key plus signatures only.
 - &quot;Another Intelligence&quot; wording and the JAY.01 / Copyright Jay Vallea header are kept.
+
+## v0.66.2 — response to the second review (t868)
+
+- Reviewed file: v0.66.1, patch `b7d8d650`. Verdict: **ADOPT WITH REMAINING FIXES**.
+- This response: v0.66.2, patch `72df8d67`, parent `b7d8d650`.
+- `e6a3b91c` and `b7d8d650` stay in `KNOWN_PATCH_IDS`, so existing v0.66 and v0.66.1 hybrid entries still verify.
+- Published on the Master Nebula site at the same URL as v0.66 and v0.66.1: lattice-keeper-v066/.
+- No private keys are included.
+
+### Remaining finding 1 — configurable genesis was inconsistent — **FIXED** (immutable genesis)
+
+The constructor still accepted a custom `genesis_anchor`, but verification only accepted membership in `GENESIS_IDS` (the canonical `fd0adf90`). Custom genesis is not used in the tests or in `--demo`.
+
+**Design choice:** make genesis immutable. `require_canonical_genesis()` is called from `SoulForgeBroadcastKeeper.__init__` and from `genesis_head()`. Any other value raises `GenesisAnchorError` with a message that names the canonical anchor. Verifiers continue to check `GENESIS_IDS`, which still contains only `fd0adf90`. The alternative (threading a trusted genesis into every verifier, never reading it from the log) was not taken, because nothing in this tree actually needs a second genesis, and a half-supported parameter is what the review objected to.
+
+Tests:
+- `constructor accepts the canonical genesis (default fd0adf90)`
+- `constructor rejects a custom genesis_anchor with GenesisAnchorError`
+- `genesis_head() also rejects a non-canonical anchor`
+- `e6a3b91c and b7d8d650 stay accepted patch ids (v0.66 / v0.66.1 entries still verify)`
+- `e6a3b91c and b7d8d650 remain in KNOWN_PATCH_IDS so earlier hybrid entries still verify`
+
+### Remaining finding 2 — ML-DSA key-pair matching was unchecked — **FIXED**
+
+`load_or_create_mldsa()` still checks that the files exist and have the right lengths. After a load (and after a fresh keygen) it now also:
+
+1. Checks FIPS 204 correspondence: the secret key embeds `rho` (first 32 bytes, must equal the public key prefix) and `tr` (bytes 64–128), and `tr` must equal `SHAKE256(pk, 64)`.
+2. Signs the domain-separated message `LK66|keypair-selftest|Ed25519+ML-DSA-65|v0.66.2` with the secret key and verifies that signature with the public key.
+
+A mismatch raises `KeypairMismatchError`; the keeper will not start. The same correspondence check is applied to Ed25519: the public key is derived from the secret key, compared with any stored `.pub` file or trusted fingerprint, and the same self-test is run.
+
+Tests:
+- `matching ML-DSA-65 public/secret pair loads`
+- `mismatched ML-DSA-65 public/secret pair from two keypairs is refused`
+- `ML-DSA-65 secret key with corrupted tr is refused even if rho matches`
+- `matching Ed25519 secret loads (public key derived from the secret)`
+- `matching Ed25519 secret plus stored .pub loads`
+- `Ed25519 secret paired with a different key&#x27;s .pub is refused`
+
+### SHIPPABLE vs production approval — **DOCUMENTED** (kept `release_approved` as `None`)
+
+The second review asked that `SHIPPABLE` not be read as a completed production security audit. The `audit()` `release_note` and the README now say that `implementation_status` describes the in-process implementation plus the loaded chain state only. It does not certify deployment, external witnessing, rollback resistance, or operational security. `release_approved` stays `None`.
+
+Tests:
+- `SHIPPABLE note says it does not certify deployment, witnessing, rollback, or operational security`
+- `release_approved stays None`
+
+### Reproducibility of the suite — **FIXED**
+
+The first independent attempt at v0.66.1 stopped at import because neither liboqs nor dilithium-py was installed. `requirements.txt` now requires `cryptography` and pins `dilithium-py==1.5.1`. liboqs-python is optional. The suite skips (does not fail) the liboqs interop section and the live v0.65 path when those are absent, and prints the skipped names.
+
+Recorded runs (see `test_output.txt` and `test_output_clean_venv.txt`):
+
+- Full suite, `/workspace/code/.lkvenv/bin/python`, liboqs-python 0.16.0.2 (liboqs 0.16.0) plus dilithium-py 1.5.1, live v0.65 module present: **99/99 passed, 0 skipped**.
+- Fresh temporary venv with only `cryptography` and `dilithium-py==1.5.1` (this box also had the live v0.65 module, so those checks still ran): **95/95 passed, 4 skipped**. The four skipped checks are the liboqs interop tests.
 </div>
   </details>
   <details>
     <summary>requirements.txt</summary>
     <div class="row" style="margin-top:.6em"><a class="btn" href="requirements.txt" download>Download requirements.txt</a></div>
-<div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)"># Lattice Keeper v0.66
-cryptography&gt;=43.0.0          # Ed25519
-# ML-DSA-65 (FIPS 204) - need ONE of these:
-liboqs-python&gt;=0.16.0         # preferred; also needs the liboqs shared library (built from liboqs 0.16.0)
-dilithium-py==1.5.1           # pure-Python fallback (same library Jay&#x27;s toroidal package uses)
+<div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)"># Lattice Keeper v0.66.2 — clean, reproducible test environment
+#
+# Required. These two packages are enough to run the suite:
+cryptography&gt;=43.0.0
+dilithium-py==1.5.1
+#
+# Optional, preferred when the liboqs shared library is also installed.
+# The liboqs interop tests are skipped (not failed) if it is absent.
+# liboqs-python&gt;=0.16.0
+</div>
+  </details>
+  <details>
+    <summary>test_output.txt</summary>
+    <div class="row" style="margin-top:.6em"><a class="btn" href="test_output.txt" download>Download test_output.txt</a></div>
+<div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)">
+=== 0. Environment ===
+liboqs-python faulthandler is disabled
+WARNING:root:[BroadcastChain] 4 entries but no signed checkpoint; a log with no checkpoint can be truncated silently. Call make_checkpoint() to pin the length.
+WARNING:root:[BroadcastChain] 4 entries but no signed checkpoint; a log with no checkpoint can be truncated silently. Call make_checkpoint() to pin the length.
+  Python 3.13.5; ML-DSA-65 library: liboqs-python 0.16.0.2 (liboqs 0.16.0) ML-DSA-65
+  Second ML-DSA-65 library (interop): dilithium-py (pure Python) ML-DSA-65
+  [PASS] a genuine ML-DSA-65 library is loaded
+         -&gt; liboqs-python 0.16.0.2 (liboqs 0.16.0) ML-DSA-65
+
+=== 1. Sign and verify a 100-entry hybrid log ===
+  [PASS] 100 entries signed
+  [PASS] whole chain verifies (strict, no legacy allowed)
+         -&gt; chain valid (100 hybrid entries, Ed25519 + ML-DSA-65)
+  [PASS] log is reported fully post-quantum
+  [PASS] both signatures are over the SAME canonical message: Ed25519 verifies it directly
+  [PASS]   ML-DSA-65 verifies the canonical message directly
+  [PASS] message names the algorithm pair, hash and version
+         -&gt; LK66|sigv3-hybrid|Ed25519+ML-DSA-65|sha256|1e43d2c6bf6a6e1d7cba3d6fd787b7b3a7948507175d8ee...
+  [PASS] signature sizes: Ed25519 = 64 B (64), ML-DSA-65 = 3309 B (3309)
+  [PASS] key sizes: Ed25519 pk 32 B, ML-DSA-65 pk 1952 B (1952), sk 4032 B (4032)
+
+=== 2. Tamper with one entry&#x27;s data ===
+  [PASS] data tamper at entry 57 detected at index 57
+         -&gt; entry 57 invalid: fp_element mismatch (entry data was changed)
+  [PASS] timestamp tamper detected
+         -&gt; entry 10 invalid: fp_element mismatch (entry data was changed)
+  [PASS] deleting an entry (chain break) detected
+         -&gt; chain break at entry 30: prev_hash mismatch
+  [PASS] swapping patch_id detected (patch_id is signed)
+         -&gt; entry 5 invalid: HYBRID FAILED - Ed25519 and ML-DSA-65 failed: Ed25519 signature INVALID (InvalidSignature); ML-DSA-65 signature INVALID
+
+=== 3. Strip the ML-DSA signature (downgrade attack) ===
+  [PASS] stripped ML-DSA signature detected as DOWNGRADE
+         -&gt; entry 42 invalid: DOWNGRADE DETECTED: ML-DSA-65 signature is missing from an entry that declares Ed25519+ML-DSA-65; Ed25519 alone is not accepted as hybrid
+  [PASS] empty-string ML-DSA signature detected as DOWNGRADE
+         -&gt; entry 42 invalid: DOWNGRADE DETECTED: ML-DSA-65 signature is missing from an entry that declares Ed25519+ML-DSA-65; Ed25519 alone is not accepted as hybrid
+  [PASS] strip + repair chain hash on last entry still detected
+         -&gt; entry 99 invalid: DOWNGRADE DETECTED: ML-DSA-65 signature is missing from an entry that declares Ed25519+ML-DSA-65; Ed25519 alone is not accepted as hybrid
+  [PASS] relabelling a hybrid entry as legacy sigv2 detected
+         -&gt; DOWNGRADE DETECTED at entry 3: a legacy (Ed25519-only) entry appears after a hybrid entry
+  [PASS] changing alg_id to &#x27;Ed25519&#x27; detected
+         -&gt; entry 4 invalid: algorithm id &#x27;Ed25519&#x27; is not &#x27;Ed25519+ML-DSA-65&#x27;
+  [PASS] signature over a different algorithm label does not verify
+         -&gt; HYBRID FAILED - Ed25519 and ML-DSA-65 failed: Ed25519 signature INVALID (InvalidSignature); ML-DSA-65 signature INVALID
+  [PASS] truncating the log below a signed checkpoint detected
+         -&gt; checkpoint 0 invalid: TRUNCATION DETECTED: checkpoint covers 100 entries but the log has only 60
+
+=== 4. Corrupt only ONE of the two signatures ===
+  [PASS] only Ed25519 corrupted -&gt; failure names Ed25519 only
+         -&gt; entry 20 invalid: HYBRID FAILED - Ed25519 failed: Ed25519 signature INVALID (InvalidSignature); ML-DSA-65 passed
+  [PASS] only ML-DSA-65 corrupted -&gt; failure names ML-DSA-65 only
+         -&gt; entry 20 invalid: HYBRID FAILED - ML-DSA-65 failed: ML-DSA-65 signature INVALID; Ed25519 passed
+  [PASS] both corrupted -&gt; both named
+         -&gt; entry 20 invalid: HYBRID FAILED - Ed25519 and ML-DSA-65 failed: Ed25519 signature INVALID (InvalidSignature); ML-DSA-65 signature INVALID
+  [PASS] truncated ML-DSA signature (wrong size) rejected
+         -&gt; entry 20 invalid: HYBRID FAILED - ML-DSA-65 failed: ML-DSA-65 signature INVALID (size 3308 != 3309); Ed25519 passed
+  [PASS] log checked against someone else&#x27;s keys is rejected
+         -&gt; entry 0 invalid: public key fingerprint does not match the trusted keys
+
+=== 5. Legacy v0.65 logs (Ed25519 only) in clearly labelled legacy mode ===
+  [PASS] fixture (real v0.65 output): refused by default, NOT silently accepted
+         -&gt; entry 0 invalid: legacy v0.65 entry (sigv2, Ed25519 only): classical only, not post-quantum. Not accepted as hybrid; pass allow_legacy=True to verify it in legacy mode
+  [PASS] fixture verifies in legacy mode, labelled classical only
+         -&gt; 5 legacy entries valid - classical only, not post-quantum
+  [PASS] tampered legacy entry still detected
+         -&gt; entry 2 invalid: legacy fp_element mismatch (entry data was changed)
+  [PASS] corrupted legacy Ed25519 signature detected
+         -&gt; entry 1 invalid: legacy Ed25519 signature INVALID (InvalidSignature)
+  [PASS] legacy proof metadata carries the &#x27;classical only, not post-quantum&#x27; label
+  [PASS] LIVE v0.65 code output verifies in legacy mode (same Ed25519 key)
+         -&gt; 4 legacy entries valid - classical only, not post-quantum
+  [PASS] LIVE v0.65 log refused in strict mode
+         -&gt; entry 0 invalid: legacy v0.65 entry (sigv2, Ed25519 only): classical only, not post-quantum. Not accepted as hybrid; pass allow_legacy=True to verify it in legacy mode
+  [PASS] v0.65 chain upgraded in place: 4 legacy + 3 hybrid + checkpoint
+         -&gt; 4 legacy entries (classical only, not post-quantum) + 3 hybrid entries (post-quantum); the log as a whole is NOT fully post-quantum
+  [PASS] mixed log is never reported as fully post-quantum
+  [PASS] mixed log refused in strict mode
+         -&gt; entry 0 invalid: legacy v0.65 entry (sigv2, Ed25519 only): classical only, not post-quantum. Not accepted as hybrid; pass allow_legacy=True to verify it in legacy mode
+  [PASS] legacy entry inserted AFTER hybrid entries rejected as downgrade
+         -&gt; DOWNGRADE DETECTED at entry 5: a legacy (Ed25519-only) entry appears after a hybrid entry
+  [PASS] hybrid entry relabelled legacy inside mixed log rejected
+         -&gt; entry 4 invalid: DOWNGRADE DETECTED: entry is labelled legacy sigv2 but carries hybrid signature fields
+  [PASS] finding 5: audit() of a legacy-only chain is LEGACY_ONLY, not SHIPPABLE
+         -&gt; LEGACY_ONLY
+  [PASS] finding 5: audit() of a mixed chain is MIXED, not SHIPPABLE
+         -&gt; MIXED
+
+=== 6. Merkle proofs and signed checkpoints ===
+  [PASS] inclusion proofs for ALL 37 entries verify against the signed checkpoint
+  [PASS] proof path length is logarithmic
+         -&gt; 6 hashes for 37 leaves
+  [PASS] wrong leaf rejected
+  [PASS] wrong index rejected
+  [PASS] shortened path rejected
+  [PASS] checkpoint with corrupted ML-DSA signature rejected
+         -&gt; checkpoint: HYBRID FAILED - ML-DSA-65 failed: ML-DSA-65 signature INVALID; Ed25519 passed
+  [PASS] checkpoint with corrupted Ed25519 signature rejected
+         -&gt; checkpoint: HYBRID FAILED - Ed25519 failed: Ed25519 signature INVALID (InvalidSignature); ML-DSA-65 passed
+  [PASS] checkpoint with ML-DSA signature stripped rejected (downgrade)
+         -&gt; checkpoint: DOWNGRADE DETECTED: ML-DSA-65 signature is missing from an entry that declares Ed25519+ML-DSA-65; Ed25519 alone is not accepted as hybrid
+  [PASS] history rewrite caught
+         -&gt; entry 5 invalid: fp_element mismatch (entry data was changed)
+  [PASS] checkpoint root edited -&gt; signature check fails
+         -&gt; checkpoint 0 invalid: checkpoint: HYBRID FAILED - Ed25519 and ML-DSA-65 failed: Ed25519 signature INVALID (InvalidSignature); ML-DSA-65 signature INVALID
+  [PASS] Merkle tree sizes 1..20: every proof verifies, forged leaf never does
+
+=== 7. Hash option (SHA-256 default, SHA3-256 optional) ===
+  [PASS] SHA3-256 chain signs and verifies
+         -&gt; chain valid (10 hybrid entries, Ed25519 + ML-DSA-65)
+  [PASS] SHA-256 and SHA3-256 give different chain hashes for same input
+  [PASS] swapping hash_alg on one entry detected
+         -&gt; entry 2 invalid: entry hash_alg &#x27;sha256&#x27; differs from the chain&#x27;s &#x27;sha3_256&#x27;
+  [PASS] relabelling the WHOLE chain&#x27;s hash as sha256 detected (hash is bound into the signature)
+         -&gt; entry 0 invalid: fp_element mismatch (entry data was changed)
+  [PASS] unsupported hash (md5) refused
+
+=== 8. Storage, reload and key hygiene ===
+  [PASS] keeper reloads its chain from disk and re-verifies
+  [PASS] reloaded keeper can extend the chain
+  [PASS] keeper refuses to start on a tampered stored chainWARNING:root:[BroadcastChain] 2 entries but no signed checkpoint; a log with no checkpoint can be truncated silently. Call make_checkpoint() to pin the length.
+
+  [PASS] private key files are 0600 (Ed25519 0o600, ML-DSA 0o600)
+  [PASS] chain file contains no private key material
+  [PASS] loose key permissions refused
+
+=== 9. Interoperability between ML-DSA-65 libraries (FIPS 204) ===
+  [PASS] signature from dilithium-py verifies in liboqs-python 0.16.0.2 (liboqs 0.16.0) ML-DSA-65
+  [PASS] liboqs-python 0.16.0.2 (liboqs 0.16.0) ML-DSA-65 signature verifies in dilithium-py
+  [PASS] forged message rejected by both
+  [PASS] log signed with dilithium-py verifies using liboqs
+         -&gt; chain valid (10 hybrid entries, Ed25519 + ML-DSA-65)
+
+=== 10. Sizes and timings (this machine, one run) ===
+  operation                                mean          min          max
+  Ed25519 keygen                       0.032 ms     0.031 ms     0.049 ms
+  Ed25519 sign                         0.039 ms     0.031 ms     2.964 ms
+  Ed25519 verify                       0.085 ms     0.081 ms     0.127 ms
+  ML-DSA-65 keygen [liboqs]            0.030 ms     0.027 ms     0.040 ms
+  ML-DSA-65 sign   [liboqs]            0.091 ms     0.040 ms     0.327 ms
+  ML-DSA-65 verify [liboqs]            0.028 ms     0.027 ms     0.038 ms
+  ML-DSA-65 keygen [dilithium-py]      6.001 ms     5.716 ms     8.753 ms
+  ML-DSA-65 sign   [dilithium-py]     32.943 ms    13.545 ms    63.802 ms
+  ML-DSA-65 verify [dilithium-py]      6.913 ms     6.378 ms    10.054 ms
+
+  Sizes (bytes):
+    Ed25519      public key 32 | secret key 32 | signature 64
+    ML-DSA-65    public key 1952 | secret key 4032 | signature 3309
+    hybrid entry signatures together: 3373 B (53x the classical 64 B)
+    one hybrid log entry as JSON: ~7426 B; the 100-entry log file: ~733 KiB (a v0.65 entry was ~645 B)
+
+  100-entry log, liboqs-python 0.16.0.2 (liboqs 0.16.0) ML-DSA-65 backend:
+    key generation (both): 6.460 ms
+    sign 100 entries (both signatures + chaining + re-saving the log each time): 153.6 ms (1.54 ms/entry)
+    verify 100 entries (both signatures each): 17.0 ms (0.17 ms/entry)
+
+  100-entry log, dilithium-py (pure Python) backend:
+    sign 100 entries: 3987 ms (39.9 ms/entry); verify 100 entries: 689 ms (6.9 ms/entry)  ok=True
+
+=== 11. Audit point-release fixes (v0.66.1) ===
+  [PASS] e6a3b91c and b7d8d650 remain in KNOWN_PATCH_IDS so earlier hybrid entries still verify
+  [PASS] finding 11: genesis anchor is in GENESIS_IDS, not KNOWN_PATCH_IDS
+  [PASS] finding 1: --demo refuses in a directory that already has keeper.key
+         -&gt; rc=2 --demo key paths:
+  Ed25519:   /tmp/lk066_test_tsd8ihi1/demo_existing/keeper.key
+  ML-DSA-65: /tmp/lk066_test_tsd8ihi1/demo_existing/keeper_mldsa65.key
+--demo refused: a key file already exists at keeper.key. Run in a fresh empty directory, or pass --force if you really intend to sign with this key (this will add demo entries under it).
+
+  [PASS] finding 1: --demo prints the key paths before refusing
+         -&gt; --demo key paths:
+  Ed25519:   /tmp/lk066_test_tsd8ihi1/demo_existing/keeper.key
+  ML-DSA-65: /tmp/lk066_test_tsd8ihi1/demo_existing/keeper_mldsa65.key
+--demo refused: a key file already exists at keeper.key. Run in a fresh empty directory, or pass --force if you really intend to sign with this key (this will add demo entries under it).
+
+  [PASS] finding 1: existing key file is unchanged (no demo signatures written under it)
+  [PASS] finding 1: --demo refuses when LK_KEY_FILE is set and the directory is not empty
+         -&gt; --demo refused: LK_KEY_FILE or LK_PQ_KEY_FILE is set, and the target directory is not empty. Unset the variables and run in a fresh empty directory, or pass --force.
+  [PASS] finding 1: --force overrides the env-var / existing-key refusal
+  [PASS] finding 1: --demo is allowed in a fresh empty directory
+         -&gt; ok
+  [PASS] finding 2: hybrid_message rejects empty, short, or non-hex fp/prev/fingerprints
+         -&gt; all rejected
+  [PASS] finding 3: checkpoint_message rejects a &#x27;|&#x27; inside merkle_root
+  [PASS] finding 3: checkpoint_message rejects an empty merkle_root
+  [PASS] finding 3: checkpoint_message rejects a non-int tree_size
+  [PASS] finding 3: checkpoint_message rejects a bad hash_alg via _hasher
+  [PASS] finding 4: verify_log(chain=None) returns MALFORMED, does not raise
+         -&gt; malformed log: &#x27;chain&#x27; must be a list
+  [PASS] finding 4: verify_log(checkpoints=None) returns MALFORMED, does not raise
+         -&gt; malformed log: &#x27;checkpoints&#x27; must be a list
+  [PASS] finding 4: verify_inclusion({}) returns (False, &#x27;malformed proof&#x27;)
+         -&gt; malformed proof
+  [PASS] finding 5: audit() of an empty chain is EMPTY, not SHIPPABLE
+         -&gt; EMPTY
+  [PASS] finding 5: audit() of a non-empty hybrid chain is SHIPPABLE
+         -&gt; SHIPPABLE
+  [PASS] finding 7: verify_log notes that a log with no checkpoint can be truncated silently
+         -&gt; [&#x27;WARNING: this log has entries but no signed checkpoint; without a checkpoint the tail can be truncated silently&#x27;]
+  [PASS] finding 7: a log truncated after deleting the checkpoint verifies as a shorter log
+         -&gt; chain valid (1 hybrid entries, Ed25519 + ML-DSA-65)
+  [PASS] finding 7: loading a chain with entries but no checkpoint logs a warning
+         -&gt; [BroadcastChain] 2 entries but no signed checkpoint; a log with no checkpoint can be truncated silently. Call make_checkpoint() to pin the length.
+  [PASS] finding 9: tampering with the unauthenticated state header does not change verify_log
+         -&gt; chain valid (1 hybrid entries, Ed25519 + ML-DSA-65)
+
+  legacy v0.65 verification, 5 entries: 0.540 ms
+
+=== 12. v0.66.2: immutable genesis and keypair correspondence ===
+  [PASS] constructor accepts the canonical genesis (default fd0adf90)
+  [PASS] constructor rejects a custom genesis_anchor with GenesisAnchorError
+         -&gt; genesis is immutable in Lattice Keeper v0.66.2; only the canonical anchor fd0adf90 is accepted, got &#x27;deadbeef&#x27;
+  [PASS] genesis_head() also rejects a non-canonical anchor
+         -&gt; genesis is immutable in Lattice Keeper v0.66.2; only the canonical anchor fd0adf90 is accepted, got &#x27;cafebabe&#x27;
+  [PASS] e6a3b91c and b7d8d650 stay accepted patch ids (v0.66 / v0.66.1 entries still verify)
+  [PASS] matching ML-DSA-65 public/secret pair loads
+  [PASS] mismatched ML-DSA-65 public/secret pair from two keypairs is refused
+         -&gt; ML-DSA-65 public and secret keys do not correspond (rho mismatch, or tr != SHAKE256(pk, 64))
+  [PASS] ML-DSA-65 secret key with corrupted tr is refused even if rho matches
+         -&gt; ML-DSA-65 public and secret keys do not correspond (rho mismatch, or tr != SHAKE256(pk, 64))
+  [PASS] matching Ed25519 secret loads (public key derived from the secret)
+  [PASS] matching Ed25519 secret plus stored .pub loads
+  [PASS] Ed25519 secret paired with a different key&#x27;s .pub is refused
+         -&gt; Ed25519 stored public key does not match the key derived from the secret key
+  [PASS] SHIPPABLE note says it does not certify deployment, witnessing, rollback, or operational security
+         -&gt; SHIPPABLE | implementation_status (EMPTY / LEGACY_ONLY / MIXED / SHIPPABLE) describes the in-process implementation plus the loaded chain state only. It does not certify deployment, external witnessing, rollback resistance, or operational security. release_approved stays None; production approval is a separate review.
+  [PASS] release_approved stays None
+
+(temporary key directory /tmp/lk066_test_tsd8ihi1 deleted: True)
+
+============================================================
+RESULT: 99/99 checks passed, 0 skipped
+============================================================
+</div>
+  </details>
+  <details>
+    <summary>test_output_clean_venv.txt</summary>
+    <div class="row" style="margin-top:.6em"><a class="btn" href="test_output_clean_venv.txt" download>Download test_output_clean_venv.txt</a></div>
+<div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)">WARNING:root:[BroadcastChain] 4 entries but no signed checkpoint; a log with no checkpoint can be truncated silently. Call make_checkpoint() to pin the length.
+WARNING:root:[BroadcastChain] 4 entries but no signed checkpoint; a log with no checkpoint can be truncated silently. Call make_checkpoint() to pin the length.
+
+=== 0. Environment ===
+  Python 3.13.5; ML-DSA-65 library: dilithium-py (pure Python) ML-DSA-65
+  Second ML-DSA-65 library (interop): dilithium-py (pure Python) ML-DSA-65
+  [PASS] a genuine ML-DSA-65 library is loaded
+         -&gt; dilithium-py (pure Python) ML-DSA-65
+
+=== 1. Sign and verify a 100-entry hybrid log ===
+  [PASS] 100 entries signed
+  [PASS] whole chain verifies (strict, no legacy allowed)
+         -&gt; chain valid (100 hybrid entries, Ed25519 + ML-DSA-65)
+  [PASS] log is reported fully post-quantum
+  [PASS] both signatures are over the SAME canonical message: Ed25519 verifies it directly
+  [PASS]   ML-DSA-65 verifies the canonical message directly
+  [PASS] message names the algorithm pair, hash and version
+         -&gt; LK66|sigv3-hybrid|Ed25519+ML-DSA-65|sha256|338b8f48b144e02275790b9a0b3ae89c208db0eb2d44b13...
+  [PASS] signature sizes: Ed25519 = 64 B (64), ML-DSA-65 = 3309 B (3309)
+  [PASS] key sizes: Ed25519 pk 32 B, ML-DSA-65 pk 1952 B (1952), sk 4032 B (4032)
+
+=== 2. Tamper with one entry&#x27;s data ===
+  [PASS] data tamper at entry 57 detected at index 57
+         -&gt; entry 57 invalid: fp_element mismatch (entry data was changed)
+  [PASS] timestamp tamper detected
+         -&gt; entry 10 invalid: fp_element mismatch (entry data was changed)
+  [PASS] deleting an entry (chain break) detected
+         -&gt; chain break at entry 30: prev_hash mismatch
+  [PASS] swapping patch_id detected (patch_id is signed)
+         -&gt; entry 5 invalid: HYBRID FAILED - Ed25519 and ML-DSA-65 failed: Ed25519 signature INVALID (InvalidSignature); ML-DSA-65 signature INVALID
+
+=== 3. Strip the ML-DSA signature (downgrade attack) ===
+  [PASS] stripped ML-DSA signature detected as DOWNGRADE
+         -&gt; entry 42 invalid: DOWNGRADE DETECTED: ML-DSA-65 signature is missing from an entry that declares Ed25519+ML-DSA-65; Ed25519 alone is not accepted as hybrid
+  [PASS] empty-string ML-DSA signature detected as DOWNGRADE
+         -&gt; entry 42 invalid: DOWNGRADE DETECTED: ML-DSA-65 signature is missing from an entry that declares Ed25519+ML-DSA-65; Ed25519 alone is not accepted as hybrid
+  [PASS] strip + repair chain hash on last entry still detected
+         -&gt; entry 99 invalid: DOWNGRADE DETECTED: ML-DSA-65 signature is missing from an entry that declares Ed25519+ML-DSA-65; Ed25519 alone is not accepted as hybrid
+  [PASS] relabelling a hybrid entry as legacy sigv2 detected
+         -&gt; DOWNGRADE DETECTED at entry 3: a legacy (Ed25519-only) entry appears after a hybrid entry
+  [PASS] changing alg_id to &#x27;Ed25519&#x27; detected
+         -&gt; entry 4 invalid: algorithm id &#x27;Ed25519&#x27; is not &#x27;Ed25519+ML-DSA-65&#x27;
+  [PASS] signature over a different algorithm label does not verify
+         -&gt; HYBRID FAILED - Ed25519 and ML-DSA-65 failed: Ed25519 signature INVALID (InvalidSignature); ML-DSA-65 signature INVALID
+  [PASS] truncating the log below a signed checkpoint detected
+         -&gt; checkpoint 0 invalid: TRUNCATION DETECTED: checkpoint covers 100 entries but the log has only 60
+
+=== 4. Corrupt only ONE of the two signatures ===
+  [PASS] only Ed25519 corrupted -&gt; failure names Ed25519 only
+         -&gt; entry 20 invalid: HYBRID FAILED - Ed25519 failed: Ed25519 signature INVALID (InvalidSignature); ML-DSA-65 passed
+  [PASS] only ML-DSA-65 corrupted -&gt; failure names ML-DSA-65 only
+         -&gt; entry 20 invalid: HYBRID FAILED - ML-DSA-65 failed: ML-DSA-65 signature INVALID; Ed25519 passed
+  [PASS] both corrupted -&gt; both named
+         -&gt; entry 20 invalid: HYBRID FAILED - Ed25519 and ML-DSA-65 failed: Ed25519 signature INVALID (InvalidSignature); ML-DSA-65 signature INVALID
+  [PASS] truncated ML-DSA signature (wrong size) rejected
+         -&gt; entry 20 invalid: HYBRID FAILED - ML-DSA-65 failed: ML-DSA-65 signature INVALID (size 3308 != 3309); Ed25519 passed
+  [PASS] log checked against someone else&#x27;s keys is rejected
+         -&gt; entry 0 invalid: public key fingerprint does not match the trusted keys
+
+=== 5. Legacy v0.65 logs (Ed25519 only) in clearly labelled legacy mode ===
+  [PASS] fixture (real v0.65 output): refused by default, NOT silently accepted
+         -&gt; entry 0 invalid: legacy v0.65 entry (sigv2, Ed25519 only): classical only, not post-quantum. Not accepted as hybrid; pass allow_legacy=True to verify it in legacy mode
+  [PASS] fixture verifies in legacy mode, labelled classical only
+         -&gt; 5 legacy entries valid - classical only, not post-quantum
+  [PASS] tampered legacy entry still detected
+         -&gt; entry 2 invalid: legacy fp_element mismatch (entry data was changed)
+  [PASS] corrupted legacy Ed25519 signature detected
+         -&gt; entry 1 invalid: legacy Ed25519 signature INVALID (InvalidSignature)
+  [PASS] legacy proof metadata carries the &#x27;classical only, not post-quantum&#x27; label
+  [PASS] LIVE v0.65 code output verifies in legacy mode (same Ed25519 key)
+         -&gt; 4 legacy entries valid - classical only, not post-quantum
+  [PASS] LIVE v0.65 log refused in strict mode
+         -&gt; entry 0 invalid: legacy v0.65 entry (sigv2, Ed25519 only): classical only, not post-quantum. Not accepted as hybrid; pass allow_legacy=True to verify it in legacy mode
+  [PASS] v0.65 chain upgraded in place: 4 legacy + 3 hybrid + checkpoint
+         -&gt; 4 legacy entries (classical only, not post-quantum) + 3 hybrid entries (post-quantum); the log as a whole is NOT fully post-quantum
+  [PASS] mixed log is never reported as fully post-quantum
+  [PASS] mixed log refused in strict mode
+         -&gt; entry 0 invalid: legacy v0.65 entry (sigv2, Ed25519 only): classical only, not post-quantum. Not accepted as hybrid; pass allow_legacy=True to verify it in legacy mode
+  [PASS] legacy entry inserted AFTER hybrid entries rejected as downgrade
+         -&gt; DOWNGRADE DETECTED at entry 5: a legacy (Ed25519-only) entry appears after a hybrid entry
+  [PASS] hybrid entry relabelled legacy inside mixed log rejected
+         -&gt; entry 4 invalid: DOWNGRADE DETECTED: entry is labelled legacy sigv2 but carries hybrid signature fields
+  [PASS] finding 5: audit() of a legacy-only chain is LEGACY_ONLY, not SHIPPABLE
+         -&gt; LEGACY_ONLY
+  [PASS] finding 5: audit() of a mixed chain is MIXED, not SHIPPABLE
+         -&gt; MIXED
+
+=== 6. Merkle proofs and signed checkpoints ===
+  [PASS] inclusion proofs for ALL 37 entries verify against the signed checkpoint
+  [PASS] proof path length is logarithmic
+         -&gt; 6 hashes for 37 leaves
+  [PASS] wrong leaf rejected
+  [PASS] wrong index rejected
+  [PASS] shortened path rejected
+  [PASS] checkpoint with corrupted ML-DSA signature rejected
+         -&gt; checkpoint: HYBRID FAILED - ML-DSA-65 failed: ML-DSA-65 signature INVALID; Ed25519 passed
+  [PASS] checkpoint with corrupted Ed25519 signature rejected
+         -&gt; checkpoint: HYBRID FAILED - Ed25519 failed: Ed25519 signature INVALID (InvalidSignature); ML-DSA-65 passed
+  [PASS] checkpoint with ML-DSA signature stripped rejected (downgrade)
+         -&gt; checkpoint: DOWNGRADE DETECTED: ML-DSA-65 signature is missing from an entry that declares Ed25519+ML-DSA-65; Ed25519 alone is not accepted as hybrid
+  [PASS] history rewrite caught
+         -&gt; entry 5 invalid: fp_element mismatch (entry data was changed)
+  [PASS] checkpoint root edited -&gt; signature check fails
+         -&gt; checkpoint 0 invalid: checkpoint: HYBRID FAILED - Ed25519 and ML-DSA-65 failed: Ed25519 signature INVALID (InvalidSignature); ML-DSA-65 signature INVALID
+  [PASS] Merkle tree sizes 1..20: every proof verifies, forged leaf never does
+
+=== 7. Hash option (SHA-256 default, SHA3-256 optional) ===
+  [PASS] SHA3-256 chain signs and verifies
+         -&gt; chain valid (10 hybrid entries, Ed25519 + ML-DSA-65)
+  [PASS] SHA-256 and SHA3-256 give different chain hashes for same input
+  [PASS] swapping hash_alg on one entry detected
+         -&gt; entry 2 invalid: entry hash_alg &#x27;sha256&#x27; differs from the chain&#x27;s &#x27;sha3_256&#x27;
+  [PASS] relabelling the WHOLE chain&#x27;s hash as sha256 detected (hash is bound into the signature)
+         -&gt; entry 0 invalid: fp_element mismatch (entry data was changed)
+  [PASS] unsupported hash (md5) refused
+
+=== 8. Storage, reload and key hygiene ===
+  [PASS] keeper reloads its chain from disk and re-verifies
+  [PASS] reloaded keeper can extend the chain
+  [PASS] keeper refuses to start on a tampered stored chainWARNING:root:[BroadcastChain] 2 entries but no signed checkpoint; a log with no checkpoint can be truncated silently. Call make_checkpoint() to pin the length.
+
+  [PASS] private key files are 0600 (Ed25519 0o600, ML-DSA 0o600)
+  [PASS] chain file contains no private key material
+  [PASS] loose key permissions refused
+
+=== 9. Interoperability between ML-DSA-65 libraries (FIPS 204) ===
+  (liboqs / dilithium-py interop tests skipped)
+  [SKIP] signature from dilithium-py verifies in the other ML-DSA-65 library
+         -&gt; only one ML-DSA-65 library available (liboqs interop needs both liboqs and dilithium-py)
+  [SKIP] the other ML-DSA-65 library&#x27;s signature verifies in dilithium-py
+         -&gt; only one ML-DSA-65 library available (liboqs interop needs both liboqs and dilithium-py)
+  [SKIP] forged message rejected by both
+         -&gt; only one ML-DSA-65 library available (liboqs interop needs both liboqs and dilithium-py)
+  [SKIP] log signed with dilithium-py verifies using liboqs
+         -&gt; only one ML-DSA-65 library available (liboqs interop needs both liboqs and dilithium-py)
+
+=== 10. Sizes and timings (this machine, one run) ===
+  operation                                mean          min          max
+  Ed25519 keygen                       0.039 ms     0.025 ms     2.716 ms
+  Ed25519 sign                         0.026 ms     0.025 ms     0.044 ms
+  Ed25519 verify                       0.091 ms     0.081 ms     3.992 ms
+  ML-DSA-65 keygen [dilithium-py]      5.872 ms     5.704 ms     6.139 ms
+  ML-DSA-65 sign   [dilithium-py]     36.707 ms    13.653 ms    66.650 ms
+  ML-DSA-65 verify [dilithium-py]      6.771 ms     6.392 ms     9.385 ms
+
+  Sizes (bytes):
+    Ed25519      public key 32 | secret key 32 | signature 64
+    ML-DSA-65    public key 1952 | secret key 4032 | signature 3309
+    hybrid entry signatures together: 3373 B (53x the classical 64 B)
+    one hybrid log entry as JSON: ~7426 B; the 100-entry log file: ~733 KiB (a v0.65 entry was ~645 B)
+
+  100-entry log, dilithium-py (pure Python) ML-DSA-65 backend:
+    key generation (both): 39.344 ms
+    sign 100 entries (both signatures + chaining + re-saving the log each time): 4211.0 ms (42.11 ms/entry)
+    verify 100 entries (both signatures each): 699.4 ms (6.99 ms/entry)
+
+=== 11. Audit point-release fixes (v0.66.1) ===
+  [PASS] e6a3b91c and b7d8d650 remain in KNOWN_PATCH_IDS so earlier hybrid entries still verify
+  [PASS] finding 11: genesis anchor is in GENESIS_IDS, not KNOWN_PATCH_IDS
+  [PASS] finding 1: --demo refuses in a directory that already has keeper.key
+         -&gt; rc=2 --demo key paths:
+  Ed25519:   /tmp/lk066_test_7s51zceq/demo_existing/keeper.key
+  ML-DSA-65: /tmp/lk066_test_7s51zceq/demo_existing/keeper_mldsa65.key
+--demo refused: a key file already exists at keeper.key. Run in a fresh empty directory, or pass --force if you really intend to sign with this key (this will add demo entries under it).
+
+  [PASS] finding 1: --demo prints the key paths before refusing
+         -&gt; --demo key paths:
+  Ed25519:   /tmp/lk066_test_7s51zceq/demo_existing/keeper.key
+  ML-DSA-65: /tmp/lk066_test_7s51zceq/demo_existing/keeper_mldsa65.key
+--demo refused: a key file already exists at keeper.key. Run in a fresh empty directory, or pass --force if you really intend to sign with this key (this will add demo entries under it).
+
+  [PASS] finding 1: existing key file is unchanged (no demo signatures written under it)
+  [PASS] finding 1: --demo refuses when LK_KEY_FILE is set and the directory is not empty
+         -&gt; --demo refused: LK_KEY_FILE or LK_PQ_KEY_FILE is set, and the target directory is not empty. Unset the variables and run in a fresh empty directory, or pass --force.
+  [PASS] finding 1: --force overrides the env-var / existing-key refusal
+  [PASS] finding 1: --demo is allowed in a fresh empty directory
+         -&gt; ok
+  [PASS] finding 2: hybrid_message rejects empty, short, or non-hex fp/prev/fingerprints
+         -&gt; all rejected
+  [PASS] finding 3: checkpoint_message rejects a &#x27;|&#x27; inside merkle_root
+  [PASS] finding 3: checkpoint_message rejects an empty merkle_root
+  [PASS] finding 3: checkpoint_message rejects a non-int tree_size
+  [PASS] finding 3: checkpoint_message rejects a bad hash_alg via _hasher
+  [PASS] finding 4: verify_log(chain=None) returns MALFORMED, does not raise
+         -&gt; malformed log: &#x27;chain&#x27; must be a list
+  [PASS] finding 4: verify_log(checkpoints=None) returns MALFORMED, does not raise
+         -&gt; malformed log: &#x27;checkpoints&#x27; must be a list
+  [PASS] finding 4: verify_inclusion({}) returns (False, &#x27;malformed proof&#x27;)
+         -&gt; malformed proof
+  [PASS] finding 5: audit() of an empty chain is EMPTY, not SHIPPABLE
+         -&gt; EMPTY
+  [PASS] finding 5: audit() of a non-empty hybrid chain is SHIPPABLE
+         -&gt; SHIPPABLE
+  [PASS] finding 7: verify_log notes that a log with no checkpoint can be truncated silently
+         -&gt; [&#x27;WARNING: this log has entries but no signed checkpoint; without a checkpoint the tail can be truncated silently&#x27;]
+  [PASS] finding 7: a log truncated after deleting the checkpoint verifies as a shorter log
+         -&gt; chain valid (1 hybrid entries, Ed25519 + ML-DSA-65)
+  [PASS] finding 7: loading a chain with entries but no checkpoint logs a warning
+         -&gt; [BroadcastChain] 2 entries but no signed checkpoint; a log with no checkpoint can be truncated silently. Call make_checkpoint() to pin the length.
+  [PASS] finding 9: tampering with the unauthenticated state header does not change verify_log
+         -&gt; chain valid (1 hybrid entries, Ed25519 + ML-DSA-65)
+
+  legacy v0.65 verification, 5 entries: 0.612 ms
+
+=== 12. v0.66.2: immutable genesis and keypair correspondence ===
+  [PASS] constructor accepts the canonical genesis (default fd0adf90)
+  [PASS] constructor rejects a custom genesis_anchor with GenesisAnchorError
+         -&gt; genesis is immutable in Lattice Keeper v0.66.2; only the canonical anchor fd0adf90 is accepted, got &#x27;deadbeef&#x27;
+  [PASS] genesis_head() also rejects a non-canonical anchor
+         -&gt; genesis is immutable in Lattice Keeper v0.66.2; only the canonical anchor fd0adf90 is accepted, got &#x27;cafebabe&#x27;
+  [PASS] e6a3b91c and b7d8d650 stay accepted patch ids (v0.66 / v0.66.1 entries still verify)
+  [PASS] matching ML-DSA-65 public/secret pair loads
+  [PASS] mismatched ML-DSA-65 public/secret pair from two keypairs is refused
+         -&gt; ML-DSA-65 public and secret keys do not correspond (rho mismatch, or tr != SHAKE256(pk, 64))
+  [PASS] ML-DSA-65 secret key with corrupted tr is refused even if rho matches
+         -&gt; ML-DSA-65 public and secret keys do not correspond (rho mismatch, or tr != SHAKE256(pk, 64))
+  [PASS] matching Ed25519 secret loads (public key derived from the secret)
+  [PASS] matching Ed25519 secret plus stored .pub loads
+  [PASS] Ed25519 secret paired with a different key&#x27;s .pub is refused
+         -&gt; Ed25519 stored public key does not match the key derived from the secret key
+  [PASS] SHIPPABLE note says it does not certify deployment, witnessing, rollback, or operational security
+         -&gt; SHIPPABLE | implementation_status (EMPTY / LEGACY_ONLY / MIXED / SHIPPABLE) describes the in-process implementation plus the loaded chain state only. It does not certify deployment, external witnessing, rollback resistance, or operational security. release_approved stays None; production approval is a separate review.
+  [PASS] release_approved stays None
+
+(temporary key directory /tmp/lk066_test_7s51zceq deleted: True)
+
+============================================================
+RESULT: 95/95 checks passed, 4 skipped
+Skipped:
+  - signature from dilithium-py verifies in the other ML-DSA-65 library (only one ML-DSA-65 library available (liboqs interop needs both liboqs and dilithium-py))
+  - the other ML-DSA-65 library&#x27;s signature verifies in dilithium-py (only one ML-DSA-65 library available (liboqs interop needs both liboqs and dilithium-py))
+  - forged message rejected by both (only one ML-DSA-65 library available (liboqs interop needs both liboqs and dilithium-py))
+  - log signed with dilithium-py verifies using liboqs (only one ML-DSA-65 library available (liboqs interop needs both liboqs and dilithium-py))
+============================================================
 </div>
   </details>
 

@@ -1,3 +1,7 @@
+# Lattice Keeper — responses to the independent audits
+
+v0.66.2 notes are in the section at the end of this file. The v0.66.1 response below is kept as written.
+
 # Lattice Keeper v0.66.1 — response to the independent audit
 
 Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
@@ -108,3 +112,58 @@ The README no longer quotes a single "~4 s" figure. It now gives an honest range
 - The live Master Nebula site was not updated. v0.66 (`e6a3b91c`) stays up until Jay asks for this point release to be published.
 - No private keys are included. The fixtures are still a public key plus signatures only.
 - "Another Intelligence" wording and the JAY.01 / Copyright Jay Vallea header are kept.
+
+## v0.66.2 — response to the second review (t868)
+
+- Reviewed file: v0.66.1, patch `b7d8d650`. Verdict: **ADOPT WITH REMAINING FIXES**.
+- This response: v0.66.2, patch `72df8d67`, parent `b7d8d650`.
+- `e6a3b91c` and `b7d8d650` stay in `KNOWN_PATCH_IDS`, so existing v0.66 and v0.66.1 hybrid entries still verify.
+- Published on the Master Nebula site at the same URL as v0.66 and v0.66.1: lattice-keeper-v066/.
+- No private keys are included.
+
+### Remaining finding 1 — configurable genesis was inconsistent — **FIXED** (immutable genesis)
+
+The constructor still accepted a custom `genesis_anchor`, but verification only accepted membership in `GENESIS_IDS` (the canonical `fd0adf90`). Custom genesis is not used in the tests or in `--demo`.
+
+**Design choice:** make genesis immutable. `require_canonical_genesis()` is called from `SoulForgeBroadcastKeeper.__init__` and from `genesis_head()`. Any other value raises `GenesisAnchorError` with a message that names the canonical anchor. Verifiers continue to check `GENESIS_IDS`, which still contains only `fd0adf90`. The alternative (threading a trusted genesis into every verifier, never reading it from the log) was not taken, because nothing in this tree actually needs a second genesis, and a half-supported parameter is what the review objected to.
+
+Tests:
+- `constructor accepts the canonical genesis (default fd0adf90)`
+- `constructor rejects a custom genesis_anchor with GenesisAnchorError`
+- `genesis_head() also rejects a non-canonical anchor`
+- `e6a3b91c and b7d8d650 stay accepted patch ids (v0.66 / v0.66.1 entries still verify)`
+- `e6a3b91c and b7d8d650 remain in KNOWN_PATCH_IDS so earlier hybrid entries still verify`
+
+### Remaining finding 2 — ML-DSA key-pair matching was unchecked — **FIXED**
+
+`load_or_create_mldsa()` still checks that the files exist and have the right lengths. After a load (and after a fresh keygen) it now also:
+
+1. Checks FIPS 204 correspondence: the secret key embeds `rho` (first 32 bytes, must equal the public key prefix) and `tr` (bytes 64–128), and `tr` must equal `SHAKE256(pk, 64)`.
+2. Signs the domain-separated message `LK66|keypair-selftest|Ed25519+ML-DSA-65|v0.66.2` with the secret key and verifies that signature with the public key.
+
+A mismatch raises `KeypairMismatchError`; the keeper will not start. The same correspondence check is applied to Ed25519: the public key is derived from the secret key, compared with any stored `.pub` file or trusted fingerprint, and the same self-test is run.
+
+Tests:
+- `matching ML-DSA-65 public/secret pair loads`
+- `mismatched ML-DSA-65 public/secret pair from two keypairs is refused`
+- `ML-DSA-65 secret key with corrupted tr is refused even if rho matches`
+- `matching Ed25519 secret loads (public key derived from the secret)`
+- `matching Ed25519 secret plus stored .pub loads`
+- `Ed25519 secret paired with a different key's .pub is refused`
+
+### SHIPPABLE vs production approval — **DOCUMENTED** (kept `release_approved` as `None`)
+
+The second review asked that `SHIPPABLE` not be read as a completed production security audit. The `audit()` `release_note` and the README now say that `implementation_status` describes the in-process implementation plus the loaded chain state only. It does not certify deployment, external witnessing, rollback resistance, or operational security. `release_approved` stays `None`.
+
+Tests:
+- `SHIPPABLE note says it does not certify deployment, witnessing, rollback, or operational security`
+- `release_approved stays None`
+
+### Reproducibility of the suite — **FIXED**
+
+The first independent attempt at v0.66.1 stopped at import because neither liboqs nor dilithium-py was installed. `requirements.txt` now requires `cryptography` and pins `dilithium-py==1.5.1`. liboqs-python is optional. The suite skips (does not fail) the liboqs interop section and the live v0.65 path when those are absent, and prints the skipped names.
+
+Recorded runs (see `test_output.txt` and `test_output_clean_venv.txt`):
+
+- Full suite, `/workspace/code/.lkvenv/bin/python`, liboqs-python 0.16.0.2 (liboqs 0.16.0) plus dilithium-py 1.5.1, live v0.65 module present: **99/99 passed, 0 skipped**.
+- Fresh temporary venv with only `cryptography` and `dilithium-py==1.5.1` (this box also had the live v0.65 module, so those checks still ran): **95/95 passed, 4 skipped**. The four skipped checks are the liboqs interop tests.

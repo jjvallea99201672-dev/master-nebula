@@ -1,17 +1,33 @@
 #!/usr/bin/env python3
 """
-lattice_keeper_v066.py  -  Lattice Keeper v0.66.1 "Hybrid Post-Quantum"
+lattice_keeper_v066.py  -  Lattice Keeper v0.66.2 "Hybrid Post-Quantum"
 
 Copyright Jay Vallea, all rights reserved.
 Operator: JVallea99
 Signed: JAY.01
 
-Patch ID: b7d8d650
+Patch ID: 72df8d67
 Genesis Anchor: fd0adf90
-Parent: v0.66 / e6a3b91c
+Parent: v0.66.1 / b7d8d650
 Strict Coherence Guard: Level 3 - Lineage Lock
 
 Written by Another Intelligence at Jay Vallea's direction.
+
+CHANGELOG v0.66.1 -> v0.66.2 (focused audit follow-up; existing e6a3b91c and
+        b7d8d650 entries still verify):
+1. FIX: genesis is immutable. The constructor and genesis_head() reject any
+        anchor other than fd0adf90 with a clear error. Custom genesis was not
+        used by tests or --demo, so the safer design (one canonical genesis)
+        is used rather than threading a caller-supplied anchor into verifiers.
+2. FIX: load_or_create_mldsa() proves the loaded public and secret keys
+        belong together: it checks FIPS 204 rho / tr = SHAKE256(pk, 64), then
+        signs a domain-separated test message and verifies it with the public
+        key. A mismatch raises KeypairMismatchError. load_or_create_ed25519()
+        derives the public key from the secret key, compares it with any
+        stored .pub file or trusted fingerprint, and runs the same self-test.
+3. DOC: audit() SHIPPABLE describes the implementation plus chain state only,
+        not deployment, external witnessing, rollback resistance, or
+        operational security. release_approved stays None.
 
 CHANGELOG v0.66 -> v0.66.1 (audit point release; existing e6a3b91c entries still verify):
 1. FIX (Medium): --demo refuses to run if a key file already exists at the
@@ -115,10 +131,11 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 # ============================================================================
 
 GENESIS_ANCHOR = "fd0adf90"
-PATCH_VERSION = "v0.66.1"
-PATCH_ID = "b7d8d650"
-PARENT_PATCH = "e6a3b91c"
+PATCH_VERSION = "v0.66.2"
+PATCH_ID = "72df8d67"
+PARENT_PATCH = "b7d8d650"
 PARENT_PATCH_V066 = "e6a3b91c"  # v0.66 hybrid entries remain verifiable
+PARENT_PATCH_V0661 = "b7d8d650"  # v0.66.1 entries remain verifiable
 
 SIG_VERSION_LEGACY = "sigv2"            # v0.65, Ed25519 only
 SIG_VERSION_HYBRID = "sigv3-hybrid"     # v0.66, Ed25519 + ML-DSA-65
@@ -143,7 +160,8 @@ GENESIS_IDS = frozenset({GENESIS_ANCHOR})
 KNOWN_PATCH_IDS = {
     "8a61c3b2", "9f4a7e1d", "4b1e9c02", "7c2f5e13",
     "b3d8f407", "e6a3b91c",  # v0.66 hybrid — still accepted
-    "b7d8d650",             # v0.66.1
+    "b7d8d650",             # v0.66.1 — still accepted
+    "72df8d67",             # v0.66.2
 }
 LINEAGE: Dict[str, str] = {
     "8a61c3b2": "fd0adf90",
@@ -153,6 +171,7 @@ LINEAGE: Dict[str, str] = {
     "b3d8f407": "7c2f5e13",
     "e6a3b91c": "b3d8f407",
     "b7d8d650": "e6a3b91c",
+    "72df8d67": "b7d8d650",
 }
 
 PALLAS_P_LIMBS = (
@@ -187,8 +206,25 @@ def _h(hash_alg: str, data: bytes) -> bytes:
     return _hasher(hash_alg)(data).digest()
 
 
+class GenesisAnchorError(ValueError):
+    """A non-canonical genesis anchor was supplied. Genesis is immutable."""
+
+
+def require_canonical_genesis(genesis: str) -> str:
+    """v0.66.2: only the canonical genesis fd0adf90 is accepted."""
+    if genesis != GENESIS_ANCHOR:
+        raise GenesisAnchorError(
+            f"genesis is immutable in Lattice Keeper {PATCH_VERSION}; "
+            f"only the canonical anchor {GENESIS_ANCHOR} is accepted, "
+            f"got {genesis!r}"
+        )
+    return genesis
+
+
 def genesis_head(genesis: str = GENESIS_ANCHOR) -> str:
-    """Chain head before any entry. Always SHA-256 (v0.65 compatible)."""
+    """Chain head before any entry. Always SHA-256 (v0.65 compatible).
+    Genesis is immutable; only GENESIS_ANCHOR is accepted."""
+    genesis = require_canonical_genesis(genesis)
     return hashlib.sha256(genesis.encode("utf-8")).hexdigest()
 
 
@@ -544,23 +580,115 @@ def _write_new_secret(path: Path, raw: bytes) -> None:
         raise PermissionError(f"could not create {path} with private permissions")
 
 
-def load_or_create_ed25519(path: Path) -> Ed25519PrivateKey:
+# Domain-separated message used only to prove a loaded keypair corresponds.
+# Not a log entry, not a chain head.
+KEYPAIR_SELFTEST_MSG = b"LK66|keypair-selftest|Ed25519+ML-DSA-65|v0.66.2"
+
+# FIPS 204 ML-DSA-65 secret-key layout:
+#   sk = rho (32) || K (32) || tr (64) || s1 || s2 || t0
+#   pk = rho (32) || t1
+#   tr = SHAKE256(pk, 64)
+MLDSA65_RHO_LEN = 32
+MLDSA65_K_LEN = 32
+MLDSA65_TR_LEN = 64
+MLDSA65_TR_OFFSET = MLDSA65_RHO_LEN + MLDSA65_K_LEN  # 64
+
+
+class KeypairMismatchError(ValueError):
+    """Loaded public and secret keys do not belong together."""
+
+
+def mldsa65_sk_corresponds_to_pk(pk: bytes, sk: bytes) -> bool:
+    """True if sk embeds the FIPS 204 rho and tr that belong to pk."""
+    if len(pk) != MLDSA65_PK_SIZE or len(sk) != MLDSA65_SK_SIZE:
+        return False
+    if sk[:MLDSA65_RHO_LEN] != pk[:MLDSA65_RHO_LEN]:
+        return False
+    tr = sk[MLDSA65_TR_OFFSET:MLDSA65_TR_OFFSET + MLDSA65_TR_LEN]
+    return tr == hashlib.shake_256(pk).digest(MLDSA65_TR_LEN)
+
+
+def assert_mldsa65_keypair(pk: bytes, sk: bytes, backend) -> None:
+    """Refuse a public/secret pair that does not correspond.
+    Checks rho/tr (derived from the secret-key encoding) and a sign/verify
+    self-test over KEYPAIR_SELFTEST_MSG."""
+    if not mldsa65_sk_corresponds_to_pk(pk, sk):
+        raise KeypairMismatchError(
+            "ML-DSA-65 public and secret keys do not correspond "
+            "(rho mismatch, or tr != SHAKE256(pk, 64))"
+        )
+    try:
+        sig = backend.sign(sk, KEYPAIR_SELFTEST_MSG)
+    except Exception as exc:
+        raise KeypairMismatchError(
+            "ML-DSA-65 keypair self-test failed: could not sign the "
+            "domain-separated test message with the secret key"
+        ) from exc
+    if not backend.verify(pk, KEYPAIR_SELFTEST_MSG, sig):
+        raise KeypairMismatchError(
+            "ML-DSA-65 keypair self-test failed: a signature over the "
+            "domain-separated test message did not verify with the public key"
+        )
+
+
+def assert_ed25519_keypair(key: Ed25519PrivateKey,
+                           stored_pk: Optional[bytes] = None,
+                           trusted_fingerprint: Optional[str] = None) -> bytes:
+    """Derive the Ed25519 public key from the secret key, compare it with
+    any stored public key or trusted fingerprint, and run a sign/verify
+    self-test. Returns the derived 32-byte public key."""
+    derived = key.public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    if stored_pk is not None and stored_pk != derived:
+        raise KeypairMismatchError(
+            "Ed25519 stored public key does not match the key derived "
+            "from the secret key"
+        )
+    if trusted_fingerprint is not None and key_fingerprint(derived) != trusted_fingerprint:
+        raise KeypairMismatchError(
+            "Ed25519 public-key fingerprint does not match the trusted fingerprint"
+        )
+    try:
+        key.public_key().verify(key.sign(KEYPAIR_SELFTEST_MSG), KEYPAIR_SELFTEST_MSG)
+    except InvalidSignature as exc:
+        raise KeypairMismatchError(
+            "Ed25519 keypair self-test failed: a signature over the "
+            "domain-separated test message did not verify with the derived public key"
+        ) from exc
+    return derived
+
+
+def load_or_create_ed25519(path: Path,
+                           trusted_fingerprint: Optional[str] = None) -> Ed25519PrivateKey:
+    pub_path = path.with_suffix(path.suffix + ".pub")
     if path.exists():
         _check_key_permissions(path)
         raw = path.read_bytes()
         if len(raw) != 32:
             raise ValueError(f"{path} must contain exactly 32 raw private-key bytes")
-        return Ed25519PrivateKey.from_private_bytes(raw)
+        key = Ed25519PrivateKey.from_private_bytes(raw)
+        stored_pk = None
+        if pub_path.exists():
+            stored_pk = pub_path.read_bytes()
+            if len(stored_pk) != ED25519_PK_SIZE:
+                raise ValueError(f"{pub_path} must be {ED25519_PK_SIZE} bytes")
+        assert_ed25519_keypair(key, stored_pk=stored_pk,
+                               trusted_fingerprint=trusted_fingerprint)
+        return key
+    if pub_path.exists():
+        raise FileExistsError(f"{pub_path} exists without {path}; refusing to overwrite")
     key = Ed25519PrivateKey.generate()
     _write_new_secret(path, key.private_bytes(
         serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption()))
+    assert_ed25519_keypair(key, trusted_fingerprint=trusted_fingerprint)
     logging.info("[Key] Generated new Ed25519 keypair at %s", path)
     return key
 
 
 def load_or_create_mldsa(path: Path, backend) -> Tuple[bytes, bytes]:
     """Returns (public_key, secret_key). Secret key file is 4032 raw bytes
-    (0600); the public key lives beside it as <name>.pub (1952 bytes)."""
+    (0600); the public key lives beside it as <name>.pub (1952 bytes).
+    A loaded pair is refused unless it corresponds (rho/tr + self-test)."""
     pub_path = path.with_suffix(path.suffix + ".pub")
     if path.exists():
         _check_key_permissions(path)
@@ -572,10 +700,12 @@ def load_or_create_mldsa(path: Path, backend) -> Tuple[bytes, bytes]:
         pk = pub_path.read_bytes()
         if len(pk) != MLDSA65_PK_SIZE:
             raise ValueError(f"{pub_path} must be {MLDSA65_PK_SIZE} bytes")
+        assert_mldsa65_keypair(pk, sk, backend)
         return pk, sk
     if pub_path.exists():
         raise FileExistsError(f"{pub_path} exists without {path}; refusing to overwrite")
     pk, sk = backend.keygen()
+    assert_mldsa65_keypair(pk, sk, backend)
     _write_new_secret(path, sk)
     pub_path.write_bytes(pk)
     logging.info("[Key] Generated new ML-DSA-65 keypair at %s", path)
@@ -1033,7 +1163,7 @@ class SoulForgeBroadcastKeeper:
                  pq_key_path: Path = DEFAULT_PQ_KEY_FILE,
                  hash_alg: str = DEFAULT_HASH, backend=None):
         _hasher(hash_alg)
-        self.genesis_anchor = genesis_anchor
+        self.genesis_anchor = require_canonical_genesis(genesis_anchor)
         self.patch_id = PATCH_ID
         self.version = PATCH_VERSION
         self.hash_alg = hash_alg
@@ -1177,9 +1307,12 @@ class LatticeKeeperV066:
                   ("lineage_verified", verify_lineage(self.patch_id, self.parent_patch)),
                   ("pallas_limbs_validated", validate_pallas_limbs(PALLAS_P_LIMBS)),
                   ("chain_valid", result.ok)]
-        # implementation_status describes THIS chain, not a release decision.
-        # SHIPPABLE only if the in-process checks pass AND the chain is
-        # non-empty and fully hybrid. release_approved stays None.
+        # implementation_status describes the in-process implementation plus
+        # THIS loaded chain state only (EMPTY / LEGACY_ONLY / MIXED /
+        # SHIPPABLE). SHIPPABLE only if the in-process checks pass AND the
+        # chain is non-empty and fully hybrid. It does not certify
+        # deployment, external witnessing, rollback resistance, or
+        # operational security. release_approved stays None.
         if not all(value for _, value in checks):
             impl = "NOT_SHIPPABLE"
         elif result.legacy_entries == 0 and result.hybrid_entries == 0:
@@ -1200,10 +1333,11 @@ class LatticeKeeperV066:
                 "fully_post_quantum": result.post_quantum,
                 "implementation_status": impl,
                 "release_approved": None,
-                "release_note": "release approval needs deployment review; it is not derivable "
-                                "from in-process checks. implementation_status describes the "
-                                "loaded chain (EMPTY / LEGACY_ONLY / MIXED / SHIPPABLE), not "
-                                "a release decision."}
+                "release_note": "implementation_status (EMPTY / LEGACY_ONLY / MIXED / SHIPPABLE) "
+                                "describes the in-process implementation plus the loaded chain "
+                                "state only. It does not certify deployment, external witnessing, "
+                                "rollback resistance, or operational security. release_approved "
+                                "stays None; production approval is a separate review."}
 
 
 def resolve_key_paths(ed_key_path: Optional[Path] = None,
@@ -1262,7 +1396,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(levelname)s: %(message)s")
     argv = list(sys.argv[1:] if argv is None else argv)
     if "--demo" not in argv:
-        print("Lattice Keeper v0.66.1. Run `python3 test_v066.py` for the tests, or pass --demo "
+        print("Lattice Keeper v0.66.2. Run `python3 test_v066.py` for the tests, or pass --demo "
               "(uses LK_CHAIN_FILE / LK_KEY_FILE / LK_PQ_KEY_FILE). --demo refuses if a key "
               "file already exists, unless the directory is empty or you pass --force.")
         return 0
