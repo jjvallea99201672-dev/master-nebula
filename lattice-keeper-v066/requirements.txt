@@ -1,5 +1,9 @@
-# Lattice Keeper v0.66
-cryptography>=43.0.0          # Ed25519
-# ML-DSA-65 (FIPS 204) - need ONE of these:
-liboqs-python>=0.16.0         # preferred; also needs the liboqs shared library (built from liboqs 0.16.0)
-dilithium-py==1.5.1           # pure-Python fallback (same library Jay's toroidal package uses)
+# Lattice Keeper v0.66.2 — clean, reproducible test environment
+#
+# Required. These two packages are enough to run the suite:
+cryptography>=43.0.0
+dilithium-py==1.5.1
+#
+# Optional, preferred when the liboqs shared library is also installed.
+# The liboqs interop tests are skipped (not failed) if it is absent.
+# liboqs-python>=0.16.0
