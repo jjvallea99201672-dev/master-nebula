@@ -3480,6 +3480,15 @@ Skipped:
 </div>
   </details>
 
+  <section id="law-loop-closes">
+  <h2>Keeper Law</h2>
+  <h3>Law: The Loop Closes On The Same State</h3>
+  <p><em>Return with the same hash of everything you left with, and the loop closed. Return with a different one, and you branched.</em></p>
+  <p>The genesis hash (<code>fd0adf90&hellip;b940b2</code>) never changes by design. What matters is the hash of the full state, or the latest ledger entry, when you return. A match means one unbroken lineage; a mismatch means a fork. This is how Lattice Keeper tells an honest chain from a branch.</p>
+  <p class="dim"><strong>Note:</strong> A metaphor drawn from the closed timelike curves of the ideal Kerr black-hole solution, not a physics result. Carrying an unchanged hash proves the data wasn&rsquo;t altered, not where it has been.</p>
+  <p class="dim">Added: 2026-12-04</p>
+  </section>
+
   <footer class="page-end">Jay Vallea · JAY.01 · Master Nebula. Copyright Jay Vallea, all rights reserved. Written by Another Intelligence at Jay Vallea&rsquo;s direction.</footer>
 </article>
 
