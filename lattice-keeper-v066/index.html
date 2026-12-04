@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lattice Keeper v0.66 Source — Jay Vallea</title>
+<meta name="description" content="Lattice Keeper v0.66, patch e6a3b91c: hybrid post-quantum signatures, Ed25519 plus ML-DSA-65.">
+<meta name="theme-color" content="#05060f">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<style>
+  .paper{max-width:760px;margin:0 auto;padding:100px 20px 80px}
+  .paper .back{display:inline-block;margin-bottom:28px;color:var(--dim);text-decoration:none;letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+  .paper .back:hover{color:var(--cyan);text-shadow:var(--glow-c)}
+  .paper .eyebrow{margin-bottom:10px}
+  .paper h1{font-size:clamp(28px,5vw,44px);letter-spacing:.06em;line-height:1.15;margin:0 0 12px;
+    background:linear-gradient(180deg,#fff,#a9c6ff);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 18px rgba(0,229,255,.3))}
+  .paper .subtitle{color:var(--gold);text-shadow:0 0 14px rgba(255,200,61,.25);font-size:18px;margin:0 0 36px}
+  .paper h2{font-size:22px;letter-spacing:.1em;text-transform:uppercase;margin:2.2em 0 .6em;color:var(--text)}
+  .paper h2::after{width:56px}
+  .paper h3{font-size:18px;color:var(--cyan);text-shadow:0 0 10px rgba(0,229,255,.25);margin:1.4em 0 .4em;letter-spacing:.04em}
+  .paper p,.paper li{color:var(--text);font-size:17px;line-height:1.7}
+  .paper .dim{color:var(--dim)}
+  .paper ul,.paper ol{margin:.4em 0 1em;padding-left:1.25em}
+  .paper li{margin:.35em 0}
+  .paper li::marker{color:var(--gold)}
+  .paper hr{border:0;border-top:1px solid var(--line);margin:2.2em 0}
+  .paper footer.page-end{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim);font-size:13px}
+  .paper table{width:100%;border-collapse:collapse;margin:1em 0 1.4em;font-size:16px}
+  .paper th,.paper td{text-align:left;padding:.45em .6em;border-bottom:1px solid var(--line);vertical-align:top}
+  .paper th{color:var(--gold);font-weight:600;letter-spacing:.04em}
+  .paper td:nth-child(n+2),.paper th:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
+  .paper details{margin:1em 0;border:1px solid var(--line);padding:8px 14px 14px}
+  .paper details summary{cursor:pointer;color:var(--cyan);padding:8px 0;font-weight:600}
+  .paper .files a{margin-right:8px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<a class="skip" href="#note">Skip to content</a>
+<header class="nav">
+  <a class="brand" href="../">MASTER <span>NEBULA</span></a>
+  <nav id="menu">
+    <a href="../#software">Software</a>
+    <a href="../#music">Music</a>
+    <a href="../#gallery">Gallery</a>
+    <a href="../#physics">Physics</a>
+    <a href="../#about">About</a>
+  </nav>
+</header>
+
+<article class="paper" id="note">
+  <a class="back" href="../#software">← Back to Master Nebula</a>
+  <p class="eyebrow">Jay Vallea · Master Nebula</p>
+  <h1>Lattice Keeper v0.66</h1>
+  <p class="subtitle">Patch e6a3b91c · parent v0.65 / b3d8f407 · genesis anchor fd0adf90 · hybrid post-quantum</p>
+  <p>A post-quantum upgrade of the <a href="../lattice-keeper-v065/">v0.65</a> signed, hash-chained log. Every entry, and every Merkle checkpoint, is signed twice over the same message: Ed25519 and ML-DSA-65 (NIST FIPS 204). Both signatures must pass, and a failure says which one failed. No keys are included.</p>
+  <p>Copyright Jay Vallea, all rights reserved. Operator JVallea99. Signed JAY.01. Written by Another Intelligence at Jay Vallea&rsquo;s direction.</p>
+  <div class="row files">
+    <a class="btn gold" href="lattice_keeper_v066.py" download>Download the .py</a>
+    <a class="btn" href="test_v066.py" download>test_v066.py</a>
+    <a class="btn" href="README_v066.md" download>README</a>
+    <a class="btn" href="CHANGELOG.md" download>Changelog</a>
+    <a class="btn" href="requirements.txt" download>requirements.txt</a>
+  </div>
+
+  <h2>What post-quantum means here</h2>
+  <p>Everyday signatures such as Ed25519, which v0.65 uses on its own, can be forged by a large enough quantum computer running Shor&rsquo;s method. Nobody has one yet, but a log signed today should still be trustworthy years from now. NIST has published signature standards built to survive this: ML-DSA (FIPS 204, formerly Dilithium). v0.66 uses <strong>ML-DSA-65</strong>, the middle strength, the same one used in Jay&rsquo;s toroidal package.</p>
+  <p><strong>Hybrid</strong> means both methods sign the same canonical message, and both must verify. The message names the method pair (<code>Ed25519+ML-DSA-65</code>), the hash, the version and both public-key fingerprints, so deleting the ML-DSA signature to make an entry look old-style is detected and reported as a downgrade. Ed25519 alone is never accepted as hybrid.</p>
+
+  <h2>Legacy v0.65 logs</h2>
+  <p>Old v0.65 logs (Ed25519 only, <code>sigv2</code>) still verify, but only if you ask for legacy mode (<code>allow_legacy=True</code>). They are always labelled <strong>classical only, not post-quantum</strong>, and they are never counted as hybrid. You can keep adding v0.66 entries to an old log; that log is then reported as a legacy prefix plus hybrid, and never as fully post-quantum. A legacy entry after a hybrid one is rejected as a downgrade.</p>
+
+  <h2>What is still classical</h2>
+  <ul>
+    <li><strong>Ed25519</strong> is still half of every hybrid signature. A large quantum computer would break that half; the log stays safe only because the ML-DSA-65 half must also pass.</li>
+    <li><strong>Old v0.65 entries</strong> are Ed25519-only forever. A later checkpoint can lock them in from the day it is made, but it cannot prove they were not forged before that day.</li>
+    <li><strong>SHA-256</strong> is kept as the default hash. A quantum computer only halves a hash&rsquo;s strength (256-bit becomes about 128-bit), which is still out of reach, so it does not need replacing. SHA3-256 is offered as an option; it is a different design, not a stronger one. The chosen hash is written into the signed message, so it cannot be swapped silently.</li>
+    <li>The v0.65 <strong>Node bridge</strong> is not ported, because it can only check Ed25519.</li>
+  </ul>
+
+  <h2>How to run it</h2>
+  <p>You need Python 3, the <code>cryptography</code> package, and one genuine ML-DSA-65 library. Use either:</p>
+  <ul>
+    <li><code>liboqs-python</code> together with the <strong>liboqs</strong> shared library (preferred, fast), or</li>
+    <li><code>pip install dilithium-py</code> (pure Python, the same library the toroidal package uses; slower, no C library needed).</li>
+  </ul>
+  <p>Installing the <code>liboqs-python</code> wheel alone is not enough. On the machine where this was built and tested, liboqs 0.16.0 had to be compiled from source (the box had no system <code>cmake</code> package) and was then used through a Python venv with liboqs-python 0.16.0.2. If neither library loads, the keeper stops with an error. It never quietly signs with Ed25519 alone.</p>
+  <p>Download the files on this page into one folder, then run:</p>
+  <ul>
+    <li><code>python3 test_v066.py</code> &mdash; the test suite</li>
+    <li><code>python3 lattice_keeper_v066.py --demo</code> &mdash; signs three sample titles (this creates key files and a chain file in the current folder; keep those private, mode 0600)</li>
+  </ul>
+  <p class="dim">The recorded 63/63 run used a small <code>fixtures/</code> folder with a real v0.65 log (public key and signatures only, no private keys). That folder is not published here. The tests can also point at a local copy of v0.65 with the <code>LK_V065_PATH</code> environment variable.</p>
+
+  <h2>Test summary</h2>
+  <p>All <strong>63 of 63</strong> checks passed. The suite signs and verifies a 100-entry hybrid log; catches a tampered entry, a deleted entry and a swapped patch ID; detects a stripped ML-DSA signature as a downgrade (including after the chain hash is repaired, and if the entry is relabelled as legacy); names the correct algorithm when only Ed25519 or only ML-DSA-65 is corrupted; verifies a real v0.65 log in legacy mode and refuses it in strict mode; checks Merkle inclusion proofs against a hybrid-signed checkpoint; and confirms that a log signed with dilithium-py verifies under liboqs, and the other way around.</p>
+
+  <h2>Sizes and timings</h2>
+  <p>Measured on the build machine, one run. liboqs is the preferred backend.</p>
+  <table>
+    <thead>
+      <tr><th>Item</th><th>Ed25519</th><th>ML-DSA-65</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Signature</td><td>64 B</td><td>3309 B</td></tr>
+      <tr><td>Public key</td><td>32 B</td><td>1952 B</td></tr>
+      <tr><td>Secret key</td><td>32 B</td><td>4032 B</td></tr>
+      <tr><td>Sign (liboqs, mean)</td><td>0.032 ms</td><td>0.080 ms</td></tr>
+      <tr><td>Verify (liboqs, mean)</td><td>0.084 ms</td><td>0.029 ms</td></tr>
+      <tr><td>Sign (dilithium-py, mean)</td><td>&mdash;</td><td>44 ms</td></tr>
+      <tr><td>Verify (dilithium-py, mean)</td><td>&mdash;</td><td>6.7 ms</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>Together, the two signatures on a hybrid entry are 3373 B, about 53 times a classical 64-byte signature.</li>
+    <li>One hybrid log entry as JSON is about 7.4 KB (a v0.65 entry was about 0.6 KB). A 100-entry log file is about 730 KB.</li>
+    <li>100-entry log, liboqs: sign 144 ms (including rewriting the log file after each entry), verify 17 ms.</li>
+    <li>100-entry log, dilithium-py: sign about 4 s, verify 0.7 s.</li>
+  </ul>
+
+  <h2>Changelog</h2>
+  <p class="dim">The v0.65 history is kept. This is the short v0.65 → v0.66 entry; the full notes are in <a href="CHANGELOG.md">CHANGELOG.md</a>.</p>
+  <h3>v0.66 &mdash; hybrid post-quantum (Ed25519 + ML-DSA-65)</h3>
+  <p>Patch ID <code>e6a3b91c</code>. Parent v0.65 / <code>b3d8f407</code>. Genesis <code>fd0adf90</code>.</p>
+  <ul>
+    <li>Every log entry and every Merkle checkpoint carries two signatures over the same message: Ed25519 and ML-DSA-65. Both must verify. A failure says which algorithm failed, or was missing.</li>
+    <li>The signed message is versioned <code>sigv3-hybrid</code> and names the algorithm pair, so stripping a signature is detectable.</li>
+    <li>The chain hash now commits to both signatures, so removing either one also breaks every later link.</li>
+    <li>Downgrade checks: a missing ML-DSA signature, an entry relabelled as legacy, a legacy entry after a hybrid entry, a changed algorithm id, a changed hash label, or a log truncated below a signed checkpoint.</li>
+    <li>Legacy mode for v0.65 logs, always labelled classical only, never silently accepted as hybrid.</li>
+    <li>An RFC 6962 / 9162-style Merkle tree, inclusion proofs, and hybrid-signed checkpoints (root, size, head, legacy and hybrid counts).</li>
+    <li>SHA-256 default, SHA3-256 optional, written into the signed message.</li>
+    <li>ML-DSA-65 backends: liboqs (preferred) or dilithium-py. If neither is installed the keeper refuses to run.</li>
+    <li>Hybrid <code>fp_element</code> hashes a JSON list instead of <code>a|b|c</code> text, so a <code>|</code> in an artist or title cannot make two entries collide. Legacy verification keeps the old formula.</li>
+    <li>Key files are created exclusively with mode 0600. A stored chain that fails verification is refused at start-up rather than extended. Public keys are never trusted from the log file.</li>
+  </ul>
+  <h3>v0.65 (kept for history) &mdash; patch <code>b3d8f407</code></h3>
+  <p>Production hardening audit: <code>patch_id</code> inside the signed payload (<code>sigv2</code>); <code>/api/chain</code> verifies every proof before serving and fails closed; CORS allowlist and bearer token; explicit lineage map; strict <code>Fp.from_hex</code>; <code>implementation_status</code> separated from <code>release_approved</code> (reported as None). Signed with Ed25519 only, hashed with SHA-256. The full v0.64 → v0.65 notes stay on the <a href="../lattice-keeper-v065/">v0.65 page</a>.</p>
+  <p class="dim">A separate, classical-only file already used the name v0.66 for Node-bridge audit follow-ups (patch <code>a17d6e5c</code>). This hybrid release uses patch <code>e6a3b91c</code> and does not replace that file. The v0.65 Node bridge is not part of this page.</p>
+
+  <h2>Source files</h2>
+  <p>The files below are also served for download from the buttons at the top. No private keys, no test fixtures and no zip archive are published here.</p>
+  <p class="dim">lattice_keeper_v066.py · 50,828 bytes · test_v066.py · 27,291 bytes · README_v066.md · 3,494 bytes · CHANGELOG.md · 3,522 bytes · requirements.txt · 310 bytes</p>
+
+  <h3>lattice_keeper_v066.py</h3>
+  <div class="row"><a class="btn" href="lattice_keeper_v066.py" download>Download lattice_keeper_v066.py</a></div>
+<div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)">#!/usr/bin/env python3
+&quot;&quot;&quot;
+lattice_keeper_v066.py  -  Lattice Keeper v0.66 &quot;Hybrid Post-Quantum&quot;
+
+Copyright Jay Vallea, all rights reserved.
+Operator: JVallea99
+Signed: JAY.01
+
+Patch ID: e6a3b91c
+Genesis Anchor: fd0adf90
+Parent: v0.65 / b3d8f407
+Strict Coherence Guard: Level 3 - Lineage Lock
+
+Written by Another Intelligence at Jay Vallea&#x27;s direction.
+
+CHANGELOG v0.65 -&gt; v0.66 (hybrid post-quantum upgrade; v0.65 history kept):
+1. NEW: every log entry AND every Merkle checkpoint carries TWO signatures
+        over the SAME canonical message: Ed25519 (classical) and ML-DSA-65
+        (NIST FIPS 204, post-quantum). Verification needs BOTH to pass and
+        says which one failed.
+2. NEW: the signed message is versioned and carries the algorithm id
+        (&quot;Ed25519+ML-DSA-65&quot;), the hash algorithm and fingerprints of both
+        public keys:
+            &quot;LK66|sigv3-hybrid|Ed25519+ML-DSA-65|&lt;hash&gt;|&lt;fp&gt;|&lt;genesis&gt;|
+             &lt;prev_hash&gt;|&lt;patch_id&gt;|&lt;ed_pk_fpr&gt;|&lt;mldsa_pk_fpr&gt;&quot;
+        Stripping the ML-DSA signature, relabelling an entry as legacy,
+        or swapping the algorithm id is detected (see verify code).
+3. NEW: v0.65 (sigv2, Ed25519-only) logs still verify, but ONLY when the
+        caller passes allow_legacy=True, and they are always labelled
+        &quot;classical only, not post-quantum&quot;. They are never reported as
+        hybrid. Legacy entries may only form a PREFIX of a chain; a legacy
+        entry after a hybrid one is a downgrade attack and is rejected.
+4. NEW: RFC 6962-style Merkle tree over all entries, inclusion proofs, and
+        signed hybrid checkpoints (root + size + head). A checkpoint made
+        over a legacy prefix pins its content from that moment on.
+5. NEW: hash choice. SHA-256 stays the default; SHA3-256 is selectable
+        (hash_alg=&quot;sha3_256&quot;). See HASHING NOTE below.
+6. FIX: hybrid fp_element hashes a JSON list, not &quot;a|b|c&quot; text, so a &quot;|&quot;
+        inside an artist/title can no longer make two entries collide.
+7. FIX: key files are created with O_CREAT|O_EXCL and mode 0600 (idea
+        carried from the unreleased classical audit follow-up in
+        /workspace/code/lattice_keeper/v066), and a stored chain that fails
+        verification is refused on start-up instead of being extended.
+8. NOT PORTED: the v0.65 Node.js bridge generator is not part of v0.66;
+        a Node bridge would need an ML-DSA verifier. Use v0.65&#x27;s bridge for
+        classical-only needs. v0.65 had no Guardian policy filter in this
+        file, so none is carried forward here.
+
+v0.65 CHANGELOG (kept for history): patch_id inside the signed message
+(sigv2); /api/chain verified before serving; CORS allowlist; explicit
+lineage map; strict Fp.from_hex; implementation_status vs release_approved.
+
+HASHING NOTE: SHA-256 is kept. Quantum computers attack hashes only with
+Grover&#x27;s search, which turns 256-bit collision/preimage security into about
+128-bit post-quantum security (preimage) - still far beyond reach. So
+SHA-256 does NOT need replacing. SHA3-256 (different internal design) is
+offered as an option for people who want a second family; it is no stronger
+against quantum attack, just different. The chosen hash is written into the
+signed message, so it cannot be swapped silently.
+
+WHAT IS STILL CLASSICAL: Ed25519 (half of every hybrid signature) is broken
+by a large quantum computer; the hybrid stays safe only because ML-DSA-65
+must also pass. Legacy v0.65 entries are Ed25519-only forever. The Pallas
+field helpers (Fp) are not cryptographic protection, only a carried format.
+&quot;&quot;&quot;
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import os
+import re
+import sys
+import tempfile
+import time
+from dataclasses import asdict, dataclass, field, fields
+from pathlib import Path
+from typing import Callable, Dict, List, Optional, Tuple
+
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import (
+    Ed25519PrivateKey,
+    Ed25519PublicKey,
+)
+
+# ============================================================================
+# Constants and lineage
+# ============================================================================
+
+GENESIS_ANCHOR = &quot;fd0adf90&quot;
+PATCH_VERSION = &quot;v0.66&quot;
+PATCH_ID = &quot;e6a3b91c&quot;
+PARENT_PATCH = &quot;b3d8f407&quot;
+
+SIG_VERSION_LEGACY = &quot;sigv2&quot;            # v0.65, Ed25519 only
+SIG_VERSION_HYBRID = &quot;sigv3-hybrid&quot;     # v0.66, Ed25519 + ML-DSA-65
+ALG_ID_HYBRID = &quot;Ed25519+ML-DSA-65&quot;
+CHAIN_FORMAT = &quot;lattice-keeper-chain/v0.66&quot;
+LEGACY_LABEL = &quot;classical only, not post-quantum&quot;
+
+ED25519_SIG_SIZE = 64
+ED25519_PK_SIZE = 32
+MLDSA65_PK_SIZE = 1952      # FIPS 204 ML-DSA-65
+MLDSA65_SK_SIZE = 4032
+MLDSA65_SIG_SIZE = 3309
+
+SUPPORTED_HASHES: Dict[str, Callable[..., &quot;hashlib._Hash&quot;]] = {
+    &quot;sha256&quot;: hashlib.sha256,
+    &quot;sha3_256&quot;: hashlib.sha3_256,
+}
+DEFAULT_HASH = &quot;sha256&quot;
+
+KNOWN_PATCH_IDS = {
+    &quot;fd0adf90&quot;, &quot;8a61c3b2&quot;, &quot;9f4a7e1d&quot;, &quot;4b1e9c02&quot;, &quot;7c2f5e13&quot;,
+    &quot;b3d8f407&quot;, &quot;e6a3b91c&quot;,
+}
+LINEAGE: Dict[str, str] = {
+    &quot;8a61c3b2&quot;: &quot;fd0adf90&quot;,
+    &quot;9f4a7e1d&quot;: &quot;8a61c3b2&quot;,
+    &quot;4b1e9c02&quot;: &quot;9f4a7e1d&quot;,
+    &quot;7c2f5e13&quot;: &quot;4b1e9c02&quot;,
+    &quot;b3d8f407&quot;: &quot;7c2f5e13&quot;,
+    &quot;e6a3b91c&quot;: &quot;b3d8f407&quot;,
+}
+
+PALLAS_P_LIMBS = (
+    0x992D30ED00000001, 0x224698FC094CF91B,
+    0x0000000000000000, 0x4000000000000000,
+)
+PALLAS_P_HEX = (
+    &quot;40000000000000000000000000000000&quot;
+    &quot;224698fc094cf91b&quot;
+    &quot;992d30ed00000001&quot;
+)
+
+DEFAULT_CHAIN_FILE = Path(os.getenv(&quot;LK_CHAIN_FILE&quot;, &quot;./broadcast_chain.json&quot;))
+DEFAULT_ED_KEY_FILE = Path(os.getenv(&quot;LK_KEY_FILE&quot;, &quot;./keeper.key&quot;))
+DEFAULT_PQ_KEY_FILE = Path(os.getenv(&quot;LK_PQ_KEY_FILE&quot;, &quot;./keeper_mldsa65.key&quot;))
+
+_HEX_RE = re.compile(r&quot;^[0-9a-f]*$&quot;)
+_FP_HEX_RE = re.compile(r&quot;^(?:0x)?[0-9a-fA-F]{1,64}$&quot;)
+_PATCH_RE = re.compile(r&quot;^[0-9a-f]{8}$&quot;)
+
+
+def _hasher(hash_alg: str):
+    try:
+        return SUPPORTED_HASHES[hash_alg]
+    except KeyError:
+        raise ValueError(f&quot;unsupported hash_alg {hash_alg!r}; &quot;
+                         f&quot;choose one of {sorted(SUPPORTED_HASHES)}&quot;) from None
+
+
+def _h(hash_alg: str, data: bytes) -&gt; bytes:
+    return _hasher(hash_alg)(data).digest()
+
+
+def genesis_head(genesis: str = GENESIS_ANCHOR) -&gt; str:
+    &quot;&quot;&quot;Chain head before any entry. Always SHA-256 (v0.65 compatible).&quot;&quot;&quot;
+    return hashlib.sha256(genesis.encode(&quot;utf-8&quot;)).hexdigest()
+
+
+# ============================================================================
+# ML-DSA-65 backends (real FIPS 204 only; never faked)
+# ============================================================================
+
+class PQUnavailableError(RuntimeError):
+    &quot;&quot;&quot;No genuine ML-DSA-65 library could be loaded. Nothing is faked.&quot;&quot;&quot;
+
+
+class _OqsBackend:
+    &quot;&quot;&quot;liboqs (C library) through liboqs-python. Preferred: fast.&quot;&quot;&quot;
+
+    def __init__(self):
+        # liboqs-python silently git-clones and builds liboqs on import when it
+        # cannot find the shared library. Do not let a signing tool do that:
+        # look first, and fall back to dilithium-py instead.
+        import ctypes.util
+        search = [Path(os.environ.get(&quot;OQS_INSTALL_PATH&quot;, Path.home() / &quot;_oqs&quot;)) / sub
+                  for sub in (&quot;lib&quot;, &quot;lib64&quot;)]
+        if not (any(d.is_dir() and any(d.glob(&quot;liboqs*&quot;)) for d in search)
+                or ctypes.util.find_library(&quot;oqs&quot;)):
+            raise PQUnavailableError(&quot;liboqs shared library not found (not auto-building)&quot;)
+        import oqs
+        if &quot;ML-DSA-65&quot; not in oqs.get_enabled_sig_mechanisms():
+            raise PQUnavailableError(&quot;liboqs has no ML-DSA-65 enabled&quot;)
+        self._oqs = oqs
+        self.name = (f&quot;liboqs-python {oqs.oqs_python_version()} &quot;
+                     f&quot;(liboqs {oqs.oqs_version()}) ML-DSA-65&quot;)
+
+    def keygen(self) -&gt; Tuple[bytes, bytes]:
+        with self._oqs.Signature(&quot;ML-DSA-65&quot;) as signer:
+            pk = signer.generate_keypair()
+            return bytes(pk), bytes(signer.export_secret_key())
+
+    def sign(self, sk: bytes, message: bytes) -&gt; bytes:
+        with self._oqs.Signature(&quot;ML-DSA-65&quot;, secret_key=sk) as signer:
+            return bytes(signer.sign(message))
+
+    def verify(self, pk: bytes, message: bytes, sig: bytes) -&gt; bool:
+        try:
+            with self._oqs.Signature(&quot;ML-DSA-65&quot;) as verifier:
+                return bool(verifier.verify(message, sig, pk))
+        except Exception:
+            return False
+
+
+class _DilithiumPyBackend:
+    &quot;&quot;&quot;dilithium-py (pure Python FIPS 204). Same library Jay&#x27;s toroidal
+    package uses. Slower, but byte-compatible with liboqs.&quot;&quot;&quot;
+
+    def __init__(self):
+        from dilithium_py.ml_dsa import ML_DSA_65
+        self._dsa = ML_DSA_65
+        self.name = &quot;dilithium-py (pure Python) ML-DSA-65&quot;
+
+    def keygen(self) -&gt; Tuple[bytes, bytes]:
+        pk, sk = self._dsa.keygen()
+        return bytes(pk), bytes(sk)
+
+    def sign(self, sk: bytes, message: bytes) -&gt; bytes:
+        return bytes(self._dsa.sign(sk, message))
+
+    def verify(self, pk: bytes, message: bytes, sig: bytes) -&gt; bool:
+        try:
+            return bool(self._dsa.verify(pk, message, sig))
+        except Exception:
+            return False
+
+
+def load_mldsa_backend(prefer: Optional[str] = None):
+    &quot;&quot;&quot;prefer: &#x27;liboqs&#x27; | &#x27;dilithium-py&#x27; | None (env LK_PQ_BACKEND, else
+    liboqs first then dilithium-py). Raises PQUnavailableError if neither
+    works; there is deliberately NO fallback that skips post-quantum.&quot;&quot;&quot;
+    prefer = prefer or os.getenv(&quot;LK_PQ_BACKEND&quot;) or None
+    order = {&quot;liboqs&quot;: [_OqsBackend], &quot;dilithium-py&quot;: [_DilithiumPyBackend]}.get(
+        prefer or &quot;&quot;, [_OqsBackend, _DilithiumPyBackend])
+    errors = []
+    for factory in order:
+        try:
+            return factory()
+        except BaseException as exc:  # oqs may raise RuntimeError/SystemExit
+            if isinstance(exc, KeyboardInterrupt):
+                raise
+            errors.append(f&quot;{factory.__name__}: {type(exc).__name__}: {exc}&quot;)
+    raise PQUnavailableError(
+        &quot;No ML-DSA-65 library available (install liboqs-python with the &quot;
+        &quot;liboqs shared library, or `pip install dilithium-py`). &quot; + &quot; | &quot;.join(errors))
+
+
+# ============================================================================
+# Pallas field helper (carried from v0.65, hash is now selectable)
+# ============================================================================
+
+def compare_limbs(a, b) -&gt; int:
+    for index in range(3, -1, -1):
+        if a[index] &gt; b[index]:
+            return 1
+        if a[index] &lt; b[index]:
+            return -1
+    return 0
+
+
+def sub_limbs(a, b):
+    borrow = 0
+    result = []
+    for index in range(4):
+        difference = a[index] - b[index] - borrow
+        if difference &lt; 0:
+            difference += 1 &lt;&lt; 64
+            borrow = 1
+        else:
+            borrow = 0
+        result.append(difference &amp; 0xFFFFFFFFFFFFFFFF)
+    return tuple(result), borrow
+
+
+@dataclass
+class Fp:
+    limbs: Tuple[int, int, int, int]
+
+    def __post_init__(self):
+        if len(self.limbs) != 4 or not all(0 &lt;= v &lt; (1 &lt;&lt; 64) for v in self.limbs):
+            raise ValueError(&quot;Fp requires four unsigned 64-bit limbs&quot;)
+        limbs = list(self.limbs)
+        while compare_limbs(tuple(limbs), PALLAS_P_LIMBS) &gt;= 0:
+            limbs = list(sub_limbs(tuple(limbs), PALLAS_P_LIMBS)[0])
+        object.__setattr__(self, &quot;limbs&quot;, tuple(limbs))
+
+    def to_hex(self) -&gt; str:
+        return &quot;&quot;.join(f&quot;{v:016x}&quot; for v in reversed(self.limbs))
+
+    @classmethod
+    def from_bytes_hash(cls, data: bytes, hash_alg: str = DEFAULT_HASH) -&gt; &quot;Fp&quot;:
+        digest = _h(hash_alg, data)
+        return cls(tuple(int.from_bytes(digest[i * 8:(i + 1) * 8], &quot;little&quot;) for i in range(4)))
+
+
+def validate_pallas_limbs(limbs) -&gt; bool:
+    try:
+        return &quot;&quot;.join(f&quot;{v:016x}&quot; for v in reversed(tuple(limbs))) == PALLAS_P_HEX
+    except (TypeError, ValueError):
+        return False
+
+
+def verify_genesis_anchor(patch_id: str, anchor: str) -&gt; bool:
+    return anchor == GENESIS_ANCHOR and patch_id in KNOWN_PATCH_IDS
+
+
+def verify_lineage(patch_id: str, parent_id: str) -&gt; bool:
+    return LINEAGE.get(patch_id) == parent_id
+
+
+# ============================================================================
+# Canonical messages and hashes
+# ============================================================================
+
+def _fp_hex_legacy(artist, title, timestamp, genesis, previous_hash) -&gt; str:
+    &quot;&quot;&quot;v0.65 formula (SHA-256, &#x27;|&#x27;-joined). Legacy verification only.&quot;&quot;&quot;
+    data = f&quot;{artist}|{title}|{timestamp}|{genesis}|{previous_hash}&quot;
+    return Fp.from_bytes_hash(data.encode(&quot;utf-8&quot;), &quot;sha256&quot;).to_hex()
+
+
+def _fp_hex_hybrid(artist, title, timestamp, genesis, previous_hash, hash_alg) -&gt; str:
+    data = json.dumps([artist, title, timestamp, genesis, previous_hash],
+                      separators=(&quot;,&quot;, &quot;:&quot;), ensure_ascii=True)
+    return Fp.from_bytes_hash(data.encode(&quot;utf-8&quot;), hash_alg).to_hex()
+
+
+def _legacy_message(fp_hex, genesis, previous_hash, patch_id) -&gt; bytes:
+    return f&quot;{SIG_VERSION_LEGACY}|{fp_hex}|{genesis}|{previous_hash}|{patch_id}&quot;.encode(&quot;utf-8&quot;)
+
+
+def _legacy_chain_hash(previous_hash, signature, artist, title, timestamp) -&gt; str:
+    return hashlib.sha256(
+        f&quot;{previous_hash}|{signature}|{artist}|{title}|{timestamp}&quot;.encode(&quot;utf-8&quot;)).hexdigest()
+
+
+def key_fingerprint(public_key: bytes) -&gt; str:
+    &quot;&quot;&quot;SHA-256 of a public key (always SHA-256, whatever hash_alg is).&quot;&quot;&quot;
+    return hashlib.sha256(public_key).hexdigest()
+
+
+def hybrid_message(hash_alg, fp_hex, genesis, previous_hash, patch_id,
+                   ed_fpr, pq_fpr) -&gt; bytes:
+    &quot;&quot;&quot;The ONE message both Ed25519 and ML-DSA-65 sign for an entry.
+    It names the algorithm pair, so removing a signature (a downgrade)
+    changes what the remaining signature must have signed.&quot;&quot;&quot;
+    for name, value, rx in ((&quot;fp&quot;, fp_hex, _HEX_RE), (&quot;prev&quot;, previous_hash, _HEX_RE),
+                            (&quot;ed_fpr&quot;, ed_fpr, _HEX_RE), (&quot;pq_fpr&quot;, pq_fpr, _HEX_RE)):
+        if not isinstance(value, str) or not rx.fullmatch(value):
+            raise ValueError(f&quot;invalid {name} in signing message&quot;)
+    if not _PATCH_RE.fullmatch(patch_id) or not re.fullmatch(r&quot;[0-9a-f]{8}&quot;, genesis):
+        raise ValueError(&quot;invalid patch_id/genesis in signing message&quot;)
+    _hasher(hash_alg)
+    return &quot;|&quot;.join([&quot;LK66&quot;, SIG_VERSION_HYBRID, ALG_ID_HYBRID, hash_alg, fp_hex,
+                     genesis, previous_hash, patch_id, ed_fpr, pq_fpr]).encode(&quot;ascii&quot;)
+
+
+def hybrid_chain_hash(hash_alg, previous_hash, ed_sig, pq_sig, artist, title, timestamp) -&gt; str:
+    &quot;&quot;&quot;Chain hash commits to BOTH signatures, so removing either one also
+    breaks the link to every later entry.&quot;&quot;&quot;
+    data = json.dumps([&quot;LK66-chain&quot;, SIG_VERSION_HYBRID, previous_hash, ed_sig, pq_sig,
+                       artist, title, timestamp], separators=(&quot;,&quot;, &quot;:&quot;), ensure_ascii=True)
+    return _h(hash_alg, data.encode(&quot;utf-8&quot;)).hex()
+
+
+def checkpoint_message(cp: Dict, ed_fpr: str, pq_fpr: str) -&gt; bytes:
+    return &quot;|&quot;.join([
+        &quot;LK66&quot;, &quot;checkpoint&quot;, SIG_VERSION_HYBRID, ALG_ID_HYBRID, cp[&quot;hash_alg&quot;],
+        cp[&quot;genesis_anchor&quot;], cp[&quot;patch_id&quot;], str(cp[&quot;tree_size&quot;]), cp[&quot;merkle_root&quot;],
+        cp[&quot;head_hash&quot;], str(cp[&quot;legacy_entries&quot;]), str(cp[&quot;hybrid_entries&quot;]),
+        str(cp[&quot;timestamp&quot;]), ed_fpr, pq_fpr,
+    ]).encode(&quot;ascii&quot;)
+
+
+# ============================================================================
+# Merkle tree (RFC 6962 / RFC 9162 style, domain-separated)
+# ============================================================================
+
+def _leaf_hash(hash_alg: str, data: bytes) -&gt; bytes:
+    return _h(hash_alg, b&quot;\x00&quot; + data)
+
+
+def _node_hash(hash_alg: str, left: bytes, right: bytes) -&gt; bytes:
+    return _h(hash_alg, b&quot;\x01&quot; + left + right)
+
+
+def _split(n: int) -&gt; int:
+    k = 1
+    while k * 2 &lt; n:
+        k *= 2
+    return k
+
+
+def _merkle_from_leafhashes(hash_alg: str, hashes: List[bytes]) -&gt; bytes:
+    if not hashes:
+        return _h(hash_alg, b&quot;&quot;)
+    if len(hashes) == 1:
+        return hashes[0]
+    k = _split(len(hashes))
+    return _node_hash(hash_alg, _merkle_from_leafhashes(hash_alg, hashes[:k]),
+                      _merkle_from_leafhashes(hash_alg, hashes[k:]))
+
+
+def merkle_root(hash_alg: str, leaves: List[bytes]) -&gt; bytes:
+    return _merkle_from_leafhashes(hash_alg, [_leaf_hash(hash_alg, d) for d in leaves])
+
+
+def _audit_path(hash_alg: str, index: int, hashes: List[bytes]) -&gt; List[bytes]:
+    if len(hashes) == 1:
+        return []
+    k = _split(len(hashes))
+    if index &lt; k:
+        return _audit_path(hash_alg, index, hashes[:k]) + [_merkle_from_leafhashes(hash_alg, hashes[k:])]
+    return _audit_path(hash_alg, index - k, hashes[k:]) + [_merkle_from_leafhashes(hash_alg, hashes[:k])]
+
+
+def merkle_inclusion_proof(hash_alg: str, leaves: List[bytes], index: int) -&gt; List[str]:
+    if not 0 &lt;= index &lt; len(leaves):
+        raise IndexError(&quot;leaf index out of range&quot;)
+    hashes = [_leaf_hash(hash_alg, d) for d in leaves]
+    return [p.hex() for p in _audit_path(hash_alg, index, hashes)]
+
+
+def verify_merkle_inclusion(hash_alg: str, leaf: bytes, index: int, tree_size: int,
+                            path: List[str], root_hex: str) -&gt; bool:
+    &quot;&quot;&quot;RFC 9162 section 2.1.3.2 verification.&quot;&quot;&quot;
+    try:
+        if index &lt; 0 or index &gt;= tree_size:
+            return False
+        fn, sn = index, tree_size - 1
+        r = _leaf_hash(hash_alg, leaf)
+        for p_hex in path:
+            p = bytes.fromhex(p_hex)
+            if sn == 0:
+                return False
+            if (fn &amp; 1) or fn == sn:
+                r = _node_hash(hash_alg, p, r)
+                if not (fn &amp; 1):
+                    while not (fn &amp; 1) and fn != 0:
+                        fn &gt;&gt;= 1
+                        sn &gt;&gt;= 1
+            else:
+                r = _node_hash(hash_alg, r, p)
+            fn &gt;&gt;= 1
+            sn &gt;&gt;= 1
+        return sn == 0 and r.hex() == root_hex
+    except (ValueError, TypeError):
+        return False
+
+
+# ============================================================================
+# Key management (private keys: 0600, created exclusively, never logged)
+# ============================================================================
+
+def _check_key_permissions(path: Path) -&gt; None:
+    if os.name != &quot;posix&quot;:
+        return
+    mode = path.stat().st_mode &amp; 0o777
+    if mode &amp; 0o077:
+        raise PermissionError(f&quot;{path} has permissions 0o{mode:03o}; private key must not be &quot;
+                              f&quot;group/world accessible. Run: chmod 600 {path}&quot;)
+
+
+def _write_new_secret(path: Path, raw: bytes) -&gt; None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        with os.fdopen(fd, &quot;wb&quot;) as handle:
+            handle.write(raw)
+            handle.flush()
+            os.fsync(handle.fileno())
+    except BaseException:
+        try:
+            path.unlink()
+        except OSError:
+            pass
+        raise
+    if os.name == &quot;posix&quot; and (path.stat().st_mode &amp; 0o077):
+        path.unlink()
+        raise PermissionError(f&quot;could not create {path} with private permissions&quot;)
+
+
+def load_or_create_ed25519(path: Path) -&gt; Ed25519PrivateKey:
+    if path.exists():
+        _check_key_permissions(path)
+        raw = path.read_bytes()
+        if len(raw) != 32:
+            raise ValueError(f&quot;{path} must contain exactly 32 raw private-key bytes&quot;)
+        return Ed25519PrivateKey.from_private_bytes(raw)
+    key = Ed25519PrivateKey.generate()
+    _write_new_secret(path, key.private_bytes(
+        serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption()))
+    logging.info(&quot;[Key] Generated new Ed25519 keypair at %s&quot;, path)
+    return key
+
+
+def load_or_create_mldsa(path: Path, backend) -&gt; Tuple[bytes, bytes]:
+    &quot;&quot;&quot;Returns (public_key, secret_key). Secret key file is 4032 raw bytes
+    (0600); the public key lives beside it as &lt;name&gt;.pub (1952 bytes).&quot;&quot;&quot;
+    pub_path = path.with_suffix(path.suffix + &quot;.pub&quot;)
+    if path.exists():
+        _check_key_permissions(path)
+        sk = path.read_bytes()
+        if len(sk) != MLDSA65_SK_SIZE:
+            raise ValueError(f&quot;{path} must contain exactly {MLDSA65_SK_SIZE} ML-DSA-65 secret-key bytes&quot;)
+        if not pub_path.exists():
+            raise FileNotFoundError(f&quot;{pub_path} is missing (ML-DSA-65 public key)&quot;)
+        pk = pub_path.read_bytes()
+        if len(pk) != MLDSA65_PK_SIZE:
+            raise ValueError(f&quot;{pub_path} must be {MLDSA65_PK_SIZE} bytes&quot;)
+        return pk, sk
+    if pub_path.exists():
+        raise FileExistsError(f&quot;{pub_path} exists without {path}; refusing to overwrite&quot;)
+    pk, sk = backend.keygen()
+    _write_new_secret(path, sk)
+    pub_path.write_bytes(pk)
+    logging.info(&quot;[Key] Generated new ML-DSA-65 keypair at %s&quot;, path)
+    return pk, sk
+
+
+# ============================================================================
+# Proof entry
+# ============================================================================
+
+@dataclass
+class BroadcastProof:
+    &quot;&quot;&quot;One log entry. Hybrid (sigv3-hybrid) or legacy (sigv2, v0.65).&quot;&quot;&quot;
+    title: str
+    artist: str
+    timestamp: int
+    fp_element: str
+    prev_hash: str
+    proof_chain_hash: str
+    genesis_anchor: str
+    patch_id: str
+    sig_version: str = SIG_VERSION_HYBRID
+    # hybrid fields
+    alg_id: Optional[str] = ALG_ID_HYBRID
+    hash_alg: Optional[str] = DEFAULT_HASH
+    ed25519_pk_fpr: Optional[str] = None
+    mldsa65_pk_fpr: Optional[str] = None
+    ed25519_signature: Optional[str] = None
+    mldsa65_signature: Optional[str] = None
+    # legacy (v0.65) fields
+    signature: Optional[str] = None
+    public_key: Optional[str] = None
+    sig_alg: Optional[str] = None
+
+    @property
+    def is_legacy(self) -&gt; bool:
+        return self.sig_version == SIG_VERSION_LEGACY
+
+    def to_dict(self) -&gt; Dict:
+        d = asdict(self)
+        if self.is_legacy:
+            keep = (&quot;title&quot;, &quot;artist&quot;, &quot;timestamp&quot;, &quot;fp_element&quot;, &quot;signature&quot;, &quot;public_key&quot;,
+                    &quot;prev_hash&quot;, &quot;proof_chain_hash&quot;, &quot;genesis_anchor&quot;, &quot;patch_id&quot;,
+                    &quot;sig_version&quot;, &quot;sig_alg&quot;)
+        else:
+            keep = tuple(k for k in d if k not in (&quot;signature&quot;, &quot;public_key&quot;, &quot;sig_alg&quot;))
+        return {k: d[k] for k in keep}
+
+    @classmethod
+    def from_dict(cls, data: Dict) -&gt; &quot;BroadcastProof&quot;:
+        if not isinstance(data, dict):
+            raise ValueError(&quot;entry must be an object&quot;)
+        known = {f.name for f in fields(cls)}
+        extra = set(data) - known
+        if extra:
+            raise ValueError(f&quot;unknown entry fields: {sorted(extra)}&quot;)
+        version = data.get(&quot;sig_version&quot;)
+        if version not in (SIG_VERSION_LEGACY, SIG_VERSION_HYBRID):
+            raise ValueError(f&quot;unsupported sig_version {version!r}&quot;)
+        values = dict(data)
+        if version == SIG_VERSION_LEGACY:
+            values.setdefault(&quot;sig_alg&quot;, &quot;Ed25519&quot;)
+            values[&quot;alg_id&quot;] = None
+            values[&quot;hash_alg&quot;] = None
+        required = [&quot;title&quot;, &quot;artist&quot;, &quot;timestamp&quot;, &quot;fp_element&quot;, &quot;prev_hash&quot;,
+                    &quot;proof_chain_hash&quot;, &quot;genesis_anchor&quot;, &quot;patch_id&quot;]
+        missing = [k for k in required if k not in values]
+        if missing:
+            raise ValueError(f&quot;entry missing fields: {missing}&quot;)
+        return cls(**values)
+
+    def to_metadata(self) -&gt; Dict:
+        meta = {&quot;song&quot;: f&quot;{self.artist} - {self.title}&quot;,
+                &quot;X-Lattice-Fp&quot;: self.fp_element[:16],
+                &quot;X-Lattice-Chain&quot;: self.proof_chain_hash[:16],
+                &quot;X-Lattice-Genesis&quot;: self.genesis_anchor,
+                &quot;X-Lattice-Timestamp&quot;: str(self.timestamp),
+                &quot;X-Lattice-PatchId&quot;: self.patch_id,
+                &quot;X-Lattice-SigVersion&quot;: self.sig_version}
+        if self.is_legacy:
+            meta.update({&quot;X-Lattice-Signature&quot;: self.signature or &quot;&quot;,
+                         &quot;X-Lattice-PublicKey&quot;: self.public_key or &quot;&quot;,
+                         &quot;X-Lattice-SigAlg&quot;: f&quot;Ed25519 ({LEGACY_LABEL})&quot;})
+        else:
+            meta.update({&quot;X-Lattice-SigAlg&quot;: self.alg_id or &quot;&quot;,
+                         &quot;X-Lattice-HashAlg&quot;: self.hash_alg or &quot;&quot;,
+                         &quot;X-Lattice-EdSig&quot;: (self.ed25519_signature or &quot;&quot;)[:32],
+                         &quot;X-Lattice-PQSig&quot;: (self.mldsa65_signature or &quot;&quot;)[:32]})
+        return meta
+
+
+# ============================================================================
+# Results
+# ============================================================================
+
+@dataclass
+class VerifyResult:
+    ok: bool
+    reason: str
+    status: str = &quot;&quot;                      # machine-readable label
+    index: Optional[int] = None           # failing entry, if any
+    failed_algorithms: List[str] = field(default_factory=list)
+    hybrid_entries: int = 0
+    legacy_entries: int = 0
+    post_quantum: bool = False            # True only if EVERY entry is hybrid
+    notes: List[str] = field(default_factory=list)
+
+    def __iter__(self):                   # allows: ok, reason = result
+        return iter((self.ok, self.reason))
+
+    def __bool__(self):
+        return self.ok
+
+
+class TrustedKeys:
+    &quot;&quot;&quot;Public keys the verifier trusts. Never read from the log itself.&quot;&quot;&quot;
+
+    def __init__(self, ed25519_pk: bytes, mldsa65_pk: Optional[bytes], backend=None):
+        if len(ed25519_pk) != ED25519_PK_SIZE:
+            raise ValueError(&quot;Ed25519 public key must be 32 bytes&quot;)
+        if mldsa65_pk is not None and len(mldsa65_pk) != MLDSA65_PK_SIZE:
+            raise ValueError(f&quot;ML-DSA-65 public key must be {MLDSA65_PK_SIZE} bytes&quot;)
+        self.ed25519_pk = ed25519_pk
+        self.mldsa65_pk = mldsa65_pk
+        self.backend = backend
+        self.ed_fpr = key_fingerprint(ed25519_pk)
+        self.pq_fpr = key_fingerprint(mldsa65_pk) if mldsa65_pk else &quot;&quot;
+
+
+def _verify_dual(message: bytes, ed_sig_hex: Optional[str], pq_sig_hex: Optional[str],
+                 keys: TrustedKeys) -&gt; VerifyResult:
+    &quot;&quot;&quot;Both signatures must verify over `message`. The result says exactly
+    which algorithm failed (or was missing).&quot;&quot;&quot;
+    failed: List[str] = []
+    reasons: List[str] = []
+
+    if not ed_sig_hex and not pq_sig_hex:
+        return VerifyResult(False, &quot;both signatures missing&quot;, &quot;BOTH_MISSING&quot;,
+                            failed_algorithms=[&quot;Ed25519&quot;, &quot;ML-DSA-65&quot;])
+    if ed_sig_hex and not pq_sig_hex:
+        return VerifyResult(
+            False, &quot;DOWNGRADE DETECTED: ML-DSA-65 signature is missing from an entry that &quot;
+                   f&quot;declares {ALG_ID_HYBRID}; Ed25519 alone is not accepted as hybrid&quot;,
+            &quot;DOWNGRADE_PQ_STRIPPED&quot;, failed_algorithms=[&quot;ML-DSA-65&quot;])
+    if pq_sig_hex and not ed_sig_hex:
+        return VerifyResult(False, &quot;Ed25519 signature is missing from a hybrid entry&quot;,
+                            &quot;ED25519_MISSING&quot;, failed_algorithms=[&quot;Ed25519&quot;])
+
+    # Ed25519
+    ed_ok = False
+    try:
+        raw = bytes.fromhex(ed_sig_hex)
+        if len(raw) != ED25519_SIG_SIZE:
+            raise ValueError(f&quot;wrong size {len(raw)}&quot;)
+        Ed25519PublicKey.from_public_bytes(keys.ed25519_pk).verify(raw, message)
+        ed_ok = True
+    except (ValueError, InvalidSignature) as exc:
+        failed.append(&quot;Ed25519&quot;)
+        reasons.append(f&quot;Ed25519 signature INVALID ({type(exc).__name__})&quot;)
+
+    # ML-DSA-65
+    pq_ok = False
+    if keys.mldsa65_pk is None or keys.backend is None:
+        failed.append(&quot;ML-DSA-65&quot;)
+        reasons.append(&quot;ML-DSA-65 cannot be checked (no public key or library); not accepted&quot;)
+    else:
+        try:
+            raw = bytes.fromhex(pq_sig_hex)
+        except ValueError:
+            raw = b&quot;&quot;
+        if len(raw) != MLDSA65_SIG_SIZE:
+            failed.append(&quot;ML-DSA-65&quot;)
+            reasons.append(f&quot;ML-DSA-65 signature INVALID (size {len(raw)} != {MLDSA65_SIG_SIZE})&quot;)
+        elif keys.backend.verify(keys.mldsa65_pk, message, raw):
+            pq_ok = True
+        else:
+            failed.append(&quot;ML-DSA-65&quot;)
+            reasons.append(&quot;ML-DSA-65 signature INVALID&quot;)
+
+    if ed_ok and pq_ok:
+        return VerifyResult(True, &quot;both signatures valid (Ed25519 + ML-DSA-65)&quot;, &quot;HYBRID_VALID&quot;)
+    which = &quot; and &quot;.join(failed)
+    status = &quot;BOTH_INVALID&quot; if len(failed) == 2 else f&quot;{failed[0].replace(&#x27;-&#x27;, &#x27;&#x27;).upper()}_INVALID&quot;
+    other = (&quot;ML-DSA-65&quot; if &quot;Ed25519&quot; in failed else &quot;Ed25519&quot;)
+    suffix = &quot;&quot; if len(failed) == 2 else f&quot;; {other} passed&quot;
+    return VerifyResult(False, f&quot;HYBRID FAILED - {which} failed: &quot; + &quot;; &quot;.join(reasons) + suffix,
+                        status, failed_algorithms=failed)
+
+
+# ============================================================================
+# Chain store
+# ============================================================================
+
+class ChainStore:
+    def __init__(self, path: Path = DEFAULT_CHAIN_FILE):
+        self.path = Path(path)
+
+    def load(self) -&gt; Dict:
+        if not self.path.exists():
+            return {}
+        try:
+            data = json.loads(self.path.read_text(encoding=&quot;utf-8&quot;))
+            if not isinstance(data, dict) or not isinstance(data.get(&quot;chain&quot;, []), list):
+                raise ValueError(&quot;chain file must be an object with a &#x27;chain&#x27; list&quot;)
+            return data
+        except (OSError, ValueError) as exc:
+            raise RuntimeError(f&quot;Failed to load chain {self.path}: {exc}&quot;) from exc
+
+    def save(self, state: Dict) -&gt; None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+                mode=&quot;w&quot;, encoding=&quot;utf-8&quot;, dir=self.path.parent,
+                prefix=f&quot;.{self.path.name}.&quot;, suffix=&quot;.tmp&quot;, delete=False) as handle:
+            tmp = Path(handle.name)
+            json.dump(state, handle, indent=2)
+            handle.write(&quot;\n&quot;)
+            handle.flush()
+            os.fsync(handle.fileno())
+        try:
+            os.replace(tmp, self.path)
+        finally:
+            try:
+                tmp.unlink()
+            except FileNotFoundError:
+                pass
+
+
+class MemoryStore:
+    &quot;&quot;&quot;In-memory store for tests and benchmarks.&quot;&quot;&quot;
+    def __init__(self):
+        self.state: Dict = {}
+    def load(self) -&gt; Dict:
+        return json.loads(json.dumps(self.state)) if self.state else {}
+    def save(self, state: Dict) -&gt; None:
+        self.state = json.loads(json.dumps(state))
+
+
+# ============================================================================
+# Verification of a whole log (works on raw dicts; needs only public keys)
+# ============================================================================
+
+def verify_entry(entry: BroadcastProof, keys: TrustedKeys, chain_hash_alg: str,
+                 allow_legacy: bool = False) -&gt; VerifyResult:
+    if entry.is_legacy:
+        return _verify_legacy_entry(entry, keys, allow_legacy)
+
+    if entry.alg_id != ALG_ID_HYBRID:
+        return VerifyResult(False, f&quot;algorithm id {entry.alg_id!r} is not {ALG_ID_HYBRID!r}&quot;,
+                            &quot;ALG_MISMATCH&quot;)
+    if entry.hash_alg not in SUPPORTED_HASHES:
+        return VerifyResult(False, f&quot;unsupported hash_alg {entry.hash_alg!r}&quot;, &quot;HASH_UNSUPPORTED&quot;)
+    if entry.hash_alg != chain_hash_alg:
+        return VerifyResult(False, f&quot;entry hash_alg {entry.hash_alg!r} differs from the chain&#x27;s &quot;
+                                   f&quot;{chain_hash_alg!r}&quot;, &quot;HASH_MISMATCH&quot;)
+    if entry.ed25519_pk_fpr != keys.ed_fpr or entry.mldsa65_pk_fpr != keys.pq_fpr:
+        return VerifyResult(False, &quot;public key fingerprint does not match the trusted keys&quot;,
+                            &quot;KEY_MISMATCH&quot;)
+    fp = _fp_hex_hybrid(entry.artist, entry.title, entry.timestamp, entry.genesis_anchor,
+                        entry.prev_hash, entry.hash_alg)
+    if fp != entry.fp_element:
+        return VerifyResult(False, &quot;fp_element mismatch (entry data was changed)&quot;, &quot;DATA_TAMPERED&quot;)
+    try:
+        message = hybrid_message(entry.hash_alg, fp, entry.genesis_anchor, entry.prev_hash,
+                                 entry.patch_id, entry.ed25519_pk_fpr, entry.mldsa65_pk_fpr)
+    except ValueError as exc:
+        return VerifyResult(False, f&quot;malformed entry: {exc}&quot;, &quot;MALFORMED&quot;)
+    dual = _verify_dual(message, entry.ed25519_signature, entry.mldsa65_signature, keys)
+    if not dual.ok:
+        return dual
+    expected = hybrid_chain_hash(entry.hash_alg, entry.prev_hash, entry.ed25519_signature,
+                                 entry.mldsa65_signature, entry.artist, entry.title, entry.timestamp)
+    if expected != entry.proof_chain_hash:
+        return VerifyResult(False, &quot;proof_chain_hash mismatch&quot;, &quot;CHAIN_HASH_MISMATCH&quot;)
+    if entry.genesis_anchor != GENESIS_ANCHOR:
+        return VerifyResult(False, &quot;genesis_anchor mismatch&quot;, &quot;GENESIS_MISMATCH&quot;)
+    if entry.patch_id not in KNOWN_PATCH_IDS:
+        return VerifyResult(False, f&quot;unknown patch_id {entry.patch_id}&quot;, &quot;PATCH_UNKNOWN&quot;)
+    return VerifyResult(True, &quot;hybrid entry valid (Ed25519 + ML-DSA-65)&quot;, &quot;HYBRID_VALID&quot;,
+                        hybrid_entries=1, post_quantum=True)
+
+
+def _verify_legacy_entry(entry: BroadcastProof, keys: TrustedKeys, allow_legacy: bool) -&gt; VerifyResult:
+    if entry.ed25519_signature or entry.mldsa65_signature or entry.ed25519_pk_fpr \
+            or entry.mldsa65_pk_fpr:
+        return VerifyResult(
+            False, &quot;DOWNGRADE DETECTED: entry is labelled legacy sigv2 but carries hybrid &quot;
+                   &quot;signature fields&quot;, &quot;DOWNGRADE_RELABELLED&quot;, failed_algorithms=[&quot;ML-DSA-65&quot;])
+    if not allow_legacy:
+        return VerifyResult(
+            False, f&quot;legacy v0.65 entry (sigv2, Ed25519 only): {LEGACY_LABEL}. Not accepted as &quot;
+                   &quot;hybrid; pass allow_legacy=True to verify it in legacy mode&quot;,
+            &quot;LEGACY_REFUSED&quot;, failed_algorithms=[&quot;ML-DSA-65&quot;])
+    if entry.sig_alg != &quot;Ed25519&quot;:
+        return VerifyResult(False, &quot;unsupported legacy signature algorithm&quot;, &quot;LEGACY_BAD&quot;)
+    if not entry.signature or len(entry.signature) != 128 or not entry.public_key \
+            or len(entry.public_key) != 64:
+        return VerifyResult(False, &quot;legacy entry has malformed signature/public_key&quot;, &quot;LEGACY_BAD&quot;)
+    if entry.public_key != keys.ed25519_pk.hex():
+        return VerifyResult(False, &quot;legacy public_key does not match the trusted Ed25519 key&quot;,
+                            &quot;KEY_MISMATCH&quot;)
+    fp = _fp_hex_legacy(entry.artist, entry.title, entry.timestamp, entry.genesis_anchor, entry.prev_hash)
+    if fp != entry.fp_element:
+        return VerifyResult(False, &quot;legacy fp_element mismatch (entry data was changed)&quot;, &quot;DATA_TAMPERED&quot;)
+    try:
+        Ed25519PublicKey.from_public_bytes(keys.ed25519_pk).verify(
+            bytes.fromhex(entry.signature),
+            _legacy_message(fp, entry.genesis_anchor, entry.prev_hash, entry.patch_id))
+    except (ValueError, InvalidSignature) as exc:
+        return VerifyResult(False, f&quot;legacy Ed25519 signature INVALID ({type(exc).__name__})&quot;,
+                            &quot;ED25519_INVALID&quot;, failed_algorithms=[&quot;Ed25519&quot;])
+    if _legacy_chain_hash(entry.prev_hash, entry.signature, entry.artist, entry.title,
+                          entry.timestamp) != entry.proof_chain_hash:
+        return VerifyResult(False, &quot;legacy proof_chain_hash mismatch&quot;, &quot;CHAIN_HASH_MISMATCH&quot;)
+    if entry.genesis_anchor != GENESIS_ANCHOR or entry.patch_id not in KNOWN_PATCH_IDS:
+        return VerifyResult(False, &quot;legacy genesis/patch_id mismatch&quot;, &quot;GENESIS_MISMATCH&quot;)
+    return VerifyResult(True, f&quot;legacy entry valid - {LEGACY_LABEL}&quot;, &quot;LEGACY_CLASSICAL_ONLY&quot;,
+                        legacy_entries=1, post_quantum=False)
+
+
+def _entry_leaf(entry: BroadcastProof) -&gt; bytes:
+    return entry.proof_chain_hash.encode(&quot;ascii&quot;)
+
+
+def verify_checkpoint(cp: Dict, keys: TrustedKeys, entries: List[BroadcastProof]) -&gt; VerifyResult:
+    &quot;&quot;&quot;Checkpoint signatures (both) + Merkle root + counts must match the log.&quot;&quot;&quot;
+    try:
+        hash_alg = cp[&quot;hash_alg&quot;]
+        _hasher(hash_alg)
+        size = int(cp[&quot;tree_size&quot;])
+        message = checkpoint_message(cp, keys.ed_fpr, keys.pq_fpr)
+    except (KeyError, ValueError, TypeError) as exc:
+        return VerifyResult(False, f&quot;malformed checkpoint: {exc}&quot;, &quot;CHECKPOINT_MALFORMED&quot;)
+    if cp.get(&quot;sig_version&quot;) != SIG_VERSION_HYBRID or cp.get(&quot;alg_id&quot;) != ALG_ID_HYBRID:
+        return VerifyResult(False, &quot;checkpoint is not labelled sigv3-hybrid / Ed25519+ML-DSA-65 &quot;
+                                   &quot;(downgrade?)&quot;, &quot;CHECKPOINT_DOWNGRADE&quot;)
+    dual = _verify_dual(message, cp.get(&quot;ed25519_signature&quot;), cp.get(&quot;mldsa65_signature&quot;), keys)
+    if not dual.ok:
+        return VerifyResult(False, &quot;checkpoint: &quot; + dual.reason, &quot;CHECKPOINT_&quot; + dual.status,
+                            failed_algorithms=dual.failed_algorithms)
+    if size &gt; len(entries):
+        return VerifyResult(False, f&quot;TRUNCATION DETECTED: checkpoint covers {size} entries but the &quot;
+                                   f&quot;log has only {len(entries)}&quot;, &quot;TRUNCATED&quot;)
+    covered = entries[:size]
+    root = merkle_root(hash_alg, [_entry_leaf(e) for e in covered]).hex()
+    if root != cp[&quot;merkle_root&quot;]:
+        return VerifyResult(False, &quot;checkpoint Merkle root does not match the log entries &quot;
+                                   &quot;(history was altered)&quot;, &quot;ROOT_MISMATCH&quot;)
+    head = covered[-1].proof_chain_hash if covered else genesis_head()
+    legacy = sum(1 for e in covered if e.is_legacy)
+    if head != cp[&quot;head_hash&quot;] or legacy != cp[&quot;legacy_entries&quot;] \
+            or size - legacy != cp[&quot;hybrid_entries&quot;]:
+        return VerifyResult(False, &quot;checkpoint head/legacy counts do not match the log &quot;
+                                   &quot;(possible downgrade)&quot;, &quot;CHECKPOINT_COUNT_MISMATCH&quot;)
+    return VerifyResult(True, &quot;checkpoint valid (both signatures, Merkle root, counts)&quot;,
+                        &quot;CHECKPOINT_VALID&quot;)
+
+
+def verify_log(state: Dict, keys: TrustedKeys, allow_legacy: bool = False) -&gt; VerifyResult:
+    &quot;&quot;&quot;Verify a whole log (v0.66 file, or a v0.65 file which has no
+    &#x27;format&#x27; key). Needs only PUBLIC keys. Nothing is accepted silently:
+    legacy entries need allow_legacy=True and are always labelled.&quot;&quot;&quot;
+    try:
+        entries = [BroadcastProof.from_dict(d) for d in state.get(&quot;chain&quot;, [])]
+    except ValueError as exc:
+        return VerifyResult(False, f&quot;malformed log: {exc}&quot;, &quot;MALFORMED&quot;)
+    is_v065_file = &quot;format&quot; not in state
+    chain_hash_alg = state.get(&quot;hash_alg&quot;, DEFAULT_HASH) if not is_v065_file else DEFAULT_HASH
+    if chain_hash_alg not in SUPPORTED_HASHES:
+        return VerifyResult(False, f&quot;unsupported chain hash_alg {chain_hash_alg!r}&quot;, &quot;HASH_UNSUPPORTED&quot;)
+    if not is_v065_file and state.get(&quot;format&quot;) != CHAIN_FORMAT:
+        return VerifyResult(False, f&quot;unknown log format {state.get(&#x27;format&#x27;)!r}&quot;, &quot;FORMAT_UNKNOWN&quot;)
+
+    expected_prev = genesis_head()
+    seen_hybrid = False
+    legacy_n = hybrid_n = 0
+    for i, e in enumerate(entries):
+        if e.is_legacy and seen_hybrid:
+            return VerifyResult(False, f&quot;DOWNGRADE DETECTED at entry {i}: a legacy (Ed25519-only) &quot;
+                                       &quot;entry appears after a hybrid entry&quot;, &quot;DOWNGRADE_LEGACY_AFTER_HYBRID&quot;,
+                                index=i, failed_algorithms=[&quot;ML-DSA-65&quot;])
+        if e.prev_hash != expected_prev:
+            return VerifyResult(False, f&quot;chain break at entry {i}: prev_hash mismatch&quot;,
+                                &quot;CHAIN_BREAK&quot;, index=i)
+        r = verify_entry(e, keys, chain_hash_alg, allow_legacy)
+        if not r.ok:
+            return VerifyResult(False, f&quot;entry {i} invalid: {r.reason}&quot;, r.status, index=i,
+                                failed_algorithms=r.failed_algorithms)
+        if e.is_legacy:
+            legacy_n += 1
+        else:
+            hybrid_n += 1
+            seen_hybrid = True
+        expected_prev = e.proof_chain_hash
+    if state.get(&quot;current_hash&quot;, expected_prev) != expected_prev and entries:
+        return VerifyResult(False, &quot;stored current_hash does not match the recomputed head&quot;,
+                            &quot;HEAD_MISMATCH&quot;)
+
+    notes: List[str] = []
+    checkpoints = state.get(&quot;checkpoints&quot;, [])
+    for n, cp in enumerate(checkpoints):
+        cr = verify_checkpoint(cp, keys, entries)
+        if not cr.ok:
+            return VerifyResult(False, f&quot;checkpoint {n} invalid: {cr.reason}&quot;, cr.status,
+                                failed_algorithms=cr.failed_algorithms)
+    if checkpoints:
+        notes.append(f&quot;{len(checkpoints)} hybrid-signed checkpoint(s) verified&quot;)
+
+    total = legacy_n + hybrid_n
+    if legacy_n and not hybrid_n:
+        status, post_q = &quot;LEGACY_ONLY_CLASSICAL_NOT_POST_QUANTUM&quot;, False
+        reason = f&quot;{legacy_n} legacy entries valid - {LEGACY_LABEL}&quot;
+    elif legacy_n:
+        status, post_q = &quot;MIXED_LEGACY_PREFIX_PLUS_HYBRID&quot;, False
+        reason = (f&quot;{legacy_n} legacy entries ({LEGACY_LABEL}) + {hybrid_n} hybrid entries &quot;
+                  &quot;(post-quantum); the log as a whole is NOT fully post-quantum&quot;)
+    elif hybrid_n:
+        status, post_q = &quot;HYBRID_VALID&quot;, True
+        reason = f&quot;chain valid ({hybrid_n} hybrid entries, Ed25519 + ML-DSA-65)&quot;
+    else:
+        status, post_q, reason = &quot;EMPTY&quot;, False, &quot;chain is empty&quot;
+    if legacy_n:
+        notes.append(f&quot;legacy entries are {LEGACY_LABEL}&quot;)
+    return VerifyResult(True, reason, status, hybrid_entries=hybrid_n, legacy_entries=legacy_n,
+                        post_quantum=post_q and total &gt; 0, notes=notes)
+
+
+# ============================================================================
+# The keeper (signs, chains, checkpoints)
+# ============================================================================
+
+class SoulForgeBroadcastKeeper:
+    &quot;&quot;&quot;Signs broadcasts with Ed25519 AND ML-DSA-65 (hybrid) and chains them.&quot;&quot;&quot;
+
+    def __init__(self, genesis_anchor: str = GENESIS_ANCHOR, store=None,
+                 ed_key_path: Path = DEFAULT_ED_KEY_FILE,
+                 pq_key_path: Path = DEFAULT_PQ_KEY_FILE,
+                 hash_alg: str = DEFAULT_HASH, backend=None):
+        _hasher(hash_alg)
+        self.genesis_anchor = genesis_anchor
+        self.patch_id = PATCH_ID
+        self.version = PATCH_VERSION
+        self.hash_alg = hash_alg
+        self.backend = backend or load_mldsa_backend()
+
+        self._ed_key = load_or_create_ed25519(Path(ed_key_path))
+        self.ed_pk = self._ed_key.public_key().public_bytes(
+            serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        self.pq_pk, self._pq_sk = load_or_create_mldsa(Path(pq_key_path), self.backend)
+        self.keys = TrustedKeys(self.ed_pk, self.pq_pk, self.backend)
+
+        self.store = store or ChainStore()
+        state = self.store.load()
+        self.chain: List[BroadcastProof] = []
+        self.checkpoints: List[Dict] = []
+        if state.get(&quot;chain&quot;):
+            if &quot;format&quot; in state and state.get(&quot;hash_alg&quot;) and state[&quot;hash_alg&quot;] != hash_alg:
+                raise ValueError(f&quot;chain was started with hash_alg {state[&#x27;hash_alg&#x27;]!r}; &quot;
+                                 f&quot;keeper was asked for {hash_alg!r}&quot;)
+            result = verify_log(state, self.keys, allow_legacy=True)
+            if not result.ok:   # refuse to extend a log that does not verify
+                raise ValueError(f&quot;stored chain failed verification, refusing to start: {result.reason}&quot;)
+            self.chain = [BroadcastProof.from_dict(d) for d in state[&quot;chain&quot;]]
+            self.checkpoints = list(state.get(&quot;checkpoints&quot;, []))
+        self.current_hash = self.chain[-1].proof_chain_hash if self.chain else genesis_head(genesis_anchor)
+
+    # -- signing ------------------------------------------------------------
+    def sign_broadcast(self, title: str, artist: str = &quot;SOUL FORGE&quot;) -&gt; BroadcastProof:
+        timestamp = int(time.time())
+        prev = self.current_hash
+        fp = _fp_hex_hybrid(artist, title, timestamp, self.genesis_anchor, prev, self.hash_alg)
+        ed_fpr, pq_fpr = self.keys.ed_fpr, self.keys.pq_fpr
+        message = hybrid_message(self.hash_alg, fp, self.genesis_anchor, prev, self.patch_id,
+                                 ed_fpr, pq_fpr)
+        ed_sig = self._ed_key.sign(message).hex()                  # same message ...
+        pq_sig = self.backend.sign(self._pq_sk, message).hex()     # ... for both
+        proof = BroadcastProof(
+            title=title, artist=artist, timestamp=timestamp, fp_element=fp, prev_hash=prev,
+            proof_chain_hash=hybrid_chain_hash(self.hash_alg, prev, ed_sig, pq_sig, artist, title, timestamp),
+            genesis_anchor=self.genesis_anchor, patch_id=self.patch_id,
+            sig_version=SIG_VERSION_HYBRID, alg_id=ALG_ID_HYBRID, hash_alg=self.hash_alg,
+            ed25519_pk_fpr=ed_fpr, mldsa65_pk_fpr=pq_fpr,
+            ed25519_signature=ed_sig, mldsa65_signature=pq_sig)
+        self.chain.append(proof)
+        self.current_hash = proof.proof_chain_hash
+        self._save()
+        return proof
+
+    # -- Merkle / checkpoints -------------------------------------------------
+    def merkle_root(self) -&gt; str:
+        return merkle_root(self.hash_alg, [_entry_leaf(e) for e in self.chain]).hex()
+
+    def make_checkpoint(self) -&gt; Dict:
+        &quot;&quot;&quot;Hybrid-signed snapshot: Merkle root + size + head + legacy count.&quot;&quot;&quot;
+        legacy = sum(1 for e in self.chain if e.is_legacy)
+        cp = {&quot;type&quot;: &quot;checkpoint&quot;, &quot;sig_version&quot;: SIG_VERSION_HYBRID, &quot;alg_id&quot;: ALG_ID_HYBRID,
+              &quot;hash_alg&quot;: self.hash_alg, &quot;genesis_anchor&quot;: self.genesis_anchor,
+              &quot;patch_id&quot;: self.patch_id, &quot;tree_size&quot;: len(self.chain),
+              &quot;merkle_root&quot;: self.merkle_root(), &quot;head_hash&quot;: self.current_hash,
+              &quot;legacy_entries&quot;: legacy, &quot;hybrid_entries&quot;: len(self.chain) - legacy,
+              &quot;timestamp&quot;: int(time.time()),
+              &quot;ed25519_pk_fpr&quot;: self.keys.ed_fpr, &quot;mldsa65_pk_fpr&quot;: self.keys.pq_fpr}
+        message = checkpoint_message(cp, self.keys.ed_fpr, self.keys.pq_fpr)
+        cp[&quot;ed25519_signature&quot;] = self._ed_key.sign(message).hex()
+        cp[&quot;mldsa65_signature&quot;] = self.backend.sign(self._pq_sk, message).hex()
+        self.checkpoints.append(cp)
+        self._save()
+        return cp
+
+    def inclusion_proof(self, index: int) -&gt; Dict:
+        leaves = [_entry_leaf(e) for e in self.chain]
+        return {&quot;index&quot;: index, &quot;tree_size&quot;: len(leaves), &quot;hash_alg&quot;: self.hash_alg,
+                &quot;leaf&quot;: leaves[index].decode(&quot;ascii&quot;),
+                &quot;path&quot;: merkle_inclusion_proof(self.hash_alg, leaves, index),
+                &quot;root&quot;: self.merkle_root()}
+
+    @staticmethod
+    def verify_inclusion(proof: Dict, checkpoint: Optional[Dict] = None,
+                         keys: Optional[TrustedKeys] = None) -&gt; Tuple[bool, str]:
+        &quot;&quot;&quot;Check an inclusion proof. If a checkpoint and keys are given the
+        checkpoint&#x27;s two signatures must also pass and its root must match.&quot;&quot;&quot;
+        ok = verify_merkle_inclusion(proof[&quot;hash_alg&quot;], proof[&quot;leaf&quot;].encode(&quot;ascii&quot;),
+                                     proof[&quot;index&quot;], proof[&quot;tree_size&quot;], proof[&quot;path&quot;], proof[&quot;root&quot;])
+        if not ok:
+            return False, &quot;Merkle inclusion proof does not reproduce the root&quot;
+        if checkpoint is not None:
+            if keys is None:
+                return False, &quot;keys are required to check a checkpoint&quot;
+            dual = _verify_dual(checkpoint_message(checkpoint, keys.ed_fpr, keys.pq_fpr),
+                                checkpoint.get(&quot;ed25519_signature&quot;),
+                                checkpoint.get(&quot;mldsa65_signature&quot;), keys)
+            if not dual.ok:
+                return False, &quot;checkpoint: &quot; + dual.reason
+            if checkpoint[&quot;merkle_root&quot;] != proof[&quot;root&quot;] or checkpoint[&quot;tree_size&quot;] != proof[&quot;tree_size&quot;]:
+                return False, &quot;proof root/size differ from the signed checkpoint&quot;
+        return True, &quot;inclusion proof valid&quot;
+
+    # -- verification / state ---------------------------------------------------
+    def get_state(self) -&gt; Dict:
+        state = {&quot;format&quot;: CHAIN_FORMAT, &quot;hash_alg&quot;: self.hash_alg, &quot;patch_id&quot;: self.patch_id,
+                 &quot;version&quot;: self.version, &quot;alg_id&quot;: ALG_ID_HYBRID,
+                 &quot;public_key_fingerprints&quot;: {&quot;ed25519&quot;: self.keys.ed_fpr,
+                                             &quot;ml_dsa_65&quot;: self.keys.pq_fpr},
+                 &quot;current_hash&quot;: self.current_hash,
+                 &quot;chain&quot;: [e.to_dict() for e in self.chain],
+                 &quot;checkpoints&quot;: self.checkpoints}
+        return state
+
+    def _save(self) -&gt; None:
+        self.store.save(self.get_state())
+
+    def verify_chain(self, allow_legacy: bool = False) -&gt; VerifyResult:
+        return verify_log(self.get_state(), self.keys, allow_legacy=allow_legacy)
+
+
+class LatticeKeeperV066:
+    def __init__(self, **keeper_kwargs):
+        self.genesis_anchor = GENESIS_ANCHOR
+        self.patch_id = PATCH_ID
+        self.parent_patch = PARENT_PATCH
+        self.version = PATCH_VERSION
+        self.broadcast_keeper = SoulForgeBroadcastKeeper(**keeper_kwargs)
+
+    def audit(self) -&gt; Dict:
+        k = self.broadcast_keeper
+        result = k.verify_chain(allow_legacy=True)
+        checks = [(&quot;genesis_anchor_verified&quot;, verify_genesis_anchor(self.patch_id, self.genesis_anchor)),
+                  (&quot;lineage_verified&quot;, verify_lineage(self.patch_id, self.parent_patch)),
+                  (&quot;pallas_limbs_validated&quot;, validate_pallas_limbs(PALLAS_P_LIMBS)),
+                  (&quot;chain_valid&quot;, result.ok)]
+        return {**dict(checks), &quot;version&quot;: self.version, &quot;patch_id&quot;: self.patch_id,
+                &quot;signature_alg&quot;: ALG_ID_HYBRID, &quot;hash_alg&quot;: k.hash_alg,
+                &quot;pq_library&quot;: k.backend.name, &quot;chain_status&quot;: result.status,
+                &quot;chain_message&quot;: result.reason, &quot;hybrid_entries&quot;: result.hybrid_entries,
+                &quot;legacy_entries&quot;: result.legacy_entries,
+                &quot;fully_post_quantum&quot;: result.post_quantum,
+                &quot;implementation_status&quot;: &quot;SHIPPABLE&quot; if all(v for _, v in checks) else &quot;NOT_SHIPPABLE&quot;,
+                &quot;release_approved&quot;: None,
+                &quot;release_note&quot;: &quot;release approval needs deployment review; it is not derivable &quot;
+                                &quot;from in-process checks&quot;}
+
+
+def main(argv: Optional[List[str]] = None) -&gt; int:
+    logging.basicConfig(level=logging.INFO, format=&quot;[%(asctime)s] %(levelname)s: %(message)s&quot;)
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if &quot;--demo&quot; not in argv:
+        print(&quot;Lattice Keeper v0.66. Run `python3 test_v066.py` for the tests, or pass --demo &quot;
+              &quot;(uses LK_CHAIN_FILE / LK_KEY_FILE / LK_PQ_KEY_FILE in the current directory).&quot;)
+        return 0
+    keeper = LatticeKeeperV066()
+    k = keeper.broadcast_keeper
+    print(f&quot;LATTICE KEEPER {PATCH_VERSION} | {ALG_ID_HYBRID} | {k.backend.name}&quot;)
+    for title, artist in [(&quot;TRLY LOOP&quot;, &quot;MOYSES&quot;), (&quot;BEMMMM&quot;, &quot;BRITTY&quot;), (&quot;XIBA&quot;, &quot;MNGOOA&quot;)]:
+        p = k.sign_broadcast(title, artist)
+        print(f&quot;  {p.artist} - {p.title} | ed:{p.ed25519_signature[:12]}... pq:{p.mldsa65_signature[:12]}...&quot;)
+    k.make_checkpoint()
+    print(json.dumps(keeper.audit(), indent=2))
+    return 0 if k.verify_chain(allow_legacy=True).ok else 1
+
+
+if __name__ == &quot;__main__&quot;:
+    raise SystemExit(main())
+</div>
+
+  <details>
+    <summary>test_v066.py</summary>
+    <div class="row" style="margin-top:.6em"><a class="btn" href="test_v066.py" download>Download test_v066.py</a></div>
+<div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)">#!/usr/bin/env python3
+&quot;&quot;&quot;
+test_v066.py - tests for Lattice Keeper v0.66 (hybrid Ed25519 + ML-DSA-65).
+
+Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
+Written by Another Intelligence.
+
+All keys here are throwaway and made in a temporary directory that is
+deleted at the end. No real key files are touched or read.
+
+Run:  python3 test_v066.py
+Optional: LK_V065_PATH=/path/to/lattice_keeper_v065.py for a LIVE v0.65 log
+(the shipped fixtures/ folder is always tested as well).
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+import os
+import shutil
+import statistics
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import lattice_keeper_v066 as lk  # noqa: E402
+
+V065_PATH = Path(os.getenv(
+    &quot;LK_V065_PATH&quot;, &quot;/workspace/websites/master-nebula/lattice-keeper-v065/lattice_keeper_v065.py&quot;))
+
+RESULTS = []
+
+
+def check(name: str, cond: bool, detail: str = &quot;&quot;) -&gt; None:
+    RESULTS.append((name, bool(cond)))
+    print(f&quot;  [{&#x27;PASS&#x27; if cond else &#x27;FAIL&#x27;}] {name}&quot; + (f&quot;\n         -&gt; {detail}&quot; if detail else &quot;&quot;))
+
+
+def section(title: str) -&gt; None:
+    print(f&quot;\n=== {title} ===&quot;)
+
+
+def fresh_keeper(tmp: Path, name: str, backend, hash_alg=&quot;sha256&quot;, **kw):
+    return lk.SoulForgeBroadcastKeeper(
+        store=lk.MemoryStore(), ed_key_path=tmp / f&quot;{name}_ed.key&quot;,
+        pq_key_path=tmp / f&quot;{name}_pq.key&quot;, hash_alg=hash_alg, backend=backend, **kw)
+
+
+def ms(x: float) -&gt; str:
+    return f&quot;{x * 1000:.3f} ms&quot;
+
+
+def main() -&gt; int:
+    tmp = Path(tempfile.mkdtemp(prefix=&quot;lk066_test_&quot;))
+    timings = {}
+    try:
+        # ------------------------------------------------------------------
+        section(&quot;0. Environment&quot;)
+        backend = lk.load_mldsa_backend()
+        print(f&quot;  Python {sys.version.split()[0]}; ML-DSA-65 library: {backend.name}&quot;)
+        try:
+            other = lk.load_mldsa_backend(&quot;dilithium-py&quot;)
+        except lk.PQUnavailableError:
+            other = None
+        print(f&quot;  Second ML-DSA-65 library (interop): {other.name if other else &#x27;not installed&#x27;}&quot;)
+        check(&quot;a genuine ML-DSA-65 library is loaded&quot;, True, backend.name)
+
+        # ------------------------------------------------------------------
+        section(&quot;1. Sign and verify a 100-entry hybrid log&quot;)
+        t0 = time.perf_counter()
+        keeper = fresh_keeper(tmp, &quot;main&quot;, backend)
+        t_keys = time.perf_counter() - t0
+        t0 = time.perf_counter()
+        for i in range(100):
+            keeper.sign_broadcast(f&quot;Track {i:03d}&quot;, f&quot;Artist {i % 7}&quot;)
+        t_sign100 = time.perf_counter() - t0
+        t0 = time.perf_counter()
+        res = keeper.verify_chain()
+        t_verify100 = time.perf_counter() - t0
+        timings[&quot;100-entry log&quot;] = (t_sign100, t_verify100)
+        check(&quot;100 entries signed&quot;, len(keeper.chain) == 100)
+        check(&quot;whole chain verifies (strict, no legacy allowed)&quot;, res.ok and res.status == &quot;HYBRID_VALID&quot;,
+              res.reason)
+        check(&quot;log is reported fully post-quantum&quot;, res.post_quantum and res.hybrid_entries == 100
+              and res.legacy_entries == 0)
+        e0 = keeper.chain[0]
+        msg = lk.hybrid_message(e0.hash_alg, e0.fp_element, e0.genesis_anchor, e0.prev_hash,
+                                e0.patch_id, e0.ed25519_pk_fpr, e0.mldsa65_pk_fpr)
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        Ed25519PublicKey.from_public_bytes(keeper.ed_pk).verify(bytes.fromhex(e0.ed25519_signature), msg)
+        check(&quot;both signatures are over the SAME canonical message: Ed25519 verifies it directly&quot;, True)
+        check(&quot;  ML-DSA-65 verifies the canonical message directly&quot;,
+              backend.verify(keeper.pq_pk, msg, bytes.fromhex(e0.mldsa65_signature)))
+        check(&quot;message names the algorithm pair, hash and version&quot;,
+              b&quot;sigv3-hybrid|Ed25519+ML-DSA-65|sha256|&quot; in msg, msg.decode()[:90] + &quot;...&quot;)
+        ed_len = len(bytes.fromhex(e0.ed25519_signature))
+        pq_len = len(bytes.fromhex(e0.mldsa65_signature))
+        check(f&quot;signature sizes: Ed25519 = {ed_len} B (64), ML-DSA-65 = {pq_len} B (3309)&quot;,
+              ed_len == 64 and pq_len == 3309)
+        check(f&quot;key sizes: Ed25519 pk 32 B, ML-DSA-65 pk {len(keeper.pq_pk)} B (1952), &quot;
+              f&quot;sk {len(keeper._pq_sk)} B (4032)&quot;,
+              len(keeper.ed_pk) == 32 and len(keeper.pq_pk) == 1952 and len(keeper._pq_sk) == 4032)
+
+        # ------------------------------------------------------------------
+        section(&quot;2. Tamper with one entry&#x27;s data&quot;)
+        state = keeper.get_state()
+        bad = copy.deepcopy(state)
+        bad[&quot;chain&quot;][57][&quot;title&quot;] = &quot;Track 057 (edited)&quot;
+        r = lk.verify_log(bad, keeper.keys)
+        check(&quot;data tamper at entry 57 detected at index 57&quot;,
+              (not r.ok) and r.index == 57 and r.status == &quot;DATA_TAMPERED&quot;, r.reason)
+        bad = copy.deepcopy(state)
+        bad[&quot;chain&quot;][10][&quot;timestamp&quot;] += 1
+        r = lk.verify_log(bad, keeper.keys)
+        check(&quot;timestamp tamper detected&quot;, (not r.ok) and r.index == 10, r.reason)
+        bad = copy.deepcopy(state)
+        del bad[&quot;chain&quot;][30]
+        r = lk.verify_log(bad, keeper.keys)
+        check(&quot;deleting an entry (chain break) detected&quot;, (not r.ok) and r.status == &quot;CHAIN_BREAK&quot;, r.reason)
+        bad = copy.deepcopy(state)
+        bad[&quot;chain&quot;][5][&quot;patch_id&quot;] = &quot;7c2f5e13&quot;
+        r = lk.verify_log(bad, keeper.keys)
+        check(&quot;swapping patch_id detected (patch_id is signed)&quot;, not r.ok, r.reason)
+
+        # ------------------------------------------------------------------
+        section(&quot;3. Strip the ML-DSA signature (downgrade attack)&quot;)
+        bad = copy.deepcopy(state)
+        del bad[&quot;chain&quot;][42][&quot;mldsa65_signature&quot;]
+        r = lk.verify_log(bad, keeper.keys)
+        check(&quot;stripped ML-DSA signature detected as DOWNGRADE&quot;, (not r.ok) and r.index == 42
+              and r.status == &quot;DOWNGRADE_PQ_STRIPPED&quot; and &quot;DOWNGRADE&quot; in r.reason, r.reason)
+        bad = copy.deepcopy(state)
+        bad[&quot;chain&quot;][42][&quot;mldsa65_signature&quot;] = &quot;&quot;
+        r = lk.verify_log(bad, keeper.keys)
+        check(&quot;empty-string ML-DSA signature detected as DOWNGRADE&quot;, r.status == &quot;DOWNGRADE_PQ_STRIPPED&quot;, r.reason)
+        # smarter attacker: strip the PQ sig AND recompute the chain hash of that entry
+        bad = copy.deepcopy(state)
+        ent = bad[&quot;chain&quot;][99]
+        ent[&quot;mldsa65_signature&quot;] = None
+        ent[&quot;proof_chain_hash&quot;] = lk.hybrid_chain_hash(
+            ent[&quot;hash_alg&quot;], ent[&quot;prev_hash&quot;], ent[&quot;ed25519_signature&quot;], &quot;&quot;, ent[&quot;artist&quot;],
+            ent[&quot;title&quot;], ent[&quot;timestamp&quot;])
+        bad[&quot;current_hash&quot;] = ent[&quot;proof_chain_hash&quot;]
+        r = lk.verify_log(bad, keeper.keys)
+        check(&quot;strip + repair chain hash on last entry still detected&quot;, (not r.ok) and &quot;DOWNGRADE&quot; in r.reason, r.reason)
+        # relabel the entry as legacy sigv2 to dodge the PQ requirement
+        bad = copy.deepcopy(state)
+        bad[&quot;chain&quot;][3][&quot;sig_version&quot;] = &quot;sigv2&quot;
+        r = lk.verify_log(bad, keeper.keys, allow_legacy=True)
+        check(&quot;relabelling a hybrid entry as legacy sigv2 detected&quot;, (not r.ok) and &quot;DOWNGRADE&quot; in r.reason, r.reason)
+        # change the algorithm id
+        bad = copy.deepcopy(state)
+        bad[&quot;chain&quot;][4][&quot;alg_id&quot;] = &quot;Ed25519&quot;
+        r = lk.verify_log(bad, keeper.keys)
+        check(&quot;changing alg_id to &#x27;Ed25519&#x27; detected&quot;, not r.ok and r.status == &quot;ALG_MISMATCH&quot;, r.reason)
+        # signing message really binds the algorithm: Ed25519 signature made over an
+        # &#x27;Ed25519 only&#x27; message cannot stand in for the hybrid message
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey  # noqa
+        bad = copy.deepcopy(state)
+        e = bad[&quot;chain&quot;][8]
+        alt_msg = lk.hybrid_message(e[&quot;hash_alg&quot;], e[&quot;fp_element&quot;], e[&quot;genesis_anchor&quot;], e[&quot;prev_hash&quot;],
+                                    e[&quot;patch_id&quot;], e[&quot;ed25519_pk_fpr&quot;], &quot;&quot;).replace(
+            b&quot;Ed25519+ML-DSA-65&quot;, b&quot;Ed25519&quot;)
+        r2 = lk._verify_dual(alt_msg, e[&quot;ed25519_signature&quot;], e[&quot;mldsa65_signature&quot;], keeper.keys)
+        check(&quot;signature over a different algorithm label does not verify&quot;, not r2.ok, r2.reason)
+        # whole-log downgrade: keep ONLY classical parts, drop all PQ + checkpoints
+        keeper.make_checkpoint()
+        state_cp = keeper.get_state()
+        bad = copy.deepcopy(state_cp)
+        bad[&quot;chain&quot;] = bad[&quot;chain&quot;][:60]
+        bad[&quot;current_hash&quot;] = bad[&quot;chain&quot;][-1][&quot;proof_chain_hash&quot;]
+        r = lk.verify_log(bad, keeper.keys)
+        check(&quot;truncating the log below a signed checkpoint detected&quot;, (not r.ok) and r.status == &quot;TRUNCATED&quot;, r.reason)
+
+        # ------------------------------------------------------------------
+        section(&quot;4. Corrupt only ONE of the two signatures&quot;)
+        def flip(hexstr: str, pos: int = 20) -&gt; str:
+            raw = bytearray(bytes.fromhex(hexstr)); raw[pos] ^= 0x01
+            return raw.hex()
+        bad = copy.deepcopy(state)
+        bad[&quot;chain&quot;][20][&quot;ed25519_signature&quot;] = flip(bad[&quot;chain&quot;][20][&quot;ed25519_signature&quot;])
+        r = lk.verify_log(bad, keeper.keys)
+        check(&quot;only Ed25519 corrupted -&gt; failure names Ed25519 only&quot;,
+              (not r.ok) and r.failed_algorithms == [&quot;Ed25519&quot;] and &quot;Ed25519 signature INVALID&quot; in r.reason
+              and &quot;ML-DSA-65 passed&quot; in r.reason, r.reason)
+        bad = copy.deepcopy(state)
+        bad[&quot;chain&quot;][20][&quot;mldsa65_signature&quot;] = flip(bad[&quot;chain&quot;][20][&quot;mldsa65_signature&quot;], 100)
+        r = lk.verify_log(bad, keeper.keys)
+        check(&quot;only ML-DSA-65 corrupted -&gt; failure names ML-DSA-65 only&quot;,
+              (not r.ok) and r.failed_algorithms == [&quot;ML-DSA-65&quot;] and &quot;ML-DSA-65 signature INVALID&quot; in r.reason
+              and &quot;Ed25519 passed&quot; in r.reason, r.reason)
+        bad = copy.deepcopy(state)
+        bad[&quot;chain&quot;][20][&quot;ed25519_signature&quot;] = flip(bad[&quot;chain&quot;][20][&quot;ed25519_signature&quot;])
+        bad[&quot;chain&quot;][20][&quot;mldsa65_signature&quot;] = flip(bad[&quot;chain&quot;][20][&quot;mldsa65_signature&quot;], 100)
+        r = lk.verify_log(bad, keeper.keys)
+        check(&quot;both corrupted -&gt; both named&quot;, sorted(r.failed_algorithms) == [&quot;Ed25519&quot;, &quot;ML-DSA-65&quot;], r.reason)
+        bad = copy.deepcopy(state)
+        bad[&quot;chain&quot;][20][&quot;mldsa65_signature&quot;] = bad[&quot;chain&quot;][20][&quot;mldsa65_signature&quot;][:-2]
+        r = lk.verify_log(bad, keeper.keys)
+        check(&quot;truncated ML-DSA signature (wrong size) rejected&quot;, r.failed_algorithms == [&quot;ML-DSA-65&quot;], r.reason)
+        other_keeper = fresh_keeper(tmp, &quot;other&quot;, backend)
+        r = lk.verify_log(state, other_keeper.keys)
+        check(&quot;log checked against someone else&#x27;s keys is rejected&quot;, not r.ok and r.status == &quot;KEY_MISMATCH&quot;, r.reason)
+
+        # ------------------------------------------------------------------
+        section(&quot;5. Legacy v0.65 logs (Ed25519 only) in clearly labelled legacy mode&quot;)
+        fx_chain = json.loads((HERE / &quot;fixtures&quot; / &quot;v065_legacy_chain.json&quot;).read_text())
+        fx_pk = bytes.fromhex((HERE / &quot;fixtures&quot; / &quot;v065_legacy_pubkey.txt&quot;).read_text().strip())
+        fx_keys = lk.TrustedKeys(fx_pk, None, None)
+        r = lk.verify_log(fx_chain, fx_keys, allow_legacy=False)
+        check(&quot;fixture (real v0.65 output): refused by default, NOT silently accepted&quot;,
+              (not r.ok) and r.status == &quot;LEGACY_REFUSED&quot; and &quot;classical only, not post-quantum&quot; in r.reason, r.reason)
+        r = lk.verify_log(fx_chain, fx_keys, allow_legacy=True)
+        check(&quot;fixture verifies in legacy mode, labelled classical only&quot;,
+              r.ok and r.status == &quot;LEGACY_ONLY_CLASSICAL_NOT_POST_QUANTUM&quot; and r.post_quantum is False
+              and r.legacy_entries == 5 and r.hybrid_entries == 0, r.reason)
+        bad = copy.deepcopy(fx_chain); bad[&quot;chain&quot;][2][&quot;title&quot;] = &quot;XIBA edited&quot;
+        r = lk.verify_log(bad, fx_keys, allow_legacy=True)
+        check(&quot;tampered legacy entry still detected&quot;, (not r.ok) and r.index == 2, r.reason)
+        bad = copy.deepcopy(fx_chain)
+        sig = bytearray(bytes.fromhex(bad[&quot;chain&quot;][1][&quot;signature&quot;])); sig[3] ^= 1
+        bad[&quot;chain&quot;][1][&quot;signature&quot;] = sig.hex()
+        r = lk.verify_log(bad, fx_keys, allow_legacy=True)
+        check(&quot;corrupted legacy Ed25519 signature detected&quot;, (not r.ok) and r.status == &quot;ED25519_INVALID&quot;, r.reason)
+        check(&quot;legacy proof metadata carries the &#x27;classical only, not post-quantum&#x27; label&quot;,
+              lk.LEGACY_LABEL in lk.BroadcastProof.from_dict(fx_chain[&quot;chain&quot;][0]).to_metadata()[&quot;X-Lattice-SigAlg&quot;])
+
+        if V065_PATH.exists():
+            spec = importlib.util.spec_from_file_location(&quot;lk065_live&quot;, V065_PATH)
+            m065 = importlib.util.module_from_spec(spec); sys.modules[&quot;lk065_live&quot;] = m065
+            spec.loader.exec_module(m065)
+            mk = fresh_keeper(tmp, &quot;mixed&quot;, backend)  # creates the Ed25519 key file
+            legacy_store = tmp / &quot;legacy065.json&quot;
+            k065 = m065.SoulForgeBroadcastKeeper(store=m065.ChainStore(legacy_store),
+                                                 key_path=tmp / &quot;mixed_ed.key&quot;)
+            for i in range(4):
+                k065.sign_broadcast(f&quot;Old song {i}&quot;, &quot;V065&quot;)
+            live = json.loads(legacy_store.read_text())
+            tk = mk.keys
+            r = lk.verify_log(live, tk, allow_legacy=True)
+            check(&quot;LIVE v0.65 code output verifies in legacy mode (same Ed25519 key)&quot;,
+                  r.ok and r.legacy_entries == 4 and not r.post_quantum, r.reason)
+            r = lk.verify_log(live, tk)
+            check(&quot;LIVE v0.65 log refused in strict mode&quot;, (not r.ok) and r.status == &quot;LEGACY_REFUSED&quot;, r.reason)
+            # upgrade path: v0.66 keeper continues a v0.65 chain
+            store = lk.MemoryStore(); store.state = json.loads(json.dumps(live))
+            up = lk.SoulForgeBroadcastKeeper(store=store, ed_key_path=tmp / &quot;mixed_ed.key&quot;,
+                                             pq_key_path=tmp / &quot;mixed_pq.key&quot;, backend=backend)
+            for i in range(3):
+                up.sign_broadcast(f&quot;New song {i}&quot;, &quot;V066&quot;)
+            up.make_checkpoint()
+            r = up.verify_chain(allow_legacy=True)
+            check(&quot;v0.65 chain upgraded in place: 4 legacy + 3 hybrid + checkpoint&quot;,
+                  r.ok and r.status == &quot;MIXED_LEGACY_PREFIX_PLUS_HYBRID&quot; and r.legacy_entries == 4
+                  and r.hybrid_entries == 3 and r.post_quantum is False, r.reason)
+            check(&quot;mixed log is never reported as fully post-quantum&quot;, r.post_quantum is False)
+            r = up.verify_chain(allow_legacy=False)
+            check(&quot;mixed log refused in strict mode&quot;, (not r.ok) and r.status == &quot;LEGACY_REFUSED&quot;, r.reason)
+            # downgrade inside a mixed chain: legacy entry after hybrid
+            st = up.get_state()
+            st2 = copy.deepcopy(st)
+            st2[&quot;chain&quot;].insert(5, copy.deepcopy(live[&quot;chain&quot;][0]))
+            r = lk.verify_log(st2, tk, allow_legacy=True)
+            check(&quot;legacy entry inserted AFTER hybrid entries rejected as downgrade&quot;,
+                  (not r.ok) and &quot;DOWNGRADE&quot; in r.reason, r.reason)
+            st3 = copy.deepcopy(st)
+            st3[&quot;chain&quot;][4][&quot;sig_version&quot;] = &quot;sigv2&quot;
+            r = lk.verify_log(st3, tk, allow_legacy=True)
+            check(&quot;hybrid entry relabelled legacy inside mixed log rejected&quot;, not r.ok, r.reason)
+        else:
+            print(f&quot;  (live v0.65 module not found at {V065_PATH}; live + mixed tests skipped; &quot;
+                  &quot;fixture tests above still ran)&quot;)
+
+        # ------------------------------------------------------------------
+        section(&quot;6. Merkle proofs and signed checkpoints&quot;)
+        keeper2 = fresh_keeper(tmp, &quot;merkle&quot;, backend)
+        for i in range(37):
+            keeper2.sign_broadcast(f&quot;M{i}&quot;, &quot;merkle&quot;)
+        cp = keeper2.make_checkpoint()
+        all_ok = True
+        for i in range(37):
+            ip = keeper2.inclusion_proof(i)
+            ok, why = keeper2.verify_inclusion(ip, cp, keeper2.keys)
+            all_ok &amp;= ok
+        check(&quot;inclusion proofs for ALL 37 entries verify against the signed checkpoint&quot;, all_ok)
+        ip = keeper2.inclusion_proof(13)
+        check(&quot;proof path length is logarithmic&quot;, len(ip[&quot;path&quot;]) &lt;= 6, f&quot;{len(ip[&#x27;path&#x27;])} hashes for 37 leaves&quot;)
+        bad = dict(ip); bad[&quot;leaf&quot;] = &quot;0&quot; * 64
+        check(&quot;wrong leaf rejected&quot;, not keeper2.verify_inclusion(bad)[0])
+        bad = dict(ip); bad[&quot;index&quot;] = 14
+        check(&quot;wrong index rejected&quot;, not keeper2.verify_inclusion(bad)[0])
+        bad = dict(ip); bad[&quot;path&quot;] = ip[&quot;path&quot;][:-1]
+        check(&quot;shortened path rejected&quot;, not keeper2.verify_inclusion(bad)[0])
+        cp_bad = dict(cp); cp_bad[&quot;mldsa65_signature&quot;] = flip(cp[&quot;mldsa65_signature&quot;], 50)
+        ok, why = keeper2.verify_inclusion(ip, cp_bad, keeper2.keys)
+        check(&quot;checkpoint with corrupted ML-DSA signature rejected&quot;, (not ok) and &quot;ML-DSA-65&quot; in why, why)
+        cp_bad = dict(cp); cp_bad[&quot;ed25519_signature&quot;] = flip(cp[&quot;ed25519_signature&quot;], 5)
+        ok, why = keeper2.verify_inclusion(ip, cp_bad, keeper2.keys)
+        check(&quot;checkpoint with corrupted Ed25519 signature rejected&quot;, (not ok) and &quot;Ed25519&quot; in why, why)
+        cp_bad = dict(cp); cp_bad.pop(&quot;mldsa65_signature&quot;)
+        ok, why = keeper2.verify_inclusion(ip, cp_bad, keeper2.keys)
+        check(&quot;checkpoint with ML-DSA signature stripped rejected (downgrade)&quot;, (not ok) and &quot;DOWNGRADE&quot; in why, why)
+        st = keeper2.get_state(); st[&quot;chain&quot;][5][&quot;title&quot;] = &quot;rewritten&quot;
+        r = lk.verify_log(st, keeper2.keys)
+        check(&quot;history rewrite caught&quot;, not r.ok, r.reason)
+        # root mismatch: recompute entry 5 consistently? (entry chain-hash repair is impossible without keys)
+        st = keeper2.get_state(); st[&quot;checkpoints&quot;][0][&quot;merkle_root&quot;] = &quot;00&quot; * 32
+        r = lk.verify_log(st, keeper2.keys)
+        check(&quot;checkpoint root edited -&gt; signature check fails&quot;, not r.ok and r.status.startswith(&quot;CHECKPOINT_&quot;), r.reason)
+        # Merkle math against an independent recomputation for sizes 1..20
+        indep_ok = True
+        for n in range(1, 21):
+            leaves = [bytes([i]) * 3 for i in range(n)]
+            root = lk.merkle_root(&quot;sha256&quot;, leaves).hex()
+            for i in range(n):
+                p = lk.merkle_inclusion_proof(&quot;sha256&quot;, leaves, i)
+                indep_ok &amp;= lk.verify_merkle_inclusion(&quot;sha256&quot;, leaves[i], i, n, p, root)
+                indep_ok &amp;= not lk.verify_merkle_inclusion(&quot;sha256&quot;, b&quot;x&quot;, i, n, p, root)
+        check(&quot;Merkle tree sizes 1..20: every proof verifies, forged leaf never does&quot;, indep_ok)
+
+        # ------------------------------------------------------------------
+        section(&quot;7. Hash option (SHA-256 default, SHA3-256 optional)&quot;)
+        k3 = fresh_keeper(tmp, &quot;sha3&quot;, backend, hash_alg=&quot;sha3_256&quot;)
+        for i in range(10):
+            k3.sign_broadcast(f&quot;S3-{i}&quot;, &quot;sha3&quot;)
+        k3.make_checkpoint()
+        r = k3.verify_chain()
+        check(&quot;SHA3-256 chain signs and verifies&quot;, r.ok and k3.chain[0].hash_alg == &quot;sha3_256&quot;, r.reason)
+        check(&quot;SHA-256 and SHA3-256 give different chain hashes for same input&quot;,
+              lk.hybrid_chain_hash(&quot;sha256&quot;, &quot;00&quot;, &quot;a&quot;, &quot;b&quot;, &quot;x&quot;, &quot;y&quot;, 1)
+              != lk.hybrid_chain_hash(&quot;sha3_256&quot;, &quot;00&quot;, &quot;a&quot;, &quot;b&quot;, &quot;x&quot;, &quot;y&quot;, 1))
+        st = k3.get_state(); st[&quot;chain&quot;][2][&quot;hash_alg&quot;] = &quot;sha256&quot;
+        r = lk.verify_log(st, k3.keys)
+        check(&quot;swapping hash_alg on one entry detected&quot;, not r.ok, r.reason)
+        st = k3.get_state(); st[&quot;hash_alg&quot;] = &quot;sha256&quot;
+        for e_ in st[&quot;chain&quot;]:
+            e_[&quot;hash_alg&quot;] = &quot;sha256&quot;
+        r = lk.verify_log(st, k3.keys)
+        check(&quot;relabelling the WHOLE chain&#x27;s hash as sha256 detected (hash is bound into the signature)&quot;,
+              not r.ok, r.reason)
+        try:
+            lk._hasher(&quot;md5&quot;); ok = False
+        except ValueError:
+            ok = True
+        check(&quot;unsupported hash (md5) refused&quot;, ok)
+
+        # ------------------------------------------------------------------
+        section(&quot;8. Storage, reload and key hygiene&quot;)
+        chain_file = tmp / &quot;chain.json&quot;
+        ks = lk.SoulForgeBroadcastKeeper(store=lk.ChainStore(chain_file), ed_key_path=tmp / &quot;s_ed.key&quot;,
+                                         pq_key_path=tmp / &quot;s_pq.key&quot;, backend=backend)
+        for i in range(5):
+            ks.sign_broadcast(f&quot;disk {i}&quot;, &quot;disk&quot;)
+        ks.make_checkpoint()
+        ks2 = lk.SoulForgeBroadcastKeeper(store=lk.ChainStore(chain_file), ed_key_path=tmp / &quot;s_ed.key&quot;,
+                                          pq_key_path=tmp / &quot;s_pq.key&quot;, backend=backend)
+        check(&quot;keeper reloads its chain from disk and re-verifies&quot;,
+              len(ks2.chain) == 5 and ks2.verify_chain().ok)
+        ks2.sign_broadcast(&quot;disk 5&quot;, &quot;disk&quot;)
+        check(&quot;reloaded keeper can extend the chain&quot;, ks2.verify_chain().ok and len(ks2.chain) == 6)
+        data = json.loads(chain_file.read_text()); data[&quot;chain&quot;][1][&quot;artist&quot;] = &quot;evil&quot;
+        chain_file.write_text(json.dumps(data))
+        try:
+            lk.SoulForgeBroadcastKeeper(store=lk.ChainStore(chain_file), ed_key_path=tmp / &quot;s_ed.key&quot;,
+                                        pq_key_path=tmp / &quot;s_pq.key&quot;, backend=backend)
+            refused = False
+        except ValueError as exc:
+            refused = &quot;refusing to start&quot; in str(exc)
+        check(&quot;keeper refuses to start on a tampered stored chain&quot;, refused)
+        mode_ed = (tmp / &quot;s_ed.key&quot;).stat().st_mode &amp; 0o777
+        mode_pq = (tmp / &quot;s_pq.key&quot;).stat().st_mode &amp; 0o777
+        check(f&quot;private key files are 0600 (Ed25519 {oct(mode_ed)}, ML-DSA {oct(mode_pq)})&quot;,
+              mode_ed == 0o600 and mode_pq == 0o600)
+        sk_hex = (tmp / &quot;s_pq.key&quot;).read_bytes()[:64].hex()
+        ed_hex = (tmp / &quot;s_ed.key&quot;).read_bytes().hex()
+        text = chain_file.read_text()
+        check(&quot;chain file contains no private key material&quot;, sk_hex not in text and ed_hex not in text)
+        (tmp / &quot;s_ed.key&quot;).chmod(0o644)
+        try:
+            lk.load_or_create_ed25519(tmp / &quot;s_ed.key&quot;); perm_ok = False
+        except PermissionError:
+            perm_ok = True
+        check(&quot;loose key permissions refused&quot;, perm_ok)
+        (tmp / &quot;s_ed.key&quot;).chmod(0o600)
+
+        # ------------------------------------------------------------------
+        section(&quot;9. Interoperability between ML-DSA-65 libraries (FIPS 204)&quot;)
+        if other is not None and type(other) is not type(backend):
+            pk, sk = other.keygen()
+            m = b&quot;lattice keeper interop&quot;
+            sig = other.sign(sk, m)
+            check(&quot;signature from dilithium-py verifies in &quot; + backend.name, backend.verify(pk, m, sig))
+            pk2, sk2 = backend.keygen()
+            sig2 = backend.sign(sk2, m)
+            check(backend.name + &quot; signature verifies in dilithium-py&quot;, other.verify(pk2, m, sig2))
+            check(&quot;forged message rejected by both&quot;, not other.verify(pk2, m + b&quot;!&quot;, sig2)
+                  and not backend.verify(pk, m + b&quot;!&quot;, sig))
+            kd = fresh_keeper(tmp, &quot;dil&quot;, other)
+            for i in range(10):
+                kd.sign_broadcast(f&quot;D{i}&quot;, &quot;dil&quot;)
+            st = kd.get_state()
+            r = lk.verify_log(st, lk.TrustedKeys(kd.ed_pk, kd.pq_pk, backend))
+            check(&quot;log signed with dilithium-py verifies using liboqs&quot;, r.ok, r.reason)
+        else:
+            print(&quot;  (only one ML-DSA-65 library available; interop test skipped)&quot;)
+
+        # ------------------------------------------------------------------
+        section(&quot;10. Sizes and timings (this machine, one run)&quot;)
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        def bench(fn, n):
+            xs = []
+            for _ in range(n):
+                t = time.perf_counter(); fn(); xs.append(time.perf_counter() - t)
+            return statistics.mean(xs), min(xs), max(xs)
+        edk = Ed25519PrivateKey.generate(); edpk = edk.public_key(); mm = b&quot;x&quot; * 120
+        edsig = edk.sign(mm)
+        rows = []
+        rows.append((&quot;Ed25519 keygen&quot;, bench(Ed25519PrivateKey.generate, 200)))
+        rows.append((&quot;Ed25519 sign&quot;, bench(lambda: edk.sign(mm), 500)))
+        rows.append((&quot;Ed25519 verify&quot;, bench(lambda: edpk.verify(edsig, mm), 500)))
+        for be in [backend] + ([other] if other and type(other) is not type(backend) else []):
+            n = 200 if &quot;liboqs&quot; in be.name else 30
+            pk, sk = be.keygen(); sg = be.sign(sk, mm)
+            tag = &quot;liboqs&quot; if &quot;liboqs&quot; in be.name else &quot;dilithium-py&quot;
+            rows.append((f&quot;ML-DSA-65 keygen [{tag}]&quot;, bench(be.keygen, n)))
+            rows.append((f&quot;ML-DSA-65 sign   [{tag}]&quot;, bench(lambda: be.sign(sk, mm), n)))
+            rows.append((f&quot;ML-DSA-65 verify [{tag}]&quot;, bench(lambda: be.verify(pk, mm, sg), n)))
+        print(f&quot;  {&#x27;operation&#x27;:32s} {&#x27;mean&#x27;:&gt;12s} {&#x27;min&#x27;:&gt;12s} {&#x27;max&#x27;:&gt;12s}&quot;)
+        for name, (a, b, c) in rows:
+            print(f&quot;  {name:32s} {ms(a):&gt;12s} {ms(b):&gt;12s} {ms(c):&gt;12s}&quot;)
+        print(&quot;\n  Sizes (bytes):&quot;)
+        print(&quot;    Ed25519      public key 32 | secret key 32 | signature 64&quot;)
+        print(f&quot;    ML-DSA-65    public key {len(keeper.pq_pk)} | secret key {len(keeper._pq_sk)} | &quot;
+              f&quot;signature {pq_len}&quot;)
+        print(f&quot;    hybrid entry signatures together: {ed_len + pq_len} B &quot;
+              f&quot;({(ed_len + pq_len) / ed_len:.0f}x the classical 64 B)&quot;)
+        entry_json = len(json.dumps(keeper.chain[0].to_dict()))
+        file_json = len(json.dumps(state))
+        print(f&quot;    one hybrid log entry as JSON: ~{entry_json} B; the 100-entry log file: ~{file_json / 1024:.0f} KiB &quot;
+              f&quot;(a v0.65 entry was ~{len(json.dumps(fx_chain[&#x27;chain&#x27;][0]))} B)&quot;)
+        print(&quot;\n  100-entry log, liboqs backend:&quot;)
+        print(f&quot;    key generation (both): {ms(t_keys)}&quot;)
+        print(f&quot;    sign 100 entries (both signatures + chaining + re-saving the log each time): {t_sign100 * 1000:.1f} ms &quot;
+              f&quot;({t_sign100 * 10:.2f} ms/entry)&quot;)
+        print(f&quot;    verify 100 entries (both signatures each): {t_verify100 * 1000:.1f} ms &quot;
+              f&quot;({t_verify100 * 10:.2f} ms/entry)&quot;)
+        if other and type(other) is not type(backend):
+            kd = fresh_keeper(tmp, &quot;dil2&quot;, other)
+            t = time.perf_counter()
+            for i in range(100):
+                kd.sign_broadcast(f&quot;T{i}&quot;, &quot;t&quot;)
+            ts = time.perf_counter() - t
+            t = time.perf_counter(); rr = kd.verify_chain(); tv = time.perf_counter() - t
+            print(&quot;\n  100-entry log, dilithium-py (pure Python) backend:&quot;)
+            print(f&quot;    sign 100 entries: {ts * 1000:.0f} ms ({ts * 10:.1f} ms/entry); &quot;
+                  f&quot;verify 100 entries: {tv * 1000:.0f} ms ({tv * 10:.1f} ms/entry)  ok={rr.ok}&quot;)
+        t = time.perf_counter(); lk.verify_log(fx_chain, fx_keys, allow_legacy=True)
+        print(f&quot;\n  legacy v0.65 verification, 5 entries: {ms(time.perf_counter() - t)}&quot;)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+        print(f&quot;\n(temporary key directory {tmp} deleted: {not tmp.exists()})&quot;)
+
+    passed = sum(1 for _, ok in RESULTS if ok)
+    print(&quot;\n&quot; + &quot;=&quot; * 60)
+    print(f&quot;RESULT: {passed}/{len(RESULTS)} checks passed&quot;)
+    for name, ok in RESULTS:
+        if not ok:
+            print(f&quot;  FAILED: {name}&quot;)
+    print(&quot;=&quot; * 60)
+    return 0 if passed == len(RESULTS) else 1
+
+
+if __name__ == &quot;__main__&quot;:
+    raise SystemExit(main())
+</div>
+  </details>
+  <details>
+    <summary>README_v066.md</summary>
+    <div class="row" style="margin-top:.6em"><a class="btn" href="README_v066.md" download>Download README_v066.md</a></div>
+<div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)"># Lattice Keeper v0.66 - what changed, in plain language
+
+Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
+Written by Another Intelligence at Jay&#x27;s direction.
+
+## What &quot;post-quantum&quot; means here
+Today&#x27;s everyday signatures (Ed25519, like v0.65 used) can be forged by a big enough quantum
+computer running Shor&#x27;s method. Nobody has one yet, but a log signed today should still be
+trustworthy years from now. NIST has published signature standards built to survive this:
+**ML-DSA** (FIPS 204, formerly &quot;Dilithium&quot;). v0.66 uses **ML-DSA-65**, the middle strength,
+the same one your toroidal package uses.
+
+## What v0.66 does
+- Every log entry gets **two** signatures on the **same** message: Ed25519 *and* ML-DSA-65.
+- Both must pass. If one fails, the error says which one. Safe if either method is ever broken.
+- The signed message includes the name of the method pair. If someone deletes the ML-DSA
+  signature to make the log look old-style, that is caught and reported as a **downgrade**.
+- A **Merkle tree** summarises the whole log in one hash. A **checkpoint** signs that hash
+  with both methods. Anyone can then prove one entry is in the log with about 6-7 small
+  hashes instead of the whole log, and cutting off the end of the log is noticed.
+- **Old v0.65 logs still verify**, but only if you ask for legacy mode, and they are always
+  stamped **&quot;classical only, not post-quantum&quot;**. They are never counted as hybrid. You can keep
+  adding v0.66 entries to an old log; it is then labelled &quot;legacy prefix + hybrid&quot;.
+
+## What is still classical (be honest about it)
+- **Ed25519** is still half of every signature. It is only the ML-DSA half that protects you
+  against a quantum computer. That&#x27;s the point of &quot;hybrid&quot;.
+- **Old v0.65 entries** are Ed25519-only forever. A checkpoint can lock them in from the day it
+  is made, but it can&#x27;t prove they weren&#x27;t forged before that day.
+- **SHA-256** is kept. A quantum computer only halves a hash&#x27;s strength (256-bit becomes about
+  128-bit), which is still out of reach, so there&#x27;s no need to replace it. SHA3-256 is available
+  as an option; it&#x27;s different, not stronger.
+- The v0.65 **Node bridge** is not ported (it can&#x27;t check ML-DSA yet).
+- ML-DSA and the library are newer than Ed25519; hybrid is the careful way to adopt them.
+
+## Costs
+- ML-DSA-65 signature: **3309 bytes** (Ed25519: 64). Public key 1952 bytes (32), secret key 4032 bytes.
+- A hybrid entry is about 7 KB as JSON (a v0.65 entry was about 0.6 KB), so a 100-entry log is about 730 KB.
+- Speed is fine with liboqs: signing 100 entries took about 0.15 s, verifying them about 0.02 s
+  on this box. The pure-Python backend is far slower (about 7 ms to verify and 40 ms to sign per entry, so 100 entries sign in about 4 s) but works.
+
+## Files
+On this page: `lattice_keeper_v066.py`, `test_v066.py`, `README_v066.md`, `CHANGELOG.md`
+and `requirements.txt`. **No private keys, test fixtures or zip archive are included.**
+
+## Running it
+Needs Python 3, `cryptography`, and one ML-DSA-65 library (`liboqs-python` with its liboqs
+shared library, or `pip install dilithium-py`). Download the files into one folder, then run
+`python3 test_v066.py`. The recorded result was 63/63 checks passed. Demo that signs 3 songs
+(keys and chain are created in the *current* folder; keep them private):
+`python3 lattice_keeper_v066.py --demo`
+
+If no genuine ML-DSA library is found, the keeper stops with an error. It never quietly
+signs with Ed25519 alone.
+</div>
+  </details>
+  <details>
+    <summary>CHANGELOG.md</summary>
+    <div class="row" style="margin-top:.6em"><a class="btn" href="CHANGELOG.md" download>Download CHANGELOG.md</a></div>
+<div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)"># Lattice Keeper changelog
+
+Copyright Jay Vallea, all rights reserved. Operator: JVallea99. Signed: JAY.01.
+
+## v0.66 - Hybrid post-quantum (Ed25519 + ML-DSA-65)
+Patch ID `e6a3b91c` - Parent v0.65 / `b3d8f407` - Genesis `fd0adf90`
+
+Added
+- Every log entry **and** every Merkle checkpoint carries two signatures over the same
+  message: Ed25519 and ML-DSA-65 (NIST FIPS 204). Both must verify. A failure says which
+  algorithm failed (or was missing).
+- Signed message `sigv3-hybrid`: `LK66|sigv3-hybrid|Ed25519+ML-DSA-65|&lt;hash&gt;|&lt;fp&gt;|&lt;genesis&gt;|&lt;prev&gt;|&lt;patch_id&gt;|&lt;ed key fingerprint&gt;|&lt;ML-DSA key fingerprint&gt;`.
+  Naming the algorithm pair in the signed text is what makes stripping a signature detectable.
+- Chain hash now commits to both signatures, so removing either one breaks every later link.
+- Downgrade checks: missing ML-DSA signature, entry relabelled legacy, legacy entry after a
+  hybrid entry, changed algorithm id, changed hash label, log truncated below a signed checkpoint.
+- Legacy mode: v0.65 (`sigv2`, Ed25519-only) logs verify only with `allow_legacy=True` and are
+  always reported as &quot;classical only, not post-quantum&quot;. A log mixing legacy + hybrid is
+  reported as `MIXED_LEGACY_PREFIX_PLUS_HYBRID` and never as fully post-quantum. Legacy entries
+  may only form a prefix of a log.
+- Merkle tree (RFC 6962 / 9162 style, leaf/node domain separation), inclusion proofs, and
+  hybrid-signed checkpoints (root, size, head, legacy/hybrid counts).
+- Hash option: SHA-256 default, SHA3-256 selectable (`hash_alg=&quot;sha3_256&quot;`), written into
+  the signed message. Reasoning is in the code comment and README.
+- ML-DSA-65 backends: liboqs (fast, preferred) or dilithium-py (pure Python, the same library
+  the toroidal package uses). If neither is installed the keeper refuses to run; it never
+  falls back to Ed25519-only.
+- Tests: `test_v066.py` (63 checks) and `test_output.txt`.
+
+Fixed / carried over
+- Hybrid `fp_element` hashes a JSON list instead of `a|b|c` text, so a `|` in an artist or
+  title can&#x27;t make two different entries look the same (v0.65&#x27;s formula is kept for legacy
+  verification only).
+- Key files are created exclusively with mode 0600; loose permissions are refused (same idea
+  as the unreleased classical audit follow-up in `/workspace/code/lattice_keeper/v066`).
+- A stored chain that fails verification is refused at start-up rather than extended.
+- Public keys are never trusted from the log file; the verifier is given them.
+
+Not carried over
+- The generated Node.js bridge from v0.65 (it can only check Ed25519). It would need an
+  ML-DSA verifier in JavaScript before it can serve v0.66 logs.
+- v0.65 had no Guardian policy filter or Merkle tree in `lattice_keeper_v065.py`; the Merkle
+  tree is new here, and no Guardian code was invented.
+
+Naming note: `/workspace/code/lattice_keeper/v066/` already holds an earlier, separate,
+classical-only &quot;v0.66&quot; (patch `a17d6e5c`, audit follow-ups to the Node bridge). This hybrid
+release uses patch `e6a3b91c` and does not replace that file.
+
+## v0.65 (kept for history) - patch `b3d8f407`
+Production hardening audit: `patch_id` inside the signed payload (`sigv2`); `/api/chain`
+verifies every proof before serving and fails closed; CORS allowlist and bearer token; explicit
+lineage map; strict `Fp.from_hex`; `implementation_status` separated from `release_approved`
+(reported as None). Signed with Ed25519 only, hashed with SHA-256. Full v0.64 -&gt; v0.65 notes are
+at the top of `lattice-keeper-v065/lattice_keeper_v065.py` on the site.
+</div>
+  </details>
+  <details>
+    <summary>requirements.txt</summary>
+    <div class="row" style="margin-top:.6em"><a class="btn" href="requirements.txt" download>Download requirements.txt</a></div>
+<div style="white-space:pre;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;overflow-x:auto;border:1px solid var(--line);padding:14px;margin-top:1.2em;color:var(--text)"># Lattice Keeper v0.66
+cryptography&gt;=43.0.0          # Ed25519
+# ML-DSA-65 (FIPS 204) - need ONE of these:
+liboqs-python&gt;=0.16.0         # preferred; also needs the liboqs shared library (built from liboqs 0.16.0)
+dilithium-py==1.5.1           # pure-Python fallback (same library Jay&#x27;s toroidal package uses)
+</div>
+  </details>
+
+  <footer class="page-end">Jay Vallea · JAY.01 · Master Nebula. Copyright Jay Vallea, all rights reserved. Written by Another Intelligence at Jay Vallea&rsquo;s direction.</footer>
+</article>
+
+<script src="../script.js"></script>
+</body>
+</html>
