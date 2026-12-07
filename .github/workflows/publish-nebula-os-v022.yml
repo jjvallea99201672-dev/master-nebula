@@ -4,6 +4,12 @@ name: Publish Nebula OS v0.2.2 pre-release
 # The ISO is NOT uploaded here; it is attached afterwards through the browser.
 # Does not modify the nebula-os-v0.2.1, v0.2 or v0.1 releases.
 on:
+  push:
+    branches:
+      - nebula-os-v022-release
+    paths:
+      - "nebula-os-v022-release/**"
+      - ".github/workflows/publish-nebula-os-v022.yml"
   workflow_dispatch:
 
 permissions:
