@@ -1,0 +1,34 @@
+name: Publish Nebula OS v0.2.2 pre-release
+
+# Creates the GitHub pre-release nebula-os-v0.2.2 (tag on main) and attaches SHA256SUMS.
+# The ISO is NOT uploaded here; it is attached afterwards through the browser.
+# Does not modify the nebula-os-v0.2.1, v0.2 or v0.1 releases.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create pre-release and attach SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          D=nebula-os-v022-release
+          if gh release view nebula-os-v0.2.2 >/dev/null 2>&1; then
+            echo "release nebula-os-v0.2.2 already exists; not recreating"
+          else
+            gh release create nebula-os-v0.2.2 \
+              --prerelease \
+              --latest=false \
+              --title "Nebula OS v0.2.2" \
+              --notes-file "$D/notes.md" \
+              --target main
+          fi
+          gh release upload nebula-os-v0.2.2 "$D/SHA256SUMS" --clobber
+          gh release view nebula-os-v0.2.2 --json tagName,isPrerelease,isDraft,url,targetCommitish,assets
