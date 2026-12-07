@@ -1,0 +1,52 @@
+name: Decode mastered-track audio
+
+# Temporary one-shot: decode the base64 audio texts into MP3s, then
+# remove the texts and this workflow from main.
+on:
+  push:
+    paths:
+      - "mastered/audio/*.mp3.b64"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode MP3s, commit, and clean up
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64, sys
+          expected = [
+              Path("mastered/audio/hark-the-herald-angels-sing-soulforge-master-320.mp3.b64"),
+              Path("mastered/audio/hark-the-herald-angels-sing-original.mp3.b64"),
+          ]
+          missing = [p for p in expected if not p.exists()]
+          if missing:
+              print("waiting for all b64 files; missing:", missing)
+              sys.exit(0)
+          for src in expected:
+              dest = src.with_suffix("")  # strips .b64, leaves .mp3
+              data = base64.b64decode(src.read_text())
+              dest.write_bytes(data)
+              print(f"wrote {dest} {len(data)} bytes")
+          PY
+          if [ ! -f mastered/audio/hark-the-herald-angels-sing-soulforge-master-320.mp3 ]; then
+            echo "Not all audio decoded yet; leaving transfer files in place."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mastered/audio/*.mp3
+          git rm -f mastered/audio/*.mp3.b64
+          if [ -f .github/workflows/decode-mastered-audio.yml ]; then
+            git rm -f .github/workflows/decode-mastered-audio.yml
+          fi
+          git status
+          git commit -m "Add Mastered Tracks MP3s and remove temporary base64 transfer files"
+          git push
