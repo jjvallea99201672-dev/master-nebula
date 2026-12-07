@@ -1,0 +1,90 @@
+name: Publish Nebula OS v0.2.1
+
+# Temporary: reassemble split base64 parts into the ISO and publish
+# GitHub pre-release nebula-os-v0.2.1. Does not modify nebula-os-v0.2.
+on:
+  push:
+    branches:
+      - nebula-os-v021-transfer
+    paths:
+      - "nebula-os-release-transfer/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble and publish pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64, hashlib, sys
+
+          root = Path("nebula-os-release-transfer")
+          manifest = root / "MANIFEST.txt"
+          if not manifest.exists():
+              print("no manifest yet")
+              sys.exit(0)
+          expected = {}
+          for line in manifest.read_text().splitlines():
+              line = line.strip()
+              if not line or line.startswith("#"):
+                  continue
+              name, count = line.split()
+              expected[name] = int(count)
+
+          outdir = Path("/tmp/nebula-release")
+          outdir.mkdir(exist_ok=True)
+          for name, count in expected.items():
+              parts = sorted(root.glob(name + ".b64.p*"))
+              print(name, "have", len(parts), "expect", count)
+              if len(parts) < count:
+                  print("waiting for parts")
+                  sys.exit(0)
+              if len(parts) > count:
+                  print("too many parts", [p.name for p in parts])
+                  sys.exit(1)
+              data = base64.b64decode("".join(p.read_text() for p in parts))
+              dest = outdir / name
+              dest.write_bytes(data)
+              print(f"wrote {dest} {len(data)} bytes sha256={hashlib.sha256(data).hexdigest()}")
+          PY
+
+          if [ ! -f /tmp/nebula-release/nebula-os-0.2.1-amd64.iso ]; then
+            echo "ISO not assembled yet"
+            exit 0
+          fi
+
+          echo "84e47aff190126793a8a495de1543e9877da3c05e4fdeb53165e68bb2189670c  /tmp/nebula-release/nebula-os-0.2.1-amd64.iso" | sha256sum -c -
+
+          # Do not touch the existing v0.2 release.
+          if gh release view nebula-os-v0.2.1 >/dev/null 2>&1; then
+            echo "release nebula-os-v0.2.1 already exists; not recreating"
+          else
+            gh release create nebula-os-v0.2.1 \
+              --prerelease \
+              --title "Nebula OS v0.2.1" \
+              --notes-file nebula-os-release-transfer/notes.md \
+              --target main
+          fi
+
+          gh release upload nebula-os-v0.2.1 \
+            /tmp/nebula-release/nebula-os-0.2.1-amd64.iso \
+            nebula-os-release-transfer/SHA256SUMS \
+            --clobber
+
+          if [ -f /tmp/nebula-release/nebula-os-v0.2-wallpaper-1920x1080.png ]; then
+            gh release upload nebula-os-v0.2.1 /tmp/nebula-release/nebula-os-v0.2-wallpaper-1920x1080.png --clobber
+          fi
+          if [ -f nebula-os-release-transfer/nebula-set-wallpaper ]; then
+            gh release upload nebula-os-v0.2.1 nebula-os-release-transfer/nebula-set-wallpaper --clobber
+          fi
+
+          gh release view nebula-os-v0.2.1

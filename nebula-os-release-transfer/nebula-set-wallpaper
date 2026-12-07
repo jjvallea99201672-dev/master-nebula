@@ -1,0 +1,62 @@
+#!/bin/sh
+# JAY.01 | Nebula OS 0.2 | set the desktop wallpaper (zoomed / fill)
+# Copyright (c) 2026 Jay Vallea.
+#
+# Applies Jay's Nebula OS v0.2 Earth splash as the XFCE wallpaper on every
+# monitor and workspace it can see, using image-style 5 (zoomed / fill) so
+# 16:9 screens are covered without bars.
+#
+# On an existing v0.2 install, copy the 1920x1080 PNG into place and run:
+#   sudo install -m 0644 nebula-os-v0.2-earth-1920x1080.png \
+#     /usr/share/backgrounds/nebula-os/nebula-os-v0.2-earth-1920x1080.png
+#   nebula-set-wallpaper
+#
+# One-liner for a single known monitor (example: Virtual-1):
+#   xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitorVirtual-1/workspace0/last-image \
+#     -s /usr/share/backgrounds/nebula-os/nebula-os-v0.2-earth-1920x1080.png
+#   xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitorVirtual-1/workspace0/image-style -s 5
+#
+# If this script is run as root with --system, it also updates the LightDM
+# greeter background and the system XFCE default. It does not change any
+# other art (installer slides, GRUB, Plymouth).
+set -eu
+IMG="${1:-/usr/share/backgrounds/nebula-os/nebula-os-v0.2-earth-1920x1080.png}"
+# allow: nebula-set-wallpaper --system [image]
+SYS=0
+if [ "${1:-}" = "--system" ]; then
+  SYS=1
+  IMG="${2:-/usr/share/backgrounds/nebula-os/nebula-os-v0.2-earth-1920x1080.png}"
+fi
+[ -f "$IMG" ] || { echo "nebula-set-wallpaper: missing $IMG" >&2; exit 1; }
+
+if [ "$SYS" = 1 ]; then
+  if [ "$(id -u)" -ne 0 ]; then
+    echo "nebula-set-wallpaper: --system needs root" >&2
+    exit 1
+  fi
+  mkdir -p /usr/share/backgrounds/nebula-os /etc/lightdm/lightdm-gtk-greeter.conf.d
+  if [ "$IMG" != /usr/share/backgrounds/nebula-os/nebula-os-v0.2-earth-1920x1080.png ]; then
+    install -m 0644 "$IMG" /usr/share/backgrounds/nebula-os/nebula-os-v0.2-earth-1920x1080.png
+    IMG=/usr/share/backgrounds/nebula-os/nebula-os-v0.2-earth-1920x1080.png
+  fi
+  if [ -f /etc/lightdm/lightdm-gtk-greeter.conf.d/50-nebula-os.conf ]; then
+    sed -i "s|^background=.*|background=$IMG|" /etc/lightdm/lightdm-gtk-greeter.conf.d/50-nebula-os.conf
+  fi
+  if command -v update-alternatives >/dev/null 2>&1; then
+    update-alternatives --install /usr/share/images/desktop-base/desktop-background desktop-background "$IMG" 100 || true
+    update-alternatives --set desktop-background "$IMG" || true
+  fi
+fi
+
+if command -v xfconf-query >/dev/null 2>&1; then
+  props=$(xfconf-query -c xfce4-desktop -l 2>/dev/null || true)
+  if [ -n "$props" ]; then
+    echo "$props" | grep -E '/last-image$' | while read -r p; do
+      xfconf-query -c xfce4-desktop -p "$p" -s "$IMG" 2>/dev/null || true
+    done
+    echo "$props" | grep -E '/image-style$' | while read -r p; do
+      xfconf-query -c xfce4-desktop -p "$p" -s 5 2>/dev/null || true
+    done
+  fi
+fi
+exit 0
