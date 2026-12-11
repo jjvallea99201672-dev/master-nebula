@@ -24,7 +24,7 @@ Included from v0.4:
 
 Known limits (honest):
 - Restoring a Nebula Recovery backup rolls the ledger back to the backup point. Newer entries are kept in a snapshot. A refused restore isn't recorded in the ledger.
-- Nebula Guard is a pattern checker, not an antivirus. Its signing key is in your home folder, so malware running as you could re-sign a receipt.
+- Nebula Guard is a pattern checker, not an antivirus. Its signing key is in your home folder, so malware running as you could re-sign a receipt. Browser profile folders (.mozilla and the Trust Center's own Firefox profile) and .cache are skipped because they change every few seconds.
 - Real hardware is untested; QEMU only.
 - English only. French and other locales were removed in v0.4.
 - Downloading a model for the Another Intelligence helper was not tested from the build machine.
