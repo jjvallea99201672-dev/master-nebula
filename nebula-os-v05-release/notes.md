@@ -31,6 +31,8 @@ Known limits (honest):
 - The installed-system fix for the test shell was checked on the live system by running the installer's own removal step; a full Calamares install of v0.5 was not done.
 - Minor boot noise: console-setup fails once, a WireGuard tunnel tries to connect once when imported, and the firewall summary leaves out mDNS.
 
-Download: nebula-os-0.5-amd64.iso (attached separately). Check it against SHA256SUMS before writing it to a USB stick.
+Download: nebula-os-0.5-amd64.iso (1,450,639,360 bytes). SHA-256: cd816685862891b75a022c979a1b98a2712f515de27e50537263aca4965da711. Check it against SHA256SUMS before writing it to a USB stick.
+
+Known cosmetic leftovers: the desktop wallpaper still has "v0.4" painted on it, and the About window's checksum hint still names the 0.4 file name. Both are fixed in the next build.
 
 JAY.01 · Copyright (c) 2026 Jay Vallea · Ideas by Jay Vallea, built with Another Intelligence.

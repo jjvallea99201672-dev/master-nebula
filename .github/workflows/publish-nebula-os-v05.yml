@@ -36,5 +36,7 @@ jobs:
               --notes-file "$D/notes.md" \
               --target main
           fi
+          # v0.5 final: the release body is kept in step with notes.md; stays a pre-release, never "latest"
+          gh release edit nebula-os-v0.5 --notes-file "$D/notes.md" --prerelease --latest=false
           gh release upload nebula-os-v0.5 "$D/SHA256SUMS" --clobber
           gh release view nebula-os-v0.5 --json tagName,name,isPrerelease,isDraft,url,targetCommitish,assets
