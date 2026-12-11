@@ -1,0 +1,40 @@
+name: Publish Nebula OS v0.5 pre-release
+
+# Creates the GitHub pre-release nebula-os-v0.5 (tag on main) and attaches SHA256SUMS.
+# The ISO is NOT uploaded here; it is attached afterwards through the browser.
+# Does not modify any earlier release (v0.3, v0.2.2, v0.2.1, v0.2, v0.1). v0.4 was never published.
+on:
+  push:
+    branches:
+      - nebula-os-v05-release
+    paths:
+      - "nebula-os-v05-release/**"
+      - ".github/workflows/publish-nebula-os-v05.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create pre-release and attach SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          D=nebula-os-v05-release
+          if gh release view nebula-os-v0.5 >/dev/null 2>&1; then
+            echo "release nebula-os-v0.5 already exists; not recreating"
+          else
+            gh release create nebula-os-v0.5 \
+              --prerelease \
+              --latest=false \
+              --title "Nebula OS v0.5 (pre-release)" \
+              --notes-file "$D/notes.md" \
+              --target main
+          fi
+          gh release upload nebula-os-v0.5 "$D/SHA256SUMS" --clobber
+          gh release view nebula-os-v0.5 --json tagName,name,isPrerelease,isDraft,url,targetCommitish,assets
