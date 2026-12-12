@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MASTER NEBULA — Q1Synth</title>
+<style>
+:root{color-scheme:dark;--bg:#080b14;--panel:#111827;--line:#28344b;--cyan:#71e6ff;--red:#ff536b;--gold:#f4c76b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#17243b 0,#080b14 58%);color:#e9f2ff;font:15px/1.45 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:28px 18px 50px}header{text-align:center;margin-bottom:22px}
+.kicker{letter-spacing:.28em;color:var(--cyan);font-size:11px;font-weight:700}
+h1{font-size:clamp(28px,5vw,48px);letter-spacing:.08em;margin:7px 0 2px}
+.sub{color:#9fb1ca}.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+.panel{background:linear-gradient(145deg,#151e30dd,#0c1220ee);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 18px 55px #0005}
+.visual{min-height:390px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+canvas{width:min(100%,470px);height:auto;aspect-ratio:1}
+.status{color:var(--cyan);font-size:12px;letter-spacing:.15em;text-align:center;margin-top:5px}
+.controls h2{font-size:14px;letter-spacing:.14em;color:var(--gold);margin:2px 0 14px}
+.control{margin:16px 0}.control label{display:flex;justify-content:space-between;color:#c7d5e8;font-size:13px;margin-bottom:7px}
+output{color:var(--cyan);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--cyan)}
+.buttons{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+button{border:1px solid #40516d;background:#1b2a42;color:#eff8ff;padding:11px 15px;border-radius:10px;font-weight:700;cursor:pointer}
+button.primary{background:linear-gradient(100deg,#087e9c,#385ac0);border-color:#65dfff}
+button.measure{background:linear-gradient(100deg,#9e263c,#e05b49);border-color:#ff8290}
+button:disabled{opacity:.45;cursor:not-allowed}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.metric{background:#080e1a;border:1px solid #202c40;border-radius:10px;padding:10px;text-align:center}
+.metric small{display:block;color:#8296b4;font-size:10px;letter-spacing:.1em}.metric strong{font-size:17px;color:#eaf7ff}
+.explain{color:#92a5c0;font-size:12px;margin-top:15px}
+footer{text-align:center;color:#60728e;font-size:11px;margin-top:18px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.visual{min-height:300px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="kicker">MASTER NEBULA • QUANTUM AUDIO LAB</div><h1>Q1SYNTH</h1><div class="sub">One qubit. One guitar line. An evolving sound field.</div></header>
+<div class="layout">
+<section class="panel visual">
+<canvas id="bloch" width="600" height="600" aria-label="Animated Bloch sphere"></canvas>
+<div class="status" id="phase">SUPERPOSITION • READY</div>
+<div class="readout">
+ <div class="metric"><small>THETA</small><strong id="thetaRead">45°</strong></div>
+ <div class="metric"><small>PHI</small><strong id="phiRead">30°</strong></div>
+ <div class="metric"><small>LAMBDA</small><strong id="lambdaRead">0.35</strong></div>
+</div>
+</section>
+<section class="panel controls">
+<h2>QUBIT PARAMETERS</h2>
+<div class="control"><label for="theta">Theta · polar angle <output id="thetaOut">45°</output></label><input id="theta" type="range" min="0" max="180" value="45"></div>
+<div class="control"><label for="phi">Phi · azimuth <output id="phiOut">30°</output></label><input id="phi" type="range" min="0" max="360" value="30"></div>
+<div class="control"><label for="lambda">Lambda · modulation <output id="lambdaOut">0.35</output></label><input id="lambda" type="range" min="0" max="1" step=".01" value=".35"></div>
+<div class="control"><label for="root">Guitar root <output id="rootOut">110 Hz</output></label><input id="root" type="range" min="55" max="220" value="110"></div>
+<div class="buttons">
+<button class="primary" id="start">▶ START QUBIT</button>
+<button id="pause" disabled>Ⅱ PAUSE</button>
+<button class="measure" id="measure" disabled>MEASURE</button>
+<button id="reset">↺ RESET</button>
+</div>
+<div class="explain">Theta steers pitch and amplitude. Phi brightens the harmonic spectrum. Lambda increases wobble and tremolo. MEASURE performs a five-second musical collapse to a pole, then silence and a fresh rotation. This is a sonification model, not a quantum computer simulation.</div>
+</section>
+</div>
+<footer>HEADPHONES RECOMMENDED · AUDIO STARTS ONLY AFTER YOU PRESS START</footer>
+</main>
+<script>
+(() => {
+const $=id=>document.getElementById(id);
+const canvas=$('bloch'),ctx=canvas.getContext('2d');
+const controls=['theta','phi','lambda','root'];
+let ac=null,master=null,voice=null,playing=false,paused=false,animStart=0,raf=0,collapse=null,cycle=0;
+const state={theta:45,phi:30,lambda:.35,root:110};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function read(){
+ for(const k of controls){state[k]=+$ (k).value}
+ $('thetaOut').textContent=state.theta+'°';$('phiOut').textContent=state.phi+'°';
+ $('lambdaOut').textContent=state.lambda.toFixed(2);$('rootOut').textContent=state.root+' Hz';
+ $('thetaRead').textContent=state.theta+'°';$('phiRead').textContent=state.phi+'°';$('lambdaRead').textContent=state.lambda.toFixed(2);
+}
+controls.forEach(k=>$(k).addEventListener('input',()=>{read();if(playing&&!collapse)applyTone()}));
+function project(theta,phi){
+ const t=theta*Math.PI/180,p=phi*Math.PI/180;
+ const x=Math.sin(t)*Math.cos(p),y=Math.sin(t)*Math.sin(p),z=Math.cos(t);
+ const rot=.45,xx=x*Math.cos(rot)-y*Math.sin(rot),yy=x*Math.sin(rot)+y*Math.cos(rot);
+ return {x:300+xx*205,y:300- z*205*.78-yy*205*.42,z};
+}
+function draw(){
+ ctx.clearRect(0,0,600,600);
+ const g=ctx.createRadialGradient(300,270,20,300,300,260);g.addColorStop(0,'#172c48');g.addColorStop(1,'#080e1a');
+ ctx.fillStyle=g;ctx.fillRect(0,0,600,600);
+ ctx.strokeStyle='#3c5978';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(300,300,205,80,0,0,Math.PI*2);ctx.stroke();
+ ctx.beginPath();ctx.ellipse(300,300,205,80,Math.PI/2,0,Math.PI*2);ctx.stroke();
+ ctx.beginPath();ctx.arc(300,300,205,0,Math.PI*2);ctx.strokeStyle='#29415e';ctx.stroke();
+ ctx.strokeStyle='#58708c';ctx.setLineDash([5,7]);ctx.beginPath();ctx.moveTo(300,75);ctx.lineTo(300,525);ctx.moveTo(75,300);ctx.lineTo(525,300);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#9ab2cf';ctx.font='16px system-ui';ctx.fillText('|0⟩',288,64);ctx.fillText('|1⟩',288,550);ctx.fillText('X',535,305);ctx.fillText('Y',300,575);
+ let th=state.theta,ph=state.phi;
+ if(playing&&!paused&&!collapse){const elapsed=(performance.now()-animStart)/1000;ph=(ph+elapsed*17)%360;th=clamp(th+Math.sin(elapsed*.28)*8,3,177)}
+ if(collapse){const u=clamp((performance.now()-collapse.start)/5000,0,1);th=collapse.target===0?state.theta*(1-u):state.theta+(180-state.theta)*u;ph+=u*90}
+ const pt=project(th,ph);
+ ctx.strokeStyle='#ff536b';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(300,300);ctx.lineTo(pt.x,pt.y);ctx.stroke();
+ ctx.shadowBlur=25;ctx.shadowColor='#ff536b';ctx.fillStyle='#ff536b';ctx.beginPath();ctx.arc(pt.x,pt.y,10,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+ ctx.fillStyle='#e9f2ff';ctx.font='bold 18px system-ui';ctx.fillText('|ψ⟩',pt.x+15,pt.y-12);
+ raf=requestAnimationFrame(draw);
+}
+function makeVoice(){
+ const osc=ac.createOscillator(),sub=ac.createOscillator(),fm=ac.createOscillator(),fmGain=ac.createGain();
+ const filter=ac.createBiquadFilter(),dist=ac.createWaveShaper(),gain=ac.createGain(),trem=ac.createOscillator(),tremGain=ac.createGain();
+ const delay=ac.createDelay(.8),feedback=ac.createGain(),wet=ac.createGain(),dry=ac.createGain(),mix=ac.createGain();
+ osc.type='sawtooth';sub.type='sine';fm.type='sine';filter.type='lowpass';filter.Q.value=1.1;
+ const curve=new Float32Array(256);for(let i=0;i<256;i++){let x=i*2/255-1;curve[i]=Math.tanh(x*1.7)}dist.curve=curve;
+ trem.type='sine';tremGain.gain.value=.0;gain.gain.value=0;dry.gain.value=.8;wet.gain.value=.2;feedback.gain.value=.22;delay.delayTime.value=.28;
+ osc.connect(dist);dist.connect(filter);sub.connect(filter);fm.connect(fmGain);fmGain.connect(osc.frequency);
+ filter.connect(gain);gain.connect(dry);dry.connect(mix);gain.connect(delay);delay.connect(feedback);feedback.connect(delay);delay.connect(wet);wet.connect(mix);mix.connect(master);
+ trem.connect(tremGain.gain);tremGain.connect(gain.gain);
+ osc.start();sub.start();fm.start();trem.start();
+ voice={osc,sub,fm,fmGain,filter,dist,gain,trem,tremGain,delay,wet,dry};
+ applyTone();
+}
+function applyTone(){
+ if(!voice||!ac)return;
+ const now=ac.currentTime,t=state.theta/180,p=state.phi/360,l=state.lambda;
+ const freq=state.root*Math.pow(2,1.35*t);
+ voice.osc.frequency.setTargetAtTime(freq,now,.12);
+ voice.sub.frequency.setTargetAtTime(freq/2,now,.12);
+ voice.fm.frequency.setTargetAtTime(1.5+ p*8,now,.15);
+ voice.fmGain.gain.setTargetAtTime(freq*(.015+p*.24),now,.15);
+ voice.filter.frequency.setTargetAtTime(450+ p*6500,now,.2);
+ voice.trem.frequency.setTargetAtTime(.12+l*7,now,.15);
+ voice.tremGain.gain.setTargetAtTime(.08+l*.42,now,.15);
+ voice.wet.gain.setTargetAtTime(.15+t*.42,now,.25);
+ voice.gain.gain.setTargetAtTime(.18+t*.25,now,.2);
+}
+async function start(){
+ if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.65;master.connect(ac.destination);makeVoice()}
+ await ac.resume();playing=true;paused=false;collapse=null;animStart=performance.now();
+ $('start').disabled=true;$('pause').disabled=false;$('measure').disabled=false;$('phase').textContent='SUPERPOSITION • QUBIT EVOLVING';
+ applyTone();
+}
+function pause(){if(!ac)return;if(!paused){ac.suspend();paused=true;$('pause').textContent='▶ RESUME';$('phase').textContent='PAUSED'}else{ac.resume();paused=false;$('pause').textContent='Ⅱ PAUSE';$('phase').textContent='SUPERPOSITION • QUBIT EVOLVING'}}
+function measure(){
+ if(!playing||!ac||collapse)return;
+ const target=Math.random()<.5?0:180;collapse={start:performance.now(),target};
+ $('phase').textContent=target===0?'MEASUREMENT • COLLAPSE → NORTH':'MEASUREMENT • COLLAPSE → SOUTH';
+ const now=ac.currentTime,dur=5;
+ const f=voice.osc.frequency.value,vol=voice.gain.gain.value;
+ voice.osc.frequency.cancelScheduledValues(now);voice.osc.frequency.setValueAtTime(f,now);voice.osc.frequency.exponentialRampToValueAtTime(target===0?Math.max(28,f*.42):Math.max(35,f*.68),now+dur);
+ voice.filter.frequency.cancelScheduledValues(now);voice.filter.frequency.setValueAtTime(voice.filter.frequency.value,now);voice.filter.frequency.linearRampToValueAtTime(180,now+dur);
+ voice.fmGain.gain.cancelScheduledValues(now);voice.fmGain.gain.setValueAtTime(voice.fmGain.gain.value,now);voice.fmGain.gain.linearRampToValueAtTime(0,now+dur);
+ voice.trem.frequency.cancelScheduledValues(now);voice.trem.frequency.setValueAtTime(voice.trem.frequency.value,now);voice.trem.frequency.linearRampToValueAtTime(12,now+dur);
+ voice.gain.gain.cancelScheduledValues(now);voice.gain.gain.setValueAtTime(vol,now);voice.gain.gain.setValueAtTime(vol*.65,now+2);voice.gain.gain.linearRampToValueAtTime(.0001,now+dur);
+ setTimeout(()=>{if(!collapse)return;collapse=null;cycle++;state.theta=target===0?0:180;state.phi=(state.phi+137.5)%360;$('theta').value=state.theta;$('phi').value=state.phi;read();$('phase').textContent='COLLAPSED • SILENCE • RESEEDING';voice.gain.gain.cancelScheduledValues(ac.currentTime);voice.gain.gain.setValueAtTime(0,ac.currentTime);setTimeout(()=>{if(!playing)return;state.theta=35+Math.random()*110;state.phi=Math.random()*360;state.lambda=.2+Math.random()*.65;$('theta').value=state.theta;$('phi').value=state.phi;$('lambda').value=state.lambda;read();animStart=performance.now();$('phase').textContent='NEW QUBIT • SUPERPOSITION';applyTone();},1800)},5100);
+}
+function reset(){if(ac){ac.close();ac=null;voice=null;master=null}playing=false;paused=false;collapse=null;state.theta=45;state.phi=30;state.lambda=.35;state.root=110;controls.forEach(k=>$(k).value=state[k]);read();$('start').disabled=false;$('pause').disabled=true;$('measure').disabled=true;$('pause').textContent='Ⅱ PAUSE';$('phase').textContent='SUPERPOSITION • READY'}
+$('start').onclick=start;$('pause').onclick=pause;$('measure').onclick=measure;$('reset').onclick=reset;
+read();draw();
+})();
+</script>
+</body></html>
