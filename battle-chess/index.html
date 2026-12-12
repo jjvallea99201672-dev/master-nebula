@@ -78,7 +78,7 @@ body.battling #skip{display:inline-block}
 <div id="loading">Summoning the board…</div>
 <nav class="nav">
   <a class="brand" href="../">MASTER <span>NEBULA</span></a>
-  <div class="links"><a class="hide-s" href="../chess/">2D chess</a><a class="hide-s" href="../chess/3d/">3D chess</a><a class="gold" href="../">← Master Nebula</a></div>
+  <div class="links"><a class="hide-s" href="../cosmic-chess/">Cosmic set</a><a class="hide-s" href="../chess/">2D chess</a><a class="hide-s" href="../chess/3d/">3D chess</a><a class="gold" href="../">← Master Nebula</a></div>
 </nav>
 <div class="hud top">
   <div class="player" id="pTop"><span class="pname"></span><span class="caps"></span></div>
@@ -91,6 +91,7 @@ body.battling #skip{display:inline-block}
     <button class="btn" id="bUndo">Undo</button>
     <button class="btn" id="bFlip">Flip view</button>
     <button class="btn" id="bBattle" aria-pressed="true">Battles: On</button>
+    <button class="btn" id="bPieces">Pieces: Cosmic</button>
     <button class="btn" id="bFx">Effects: High</button>
     <button class="btn" id="bSound" aria-pressed="true">Sound: On</button>
   </div>
@@ -770,7 +771,7 @@ const SIDE = ['Starlight', 'Eclipse'];
 const GLYPH = ['', '\u265F\uFE0E', '\u265E\uFE0E', '\u265D\uFE0E', '\u265C\uFE0E', '\u265B\uFE0E', '\u265A\uFE0E'];
 const HEIGHT = [0, .78, .9, .95, .75, 1.08, 1.1];
 const KEY = 'nebulaBattleChess.v1';
-const G = { mode: 'cpu', human: 0, level: 2, battles: true, lowfx: false, sound: true };
+const G = { mode: 'cpu', human: 0, level: 2, battles: true, lowfx: false, sound: true, pieces: 'cosmic' };
 if (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600) G.lowfx = true;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let pos = new C.Position(), history = [], sans = [];
@@ -1006,11 +1007,31 @@ function bake(par) {
   for (const { mat, gs } of buckets.values()) { const mm = new THREE.Mesh(THREE.mergeGeometries(gs), mat); mm.castShadow = true; par.add(mm); }
 }
 const TEMPL = {};
+// ===================== Master Nebula Cosmic Chess set (GLB models) =====================
+const COSMIC_URL = '../cosmic-chess/glb/cosmic_chess_set.glb';
+const COSMIC_HEX = [0x00e5ff, 0xb26bff];
+const CHEIGHT = [0, .62, .9, .95, .84, 1.1, 1.17];
+const CNAMES = ['', 'Initiate', 'Star Rider', 'Oracle', 'Citadel', 'Nebula', 'Sovereign'];
+let COSMIC = null, cosmicP = null;
+function loadCosmic() {
+  if (COSMIC) return Promise.resolve(true);
+  if (!cosmicP) cosmicP = new THREE.GLTFLoader().loadAsync(COSMIC_URL).then(gl => {
+    const T = {}, roots = [];
+    gl.scene.traverse(o => { if (o.userData && o.userData.role === 'root') roots.push(o); });
+    for (const o of roots) { if (o.parent) o.parent.remove(o); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); T[o.userData.type + (o.userData.color ? 8 : 0)] = o; }
+    if (Object.keys(T).length < 12) throw new Error('incomplete Cosmic set');
+    COSMIC = T; return true;
+  }).catch(e => { console.warn('Cosmic set unavailable, using Warriors:', e && e.message); cosmicP = null; return false; });
+  return cosmicP;
+}
 function buildPiece(code) {
-  if (!TEMPL[code]) TEMPL[code] = buildTemplate(code);
-  const r = TEMPL[code].clone(true), c = code & 8 ? 1 : 0;
-  r.userData = { code, type: code & 7, color: c, sq: -1 };
-  const P = r.parts = { up: r.getObjectByName('up'), wp: r.getObjectByName('wp'), aL: r.getObjectByName('aL'), aR: r.getObjectByName('aR'), orb: r.getObjectByName('orb'), ring: r.getObjectByName('ring'), halo: r.getObjectByName('halo'), hex: MATS[c].hex };
+  const cos = G.pieces === 'cosmic' && !!COSMIC, tk = (cos ? 'c' : 'w') + code;
+  if (!TEMPL[tk]) TEMPL[tk] = cos ? COSMIC[code] : buildTemplate(code);
+  const r = TEMPL[tk].clone(true), c = code & 8 ? 1 : 0;
+  r.userData = { code, type: code & 7, color: c, sq: -1, cosmic: cos };
+  const byRole = n => { let f = null; r.traverse(o => { if (!f && o !== r && o.userData && o.userData.role === n) f = o; }); return f; };
+  const get = n => cos ? byRole(n) : r.getObjectByName(n);
+  const P = r.parts = { up: get('up'), wp: get('wp'), aL: get('aL'), aR: get('aR'), orb: get('orb'), ring: get('ring'), halo: get('halo'), hex: cos ? COSMIC_HEX[c] : MATS[c].hex, amp: cos && (code & 7) === 2 ? .3 : 1 };
   P.pivots = []; r.traverse(o => { if (o !== r && (o.isGroup || o.name)) P.pivots.push([o, o.position.clone(), o.rotation.clone(), o.scale.clone()]); });
   r.traverse(o => { if (o.isMesh) o.castShadow = !G.lowfx; });
   return r;
@@ -1097,7 +1118,7 @@ function bolt(from, to, color, ms, size) {
 }
 const shardGeo = new THREE.TetrahedronGeometry(.07);
 const shards = [];
-function randIn(V) { const h = HEIGHT[V.userData.type], a = Math.random() * 6.283, r = Math.random() * .22; return new V3(V.position.x + Math.cos(a) * r, .08 + Math.random() * h, V.position.z + Math.sin(a) * r); }
+function randIn(V) { const h = (V.userData.cosmic ? CHEIGHT : HEIGHT)[V.userData.type], a = Math.random() * 6.283, r = Math.random() * .22; return new V3(V.position.x + Math.cos(a) * r, .08 + Math.random() * h, V.position.z + Math.sin(a) * r); }
 function matsOf(V) { const ms = []; V.traverse(o => { if (o.isMesh) ms.push(o.material); }); return ms; }
 function defeat(V, style, dir, power = 1) {
   const hex = V.parts.hex, c = new V3(V.position.x, .5, V.position.z);
@@ -1142,17 +1163,17 @@ const ATTACK = {
       await tween(160, k => { w.position.z = p0.z + .34 * (1 - k); up.position.z = .09 * (1 - k); }); }
     defeat(V, 'shatter', dir); SFX.shatter(); await wait(700);
     await tween(200, k => { w.rotation.x = 1.45 * (1 - k); w.position.y = p0.y - .08 * (1 - k); }); },
-  2: async (A, V, dir) => { const w = A.parts.wp, vw = V.parts.wp, up = A.parts.up;
-    await tween(240, k => { w.rotation.x = -.9 * k; });
+  2: async (A, V, dir) => { const w = A.parts.wp, vw = V.parts.wp, up = A.parts.up, a = A.parts.amp || 1, va = V.parts.amp || 1;
+    await tween(240, k => { w.rotation.x = -.9 * a * k; });
     for (let i = 0; i < 3; i++) { const fin = i === 2; SFX.whoosh(.2);
-      if (vw && !fin) tween(140, k => { vw.rotation.x = .9 * k; vw.rotation.z = .4 * k; });
-      await tween(fin ? 150 : 130, k => { w.rotation.x = -.9 + 2.5 * k; w.rotation.z = (i % 2 ? .5 : -.5) * (1 - k); up.rotation.y = (i % 2 ? -.3 : .3) * (1 - Math.abs(2 * k - 1)); up.position.z = .1 * k; }, easeIn);
+      if (vw && !fin) tween(140, k => { vw.rotation.x = .9 * va * k; vw.rotation.z = .4 * va * k; });
+      await tween(fin ? 150 : 130, k => { w.rotation.x = (-.9 + 2.5 * k) * a; w.rotation.z = (i % 2 ? .5 : -.5) * a * (1 - k); up.rotation.y = (i % 2 ? -.3 : .3) * (1 - Math.abs(2 * k - 1)); up.position.z = .1 * k; }, easeIn);
       const hp = V.position.clone().addScaledVector(dir, -.28); hp.y = .66;
       if (!fin) { sparks(hp, 32, 0xffe9a8, 3.6); SFX.clang(1); shake(.06); flash(.2); recoil(V, dir, .05);
-        await tween(170, k => { w.rotation.x = 1.6 - 2.5 * k; up.position.z = .1 * (1 - k); if (vw) { vw.rotation.x = .9 * (1 - k); vw.rotation.z = .4 * (1 - k); } }); }
+        await tween(170, k => { w.rotation.x = (1.6 - 2.5 * k) * a; up.position.z = .1 * (1 - k); if (vw) { vw.rotation.x = .9 * va * (1 - k); vw.rotation.z = .4 * va * (1 - k); } }); }
       else { impact(hp, 0xffffff, 1.1); SFX.clang(1.3); } }
     defeat(V, 'shatter', dir); SFX.shatter(); await wait(650);
-    await tween(250, k => { w.rotation.x = 1.6 * (1 - k); w.rotation.z = 0; up.position.z = .1 * (1 - k); up.rotation.y = 0; }); },
+    await tween(250, k => { w.rotation.x = 1.6 * a * (1 - k); w.rotation.z = 0; up.position.z = .1 * (1 - k); up.rotation.y = 0; }); },
   3: async (A, V, dir) => { const w = A.parts.wp, orb = A.parts.orb, op = new V3();
     await tween(250, k => { w.rotation.x = .5 * k; });
     SFX.charge(.8);
@@ -1198,7 +1219,7 @@ async function runBattle(info) {
   const A = meshes[info.from], V = meshes[info.victimSq];
   battleActive = true; anim.add(A); anim.add(V); controls.enabled = false;
   const t = A.userData.type, c = A.userData.color, vt = V.userData.type;
-  $('caption').innerHTML = SIDE[c] + ' ' + NAMES[t] + ' ' + VERB[t] + ' ' + SIDE[1 - c] + ' ' + NAMES[vt] + '<small>Battle at ' + C.sqName(info.victimSq) + '</small>';
+  const NM = A.userData.cosmic ? CNAMES : NAMES; $('caption').innerHTML = SIDE[c] + ' ' + NM[t] + ' ' + VERB[t] + ' ' + SIDE[1 - c] + ' ' + NM[vt] + '<small>Battle at ' + C.sqName(info.victimSq) + '</small>';
   document.body.classList.add('battling');
   const cam0 = camera.position.clone(), tgt0 = controls.target.clone();
   const pA = A.position.clone(), pV = V.position.clone();
@@ -1273,6 +1294,7 @@ function renderButtons() {
   $('bUndo').disabled = busy || !history.length || (G.mode === 'cpu' && history.length === 1 && G.human === 1);
   const set = (id, on, txt) => { const b = $(id); b.textContent = txt; b.classList.toggle('off', !on); b.setAttribute('aria-pressed', String(on)); };
   set('bBattle', G.battles, 'Battles: ' + (G.battles ? 'On' : 'Off')); set('bSound', G.sound, 'Sound: ' + (G.sound ? 'On' : 'Off'));
+  const pc = $('bPieces'); if (pc) pc.textContent = 'Pieces: ' + (G.pieces === 'cosmic' ? 'Cosmic' : 'Warriors');
   const f = $('bFx'); f.textContent = 'Effects: ' + (G.lowfx ? 'Low' : 'High'); f.classList.toggle('off', G.lowfx);
 }
 function renderAll() { paintMarks(); renderBars(); renderStatus(); renderButtons(); }
@@ -1386,6 +1408,13 @@ $('skip').onclick = skipBattle;
 $('bUndo').onclick = undo;
 $('bFlip').onclick = () => { if (battleActive) return; viewSide ^= 1; setCamera(viewSide, true); renderBars(); };
 $('bBattle').onclick = () => { G.battles = !G.battles; save(); renderButtons(); };
+$('bPieces').onclick = async () => {
+  if (busy || battleActive) return;
+  const want = G.pieces === 'cosmic' ? 'warriors' : 'cosmic';
+  if (want === 'cosmic') { $('bPieces').textContent = 'Pieces: loading…'; if (!(await loadCosmic())) { renderButtons(); $('status').textContent = 'The Cosmic set could not load, so the Warriors stay.'; return; } }
+  G.pieces = want; save();
+  for (const ch of [...piecesG.children]) piecesG.remove(ch); meshes.fill(null); selected = -1; syncPieces(); renderAll();
+};
 $('bSound').onclick = () => { G.sound = !G.sound; SFX.init(); save(); renderButtons(); };
 $('bFx').onclick = () => { G.lowfx = !G.lowfx; setPR(); renderer.shadowMap.enabled = !G.lowfx; key.castShadow = !G.lowfx; dust.visible = !G.lowfx;
   scene.traverse(o => { if (o.isMesh) { o.castShadow = !G.lowfx && o.parent !== scene; const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.needsUpdate = true); } }); save(); renderButtons(); };
@@ -1422,7 +1451,9 @@ function frame(now) {
 // ===================== start =====================
 viewSide = G.mode === 'cpu' ? G.human : 0;
 camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-setCamera(viewSide, false); syncPieces(); refreshState();
+setCamera(viewSide, false);
+if (G.pieces === 'cosmic') { const el = $('loading'); if (el) el.textContent = 'Summoning the Cosmic set…'; if (!(await loadCosmic())) G.pieces = 'warriors'; }
+syncPieces(); refreshState();
 $('loading').remove();
 requestAnimationFrame(frame);
 if (over) overShown = true; else maybeCpu();
@@ -1430,7 +1461,8 @@ if (over) overShown = true; else maybeCpu();
 window.NebulaBattle = {
   state: () => ({ busy, thinking, battle: battleActive, over: over && over.reason, result: over && over.result, turn: pos.turn, ply: history.length, fen: pos.fen(), sans: sans.slice() }),
   screenOf: n => { const v = sqPos(C.nameSq(n)).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
-  skip: skipBattle
+  skip: skipBattle,
+  pieces: () => ({ set: G.pieces, cosmicLoaded: !!COSMIC, sample: piecesG.children[0] && piecesG.children[0].userData.cosmic })
 };
 </script>
 </body>
