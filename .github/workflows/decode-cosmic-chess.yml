@@ -10,16 +10,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Decode staged base64 assets
+        shell: python
         run: |
-          set -e
-          cd _b64
-          for p in $(find . -name '*.b64.part00'); do b="${p%.part00}"; cat "$b".part* > "$b"; rm "$b".part*; done
-          find . -name '*.b64' -size +0 | while read f; do out="../${f#./}"; out="${out%.b64}"; mkdir -p "$(dirname "$out")"; base64 -d "$f" > "$out"; done
-          cd ..
-          ls -la cosmic-chess/glb cosmic-chess/img
+          import os, glob, base64, collections
+          parts = collections.defaultdict(list)
+          for f in glob.glob('_b64/**/*', recursive=True):
+              if os.path.isfile(f) and '.b64.part' in f:
+                  parts[f.split('.part')[0]].append(f)
+          done = []
+          for b, fs in parts.items():
+              data = ''.join(open(x).read().strip() for x in sorted(fs))
+              out = b[len('_b64/'):-len('.b64')]
+              os.makedirs(os.path.dirname(out), exist_ok=True)
+              open(out, 'wb').write(base64.b64decode(data)); done.append(out)
+          for f in glob.glob('_b64/**/*.b64', recursive=True):
+              s = open(f).read().strip()
+              out = f[len('_b64/'):-len('.b64')]
+              if not s or f in parts: continue
+              os.makedirs(os.path.dirname(out), exist_ok=True)
+              open(out, 'wb').write(base64.b64decode(s)); done.append(out)
+          for d in done: print(d, os.path.getsize(d))
+      - name: Commit
+        run: |
           git rm -r -q _b64
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add -A cosmic-chess _b64
+          git add -A cosmic-chess
           git commit -m "Cosmic Chess: decode staged GLB and image assets, remove staging folder"
-          git push
+          git pull --rebase origin main
+          git push origin HEAD:main
