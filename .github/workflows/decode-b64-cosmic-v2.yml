@@ -1,0 +1,34 @@
+name: decode-b64-cosmic-v2
+on:
+  push:
+    paths: ['.github/workflows/decode-b64-cosmic-v2.yml']
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode
+        run: |
+          python3 - <<'PY'
+          import os, re, base64, glob, shutil, collections
+          parts = collections.defaultdict(list)
+          for p in glob.glob('_b64/**/*.b64.part*', recursive=True):
+              parts[re.sub(r'\.b64\.part\d+$', '', p)].append(p)
+          for k, ps in parts.items():
+              data = ''.join(open(x).read().strip() for x in sorted(ps))
+              out = k[len('_b64/'):]
+              os.makedirs(os.path.dirname(out), exist_ok=True)
+              open(out, 'wb').write(base64.b64decode(data))
+              print(out, os.path.getsize(out))
+          shutil.rmtree('_b64')
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A cosmic-chess _b64
+          git commit -m "Cosmic Chess v2: decode GLBs and renders"
+          git pull --rebase
+          git push
