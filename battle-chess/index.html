@@ -71,6 +71,19 @@ body.battling #skip{display:inline-block}
 #loading{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;color:var(--cyan);letter-spacing:.3em;font-size:12px;text-transform:uppercase;pointer-events:none}
 @media (max-width:600px){.brand{font-size:12px;letter-spacing:.12em}.nav .links a.hide-s{display:none}.btn{padding:7px 10px;font-size:12px}.foot{display:none}}
 @media (max-height:560px){.foot{display:none}.top{top:48px}}
+#colorPanel{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:40;width:min(94vw,430px);max-height:78vh;overflow:auto;box-sizing:border-box;padding:14px 16px;border-radius:16px;border:1px solid var(--cyan);background:rgba(4,8,20,.94);color:#dff6ff;box-shadow:0 0 28px rgba(0,229,255,.25);font-size:13px}
+#colorPanel[hidden],#colorPanel .cwarn[hidden]{display:none}
+#colorPanel h3{margin:0 0 8px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+#colorPanel .cside{margin:10px 0;padding-top:8px;border-top:1px solid rgba(0,229,255,.25)}
+#colorPanel .ctitle{font-weight:700;margin-bottom:6px}#colorPanel .cname{font-weight:500;opacity:.75}
+#colorPanel .swatches{display:flex;flex-wrap:wrap;gap:8px}
+#colorPanel .sw{width:34px;height:34px;border-radius:50%;border:2px solid;cursor:pointer;padding:0}
+#colorPanel .sw.on{outline:3px solid #fff;outline-offset:2px}
+#colorPanel .custom{display:flex;gap:16px;margin-top:8px;flex-wrap:wrap}#colorPanel .custom label{display:flex;align-items:center;gap:6px}
+#colorPanel input[type=color]{width:40px;height:30px;padding:0;border:1px solid var(--cyan);border-radius:6px;background:none;cursor:pointer}
+#colorPanel .cwarn{margin:8px 0;padding:6px 10px;border-radius:8px;border:1px solid var(--gold);color:var(--gold);background:rgba(40,28,0,.6)}
+#colorPanel .crow{display:flex;gap:10px;justify-content:flex-end;margin-top:10px}
+@media (max-width:600px){#colorPanel{bottom:86px;padding:12px}#colorPanel .sw{width:38px;height:38px}}
 </style>
 </head>
 <body>
@@ -93,6 +106,7 @@ body.battling #skip{display:inline-block}
     <button class="btn" id="bBattle" aria-pressed="true">Battles: On</button>
     <button class="btn" id="bEpic" aria-pressed="true">Battles: Epic</button>
     <button class="btn" id="bPieces">Pieces: Cosmic</button>
+    <button class="btn" id="bColors">Colors</button>
     <button class="btn" id="bFx">Effects: High</button>
     <button class="btn" id="bSound" aria-pressed="true">Sound: On</button>
   </div>
@@ -772,7 +786,7 @@ const SIDE = ['Starlight', 'Eclipse'];
 const GLYPH = ['', '\u265F\uFE0E', '\u265E\uFE0E', '\u265D\uFE0E', '\u265C\uFE0E', '\u265B\uFE0E', '\u265A\uFE0E'];
 const HEIGHT = [0, .78, .9, .95, .75, 1.08, 1.1];
 const KEY = 'nebulaBattleChess.v1';
-const G = { mode: 'cpu', human: 0, level: 2, battles: true, lowfx: false, sound: true, pieces: 'cosmic', epic: true };
+const G = { mode: 'cpu', human: 0, level: 2, battles: true, lowfx: false, sound: true, pieces: 'cosmic', epic: true, colors: [{ p: 'silver' }, { p: 'obsidian' }] };
 if (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600) G.lowfx = true;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let pos = new C.Position(), history = [], sans = [];
@@ -1025,6 +1039,62 @@ const COSMIC_HEX = [0x00e5ff, 0xb26bff];
 const CHEIGHT = [0, .62, .9, .95, .84, 1.1, 1.17];
 const CNAMES = ['', 'Initiate', 'Star Rider', 'Oracle', 'Citadel', 'Nebula', 'Sovereign'];
 let COSMIC = null, cosmicP = null;
+// ===================== army colours =====================
+const PRESETS = [
+  { id: 'silver', name: 'Silver/Blue', body: 0xe4eaf4, trim: 0xf5cf78, glow: 0x38b6ff, defFor: 0 },
+  { id: 'obsidian', name: 'Obsidian/Violet', body: 0x2a2534, trim: 0xc08f4c, glow: 0xaa44ff, defFor: 1 },
+  { id: 'gold', name: 'Gold', body: 0xcfa84a, trim: 0xfff1c2, glow: 0xffb21e },
+  { id: 'ice', name: 'Ice', body: 0xcfe9f5, trim: 0x8fd0ff, glow: 0x7fe8ff },
+  { id: 'emerald', name: 'Emerald', body: 0x1f6b4a, trim: 0xe0c36a, glow: 0x2dff9a },
+  { id: 'crimson', name: 'Crimson', body: 0x7a1722, trim: 0xd8a24a, glow: 0xff3355 },
+  { id: 'sunset', name: 'Sunset', body: 0xb5543a, trim: 0xffc86a, glow: 0xff7a2d },
+  { id: 'jade', name: 'Jade', body: 0x8fd6b4, trim: 0xd9c97a, glow: 0x5affd0 }
+];
+const hx = n => '#' + (n & 0xffffff).toString(16).padStart(6, '0');
+const parseHex = v => { const n = parseInt(String(v).replace('#', ''), 16); return isFinite(n) ? n & 0xffffff : null; };
+function palOf(c) {
+  const st = (G.colors && G.colors[c]) || {}; const pr = PRESETS.find(p => p.id === st.p);
+  if (st.p === 'custom') { const base = PRESETS.find(p => p.id === st.base) || PRESETS[c]; const b = parseHex(st.body), g = parseHex(st.glow), t = parseHex(st.trim);
+    return { id: 'custom', body: b === null ? base.body : b, glow: g === null ? base.glow : g, trim: t === null ? base.trim : t, def: false }; }
+  const p = pr || PRESETS[c]; return { id: p.id, body: p.body, trim: p.trim, glow: p.glow, def: p.defFor === c };
+}
+const _c1 = new THREE.Color(), _c2 = new THREE.Color();
+const mixc = (a, b, t) => _c1.set(a).lerp(_c2.set(b), t);
+const REG = new Map();
+function roleOf(name) {
+  const n = String(name || '').replace(/^(v\d_)?(light|dark)_/, '');
+  if (/energy/.test(n)) return 'energy'; if (/recess|inner/.test(n)) return null; if (/crystal|glass/.test(n)) return 'glass';
+  if (/glow_white|glow2|crimson/.test(n)) return 'glow2'; if (/glow|core/.test(n)) return 'glow'; if (/gold|trim/.test(n)) return 'trim';
+  if (/cloth/.test(n)) return 'cloth'; if (/^base$/.test(n)) return 'base'; if (/obsidian/.test(n)) return 'body2'; return 'body';
+}
+function regMat(m, side, role) { if (!m || !role || REG.has(m)) return; const o = { color: m.color ? m.color.clone() : null, emissive: m.emissive ? m.emissive.clone() : null }; REG.set(m, { side, role, o }); }
+function registerCosmic(T) { for (const code in T) { const side = (code & 8) ? 1 : 0; T[code].traverse(o => { if (o.isMesh && o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => regMat(m, side, roleOf(m.name))); }); } }
+function registerWarriors() { [0, 1].forEach(c => { const m = MATS[c]; regMat(m.armor, c, 'body'); regMat(m.stone, c, 'stone'); regMat(m.cloth, c, 'cloth'); regMat(m.dark, c, 'base'); regMat(m.glow, c, 'wglow'); regMat(m.blade, c, 'blade'); }); }
+function paintMat(m, e, pal) {
+  const o = e.o; if (pal.def) { if (o.color && m.color) m.color.copy(o.color); if (o.emissive && m.emissive) m.emissive.copy(o.emissive); return; }
+  const set = (prop, col) => { if (m[prop]) m[prop].copy(col); };
+  switch (e.role) {
+    case 'body': set('color', new THREE.Color(pal.body)); break;
+    case 'body2': set('color', new THREE.Color(pal.body).multiplyScalar(.8)); break;
+    case 'stone': set('color', new THREE.Color(pal.body).lerp(_c2.set(0x808080), .35)); break;
+    case 'blade': set('color', new THREE.Color(pal.body).lerp(_c2.set(0xffffff), .3)); set('emissive', new THREE.Color(pal.glow).multiplyScalar(.18)); break;
+    case 'trim': set('color', new THREE.Color(pal.trim)); break;
+    case 'cloth': set('color', mixc(pal.body, pal.glow, .4).clone().multiplyScalar(.7)); break;
+    case 'base': set('color', new THREE.Color(pal.body).multiplyScalar(.28)); break;
+    case 'glow': set('color', mixc(pal.glow, 0xffffff, .6).clone()); set('emissive', new THREE.Color(pal.glow)); break;
+    case 'wglow': set('color', new THREE.Color(pal.glow).multiplyScalar(.22)); set('emissive', new THREE.Color(pal.glow)); break;
+    case 'glow2': set('color', mixc(pal.glow, 0xffffff, .88).clone()); set('emissive', mixc(pal.glow, 0xffffff, .45).clone()); break;
+    case 'energy': if (m.emissive) { set('color', mixc(pal.glow, 0xffffff, .5).clone()); set('emissive', new THREE.Color(pal.glow)); } else set('color', new THREE.Color(pal.glow).multiplyScalar(1.4)); break;
+    case 'glass': set('color', mixc(pal.glow, 0xffffff, .72).clone()); break;
+  }
+  m.needsUpdate = false;
+}
+function applyMats() { const pals = [palOf(0), palOf(1)]; REG.forEach((e, m) => paintMat(m, e, pals[e.side])); }
+function hexOf(c, cos) { const p = palOf(c); return p.def ? (cos ? COSMIC_HEX[c] : MATS[c].hex) : p.glow; }
+function applyColors() { applyMats(); try { for (const V of meshes) if (V && V.parts) V.parts.hex = hexOf(V.userData.color, V.userData.cosmic); } catch (e) {} paintColorUI(); }
+function colorWarn(c0 = palOf(0), c1 = palOf(1)) { const d = (a, b) => { const x = new THREE.Color(a), y = new THREE.Color(b); return Math.hypot(x.r - y.r, x.g - y.g, x.b - y.b) * 255; };
+  return d(c0.body, c1.body) < 70 && d(c0.glow, c1.glow) < 110; }
+registerWarriors(); applyMats();
 function loadCosmic() {
   if (COSMIC) return Promise.resolve(true);
   if (!cosmicP) { const L = new THREE.GLTFLoader(); const v2 = !G.lowfx; const lv2 = () => L.loadAsync(COSMIC_V2).then(g => (COSMIC_VER = 2, g)).catch(e => { console.warn('v2 set unavailable, using v1:', e && e.message); return L.loadAsync(COSMIC_V1).then(g => (COSMIC_VER = 1, g)); }); cosmicP = (v2 ? L.loadAsync(COSMIC_V3).then(g => (COSMIC_VER = 3, g)).catch(e => { console.warn('v3 set unavailable, trying v2:', e && e.message); return lv2(); }) : L.loadAsync(COSMIC_V1).then(g => (COSMIC_VER = 1, g))).then(gl => {
@@ -1034,7 +1104,7 @@ function loadCosmic() {
     gl.scene.traverse(o => { if (o.userData && o.userData.role === 'root') roots.push(o); });
     for (const o of roots) { if (o.parent) o.parent.remove(o); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); T[o.userData.type + (o.userData.color ? 8 : 0)] = o; }
     if (Object.keys(T).length < 12) throw new Error('incomplete Cosmic set');
-    COSMIC = T; return true;
+    COSMIC = T; registerCosmic(T); applyMats(); return true;
   }).catch(e => { console.warn('Cosmic set unavailable, using Warriors:', e && e.message); cosmicP = null; return false; }); }
   return cosmicP;
 }
@@ -1045,7 +1115,7 @@ function buildPiece(code) {
   r.userData = { code, type: code & 7, color: c, sq: -1, cosmic: cos };
   const byRole = n => { let f = null; r.traverse(o => { if (!f && o !== r && o.userData && o.userData.role === n) f = o; }); return f; };
   const get = n => cos ? byRole(n) : r.getObjectByName(n);
-  const P = r.parts = { up: get('up'), wp: get('wp'), aL: get('aL'), aR: get('aR'), orb: get('orb'), ring: get('ring'), halo: get('halo'), hex: cos ? COSMIC_HEX[c] : MATS[c].hex, amp: cos && (code & 7) === 2 ? .3 : 1 };
+  const P = r.parts = { up: get('up'), wp: get('wp'), aL: get('aL'), aR: get('aR'), orb: get('orb'), ring: get('ring'), halo: get('halo'), hex: hexOf(c, cos), amp: cos && (code & 7) === 2 ? .3 : 1 };
   P.pivots = []; r.traverse(o => { if (o !== r && (o.isGroup || o.name)) P.pivots.push([o, o.position.clone(), o.rotation.clone(), o.scale.clone()]); });
   r.traverse(o => { if (o.isMesh) o.castShadow = !G.lowfx; });
   return r;
@@ -1258,6 +1328,29 @@ const ATTACK = {
     defeat(V, 'shatter', dir, 1.3); SFX.shatter(); await wait(800);
     await tween(300, k => { w.rotation.x = 1.5 * (1 - k); up.rotation.x = .2 * (1 - k); up.position.z = .15 * (1 - k); up.position.y = .03 * (1 - k); }); }
 };
+function setColor(c, patch) { const st = G.colors[c] || (G.colors[c] = { p: 'silver' });
+  if (patch.p && patch.p !== 'custom') { G.colors[c] = { p: patch.p }; }
+  else { const cur = palOf(c); const base = st.p === 'custom' ? st.base : st.p; G.colors[c] = Object.assign({ p: 'custom', base: base || PRESETS[c].id, body: hx(cur.body), glow: hx(cur.glow), trim: hx(cur.trim) }, st.p === 'custom' ? st : {}, patch, { p: 'custom' }); }
+  save(); applyColors(); }
+function resetColors() { G.colors = [{ p: 'silver' }, { p: 'obsidian' }]; save(); applyColors(); }
+let colorPanel = null;
+function buildColorPanel() {
+  if (colorPanel) return colorPanel; const el = colorPanel = document.createElement('div'); el.id = 'colorPanel'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Army colours');
+  const side = ['Starlight (Light)', 'Eclipse (Dark)'];
+  el.innerHTML = '<h3>Army colours</h3>' + [0, 1].map(c => '<div class="cside" data-c="' + c + '"><div class="ctitle">' + side[c] + ' <span class="cname"></span></div><div class="swatches">' +
+    PRESETS.map(p => '<button type="button" class="sw" data-p="' + p.id + '" title="' + p.name + '" aria-label="' + side[c] + ': ' + p.name + '" style="background:linear-gradient(135deg,' + hx(p.body) + ' 0 50%,' + hx(p.glow) + ' 50% 100%);border-color:' + hx(p.trim) + '"></button>').join('') +
+    '</div><div class="custom"><label>Body <input type="color" data-k="body" aria-label="' + side[c] + ' body colour"></label><label>Glow <input type="color" data-k="glow" aria-label="' + side[c] + ' glow colour"></label></div></div>').join('') +
+    '<div class="cwarn" hidden>The two armies look alike, so the pieces may be hard to tell apart.</div><div class="crow"><button type="button" class="btn" id="cReset">Reset to default</button><button type="button" class="btn gold" id="cClose">Done</button></div>';
+  document.body.appendChild(el);
+  el.addEventListener('click', e => { const b = e.target.closest('.sw'); if (b) { setColor(+b.closest('.cside').dataset.c, { p: b.dataset.p }); } });
+  el.addEventListener('input', e => { const i = e.target; if (i.matches && i.matches('input[type=color]')) setColor(+i.closest('.cside').dataset.c, { [i.dataset.k]: i.value }); });
+  el.querySelector('#cReset').onclick = resetColors; el.querySelector('#cClose').onclick = () => { el.hidden = true; };
+  return el; }
+function paintColorUI() { if (!colorPanel) return; [0, 1].forEach(c => { const row = colorPanel.querySelector('.cside[data-c="' + c + '"]'), p = palOf(c), st = G.colors[c] || {};
+    row.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', st.p !== 'custom' && b.dataset.p === (PRESETS.find(x => x.id === st.p) ? st.p : PRESETS[c].id)));
+    row.querySelector('.cname').textContent = p.id === 'custom' ? '· Custom' : '· ' + PRESETS.find(x => x.id === p.id).name;
+    const ib = row.querySelector('input[data-k=body]'), ig = row.querySelector('input[data-k=glow]'); if (document.activeElement !== ib) ib.value = hx(p.body); if (document.activeElement !== ig) ig.value = hx(p.glow); });
+  colorPanel.querySelector('.cwarn').hidden = !colorWarn(); }
 const look = new V3();
 async function runBattle(info) {
   const A = meshes[info.from], V = meshes[info.victimSq];
@@ -1462,6 +1555,7 @@ $('skip').onclick = skipBattle;
 $('bUndo').onclick = undo;
 $('bFlip').onclick = () => { if (battleActive) return; viewSide ^= 1; setCamera(viewSide, true); renderBars(); };
 $('bBattle').onclick = () => { G.battles = !G.battles; save(); renderButtons(); };
+{ const bc = $('bColors'); if (bc) bc.onclick = () => { const p = buildColorPanel(); p.hidden = !p.hidden; paintColorUI(); }; }
 { const be = $('bEpic'); if (be) be.onclick = () => { G.epic = !G.epic; save(); renderButtons(); }; }
 $('bPieces').onclick = async () => {
   if (busy || battleActive) return;
@@ -1525,7 +1619,7 @@ $('loading').remove();
 requestAnimationFrame(frame);
 if (over) overShown = true; else maybeCpu();
 // small read-only hooks used by automated tests
-window.NebulaBattle = { fx: () => ({ ts: TS, orbit: !!director, bloom: !!composer, ver: COSMIC_VER }),
+window.NebulaBattle = { colors: () => ({ G: JSON.parse(JSON.stringify(G.colors)), warn: colorWarn(), hex: [0, 1].map(c => { const V = meshes.find(v => v && v.userData.color === c); return V ? V.parts.hex : null; }), panel: !!colorPanel && !colorPanel.hidden }), fx: () => ({ ts: TS, orbit: !!director, bloom: !!composer, ver: COSMIC_VER }),
   state: () => ({ busy, thinking, battle: battleActive, over: over && over.reason, result: over && over.result, turn: pos.turn, ply: history.length, fen: pos.fen(), sans: sans.slice() }),
   screenOf: n => { const v = sqPos(C.nameSq(n)).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   skip: skipBattle,
