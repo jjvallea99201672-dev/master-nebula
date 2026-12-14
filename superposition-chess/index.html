@@ -19,7 +19,7 @@ h1{margin:0;font-size:clamp(20px,3.4vw,30px);letter-spacing:.08em;text-transform
 h1 b{color:var(--gold);text-shadow:0 0 14px rgba(255,200,61,.7)}
 .sub{color:var(--dim);font-size:13px}
 #main{display:flex;gap:16px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
-#boardCol{flex:0 1 auto;display:flex;flex-direction:column;align-items:center;gap:8px;width:min(92vw,calc(100vh - 190px),720px);min-width:280px;position:relative}
+#boardCol{flex:0 1 auto;display:flex;flex-direction:column;align-items:center;gap:8px;width:min(92vw,calc(100vh - 262px),700px);min-width:280px;position:relative}
 #turnBar{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:14px}
 #turn .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px}
 #warn{color:var(--red);font-weight:700;text-shadow:0 0 10px rgba(255,77,109,.8)}
@@ -110,12 +110,71 @@ body.is3d #viewBar{display:flex}
 #loading3d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--cyan);font-size:14px;pointer-events:none;z-index:4}
 body.is3d #loading3d,body.is2d #loading3d{display:none}
 @media (max-width:760px){#boardCol{width:min(96vw,720px)}aside{max-width:none}#app{padding:6px 6px 30px}#status{font-size:13px}}
+/* ---- v3: persistent action bar ---- */
+#actions{width:100%;display:flex;flex-direction:column;gap:4px;align-items:center;padding:7px 10px 6px;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:0 0 22px rgba(0,229,255,.10);min-height:0}
+#actBtns{display:flex;gap:8px;justify-content:center;width:100%}
+#actBtns .ab{flex:1 1 0;max-width:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 6px 5px;border-radius:12px;border:1px solid var(--cyan);color:var(--cyan);font:inherit;font-weight:700;background:rgba(5,10,28,.85);cursor:pointer;transition:.18s;min-height:50px}
+#actBtns .ab .ic{font-size:19px;line-height:1.05}
+#actBtns .ab .lb{font-size:13px;letter-spacing:.04em}
+#actBtns .ab:hover:not(:disabled){background:rgba(0,229,255,.18);box-shadow:0 0 16px rgba(0,229,255,.45)}
+#actBtns .ab:disabled{opacity:.42;cursor:default;box-shadow:none;border-color:rgba(151,163,199,.5);color:#aab3d0;filter:grayscale(.7)}
+#actBtns .ab.on{background:rgba(0,229,255,.22);box-shadow:0 0 14px rgba(0,229,255,.5)}
+#actBtns .ab.split{border-color:var(--gold);color:#1a1200;background:linear-gradient(180deg,#ffe08a,#f0b530);box-shadow:0 0 18px rgba(255,200,61,.75),0 0 36px rgba(255,200,61,.35);animation:splitGlow 1.6s ease-in-out infinite alternate}
+#actBtns .ab.split:disabled{animation:none;background:rgba(5,10,28,.85);color:#a8915a;border-color:rgba(255,200,61,.35);box-shadow:none}
+#actBtns .ab.split.on{outline:2px solid #fff;outline-offset:1px}
+@keyframes splitGlow{from{box-shadow:0 0 12px rgba(255,200,61,.55),0 0 24px rgba(255,200,61,.25)}to{box-shadow:0 0 24px rgba(255,200,61,.95),0 0 46px rgba(255,200,61,.5)}}
+#actBtns .ab.measure{border-color:#c78bff;color:#dcb8ff}
+#actBtns .ab.ent{border-color:#ff5cf0;color:#ff9af6}
+#actBtns .ab.aux{flex:0 0 auto;min-width:74px;border-color:rgba(151,163,199,.6);color:var(--dim)}
+#actHint{font-size:12.5px;color:var(--dim);text-align:center;min-height:17px;line-height:1.35}
+#actHint b{color:var(--gold)}
+#tipBar{position:absolute;left:50%;top:46px;transform:translateX(-50%);z-index:7;display:none;align-items:center;gap:10px;max-width:94%;padding:7px 10px 7px 14px;border-radius:999px;background:rgba(20,14,4,.92);border:1px solid var(--gold);color:#ffe7a8;font-size:13.5px;box-shadow:0 0 22px rgba(255,200,61,.45)}
+#tipBar.on{display:flex}
+#tipBar button{border:0;background:transparent;color:var(--gold);font-size:18px;line-height:1;cursor:pointer;padding:0 4px}
+@media (max-width:760px){
+ #actions{position:fixed;left:0;right:0;bottom:0;z-index:30;width:100%;border-radius:16px 16px 0 0;padding:7px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(6,9,26,.96);box-shadow:0 -6px 26px rgba(0,0,0,.6),0 0 22px rgba(0,229,255,.12)}
+ #actBtns{gap:6px}
+ #actBtns .ab{min-height:48px;padding:5px 3px 4px}
+ #actBtns .ab .lb{font-size:12px}
+ #actHint{font-size:12px}
+ #app{padding-bottom:110px}
+ #tipBar{top:40px;font-size:12.5px;border-radius:14px}
+}
+/* ---- v3: larger play area, narrow info column ---- */
+@media (min-width:761px){
+ #app{max-width:none;padding:6px 14px 10px;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+ header{margin-bottom:4px}
+ #main{flex:1 1 auto;min-height:0;flex-wrap:nowrap;gap:12px;align-items:stretch;justify-content:stretch}
+ #boardCol{flex:1 1 auto;width:auto;min-width:0;min-height:0;gap:6px}
+ #boardBox{flex:1 1 auto;min-height:0;width:100%;aspect-ratio:auto}
+ #actions{flex:none}
+ #status{flex:none;min-height:30px;padding:5px 14px}
+ #turnBar{flex:none;padding:4px 14px}
+ aside{flex:0 0 clamp(260px,18.5vw,300px);width:clamp(260px,18.5vw,300px);max-width:300px;min-width:0;gap:8px;overflow-y:auto;overflow-x:hidden;padding-right:2px}
+ aside .card{padding:8px 10px}
+ aside select{width:100%;font-size:13px}
+ aside .btn{padding:5px 12px;font-size:13px}
+ #legend{grid-template-columns:1fr;gap:5px}
+ #log{max-height:150px;font-size:12px;padding-left:22px}
+ details.sec > summary{cursor:pointer;color:var(--gold);font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+ details.sec[open] > summary{margin-bottom:6px}
+ details.sec .rules{max-height:46vh;overflow:auto}
+}
+#infoToggle{display:none}
+@media (max-width:760px){
+ #boardCol{width:100%}
+ aside{width:100%;max-width:none}
+ #infoToggle{display:block;width:100%;margin:4px 0 0}
+ aside.collapsed{display:none}
+}
+@media (min-width:761px){body.is2d svg#board{height:100%;width:100%}}
 </style>
 </head>
 <body>
 <canvas id="stars"></canvas>
 <div id="app">
  <header><h1>Superposition <b>Chess</b></h1><span class="sub">Light vs Void · 3D edition · rules v0.1 · an original variant by Jay Valley</span></header>
+ <button class="btn" id="infoToggle" aria-expanded="false">☰ Game info, pieces &amp; rules</button>
  <div id="main">
   <div id="boardCol">
    <div id="turnBar"><span id="turn"></span><span id="warn"></span></div>
@@ -127,8 +186,17 @@ body.is3d #loading3d,body.is2d #loading3d{display:none}
      <g id="sqLayer"></g><g id="hlLayer"></g><g id="entLayer"></g><g id="pieceLayer"></g><g id="fxLayer"></g>
     </svg>
     <div id="dice"><div class="die">⚄</div><div class="txt"></div></div>
+    <div id="tipBar" role="status"><span>Tip: tap a Qubit, then <b>Split</b>, to create quantum ghosts</span><button id="tipClose" aria-label="Dismiss tip" title="Dismiss">×</button></div>
    </div>
-   <div id="actions"></div>
+   <div id="actions" aria-label="Actions">
+    <div id="actBtns">
+     <button class="ab" id="abMove" data-act="move" disabled><span class="ic">➤</span><span class="lb">Move</span></button>
+     <button class="ab split" id="abSplit" data-act="split" disabled><span class="ic"><svg width="22" height="19" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="8.5" cy="10" r="6.5"/><circle cx="15.5" cy="10" r="6.5" stroke-dasharray="3 2.2"/></svg></span><span class="lb">Split</span></button>
+     <button class="ab measure" id="abMeasure" data-act="measure" disabled><span class="ic">◉</span><span class="lb">Measure</span></button>
+     <button class="ab ent" id="abEnt" data-act="ent" disabled><span class="ic">∞</span><span class="lb">Entangle</span></button>
+    </div>
+    <div id="actHint">Tap one of your pieces</div>
+   </div>
    <div id="status">Tap one of your pieces to begin. Light moves first.</div>
   </div>
   <aside>
@@ -143,10 +211,10 @@ body.is3d #loading3d,body.is2d #loading3d{display:none}
      <button class="btn" id="undoBtn">Undo</button>
     </div>
    </div>
-   <div class="card"><h2>Pieces</h2><div id="legend"></div></div>
+   <div class="card"><details class="sec" id="legendSec"><summary>Pieces</summary><div id="legend"></div></details></div>
    <div class="card"><h2>Move log</h2><ol id="log"></ol></div>
    <div class="card">
-    <details id="howto">
+    <details class="sec" id="howto">
      <summary>How to Play</summary>
      <div class="rules">
       <p>Two sides: <b style="color:var(--gold)">Light</b> (gold, bottom, moves first) and <b style="color:var(--cyan)">Void</b> (cyan, top). Each turn you do exactly <b>one</b> thing: <b>Move</b>, <b>Split</b>, <b>Measure</b> or <b>Entangle</b>.</p>
@@ -483,21 +551,69 @@ function render(){
  $('undoBtn').disabled=busy||!history.length;
  if(window.View3D&&View3D.ready)View3D.sync(state,sel,{occ,moves:moveTargets,splits:splitTargets,entCand:entCandidates,attacked:observerAttacked});
 }
-function renderActions(){
- const box=$('actions');box.innerHTML='';
- if(!sel||busy||!humanTurn())return;
- const p=byId(state,sel.id),m=occ(state);
- const b=(label,fn,cls)=>{const e=document.createElement('button');e.className='btn'+(cls?' '+cls:'');e.textContent=label;e.onclick=fn;box.appendChild(e);};
- if(sel.mode==='move'){
-  if(p.g)b('Measure ('+p.g.length+' ghosts)',()=>act({k:'measure',id:p.id}),'gold');
-  else{
-   if(splitTargets(p,m).length>=2)b('Split',()=>{sel={id:p.id,mode:'split',picks:[]};status('Tap '+(maxSplit(p)===3?'2 or 3':'2')+' purple squares for the ghosts.');render();},'gold');
-   if(p.t==='E'){const pr=entPairs(state,p);b('Entangle',()=>{sel={id:p.id,mode:'ent',picks:[]};status('Tap two enemy ghost groups (pink rings) to entangle them.');render();});if(!pr.length)box.lastChild.disabled=true;}
-  }
- }
- if(sel.mode==='split'&&maxSplit(p)===3&&sel.picks.length===2)b('Split 2 ways',()=>act({k:'split',id:p.id,sq:sel.picks}),'gold');
- b('Cancel',()=>{sel=null;status('');render();});
+function splitBlockReason(p,m){
+ // returns '' if the piece can split now, otherwise a short reason
+ if(p.g)return 'Ghosts must be measured first';
+ if(p.t==='O')return "Observer can't split";
+ if(splitTargets(p,m).length>=2)return '';
+ if(p.t==='Q'){const R=p.r+fwd(p.s);
+  if(!inB(R,0)||R===lastRow(p.s))return "Can't split onto the last row";
+  if(p.c===0||p.c===7)return 'Needs 2 free diagonal squares';
+  return 'Needs 2 empty squares';}
+ return 'Needs 2 empty squares';
 }
+function renderActions(){
+ const m=occ(state),M=$('abMove'),S=$('abSplit'),Me=$('abMeasure'),E=$('abEnt'),hint=$('actHint');
+ const set=(b,on,label)=>{b.disabled=!on;if(label)b.querySelector('.lb').textContent=label;};
+ for(const b of [M,S,Me,E]){b.classList.remove('on');b.title='';}
+ set(M,false,'Move');set(S,false,'Split');set(Me,false,'Measure');set(E,false,'Entangle');
+ let aux=$('abAux');if(aux)aux.remove();
+ const addAux=(label,fn,cls)=>{const e=document.createElement('button');e.className='ab aux'+(cls?' '+cls:'');e.id='abAux';e.innerHTML='<span class="ic">'+(label==='Cancel'?'✕':'✦')+'</span><span class="lb">'+label+'</span>';e.onclick=fn;$('actBtns').appendChild(e);};
+ if(state.winner){hint.textContent='Game over — press New Game to play again.';return;}
+ if(busy||!humanTurn()){hint.textContent=mode==='ai'&&state.turn===AI_SIDE?'Another Intelligence is thinking…':'Please wait…';return;}
+ if(!sel){hint.textContent='Tap one of your pieces';return;}
+ const p=byId(state,sel.id);
+ if(!p||p.dead){hint.textContent='Tap one of your pieces';return;}
+ const nm=TYPES[p.t].name;
+ // Move
+ if(!p.g){const canMove=moveTargets(p,m).length>0;set(M,true);if(sel.mode==='move')M.classList.add('on');M.title=canMove?'Move the '+nm:'No legal moves';}
+ else M.title='Ghosts must be measured first';
+ // Split
+ if(sel.mode==='split'){
+  S.classList.add('on');
+  if(maxSplit(p)===3&&sel.picks.length===2){set(S,true,'Split 2 ways');S.title='Finish the split with the 2 picked squares';}
+  else{set(S,false,'Cancel split');S.disabled=false;S.title='Cancel split mode';}
+ }else{
+  const why=splitBlockReason(p,m);
+  if(why){set(S,false);S.title=why;}else set(S,true);
+ }
+ // Measure
+ if(p.g){set(Me,true,'Measure ('+p.g.length+')');}else Me.title='Only ghosts can be measured';
+ // Entangle
+ if(p.t!=='E'||p.g){E.title=p.g?'Ghosts must be measured first':'Only the Entangler can entangle';}
+ else{const pr=entPairs(state,p);if(pr.length){set(E,true);if(sel.mode==='ent')E.classList.add('on');}else E.title='No two enemy ghost groups within reach';}
+ if(sel.mode!=='move'||true)addAux('Cancel',()=>{sel=null;status('');render();});
+ // hint line
+ let h='';
+ if(sel.mode==='split')h='<b>Split:</b> tap '+(maxSplit(p)===3?'2 or 3':'2')+' purple squares, then the ghosts appear.';
+ else if(sel.mode==='ent')h='<b>Entangle:</b> tap two enemy ghost groups (pink rings).';
+ else if(p.g)h='Ghost '+nm+' selected — press <b>Measure</b> to collapse it (uses your turn).';
+ else{
+  const ok=[];if(!M.disabled)ok.push('Move');if(!S.disabled)ok.push('<b>Split</b>');if(!E.disabled)ok.push('Entangle');
+  h=nm+' selected — '+(ok.length?ok.join(' · '):'no actions');
+  if(S.disabled&&S.title)h+=' · Split: '+S.title;
+ }
+ hint.innerHTML=h;
+}
+$('abMove').onclick=()=>{if(!sel)return;const p=byId(state,sel.id);sel={id:p.id,mode:'move',picks:[]};status('Tap a highlighted square to move.');render();};
+$('abSplit').onclick=()=>{if(!sel)return;const p=byId(state,sel.id);
+ if(sel.mode==='split'){if(maxSplit(p)===3&&sel.picks.length===2){act({k:'split',id:p.id,sq:sel.picks});return;}
+  sel={id:p.id,mode:'move',picks:[]};status('');render();return;}
+ sel={id:p.id,mode:'split',picks:[]};status('Tap '+(maxSplit(p)===3?'2 or 3':'2')+' purple squares for the ghosts.');render();};
+$('abMeasure').onclick=()=>{if(sel)act({k:'measure',id:sel.id});};
+$('abEnt').onclick=()=>{if(!sel)return;const p=byId(state,sel.id);
+ if(sel.mode==='ent'){sel={id:p.id,mode:'move',picks:[]};status('');render();return;}
+ sel={id:p.id,mode:'ent',picks:[]};status('Tap two enemy ghost groups (pink rings) to entangle them.');render();};
 function status(t){if(t!=null)$('status').textContent=t||'Tap one of your pieces.';}
 function addLog(text,cls){logItems.push({text,cls});const li=document.createElement('li');li.className=cls;li.textContent=text;$('log').appendChild(li);$('log').scrollTop=1e6;}
 function rebuildLog(){$('log').innerHTML='';const it=logItems;logItems=[];for(const x of it)addLog(x.text,x.cls);}
@@ -557,7 +673,7 @@ async function playEvents(ev,mover){
  const caps=ev.filter(e=>e.type==='capture'||e.type==='miss');
  let msg=[];
  for(const e of ev){
-  if(e.type==='split')msg.push(SIDE[e.s]+' '+TYPES[e.t].name+' split into '+e.n+' ghosts.');
+  if(e.type==='split'){msg.push(SIDE[e.s]+' '+TYPES[e.t].name+' split into '+e.n+' ghosts.');hideTip(true);}
   if(e.type==='entangle')msg.push('Entangled! Measuring one will collapse the other.');
   if(e.type==='promote')msg.push('Promoted to '+TYPES[e.t].name+'!');
  }
@@ -610,7 +726,7 @@ function newGame(){
  state=newState();history=[];logItems=[];$('log').innerHTML='';sel=null;busy=false;
  for(const el of pieceEls.values())el.remove();pieceEls.clear();prevPos.clear();$('fxLayer').innerHTML='';
  if(window.View3D&&View3D.ready)View3D.clear();
- $('winOv').classList.remove('on');status('New game. Light moves first — tap a piece.');render();maybeAI();
+ $('winOv').classList.remove('on');status('New game. Light moves first — tap a piece.');showTip();render();maybeAI();
 }
 function undo(){
  if(busy||!history.length)return;
@@ -623,6 +739,12 @@ function undo(){
 function stars(){const c=$('stars'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
  for(let i=0;i<220;i++){x.fillStyle='rgba(255,255,255,'+(Math.random()*.7+.1)+')';const s=Math.random()*1.6;x.fillRect(Math.random()*c.width,Math.random()*c.height,s,s);}}
 
+
+/* v3: one-time tip banner */
+let tipDismissed=false;try{tipDismissed=localStorage.getItem('scTipV3')==='1';}catch(e){}
+function showTip(){if(!tipDismissed)$('tipBar').classList.add('on');}
+function hideTip(remember){$('tipBar').classList.remove('on');if(remember){tipDismissed=true;try{localStorage.setItem('scTipV3','1');}catch(e){}}}
+$('tipClose').onclick=()=>hideTip(true);
 /* ===================== BOOT ===================== */
 const pieceLayer=$('pieceLayer');
 buildBoard();stars();addEventListener('resize',stars);
@@ -633,7 +755,10 @@ $('mode').onchange=e=>{mode=e.target.value;newGame();};
 $('fxBtn').onclick=()=>{if(window.View3D&&View3D.ready)View3D.setFx(!View3D.lowfx);};
 $('camBtn').onclick=()=>{if(window.View3D&&View3D.ready)View3D.resetCamera();};
 addEventListener('resize',()=>{if(window.View3D&&View3D.ready)View3D.resize();});
-if(innerWidth>900)$('howto').open=false;
+$('howto').open=false;$('legendSec').open=false;
+if(innerWidth<=760){document.querySelector('aside').classList.add('collapsed');}
+$('infoToggle').onclick=()=>{const a=document.querySelector('aside');const c=a.classList.toggle('collapsed');$('infoToggle').setAttribute('aria-expanded',String(!c));if(window.View3D&&View3D.ready)setTimeout(()=>View3D.resize(),50);};
+showTip();
 render();
 
 /* test/automation hook (harmless for players) */

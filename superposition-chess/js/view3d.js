@@ -7,7 +7,7 @@ const SIDEF = { L: 'light', V: 'void' };
 const GLOW = { L: 0x5cc8ff, V: 0xb060ff };
 const params = new URLSearchParams(location.search);
 const V = {
-  ready: false, lowfx: false, models: {}, inst: new Map(), tweens: [], fx: [], labels: new Map(),
+  ready: false, lowfx: false, models: {}, modelsHigh: {}, modelsLow: {}, lod: 'high', inst: new Map(), tweens: [], fx: [], labels: new Map(),
   prev: new Map(), frames: 0, lastFpsT: performance.now(), fps: 0, burst: 0,
 };
 window.View3D = V;
@@ -72,7 +72,8 @@ async function init() {
   const camera = V.camera = new THREE.PerspectiveCamera(40, 1, .1, 300);
   const controls = V.controls = new THREE.OrbitControls(camera, canvas);
   controls.enablePan = false; controls.minDistance = 3.5; controls.maxDistance = 26;
-  controls.maxPolarAngle = Math.PI * .47; controls.minPolarAngle = .15; controls.enableDamping = true; controls.dampingFactor = .08;
+  controls.maxPolarAngle = Math.PI * .47; controls.minPolarAngle = .15; controls.addEventListener('start', () => { V.userOrbited = true; });
+  controls.enableDamping = true; controls.dampingFactor = .08;
   resetCamera();
 
   // environment for metals
@@ -101,10 +102,23 @@ async function init() {
   await setupBloom();
   // models
   const L = new THREE.GLTFLoader();
-  try {
+  // v3 LOD: Effects High uses the detailed v3 models (./glb/), Effects Low uses the lighter v2 models (./glb/low/).
+  V.loadSet = async (lod) => {
+    const store = lod === 'low' ? V.modelsLow : V.modelsHigh;
+    if (Object.keys(store).length === 12) return store;
+    const dir = lod === 'low' ? './glb/low/' : './glb/';
     await Promise.all(Object.values(MODEL).flatMap(n => ['light', 'void'].map(s =>
-      L.loadAsync('./glb/' + n + '_' + s + '.glb').then(g => { g.scene.traverse(o => { if (o.isMesh && o.material && o.material.emissiveIntensity > 1) o.material.emissiveIntensity *= .6; }); V.models[n + '_' + s] = g.scene; }))));
-  } catch (e) { console.warn('3D piece models failed to load, using 2D board:', e && e.message); return fail(); }
+      L.loadAsync(dir + n + '_' + s + '.glb').then(g => { g.scene.traverse(o => { if (o.isMesh && o.material && o.material.emissiveIntensity > 1) o.material.emissiveIntensity *= .6; }); store[n + '_' + s] = g.scene; }))));
+    return store;
+  };
+  V.lod = V.lowfx ? 'low' : 'high';
+  try {
+    V.models = await V.loadSet(V.lod);
+  } catch (e) {
+    console.warn('3D piece models failed to load, using 2D board:', e && e.message); return fail();
+  }
+  // fetch the other set in the background so the Effects toggle can swap instantly
+  setTimeout(() => { V.loadSet(V.lod === 'low' ? 'high' : 'low').catch(() => {}); }, 1500);
 
   setupPicking(canvas);
   resize(); addEventListener('resize', resize);
@@ -166,16 +180,24 @@ function buildBoard(scene) {
 function resetCamera() {
   const portrait = V.camera && V.camera.aspect < .9;
   const d = V.camera.aspect < 1 ? 1 / V.camera.aspect : 1;
-  V.camera.position.set(0, 9.6 * d, 11.1 * d);
+  // v3: fit the board to the canvas (bigger play area). Distance scales with aspect so the board fills wide or tall canvases.
+  const a = V.camera.aspect || 1;
+  const k = a >= 1 ? 1 : 1 / a;
+  const wide = a > 1.25 ? 1 + (a - 1.25) * .12 : 1; // leave a little margin on very wide canvases
+  const f = .9;
+  V.camera.position.set(0, 9.6 * k * f * wide, 11.1 * k * f * wide);
   V.controls.target.set(0, .1, .2); V.controls.update();
+  V.fitAspect = a;
 }
-V.resetCamera = resetCamera;
+V.resetCamera = () => { V.userOrbited = false; resetCamera(); };
 
 function resize() {
   const box = document.getElementById('boardBox'); const w = box.clientWidth, h = box.clientHeight;
   if (!w || !h) return;
   V.renderer.setSize(w, h, false); if (V.composer) V.composer.setSize(w, h);
   V.camera.aspect = w / h; V.camera.fov = 40; V.camera.updateProjectionMatrix();
+  if (!V.userOrbited || Math.abs((V.fitAspect || 0) - w / h) > .25) resetCamera();
+  V.fitAspect = w / h;
 }
 V.resize = resize;
 
@@ -186,7 +208,18 @@ function applyFx() {
   document.body.classList.toggle('lowfx', low);
   const b = document.getElementById('fxBtn'); if (b) b.textContent = 'Effects: ' + (low ? 'Low' : 'High');
 }
-V.setFx = (low) => { V.lowfx = !!low; try { localStorage.setItem('scFx', low ? 'low' : 'high'); } catch (e) {} applyFx(); resize(); };
+V.setFx = (low) => {
+  V.lowfx = !!low; try { localStorage.setItem('scFx', low ? 'low' : 'high'); } catch (e) {} applyFx(); resize();
+  const want = low ? 'low' : 'high';
+  if (want !== V.lod) {
+    V.loadSet(want).then(store => {
+      V.lod = want; V.models = store;
+      V.clear();
+      if (window.SC && window.SC.rerender) window.SC.rerender();
+    }).catch(e => console.warn('Could not load ' + want + ' piece models:', e && e.message));
+  }
+};
+V.lodInfo = () => ({ lod: V.lod, lowfx: V.lowfx, high: Object.keys(V.modelsHigh).length, low: Object.keys(V.modelsLow).length });
 
 // ---------------- pieces ----------------
 function makeGhostMaterial(src, side) {
