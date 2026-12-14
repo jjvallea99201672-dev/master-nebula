@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wave Pond · Light vs Void</title>
+<style>
+:root{--bg:#05060f;--panel:rgba(10,14,34,.82);--line:rgba(0,229,255,.28);--cyan:#00e5ff;--gold:#ffc83d;--text:#e8edff;--dim:#97a3c7;--purple:#c78bff}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background:
+ radial-gradient(ellipse at 15% 20%,rgba(120,40,200,.28),transparent 55%),
+ radial-gradient(ellipse at 85% 75%,rgba(0,160,220,.22),transparent 55%),
+ radial-gradient(ellipse at 60% 10%,rgba(255,180,60,.10),transparent 45%),var(--bg);background-attachment:fixed}
+#stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+#app{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:10px 12px 30px}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
+h1{margin:0;font-size:clamp(22px,3.6vw,32px);letter-spacing:.08em;text-transform:uppercase;color:var(--cyan);text-shadow:0 0 14px rgba(0,229,255,.7)}
+h1 b{color:var(--gold);text-shadow:0 0 14px rgba(255,200,61,.7)}
+.sub{color:var(--dim);font-size:13px}
+#main{display:flex;gap:16px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+#pondCol{flex:1 1 560px;max-width:920px;min-width:300px}
+#pondBox{position:relative;width:100%;aspect-ratio:10/7;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 0 30px rgba(0,229,255,.18);background:#06122e}
+canvas#pond{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+#status{margin-top:8px;min-height:36px;padding:8px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:14px;text-align:center}
+aside{flex:1 1 300px;max-width:400px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.card h2{margin:0 0 8px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+#guide{display:flex;gap:12px;align-items:flex-start}
+#guideDog{flex:none;width:74px;height:74px}
+#guideName{font-weight:800;font-size:13px;letter-spacing:.06em;margin-bottom:3px}
+#guideText{font-size:15.5px;line-height:1.45}
+#levels{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.lvlBtn{padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(5,10,28,.85);color:var(--text);font:inherit;font-size:13px;font-weight:600;text-align:left;cursor:pointer;transition:.18s}
+.lvlBtn:hover{border-color:var(--cyan);box-shadow:0 0 12px rgba(0,229,255,.35)}
+.lvlBtn.on{border-color:var(--gold);color:var(--gold);box-shadow:0 0 14px rgba(255,200,61,.4)}
+.lvlBtn .tick{color:var(--gold);float:right}
+.lvlBtn small{display:block;color:var(--dim);font-weight:400;font-size:11px;margin-top:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{padding:8px 16px;border-radius:999px;border:1px solid var(--cyan);color:var(--cyan);font:inherit;font-size:14px;font-weight:700;background:rgba(5,10,28,.85);cursor:pointer;transition:.2s}
+.btn:hover{background:rgba(0,229,255,.18);box-shadow:0 0 16px rgba(0,229,255,.45)}
+.btn.gold{border-color:var(--gold);color:#1a1200;background:linear-gradient(180deg,#ffe08a,#f0b530);box-shadow:0 0 18px rgba(255,200,61,.55)}
+.btn.gold:hover{box-shadow:0 0 26px rgba(255,200,61,.85)}
+.btn[hidden]{display:none}
+#stonesLeft{display:flex;gap:5px;align-items:center;font-size:13px;color:var(--dim)}
+.pebble{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bffcff,#19b8d8 60%,#0a5d78);box-shadow:0 0 8px rgba(0,229,255,.7)}
+.pebble.used{opacity:.18;box-shadow:none}
+#knobRow,#freeRow{margin-top:10px;display:none;flex-direction:column;gap:6px}
+#knobRow.on,#freeRow.on{display:flex}
+#knobRow label{font-size:13px;color:var(--dim);display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--gold);height:34px;cursor:pointer}
+#howto{font-size:13.5px;line-height:1.55;color:#d6dcf5}
+#howto b{color:var(--gold)}
+@media (max-width:760px){#app{padding:6px 6px 24px}aside{max-width:none}#guideText{font-size:15px}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div id="app">
+ <header><h1>Wave <b>Pond</b></h1><span class="sub">ripples, lanterns &amp; two dogs · an original game by Jay Valley</span></header>
+ <div id="main">
+  <div id="pondCol">
+   <div id="pondBox"><canvas id="pond" aria-label="Wave Pond"></canvas></div>
+   <div id="status">Tap the water to drop a glowing stone.</div>
+  </div>
+  <aside>
+   <div class="card">
+    <div id="guide">
+     <div id="guideDog" aria-hidden="true"></div>
+     <div><div id="guideName">Biscuit</div><div id="guideText"></div></div>
+    </div>
+   </div>
+   <div class="card">
+    <h2>Ponds</h2>
+    <div id="levels"></div>
+   </div>
+   <div class="card">
+    <div class="row">
+     <button class="btn gold" id="nextBtn" hidden>Next pond ➤</button>
+     <button class="btn" id="resetBtn">↻ Start over</button>
+     <button class="btn" id="muteBtn" aria-pressed="false">🔊 Sound</button>
+    </div>
+    <div class="row" style="margin-top:10px"><span id="stonesLeft"></span></div>
+    <div id="knobRow">
+     <label><span>🎵 Rhythm knob</span><span id="knobVal"></span></label>
+     <input type="range" id="knob" min="70" max="230" step="1" value="90" aria-label="Rhythm knob: wave length">
+     <div style="font-size:12px;color:var(--dim)">Slow rhythm, long waves. Fast rhythm, short waves.</div>
+    </div>
+    <div id="freeRow">
+     <div class="row">
+      <button class="btn" id="mirrorBtn" aria-pressed="false">🪞 Mirror: off</button>
+      <button class="btn" id="clearBtn">Clear stones</button>
+     </div>
+    </div>
+   </div>
+   <div class="card" id="howto">
+    <b>How to play.</b> Tap the water to drop a glowing stone. Drag a stone to move it, tap it to pick it back up.
+    Where wave peaks meet peaks, the water stacks up tall and <b>gold lanterns light</b>.
+    Where a peak meets a trough, the waves cancel, the water goes still, and <b>purple lanterns stay dark and happy</b>.
+    Light every gold lantern and keep every purple one calm, all at the same time. There is no timer and no losing — just ripples.
+   </div>
+  </aside>
+ </div>
+</div>
+<script>
+"use strict";
+/* ===================== PHYSICS (pure, no DOM — extracted by the solvability harness) ===================== */
+/*PHYSICS-START*/
+const POND_W=1000,POND_H=700,TAU=Math.PI*2,GAP_GAIN=1.7;
+// Amplitude of a circular wave at distance r (cylindrical spreading + gentle damping).
+function wpAmp(r){return 1/Math.sqrt(1+r/60)*Math.exp(-r/1000);}
+// Complex phasor sum at (x,y) for coherent sources; intensity = |sum|^2 / 2 = time-averaged A^2.
+// Stones are point sources. A wall turns each gap into a Huygens secondary source whose
+// amplitude and phase come from the incident wave at that gap, emitted with a cos^2 obliquity
+// factor (the single-slit envelope). Incoherent mode (Pickle Peeks) adds gap INTENSITIES
+// with no cross term: two soft patches, no stripes. Mirrors add image sources.
+function wpIntensity(level,stones,lambda,x,y){
+  const k=TAU/lambda;
+  if(level.wall&&x>=level.wall.x){
+    let re=0,im=0,inten=0;
+    for(const gy of level.wall.gaps){
+      let gre=0,gim=0;
+      for(const s of stones){const r=Math.hypot(s.x-level.wall.x,s.y-gy),a=wpAmp(r)*GAP_GAIN;
+        gre+=a*Math.cos(k*r);gim+=a*Math.sin(k*r);}
+      const dx=x-level.wall.x,dy=y-gy,r=Math.hypot(dx,dy),cos=Math.max(0,dx/r),b=wpAmp(r)*cos*cos;
+      if(level.incoherent){inten+=(gre*gre+gim*gim)*b*b/2;}
+      else{const c=Math.cos(k*r),sn=Math.sin(k*r);re+=b*(gre*c-gim*sn);im+=b*(gre*sn+gim*c);}
+    }
+    return level.incoherent?inten:(re*re+im*im)/2;
+  }
+  let pts=stones;
+  if(level.mirrors&&level.mirrors.length){pts=stones.slice();
+    for(const m of level.mirrors)for(const s of stones)pts.push({x:2*m.x-s.x,y:s.y});}
+  let re=0,im=0;
+  for(const s of pts){const r=Math.hypot(x-s.x,y-s.y),a=wpAmp(r);re+=a*Math.cos(k*r);im+=a*Math.sin(k*r);}
+  return (re*re+im*im)/2;
+}
+// Instantaneous field A(x,y,t) for rendering: sum of a*sin(k r - omega t + phase).
+// In incoherent mode the two gap phases drift apart (drift seconds), so no stable
+// stripes ever form on screen — matching the intensity physics.
+function wpField(level,stones,lambda,x,y,t,drift){
+  const k=TAU/lambda,omega=k*260; // constant wave speed, whatever the rhythm
+  if(level.wall&&x>=level.wall.x){
+    let A=0;
+    level.wall.gaps.forEach((gy,gi)=>{
+      let gre=0,gim=0;
+      for(const s of stones){const r=Math.hypot(s.x-level.wall.x,s.y-gy),a=wpAmp(r)*GAP_GAIN;
+        gre+=a*Math.cos(k*r);gim+=a*Math.sin(k*r);}
+      const dx=x-level.wall.x,dy=y-gy,r=Math.hypot(dx,dy),cos=Math.max(0,dx/r),b=wpAmp(r)*cos*cos;
+      const mag=Math.hypot(gre,gim),phase=Math.atan2(gim,gre)+(level.incoherent&&gi===1?drift*0.9:0);
+      A+=mag*b*Math.sin(k*r-omega*t+phase);
+    });
+    return A;
+  }
+  let pts=stones;
+  if(level.mirrors&&level.mirrors.length){pts=stones.slice();
+    for(const m of level.mirrors)for(const s of stones)pts.push({x:2*m.x-s.x,y:s.y});}
+  let A=0;
+  for(const s of pts){const r=Math.hypot(x-s.x,y-s.y);A+=wpAmp(r)*Math.sin(k*r-omega*t);}
+  return A;
+}
+const WP_WALL={x:430,gaps:[190,510]};
+const WP_LEVELS=[
+ {name:'First Ripple',sub:'waves spread out',lambda:150,stones:1,
+  lanterns:[{x:650,y:350,kind:'gold',thr:0.045}],
+  intro:{who:'biscuit',text:'Tap the water to drop a glowing stone. Watch the ripples reach the lantern!'},
+  solved:{who:'biscuit',text:'The waves spread out and found the lantern. Light travels!'}},
+ {name:'Meeting Waves',sub:'waves stack up',lambda:150,stones:2,
+  lanterns:[{x:500,y:350,kind:'gold',thr:0.34}],
+  intro:{who:'biscuit',text:'One stone is not quite enough for this lantern. Drop two stones so their waves meet right on it.'},
+  solved:{who:'biscuit',text:'Two waves met and stacked up tall!'}},
+ {name:'Still Water',sub:'waves cancel',lambda:220,stones:2,ring:{x:500,y:350,r:330},
+  preplaced:[{x:300,y:350},{x:700,y:350}],
+  lanterns:[{x:500,y:350,kind:'purple',thr:0.02}],
+  intro:{who:'pickle',text:'This lantern loves the quiet. Drag a stone inside the ring until the waves cancel and the water goes still.'},
+  solved:{who:'pickle',text:'Peak met trough and the water went still. Pickle loves the quiet.'}},
+ {name:'Bright and Dark',sub:'both at once',lambda:170,stones:3,
+  lanterns:[{x:300,y:200,kind:'gold',thr:0.14},{x:700,y:200,kind:'gold',thr:0.14},{x:500,y:480,kind:'purple',thr:0.035}],
+  intro:{who:'biscuit',text:'Gold lanterns want bright waves. The purple one wants calm. Can you do both at the same time?'},
+  solved:{who:'pickle',text:'Bright here, still there. You shaped the water.'}},
+ {name:'Two Doors',sub:'one wave, two doors',lambda:110,stones:1,wall:WP_WALL,
+  lanterns:[{x:760,y:220,kind:'gold',thr:0.014},{x:760,y:320,kind:'purple',thr:0.012},{x:760,y:560,kind:'gold',thr:0.014}],
+  intro:{who:'biscuit',text:'Drop your stone behind the wall. The wave slips through both doors at once — look at the stripes! Drag the stone to slide the stripes onto the lanterns.'},
+  solved:{who:'biscuit',text:'One wave, two doors, and stripes of light and dark. That is the magic trick.'}},
+ {name:'Pickle Peeks',sub:'looking changes it',lambda:110,stones:1,wall:WP_WALL,incoherent:true,
+  lanterns:[{x:600,y:190,kind:'gold',thr:0.030},{x:600,y:350,kind:'purple',thr:0.026},{x:600,y:510,kind:'gold',thr:0.030}],
+  intro:{who:'pickle',text:'I am watching the doors this time, to see which one the wave uses. Drop your stone behind the wall…'},
+  solved:{who:'biscuit',text:'Looking changed it. That\u2019s the quantum part.'}},
+ {name:'Rhythm Pond',sub:'turn the knob',lambda:90,stones:1,wall:WP_WALL,fixed:[{x:215,y:350}],knob:[70,230],
+  lanterns:[{x:760,y:140,kind:'gold',thr:0.016},{x:760,y:245,kind:'purple',thr:0.008},
+            {x:760,y:455,kind:'purple',thr:0.008},{x:760,y:560,kind:'gold',thr:0.016}],
+  intro:{who:'biscuit',text:'The stone is set. Turn the rhythm knob — faster rhythm, shorter waves — and watch the stripes move until they land on the lanterns.'},
+  solved:{who:'biscuit',text:'You tuned the rhythm until the stripes landed right on the lanterns.'}},
+ {name:'Free Pond',sub:'just splash',lambda:140,stones:8,free:true,knob:[70,230],
+  lanterns:[{x:250,y:180,kind:'gold',thr:0.05},{x:750,y:180,kind:'gold',thr:0.05},
+            {x:500,y:420,kind:'purple',thr:0.03},{x:250,y:560,kind:'gold',thr:0.05},{x:750,y:560,kind:'gold',thr:0.05}],
+  intro:{who:'pickle',text:'Free Pond. Drop stones, turn the rhythm knob, try the mirror. Just splash and listen.'},
+  solved:{who:'pickle',text:'Free Pond. Just splash and listen.'}},
+];
+/*PHYSICS-END*/
+/* ===================== GAME ===================== */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let levelIdx=0,level=WP_LEVELS[0],stones=[],lambda=level.lambda,solved=false,mirrorOn=false;
+let solvedSet=new Set();try{solvedSet=new Set(JSON.parse(localStorage.getItem('wavePondSolved')||'[]'));}catch(e){}
+const NOTES=[523.25,587.33,659.25,783.99,880.00,1046.50]; // C major pentatonic
+
+/* ---- guide dogs (SVG avatar) ---- */
+function dogSVG(who){
+  const gold=who==='biscuit';
+  const fur=gold?'#e8a93d':'#26262f',ear=gold?'#b97a1e':'#14141c',muzzle=gold?'#f7d9a0':'#4a4a58',collar=gold?'#00e5ff':'#ffc83d';
+  return '<svg viewBox="0 0 100 100" width="74" height="74" role="img" aria-label="'+(gold?'Biscuit':'Pickle')+'">'
+   +'<ellipse cx="22" cy="42" rx="13" ry="24" fill="'+ear+'" transform="rotate(14 22 42)"/>'
+   +'<ellipse cx="78" cy="42" rx="13" ry="24" fill="'+ear+'" transform="rotate(-14 78 42)"/>'
+   +'<circle cx="50" cy="48" r="32" fill="'+fur+'"/>'
+   +'<ellipse cx="50" cy="62" rx="17" ry="13" fill="'+muzzle+'"/>'
+   +'<ellipse cx="50" cy="55" rx="7" ry="5.5" fill="#1a1a22"/>'
+   +'<path d="M50 60v5M50 65q-6 6-12 2M50 65q6 6 12 2" stroke="#1a1a22" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+   +(gold?'<path d="M44 70q6 10 12 0q-1 12-6 12t-6-12z" fill="#ff8fa8"/>':'')
+   +'<circle cx="37" cy="42" r="4.6" fill="#14141c"/><circle cx="63" cy="42" r="4.6" fill="#14141c"/>'
+   +'<circle cx="38.6" cy="40.4" r="1.6" fill="#fff"/><circle cx="64.6" cy="40.4" r="1.6" fill="#fff"/>'
+   +'<path d="M28 84q22 12 44 0l-3 10H31z" fill="'+collar+'"/>'
+   +'<circle cx="50" cy="93" r="4" fill="#ffe08a"/></svg>';
+}
+function say(who,text){
+  $('guideDog').innerHTML=dogSVG(who);
+  $('guideName').textContent=who==='biscuit'?'Biscuit':'Pickle';
+  $('guideName').style.color=who==='biscuit'?'var(--gold)':'var(--purple)';
+  $('guideText').textContent=text;
+}
+function status(t){$('status').textContent=t;}
+
+/* ---- audio (all synthesized) ---- */
+const AU={ctx:null,master:null,muted:false,hums:[]};
+function audioInit(){
+  if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();return;}
+  try{
+    AU.ctx=new (window.AudioContext||window.webkitAudioContext)();
+    AU.master=AU.ctx.createGain();AU.master.gain.value=AU.muted?0:0.9;
+    const comp=AU.ctx.createDynamicsCompressor();
+    AU.master.connect(comp);comp.connect(AU.ctx.destination);
+    buildHums();
+  }catch(e){}
+}
+function buildHums(){
+  if(!AU.ctx)return;
+  for(const h of AU.hums){try{h.osc.stop();h.osc2.stop();}catch(e){}}
+  AU.hums=level.lanterns.map((L,i)=>{
+    const osc=AU.ctx.createOscillator(),osc2=AU.ctx.createOscillator(),g=AU.ctx.createGain();
+    osc.type='sine';osc.frequency.value=NOTES[i%NOTES.length];
+    osc2.type='sine';osc2.frequency.value=NOTES[i%NOTES.length]*2;
+    const g2=AU.ctx.createGain();g2.gain.value=0.25;
+    g.gain.value=0;osc.connect(g);osc2.connect(g2);g2.connect(g);g.connect(AU.master);
+    osc.start();osc2.start();
+    return {osc,osc2,g};
+  });
+}
+function splash(big){
+  if(!AU.ctx||AU.muted)return;const t=AU.ctx.currentTime;
+  const o=AU.ctx.createOscillator(),g=AU.ctx.createGain();
+  o.type='sine';o.frequency.setValueAtTime(big?520:640,t);
+  o.frequency.exponentialRampToValueAtTime(180,t+0.16);
+  g.gain.setValueAtTime(0.16,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.22);
+  o.connect(g);g.connect(AU.master);o.start(t);o.stop(t+0.25);
+  const len=AU.ctx.sampleRate*0.12,buf=AU.ctx.createBuffer(1,len,AU.ctx.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  const src=AU.ctx.createBufferSource();src.buffer=buf;
+  const f=AU.ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1400;f.Q.value=0.8;
+  const ng=AU.ctx.createGain();ng.gain.value=0.05;
+  src.connect(f);f.connect(ng);ng.connect(AU.master);src.start(t);
+}
+function chord(){
+  if(!AU.ctx||AU.muted)return;const t0=AU.ctx.currentTime;
+  level.lanterns.forEach((L,i)=>{
+    const o=AU.ctx.createOscillator(),g=AU.ctx.createGain(),t=t0+i*0.13;
+    o.type='triangle';o.frequency.value=NOTES[i%NOTES.length];
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.14,t+0.03);
+    g.gain.exponentialRampToValueAtTime(0.001,t+1.6);
+    o.connect(g);g.connect(AU.master);o.start(t);o.stop(t+1.7);
+  });
+}
+
+/* ---- level state ---- */
+function curLevel(){
+  const L=Object.assign({},level);
+  if(level.free&&mirrorOn)L.mirrors=[{x:880}];
+  return L;
+}
+function lanternI(L){return wpIntensity(curLevel(),stones,lambda,L.x,L.y);}
+function lanternOK(L){const I=lanternI(L);return L.kind==='gold'?I>=L.thr:I<=L.thr;}
+function loadLevel(i){
+  levelIdx=i;level=WP_LEVELS[i];lambda=level.lambda;solved=false;mirrorOn=false;
+  stones=(level.preplaced||level.fixed||[]).map(s=>({x:s.x,y:s.y}));
+  $('knobRow').classList.toggle('on',!!level.knob);
+  $('freeRow').classList.toggle('on',!!level.free);
+  if(level.knob){$('knob').min=level.knob[0];$('knob').max=level.knob[1];$('knob').value=lambda;knobLabel();}
+  $('mirrorBtn').textContent='🪞 Mirror: off';$('mirrorBtn').setAttribute('aria-pressed','false');
+  $('nextBtn').hidden=true;
+  say(level.intro.who,level.intro.text);
+  buildLevelButtons();updateStonesUI();buildHums();hint();
+}
+function hint(){
+  if(level.free){status('Tap the water to drop stones. Drag them around and listen to the lanterns.');return;}
+  if(solved){status('Solved! Press Next pond, or keep playing with the ripples.');return;}
+  const left=level.stones-stones.length;
+  if(level.fixed)status('Turn the rhythm knob and watch the stripes slide.');
+  else if(left>0)status('Tap the water to drop a stone. '+left+' stone'+(left>1?'s':'')+' left.');
+  else status('Drag the stones and watch the lanterns glow. Tap a stone to pick it back up.');
+}
+function updateStonesUI(){
+  const el=$('stonesLeft');
+  if(level.free){el.innerHTML='Stones in the pond: '+stones.length+' / '+level.stones;return;}
+  let h='<span>Stones:</span>';
+  for(let i=0;i<level.stones;i++)h+='<span class="pebble'+(i<stones.length?' used':'')+'"></span>';
+  el.innerHTML=h;
+}
+function buildLevelButtons(){
+  const box=$('levels');box.innerHTML='';
+  WP_LEVELS.forEach((L,i)=>{
+    const b=document.createElement('button');b.className='lvlBtn'+(i===levelIdx?' on':'');
+    b.innerHTML=(i+1)+'. '+L.name+(solvedSet.has(i)?'<span class="tick">★</span>':'')+'<small>'+L.sub+'</small>';
+    b.onclick=()=>{audioInit();loadLevel(i);};
+    box.appendChild(b);
+  });
+}
+function checkSolved(){
+  if(level.free||solved)return;
+  if(stones.length<level.stones)return;
+  if(level.lanterns.every(lanternOK)){
+    solved=true;solvedSet.add(levelIdx);
+    try{localStorage.setItem('wavePondSolved',JSON.stringify([...solvedSet]));}catch(e){}
+    say(level.solved.who,level.solved.text);
+    chord();spawnSparkles();buildLevelButtons();
+    if(levelIdx<WP_LEVELS.length-1)$('nextBtn').hidden=false;
+    hint();
+  }
+}
+
+/* ---- sparkles ---- */
+let sparkles=[];
+function spawnSparkles(){
+  for(const L of level.lanterns)for(let i=0;i<26;i++){
+    const a=Math.random()*TAU,v=40+Math.random()*130;
+    sparkles.push({x:L.x,y:L.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,life:1,
+      col:L.kind==='gold'?'255,200,61':'199,139,255'});
+  }
+}
+
+/* ---- rendering ---- */
+const canvas=$('pond'),ctx=canvas.getContext('2d');
+if(!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+    r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);
+    this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;};
+}
+const fieldCanvas=document.createElement('canvas'),fctx=fieldCanvas.getContext('2d');
+const PALETTE=[];
+for(let i=0;i<256;i++){
+  const v=i/127.5-1;let r,g,b;
+  if(v>=0){const t=Math.pow(v,0.75);r=6+30*t+190*t*t;g=18+165*t+60*t*t;b=46+205*t;}
+  else{const t=Math.pow(-v,0.8);r=6+74*t;g=18+22*t;b=46+140*t;}
+  PALETTE.push([Math.min(255,r),Math.min(255,g),Math.min(255,b)]);
+}
+let view={w:900,h:630,dpr:1};
+function resize(){
+  const box=$('pondBox'),r=box.getBoundingClientRect();
+  view.dpr=Math.min(2,window.devicePixelRatio||1);
+  view.w=r.width;view.h=r.height;
+  canvas.width=Math.round(r.width*view.dpr);canvas.height=Math.round(r.height*view.dpr);
+}
+addEventListener('resize',resize);
+function drawDog(x,y,s,gold,t,flip){
+  const fur=gold?'#e8a93d':'#26262f',ear=gold?'#b97a1e':'#14141c',muzzle=gold?'#f7d9a0':'#4a4a58';
+  const bob=Math.sin(t*2+(gold?0:1.7))*2;
+  ctx.save();ctx.translate(x,y+bob);ctx.scale(flip?-s:s,s);
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,34,34,8,0,0,TAU);ctx.fill();
+  // tail
+  ctx.strokeStyle=fur;ctx.lineWidth=9;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-24,26);ctx.quadraticCurveTo(-44,18+Math.sin(t*6+(gold?0:2))*7,-46,2);ctx.stroke();
+  // body
+  ctx.fillStyle=fur;ctx.beginPath();ctx.ellipse(-4,16,27,21,0,0,TAU);ctx.fill();
+  // front legs
+  ctx.fillRect(8,22,9,16);ctx.fillRect(20,22,9,16);
+  ctx.beginPath();ctx.ellipse(13,39,8,4.5,0,0,TAU);ctx.ellipse(25,39,8,4.5,0,0,TAU);ctx.fill();
+  // ears + head
+  ctx.fillStyle=ear;
+  ctx.beginPath();ctx.ellipse(6,-24,9,17,0.35,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.ellipse(38,-24,9,17,-0.35,0,TAU);ctx.fill();
+  ctx.fillStyle=fur;ctx.beginPath();ctx.arc(22,-16,23,0,TAU);ctx.fill();
+  ctx.fillStyle=muzzle;ctx.beginPath();ctx.ellipse(30,-6,13,9.5,0,0,TAU);ctx.fill();
+  ctx.fillStyle='#1a1a22';ctx.beginPath();ctx.ellipse(39,-10,5,4,0,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(24,-20,3.4,0,TAU);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(25.2,-21.2,1.2,0,TAU);ctx.fill();
+  if(gold){ctx.fillStyle='#ff8fa8';ctx.beginPath();ctx.ellipse(34,2,4.5,7,0.2,0,TAU);ctx.fill();}
+  // collar + lantern tag
+  ctx.strokeStyle=gold?'#00e5ff':'#ffc83d';ctx.lineWidth=5;
+  ctx.beginPath();ctx.arc(20,-2,17,0.5,2.4);ctx.stroke();
+  ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.arc(31,12,4,0,TAU);ctx.fill();
+  ctx.restore();
+}
+function drawLantern(L,t){
+  const I=lanternI(L),ok=lanternOK(L);
+  const lit=L.kind==='gold'?clamp(I/L.thr,0,1.3):clamp(1-I/(2.4*L.thr),0,1);
+  const R=64+30*lit;
+  const glow=ctx.createRadialGradient(L.x,L.y,4,L.x,L.y,R);
+  const col=L.kind==='gold'?'255,200,61':'170,110,255';
+  glow.addColorStop(0,'rgba('+col+','+(0.16+0.5*lit)+')');
+  glow.addColorStop(1,'rgba('+col+',0)');
+  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(L.x,L.y,R,0,TAU);ctx.fill();
+  const bob=Math.sin(t*1.4+L.x*0.01)*3;
+  ctx.save();ctx.translate(L.x,L.y+bob);
+  const body=ctx.createRadialGradient(-6,-8,4,0,0,30);
+  if(L.kind==='gold'){body.addColorStop(0,lit>0.6?'#fff3c4':'#c9a24d');body.addColorStop(1,lit>0.6?'#f0a51e':'#7a5c1c');}
+  else{body.addColorStop(0,ok?'#e6d4ff':'#8a6fd8');body.addColorStop(1,ok?'#7a4fd0':'#4a3480');}
+  ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(0,0,21,26,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(20,16,40,.45)';ctx.lineWidth=1.6;
+  for(const fx of[-0.66,-0.33,0,0.33,0.66]){ctx.beginPath();ctx.ellipse(0,0,Math.abs(fx)*21+0.1,26,0,0,TAU);ctx.stroke();}
+  ctx.fillStyle='#3a2c10';ctx.fillRect(-9,-31,18,7);ctx.fillRect(-9,24,18,7);
+  ctx.strokeStyle='rgba(255,224,138,.8)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(0,-31);ctx.lineTo(0,-40);ctx.stroke();
+  if(ok&&!level.free){
+    ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.arc(19,-24,10,0,TAU);ctx.fill();
+    ctx.strokeStyle='#7a5c1c';ctx.lineWidth=2.6;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo(14.5,-24);ctx.lineTo(17.8,-20.6);ctx.lineTo(24,-28);ctx.stroke();
+  }
+  ctx.restore();
+}
+let startT=performance.now(),lastHum=0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const t=(now-startT)/1000;
+  const box=$('pondBox');
+  if(Math.abs(box.clientWidth-view.w)>2||Math.abs(box.clientHeight-view.h)>2)resize();
+  const W=view.w,H=view.h;if(W<10)return;
+  const sx=W/POND_W,sy=H/POND_H;
+  // field grid
+  const cols=clamp(Math.round(W/5),110,190),rows=Math.round(cols*POND_H/POND_W);
+  if(fieldCanvas.width!==cols||fieldCanvas.height!==rows){fieldCanvas.width=cols;fieldCanvas.height=rows;}
+  const img=fctx.createImageData(cols,rows),d=img.data,L=curLevel();
+  for(let j=0;j<rows;j++){const y=(j+0.5)/rows*POND_H;
+    for(let i=0;i<cols;i++){const x=(i+0.5)/cols*POND_W;
+      const A=stones.length?wpField(L,stones,lambda,x,y,t,t):0;
+      const idx=clamp(Math.round((clamp(A,-1.15,1.15)/1.15*0.5+0.5)*255),0,255);
+      const c=PALETTE[idx],o=(j*cols+i)*4;
+      d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255;
+    }}
+  fctx.putImageData(img,0,0);
+  ctx.setTransform(view.dpr,0,0,view.dpr,0,0);
+  ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(fieldCanvas,0,0,W,H);
+  ctx.save();ctx.scale(sx,sy);
+  // play ring
+  if(level.ring){
+    ctx.strokeStyle='rgba(0,229,255,.55)';ctx.lineWidth=3;ctx.setLineDash([14,10]);
+    ctx.beginPath();ctx.arc(level.ring.x,level.ring.y,level.ring.r,0,TAU);ctx.stroke();ctx.setLineDash([]);
+  }
+  // wall with two doors
+  if(level.wall){
+    const wx=level.wall.x,gaps=level.wall.gaps,gh=36;
+    const segs=[[0,gaps[0]-gh],[gaps[0]+gh,gaps[1]-gh],[gaps[1]+gh,POND_H]];
+    for(const[a,b]of segs){
+      const grd=ctx.createLinearGradient(wx-16,0,wx+16,0);
+      grd.addColorStop(0,'#1c2447');grd.addColorStop(0.5,'#39477e');grd.addColorStop(1,'#1c2447');
+      ctx.fillStyle=grd;
+      ctx.beginPath();ctx.roundRect(wx-16,a,32,b-a,10);ctx.fill();
+      ctx.strokeStyle='rgba(0,229,255,.35)';ctx.lineWidth=2;ctx.stroke();
+    }
+    for(const gy of gaps){
+      const glow=ctx.createRadialGradient(wx,gy,2,wx,gy,54);
+      glow.addColorStop(0,'rgba(160,240,255,.55)');glow.addColorStop(1,'rgba(160,240,255,0)');
+      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(wx,gy,54,0,TAU);ctx.fill();
+    }
+    if(level.incoherent){ // Pickle watching the doors
+      drawDog(wx+64,64,0.85,false,t,true);
+      ctx.strokeStyle='rgba(199,139,255,.5)';ctx.lineWidth=2;ctx.setLineDash([5,7]);
+      for(const gy of gaps){ctx.beginPath();ctx.moveTo(wx+44,58);ctx.lineTo(wx,gy);ctx.stroke();}
+      ctx.setLineDash([]);
+    }
+  }
+  // mirror
+  if(level.free&&mirrorOn){
+    const grd=ctx.createLinearGradient(868,0,892,0);
+    grd.addColorStop(0,'rgba(160,200,255,.15)');grd.addColorStop(0.5,'rgba(230,245,255,.95)');grd.addColorStop(1,'rgba(160,200,255,.15)');
+    ctx.fillStyle=grd;ctx.beginPath();ctx.roundRect(870,170,20,360,9);ctx.fill();
+    ctx.strokeStyle='rgba(0,229,255,.6)';ctx.lineWidth=2;ctx.stroke();
+  }
+  for(const Ln of level.lanterns)drawLantern(Ln,t);
+  // stones
+  for(const s of stones){
+    const pulse=(t*0.7+s.x*0.001)%1;
+    ctx.strokeStyle='rgba(140,240,255,'+(0.55*(1-pulse))+')';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(s.x,s.y,16+pulse*44,0,TAU);ctx.stroke();
+    const g=ctx.createRadialGradient(s.x-6,s.y-7,2,s.x,s.y,19);
+    g.addColorStop(0,'#eaffff');g.addColorStop(0.55,'#3fd2f2');g.addColorStop(1,'#0a6d8f');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x,s.y,17,0,TAU);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=2;ctx.stroke();
+  }
+  // guides at the pond edge
+  drawDog(66,POND_H-52,1.05,true,t,false);
+  drawDog(POND_W-66,POND_H-52,1.05,false,t,true);
+  // sparkles
+  sparkles=sparkles.filter(p=>p.life>0);
+  for(const p of sparkles){
+    p.x+=p.vx/60;p.y+=p.vy/60;p.vy+=2.2;p.life-=0.016;
+    ctx.fillStyle='rgba('+p.col+','+clamp(p.life,0,1)+')';
+    ctx.beginPath();ctx.arc(p.x,p.y,3.4,0,TAU);ctx.fill();
+  }
+  ctx.restore();
+  // lantern hums follow the glow
+  if(AU.ctx&&now-lastHum>110){
+    lastHum=now;
+    level.lanterns.forEach((Ln,i)=>{
+      const h=AU.hums[i];if(!h)return;
+      const I=lanternI(Ln);
+      const f=Ln.kind==='gold'?clamp(I/Ln.thr,0,1):clamp(1-I/(2.4*Ln.thr),0,1)*0.55;
+      h.g.gain.setTargetAtTime(AU.muted?0:0.045*f,AU.ctx.currentTime,0.12);
+    });
+  }
+}
+
+/* ---- interaction ---- */
+let drag=null;
+function toWorld(e){
+  const r=canvas.getBoundingClientRect();
+  return {x:(e.clientX-r.left)/r.width*POND_W,y:(e.clientY-r.top)/r.height*POND_H};
+}
+function clampStone(s){
+  s.x=clamp(s.x,36,POND_W-36);s.y=clamp(s.y,36,POND_H-36);
+  if(level.wall)s.x=Math.min(s.x,level.wall.x-44);
+  if(level.ring){
+    const dx=s.x-level.ring.x,dy=s.y-level.ring.y,d=Math.hypot(dx,dy);
+    if(d>level.ring.r){s.x=level.ring.x+dx/d*level.ring.r;s.y=level.ring.y+dy/d*level.ring.r;}
+  }
+  for(const L of level.lanterns){
+    const dx=s.x-L.x,dy=s.y-L.y,d=Math.hypot(dx,dy);
+    if(d<62&&d>0.01){s.x=L.x+dx/d*62;s.y=L.y+dy/d*62;}
+  }
+  return s;
+}
+canvas.addEventListener('pointerdown',e=>{
+  audioInit();
+  const p=toWorld(e);
+  let near=null,nd=1e9;
+  for(const s of stones){const d=Math.hypot(s.x-p.x,s.y-p.y);if(d<nd){nd=d;near=s;}}
+  if(near&&nd<52){
+    if(level.fixed){status('This stone is set in place. Turn the rhythm knob!');return;}
+    drag={stone:near,moved:false,t0:performance.now(),fresh:false,down:p};
+    canvas.setPointerCapture(e.pointerId);return;
+  }
+  if(stones.length>=level.stones){
+    status(level.free?'The pond is full of stones. Tap one to pick it up.':'No stones left — drag one, or tap one to pick it up.');
+    return;
+  }
+  if(level.wall&&p.x>level.wall.x-20){status('Drop your stone behind the wall, on the left side.');return;}
+  const s=clampStone({x:p.x,y:p.y});
+  stones.push(s);splash(false);
+  drag={stone:s,moved:true,t0:performance.now(),fresh:true,down:p};
+  canvas.setPointerCapture(e.pointerId);
+  updateStonesUI();checkSolved();hint();
+});
+canvas.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const p=toWorld(e);
+  if(Math.hypot(p.x-drag.down.x,p.y-drag.down.y)>12)drag.moved=true;
+  drag.stone.x=p.x;drag.stone.y=p.y;clampStone(drag.stone);
+  checkSolved();
+});
+canvas.addEventListener('pointerup',e=>{
+  if(!drag)return;
+  const quick=performance.now()-drag.t0<350;
+  if(!drag.fresh&&!drag.moved&&quick){
+    stones=stones.filter(s=>s!==drag.stone);
+    splash(true);updateStonesUI();
+    status('Stone picked up. Tap the water to drop it somewhere else.');
+  }else{checkSolved();hint();}
+  drag=null;
+});
+canvas.addEventListener('pointercancel',()=>{drag=null;});
+
+/* ---- controls ---- */
+function knobLabel(){
+  const fast=lambda<120,slow=lambda>180;
+  $('knobVal').textContent=fast?'fast rhythm · short waves':slow?'slow rhythm · long waves':'middle rhythm';
+}
+$('knob').addEventListener('input',e=>{audioInit();lambda=+e.target.value;knobLabel();checkSolved();});
+$('resetBtn').onclick=()=>{audioInit();loadLevel(levelIdx);};
+$('nextBtn').onclick=()=>{audioInit();if(levelIdx<WP_LEVELS.length-1)loadLevel(levelIdx+1);};
+$('muteBtn').onclick=()=>{
+  AU.muted=!AU.muted;
+  $('muteBtn').textContent=AU.muted?'🔇 Muted':'🔊 Sound';
+  $('muteBtn').setAttribute('aria-pressed',String(AU.muted));
+  if(AU.master)AU.master.gain.value=AU.muted?0:0.9;
+};
+$('mirrorBtn').onclick=()=>{
+  audioInit();mirrorOn=!mirrorOn;
+  $('mirrorBtn').textContent='🪞 Mirror: '+(mirrorOn?'on':'off');
+  $('mirrorBtn').setAttribute('aria-pressed',String(mirrorOn));
+  status(mirrorOn?'The mirror bounces the waves back. Watch the patterns change!':'Mirror put away.');
+};
+$('clearBtn').onclick=()=>{stones=[];updateStonesUI();hint();};
+
+/* ---- starfield ---- */
+function stars(){
+  const c=$('stars'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  for(let i=0;i<220;i++){x.fillStyle='rgba(255,255,255,'+(Math.random()*0.7+0.1)+')';
+    const s=Math.random()*1.6;x.fillRect(Math.random()*c.width,Math.random()*c.height,s,s);}
+}
+addEventListener('resize',stars);
+
+/* ---- boot + test hook ---- */
+resize();stars();loadLevel(0);
+requestAnimationFrame(frame);
+window.WP={
+  levels:WP_LEVELS,
+  state:()=>({level:levelIdx,stones:stones.map(s=>({...s})),lambda,solved}),
+  loadLevel:i=>loadLevel(i),
+  intensityAt:(x,y)=>wpIntensity(curLevel(),stones,lambda,x,y),
+  lanterns:()=>level.lanterns.map(L=>({kind:L.kind,I:lanternI(L),thr:L.thr,ok:lanternOK(L)})),
+};
+</script>
+</body>
+</html>
