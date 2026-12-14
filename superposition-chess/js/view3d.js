@@ -108,7 +108,8 @@ async function init() {
     if (Object.keys(store).length === 12) return store;
     const dir = lod === 'low' ? './glb/low/' : './glb/';
     await Promise.all(Object.values(MODEL).flatMap(n => ['light', 'void'].map(s =>
-      L.loadAsync(dir + n + '_' + s + '.glb').then(g => { g.scene.traverse(o => { if (o.isMesh && o.material && o.material.emissiveIntensity > 1) o.material.emissiveIntensity *= .6; }); store[n + '_' + s] = g.scene; }))));
+      L.loadAsync(dir + n + '_' + s + '.glb').then(g => { g.scene.traverse(o => { if (o.isMesh && o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(regMat); if (o.material.emissiveIntensity > 1) o.material.emissiveIntensity *= .6; } }); store[n + '_' + s] = g.scene; }))));
+    applyMats();
     return store;
   };
   V.lod = V.lowfx ? 'low' : 'high';
@@ -221,6 +222,97 @@ V.setFx = (low) => {
 };
 V.lodInfo = () => ({ lod: V.lod, lowfx: V.lowfx, high: Object.keys(V.modelsHigh).length, low: Object.keys(V.modelsLow).length });
 
+
+// ---------------- v4: army colours (ported from Battle Chess) ----------------
+const PRESETS = [
+  { id: 'silver', name: 'Silver/Blue', body: 0xe4eaf4, trim: 0xf5cf78, glow: 0x38b6ff, defFor: 'L' },
+  { id: 'obsidian', name: 'Obsidian/Violet', body: 0x2a2534, trim: 0xc08f4c, glow: 0xaa44ff, defFor: 'V' },
+  { id: 'gold', name: 'Gold', body: 0xcfa84a, trim: 0xfff1c2, glow: 0xffb21e },
+  { id: 'ice', name: 'Ice', body: 0xcfe9f5, trim: 0x8fd0ff, glow: 0x7fe8ff },
+  { id: 'emerald', name: 'Emerald', body: 0x1f6b4a, trim: 0xe0c36a, glow: 0x2dff9a },
+  { id: 'crimson', name: 'Crimson', body: 0x7a1722, trim: 0xd8a24a, glow: 0xff3355 },
+  { id: 'sunset', name: 'Sunset', body: 0xb5543a, trim: 0xffc86a, glow: 0xff7a2d },
+  { id: 'jade', name: 'Jade', body: 0x8fd6b4, trim: 0xd9c97a, glow: 0x5affd0 },
+];
+const hx = n => '#' + (n & 0xffffff).toString(16).padStart(6, '0');
+const parseHex = v => { const n = parseInt(String(v).replace('#', ''), 16); return isFinite(n) ? n & 0xffffff : null; };
+const DEFCOL = { L: { p: 'gold' }, V: { p: 'obsidian' } };
+// Superposition Chess defaults: Light is gold, Void is dark metal with violet glow.
+const SCDEF = { L: { body: 0xd9a441, glow: 0x3aa8ff, trim: 0xf6d98a }, V: { body: 0x2a2233, glow: 0xa23cff, trim: 0x8a6a3a } };
+let COLORS = { L: { p: 'default' }, V: { p: 'default' } };
+try { const c = JSON.parse(localStorage.getItem('scColorsV4') || 'null'); if (c && c.L && c.V) COLORS = c; } catch (e) {}
+function palOf(side) {
+  const st = COLORS[side] || {};
+  if (st.p === 'default' || !st.p) return { id: 'default', ...SCDEF[side], def: true };
+  if (st.p === 'custom') { const b = parseHex(st.body), g = parseHex(st.glow); return { id: 'custom', body: b == null ? SCDEF[side].body : b, glow: g == null ? SCDEF[side].glow : g, trim: SCDEF[side].trim, def: false }; }
+  const p = PRESETS.find(x => x.id === st.p); if (!p) return { id: 'default', ...SCDEF[side], def: true };
+  return { id: p.id, body: p.body, trim: p.trim, glow: p.glow, def: false };
+}
+function colorWarn() {
+  const a = palOf('L'), b = palOf('V');
+  const d = (x, y) => { const u = new THREE.Color(x), v = new THREE.Color(y); return Math.hypot(u.r - v.r, u.g - v.g, u.b - v.b) * 255; };
+  return d(a.body, b.body) < 70 && d(a.glow, b.glow) < 110;
+}
+const REG = new Map(); // material -> {side, role, o:{color, emissive}}
+function roleOf(name) {
+  const m = String(name || '').match(/^sc_(light|void)_(.+)$/); if (!m) return null;
+  const k = m[2];
+  let role = null;
+  if (/^(metal)$/.test(k)) role = 'body';
+  else if (/^(metal2)$/.test(k)) role = 'trim';
+  else if (/^(base|dark|rock)$/.test(k)) role = 'base';
+  else if (/^(glow|iris|crystal|portal|planet|voidball|sclera)$/.test(k)) role = 'glow';
+  else if (/^(glow2)$/.test(k)) role = 'glow2';
+  return role ? { side: m[1] === 'light' ? 'L' : 'V', role } : null;
+}
+function regMat(m, src) {
+  if (!m || REG.has(m)) return;
+  const r = roleOf(m.name); if (!r) return;
+  // a clone made after recolouring must remember the ORIGINAL colours of its source material
+  const base = src && REG.get(src);
+  const o = base ? { color: base.o.color ? base.o.color.clone() : null, emissive: base.o.emissive ? base.o.emissive.clone() : null }
+                 : { color: m.color ? m.color.clone() : null, emissive: m.emissive ? m.emissive.clone() : null };
+  REG.set(m, { side: r.side, role: r.role, o });
+}
+const _a = new THREE.Color(), _b = new THREE.Color();
+const mixc = (a, b, t) => _a.set(a).lerp(_b.set(b), t).clone();
+function paintMat(m, e, pal) {
+  const o = e.o;
+  if (pal.def) { if (o.color && m.color) m.color.copy(o.color); if (o.emissive && m.emissive) m.emissive.copy(o.emissive); return; }
+  const light = e.side === 'L';
+  switch (e.role) {
+    case 'body': m.color.set(pal.body); break;
+    case 'trim': m.color.copy(mixc(pal.body, 0xffffff, light ? .35 : .25)); if (!light) m.color.copy(mixc(pal.trim, pal.body, .35)); break;
+    case 'base': m.color.copy(new THREE.Color(pal.body).multiplyScalar(.3)); break;
+    case 'glow': if (m.color) m.color.copy(mixc(pal.glow, 0xffffff, .55)); if (m.emissive) m.emissive.set(pal.glow); break;
+    case 'glow2': if (m.color) m.color.copy(mixc(pal.glow, 0xffffff, .85)); if (m.emissive) m.emissive.copy(mixc(pal.glow, 0xffffff, .45)); break;
+  }
+}
+function ghostTint(side) { const p = palOf(side); return p.def ? (side === 'L' ? 0x7fe0ff : 0xd08cff) : mixc(p.glow, 0xffffff, .3).getHex(); }
+function labelColor(side) { const p = palOf(side); return p.def ? (side === 'L' ? '#bfefff' : '#e6c8ff') : '#' + mixc(p.glow, 0xffffff, .6).getHexString(); }
+function applyMats() {
+  const pals = { L: palOf('L'), V: palOf('V') };
+  REG.forEach((e, m) => paintMat(m, e, pals[e.side]));
+  // ghosts + labels on live instances
+  for (const h of V.inst.values()) {
+    const s = h.userData.s;
+    for (const gm of h.userData.ghosts || []) { regMat(gm); if (gm.userData.shader) gm.userData.shader.uniforms.uGhost.value.set(ghostTint(s)); }
+    if (h.userData.label) { const old = h.userData.label.material.map; h.userData.label.material.map = labelTexture(h.userData.labelText || '', labelColor(s)); h.userData.label.material.needsUpdate = true; if (old) old.dispose(); }
+  }
+}
+V.colors = {
+  presets: PRESETS, hx, get: () => JSON.parse(JSON.stringify(COLORS)), pal: palOf, warn: colorWarn,
+  set(side, patch) {
+    const st = COLORS[side] || {};
+    if (patch.p && patch.p !== 'custom') COLORS[side] = { p: patch.p };
+    else { const cur = palOf(side); COLORS[side] = Object.assign({ p: 'custom', body: hx(cur.body), glow: hx(cur.glow) }, st.p === 'custom' ? st : {}, patch, { p: 'custom' }); }
+    try { localStorage.setItem('scColorsV4', JSON.stringify(COLORS)); } catch (e) {}
+    applyMats(); if (window.SC && SC.colorsChanged) SC.colorsChanged();
+  },
+  reset() { COLORS = { L: { p: 'default' }, V: { p: 'default' } }; try { localStorage.removeItem('scColorsV4'); } catch (e) {} applyMats(); if (window.SC && SC.colorsChanged) SC.colorsChanged(); },
+  apply: applyMats,
+};
+
 // ---------------- pieces ----------------
 function makeGhostMaterial(src, side) {
   const m = src.clone();
@@ -243,16 +335,16 @@ function makeInstance(key, t, s, ghost, n) {
     if (o.userData && o.userData.role && o.userData.role !== 'root') anim[o.userData.role] = o;
     if (o.isMesh) {
       o.castShadow = !V.lowfx; o.receiveShadow = false;
-      if (ghost) { o.material = makeGhostMaterial(o.material, s); ghosts.push(o.material); }
-      else if (o.material && o.material.emissive) { o.material = o.material.clone(); mats.push(o.material); }
+      if (ghost) { const srcM = o.material; o.material = makeGhostMaterial(o.material, s); ghosts.push(o.material); regMat(o.material, srcM); if (o.material.userData.shader) o.material.userData.shader.uniforms.uGhost.value.set(ghostTint(s)); }
+      else if (o.material && o.material.emissive) { const srcE = o.material; o.material = o.material.clone(); mats.push(o.material); regMat(o.material, srcE); }
     }
   });
   root.scale.setScalar(.92);
   const holder = new THREE.Group(); holder.add(root);
   holder.userData = { key, t, s, ghost, anim, mats, ghosts, phase: Math.random() * 6.28, baseEm: mats.map(m => m.emissiveIntensity) };
   if (ghost) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(Math.round(100 / n) + '%', s === 'L' ? '#bfefff' : '#e6c8ff'), transparent: true, depthWrite: false, depthTest: false }));
-    sp.scale.set(.62, .31, 1); sp.position.y = 2.0; sp.renderOrder = 5; holder.add(sp); holder.userData.label = sp;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(Math.round(100 / n) + '%', labelColor(s)), transparent: true, depthWrite: false, depthTest: false }));
+    sp.scale.set(.62, .31, 1); sp.position.y = 2.0; sp.renderOrder = 5; holder.add(sp); holder.userData.label = sp; holder.userData.labelText = Math.round(100 / n) + '%';
   }
   V.piecesG.add(holder);
   V.inst.set(key, holder);
@@ -426,7 +518,7 @@ function loop(now) {
     const sel = u.selected ? .35 + .25 * Math.sin(t * 6) : 0;
     const fl = u.flashUntil && now < u.flashUntil ? (u.flashUntil - now) / 900 * 2.5 : 0;
     u.mats.forEach((m, i) => { m.emissiveIntensity = u.baseEm[i] * (1 + sel + fl) + fl; });
-    for (const m of u.ghosts) if (m.userData.shader) m.userData.shader.uniforms.uTime.value = t + ph;
+    for (const m of u.ghosts) if (m.userData.shader) { m.userData.shader.uniforms.uTime.value = t + ph; m.userData.shader.uniforms.uGhost.value.set(ghostTint(u.s)); }
     if (u.label) u.label.position.y = 2.0 + Math.sin(t * 2 + ph) * .06;
   }
   for (const c of V.entG.children) c.material.opacity = (c.material.opacity > .5 ? .75 : .18) + .15 * Math.sin(t * 3);

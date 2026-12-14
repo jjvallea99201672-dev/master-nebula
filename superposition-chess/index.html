@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<link rel="icon" href="data:,">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Superposition Chess · Light vs Void</title>
@@ -168,6 +169,35 @@ body.is3d #loading3d,body.is2d #loading3d{display:none}
  aside.collapsed{display:none}
 }
 @media (min-width:761px){body.is2d svg#board{height:100%;width:100%}}
+/* ---- v4: sound controls ---- */
+#sndPanel{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+#sndPanel .srow{display:flex;gap:6px;align-items:center}
+#sndPanel .btn{flex:1 1 0;padding:4px 6px;font-size:12px}
+#sndPanel label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
+#sndPanel input[type=range]{flex:1;accent-color:var(--gold);min-width:0}
+#spkBtn{font-size:13px;padding:4px 8px !important}
+/* ---- v4: colours ---- */
+#colorSec .cside{margin:6px 0}
+#colorSec .ctitle{font-size:12px;color:var(--text);margin-bottom:4px}
+#colorSec .ctitle .cname{color:var(--dim)}
+#colorSec .swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+#colorSec .sw{aspect-ratio:1;border-radius:6px;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
+#colorSec .sw.on{border-color:#fff;box-shadow:0 0 8px #fff}
+#colorSec .custom{display:flex;gap:8px;margin-top:5px;font-size:11.5px;color:var(--dim)}
+#colorSec .custom label{display:flex;align-items:center;gap:4px}
+#colorSec input[type=color]{width:30px;height:22px;border:1px solid var(--line);background:none;padding:0;cursor:pointer}
+#colorSec .cwarn{font-size:11.5px;color:#ffb36b;margin:6px 0}
+#colorSec .cwarn[hidden]{display:none}
+/* ---- v4: watch mode ---- */
+#watchBar{display:none;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;width:100%;margin-top:2px}
+body.watch #watchBar{display:flex}
+body.watch #actBtns{display:none}
+#watchBar .btn{padding:5px 12px;font-size:13px}
+#watchBar select{font-size:12px;padding:4px 6px}
+#watchTag{font-size:12px;color:var(--gold);font-weight:700;letter-spacing:.06em}
+#tipBar.caption{background:rgba(4,14,26,.94);border-color:var(--cyan);color:#dff6ff;max-width:92%;border-radius:14px;font-size:14px}
+#tipBar.caption b{color:var(--gold)}
+@media (max-width:760px){#tipBar.caption{font-size:12.5px}}
 </style>
 </head>
 <body>
@@ -181,7 +211,7 @@ body.is3d #loading3d,body.is2d #loading3d{display:none}
    <div id="boardBox">
     <canvas id="gl" aria-label="Superposition Chess 3D board"></canvas>
     <div id="loading3d">Loading 3D board…</div>
-    <div id="viewBar"><button class="btn" id="fxBtn">Effects: High</button><button class="btn" id="camBtn" title="Reset camera">Reset view</button></div>
+    <div id="viewBar"><button class="btn" id="fxBtn">Effects: High</button><button class="btn" id="camBtn" title="Reset camera">Reset view</button><button class="btn" id="spkBtn" aria-label="Mute or unmute all audio">🔊</button></div>
     <svg id="board" viewBox="0 0 840 840" aria-label="Superposition Chess board">
      <g id="sqLayer"></g><g id="hlLayer"></g><g id="entLayer"></g><g id="pieceLayer"></g><g id="fxLayer"></g>
     </svg>
@@ -194,6 +224,13 @@ body.is3d #loading3d,body.is2d #loading3d{display:none}
      <button class="ab split" id="abSplit" data-act="split" disabled><span class="ic"><svg width="22" height="19" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="8.5" cy="10" r="6.5"/><circle cx="15.5" cy="10" r="6.5" stroke-dasharray="3 2.2"/></svg></span><span class="lb">Split</span></button>
      <button class="ab measure" id="abMeasure" data-act="measure" disabled><span class="ic">◉</span><span class="lb">Measure</span></button>
      <button class="ab ent" id="abEnt" data-act="ent" disabled><span class="ic">∞</span><span class="lb">Entangle</span></button>
+    </div>
+    <div id="watchBar" aria-label="Watch mode controls">
+     <span id="watchTag">▶ WATCH · Another Intelligence plays both sides</span>
+     <button class="btn gold" id="wPlay">⏸ Pause</button>
+     <button class="btn" id="wStep" title="Play one move">⏭ Step</button>
+     <select id="wSpeed" aria-label="Demo speed"><option value="slow" selected>Slow</option><option value="normal">Normal</option><option value="fast">Fast</option></select>
+     <button class="btn" id="wExit">✕ Exit Watch</button>
     </div>
     <div id="actHint">Tap one of your pieces</div>
    </div>
@@ -209,8 +246,15 @@ body.is3d #loading3d,body.is2d #loading3d{display:none}
      </select>
      <button class="btn gold" id="newBtn">New Game</button>
      <button class="btn" id="undoBtn">Undo</button>
+     <button class="btn" id="watchBtn" title="Watch the Another Intelligence play both sides">▶ Watch</button>
+    </div>
+    <div id="sndPanel" aria-label="Sound settings">
+     <div class="srow"><button class="btn" id="sndBtn" aria-pressed="true">Sound: On</button><button class="btn" id="musBtn" aria-pressed="true">Music: On</button></div>
+     <label>Effects <input type="range" id="sfxVol" min="0" max="100" aria-label="Effects volume"></label>
+     <label>Music <input type="range" id="musVol" min="0" max="100" aria-label="Music volume"></label>
     </div>
    </div>
+   <div class="card"><details class="sec" id="colorSec"><summary>Colors</summary><div id="colorBody"></div></details></div>
    <div class="card"><details class="sec" id="legendSec"><summary>Pieces</summary><div id="legend"></div></details></div>
    <div class="card"><h2>Move log</h2><ol id="log"></ol></div>
    <div class="card">
@@ -505,7 +549,7 @@ function buildBoard(){
  $('legend').innerHTML=lg;
 }
 function setXY(el,r,c){el.style.transform='translate('+X(c)+'px,'+Y(r)+'px)';}
-function humanTurn(){return !state.winner&&!(mode==='ai'&&state.turn===AI_SIDE);}
+function humanTurn(){return !state.winner&&!watch.on&&!(mode==='ai'&&state.turn===AI_SIDE);}
 function observerAttacked(st,side){const m=occ(st),o=st.pieces.find(p=>p.t==='O'&&p.s===side&&!p.dead);if(!o)return false;return attackMap(st,opp(side),m).has(o.r*8+o.c)?o:false;}
 
 function render(){
@@ -549,6 +593,7 @@ function render(){
  const w=!state.winner&&observerAttacked(state,t);$('warn').textContent=w?'⚠ '+SIDE[t]+' Observer under attack!':'';
  renderActions();
  $('undoBtn').disabled=busy||!history.length;
+ checkWarnSound();
  if(window.View3D&&View3D.ready)View3D.sync(state,sel,{occ,moves:moveTargets,splits:splitTargets,entCand:entCandidates,attacked:observerAttacked});
 }
 function splitBlockReason(p,m){
@@ -626,6 +671,13 @@ function boardClick(ev){
  clickSquare(r,c);
 }
 function clickSquare(r,c){
+ if(watch.on)return;
+ const wasStatus=$('status').textContent,selBefore=sel&&sel.id;
+ clickSquareInner(r,c);
+ if(sel&&sel.id!==selBefore)sfx('select');
+ else if($('status').textContent!==wasStatus&&/not a legal|Tap an enemy ghost|already entangled|That is a/.test($('status').textContent))sfx('illegal');
+}
+function clickSquareInner(r,c){
  const m=occ(state),o=m[r*8+c];
  if(sel){const p=byId(state,sel.id);
   if(sel.mode==='split'){const t=splitTargets(p,m);
@@ -658,8 +710,11 @@ async function act(a,fromAI){
  if(busy&&!fromAI)return false;
  busy=true;sel=null;
  history.push({st:structuredClone(state),log:logItems.length,mode});
+ const capText=demoCaption(state,a);
  const mover=state.turn,beforeGhost=new Map(state.pieces.filter(p=>p.g).map(p=>[p.id,p.g.map(x=>x.slice())]));
  const {ev,text}=apply(state,a);
+ if(watch.on)watch.lastEv=ev;
+ playActionSounds(ev,mover,fromAI);
  addLog(text,mover);
  render();
  try{await playEvents(ev,mover);}catch(e){console.error(e);$('dice').style.display='none';}
@@ -677,7 +732,8 @@ async function playEvents(ev,mover){
   if(e.type==='entangle')msg.push('Entangled! Measuring one will collapse the other.');
   if(e.type==='promote')msg.push('Promoted to '+TYPES[e.t].name+'!');
  }
- if(coll.length){
+ const svol=(mover==='V'&&mode==='ai')||watch.on?0.72:1;
+ if(coll.length){sfx('measure',{vol:svol});
   const d=$('dice');d.style.display='flex';d.classList.add('rolling');
   d.querySelector('.txt').textContent='Measuring '+coll.length+' ghost group'+(coll.length>1?'s':'')+'…';
   await sleep(650);d.classList.remove('rolling');
@@ -692,6 +748,7 @@ async function playEvents(ev,mover){
    if(window.View3D&&View3D.ready)View3D.collapseFx(e);
    const g=document.createElementNS(NS,'g');g.innerHTML=fx;$('fxLayer').appendChild(g);
    setTimeout(()=>g.remove(),dur(1300));
+   playCollapseSound(e,svol);
    await sleep(e.depth?450:550);
   }
  }
@@ -703,7 +760,7 @@ async function playEvents(ev,mover){
   msg.push(e.type==='miss'?'Missed! The ghost was empty — the real '+TYPES[e.t].name+' is elsewhere.':(e.ghostHit?'Hit! The ghost was real: ':'Captured ')+SIDE[e.s]+' '+TYPES[e.t].name+'.');
  }
  if(caps.length&&!coll.length)await sleep(350);
- if(ev.some(e=>e.type==='chain')){const c=$('chainFx');c.classList.remove('on');void c.offsetWidth;c.classList.add('on');if(window.View3D&&View3D.ready)View3D.chainFx();await sleep(1800);}
+ if(ev.some(e=>e.type==='chain')){sfx('chain',{vol:svol});const c=$('chainFx');c.classList.remove('on');void c.offsetWidth;c.classList.add('on');if(window.View3D&&View3D.ready)View3D.chainFx();await sleep(1800);}
  if(coll.length){await sleep(500);$('dice').style.display='none';}
  status(msg.length?msg.join(' '):'');
 }
@@ -712,7 +769,10 @@ function showWin(){
  $('winTitle').textContent=SIDE[w]+' wins!';$('winTitle').style.color=COL[w].s;
  $('winText').textContent=state.reason==='chain'?'CHAIN COLLAPSE — one measurement collapsed every enemy ghost at once.':state.reason==='trapped'?SIDE[opp(w)]+' had no possible action and is trapped.':'The '+SIDE[opp(w)]+' Observer was captured.';
  addLog(SIDE[w]+' wins ('+(state.reason==='chain'?'chain collapse':state.reason==='trapped'?'opponent trapped':'Observer captured')+')','sys');
- $('winOv').classList.add('on');
+ if(!watch.on)$('winOv').classList.add('on');
+ if(mode==='ai'&&!watch.on)sfx(w==='L'?'win':'lose');
+ else if(watch.on)sfx(w==='L'?'win':'lose',{vol:.8}); else sfx('win');
+ if(AU()&&AU().setTension)AU().setTension(false);
 }
 function maybeAI(){
  if(mode!=='ai'||state.winner||state.turn!==AI_SIDE||thinking)return;
@@ -722,14 +782,17 @@ function maybeAI(){
   act(a,true);},dur(350));
 }
 function newGame(){
- if(thinking)return;
+ if(thinking&&!watch.on)return;
+ if(watch.on)exitWatch(true);
+ thinking=false;
+ lastWarn=false;sfx('newgame');
  state=newState();history=[];logItems=[];$('log').innerHTML='';sel=null;busy=false;
  for(const el of pieceEls.values())el.remove();pieceEls.clear();prevPos.clear();$('fxLayer').innerHTML='';
  if(window.View3D&&View3D.ready)View3D.clear();
  $('winOv').classList.remove('on');status('New game. Light moves first — tap a piece.');showTip();render();maybeAI();
 }
 function undo(){
- if(busy||!history.length)return;
+ if(busy||!history.length||watch.on)return;
  let h=history.pop();
  if(mode==='ai')while(h.st.turn===AI_SIDE&&history.length)h=history.pop();
  state=h.st;logItems=logItems.slice(0,h.log);rebuildLog();sel=null;$('winOv').classList.remove('on');status('Undone.');render();maybeAI();
@@ -740,10 +803,195 @@ function stars(){const c=$('stars'),x=c.getContext('2d');c.width=innerWidth;c.he
  for(let i=0;i<220;i++){x.fillStyle='rgba(255,255,255,'+(Math.random()*.7+.1)+')';const s=Math.random()*1.6;x.fillRect(Math.random()*c.width,Math.random()*c.height,s,s);}}
 
 
+
+/* ===================== v4: SOUND HOOKS ===================== */
+const AU=()=>window.SCAudio;
+function sfx(name,opts){try{const a=AU();if(a)a.play(name,opts);}catch(e){}}
+let lastWarn=false;
+function checkWarnSound(){
+ const t=state.turn;const w=!state.winner&&!!observerAttacked(state,t);
+ if(w&&!lastWarn)sfx('warn',{vol:watch.on?0.8:1});
+ lastWarn=w;
+ if(AU()&&AU().setTension)AU().setTension(w||state.ply>=80);
+}
+function playActionSounds(ev,mover,fromAI){
+ const vol=(fromAI||watch.on)?0.72:1;
+ const moved=ev.length>=0;
+ if(ev.some(e=>e.type==='split'))sfx('split',{vol});
+ else if(ev.some(e=>e.type==='entangle'))sfx('entangle',{vol});
+ const cap=ev.find(e=>e.type==='capture'),miss=ev.find(e=>e.type==='miss');
+ if(cap)sfx('capture',{vol}); else if(miss)sfx('whiff',{vol});
+ else if(!ev.some(e=>e.type==='split'||e.type==='entangle'))sfx('move',{vol});
+ if(ev.some(e=>e.type==='promote'))sfx('promote',{vol,delay:0.35});
+}
+function playCollapseSound(e,vol){
+ // "real" = the measured piece survives as a real piece; a capture hit is handled by capture sound
+ const realPiece=state.pieces.find(p=>p.id===e.id);
+ const alive=realPiece&&!realPiece.dead;
+ sfx(alive?'collapseReal':'collapseEmpty',{vol});
+}
+
+/* ===================== v4: COLOURS (2D + panel) ===================== */
+const COL_DEFAULT=JSON.stringify(COL);
+function mixHex(a,b,t){const pa=[1,3,5].map(i=>parseInt(a.slice(i,i+2),16)),pb=[1,3,5].map(i=>parseInt(b.slice(i,i+2),16));return '#'+pa.map((v,i)=>Math.round(v+(pb[i]-v)*t).toString(16).padStart(2,'0')).join('');}
+function colorsChanged(){
+ if(window.View3D&&View3D.colors){const dc=JSON.parse(COL_DEFAULT);for(const s of ['L','V']){const p=View3D.colors.pal(s);COL[s]=dc[s];if(p.def)continue;
+   if(p.def){const d=JSON.parse(COL_DEFAULT)[s];COL[s]=d;}
+   else{const g=View3D.colors.hx(p.glow);const bb=View3D.colors.hx(p.body);COL[s]={s:s==='L'?mixHex(g,'#ffffff',.35):mixHex(g,'#ffffff',.35),f:mixHex(bb,'#000000',s==='L'?.55:.7),g:g};}
+ }}
+ for(const el of pieceEls.values())el.dataset.sig='';
+ $('legend').innerHTML='';buildLegendAgain();
+ render();paintColorPanel();
+}
+function buildLegendAgain(){let lg='';for(const t of ['O','P','T','D','E','Q'])lg+='<div class="lg" title="'+TYPES[t].name+': '+TYPES[t].desc+'"><svg viewBox="-40 -40 80 80"><title>'+TYPES[t].name+'</title>'+glyphSVG(t,'L')+'</svg><svg viewBox="-40 -40 80 80"><title>'+TYPES[t].name+' (Void)</title>'+glyphSVG(t,'V')+'</svg><div>'+TYPES[t].name+'<small>'+TYPES[t].desc+'</small></div></div>';$('legend').innerHTML=lg;}
+function buildColorPanel(){
+ const C=window.View3D&&View3D.colors;const body=$('colorBody');if(!body)return;
+ if(!C){body.innerHTML='<p style="font-size:12px;color:var(--dim)">Colours are available once the 3D board has loaded.</p>';return;}
+ if(body.dataset.built)return;body.dataset.built='1';
+ const side={L:'Light',V:'Void'};
+ body.innerHTML=['L','V'].map(c=>'<div class="cside" data-c="'+c+'"><div class="ctitle">'+side[c]+' <span class="cname"></span></div><div class="swatches">'+
+  '<button type="button" class="sw" data-p="default" title="Default" aria-label="'+side[c]+': Default" style="background:linear-gradient(135deg,'+(c==='L'?'#d9a441':'#2a2233')+' 0 50%,'+(c==='L'?'#3aa8ff':'#a23cff')+' 50% 100%)"></button>'+
+  C.presets.filter(p=>p.id!=='silver').concat(C.presets.filter(p=>p.id==='silver')).map(p=>'<button type="button" class="sw" data-p="'+p.id+'" title="'+p.name+'" aria-label="'+side[c]+': '+p.name+'" style="background:linear-gradient(135deg,'+C.hx(p.body)+' 0 50%,'+C.hx(p.glow)+' 50% 100%);border-color:'+C.hx(p.trim)+'"></button>').join('')+
+  '</div><div class="custom"><label>Body <input type="color" data-k="body" aria-label="'+side[c]+' body colour"></label><label>Glow <input type="color" data-k="glow" aria-label="'+side[c]+' glow colour"></label></div></div>').join('')+
+  '<div class="cwarn" hidden>Light and Void look alike, so the pieces may be hard to tell apart.</div><div class="row"><button type="button" class="btn" id="cReset">Reset colours</button></div>';
+ body.addEventListener('click',e=>{const b=e.target.closest('.sw');if(b)C.set(b.closest('.cside').dataset.c,{p:b.dataset.p});});
+ body.addEventListener('input',e=>{const i=e.target;if(i.matches&&i.matches('input[type=color]'))C.set(i.closest('.cside').dataset.c,{[i.dataset.k]:i.value});});
+ body.querySelector('#cReset').onclick=()=>C.reset();
+}
+function paintColorPanel(){
+ const C=window.View3D&&View3D.colors,body=$('colorBody');if(!C||!body||!body.dataset.built)return;
+ const cur=C.get();
+ for(const c of ['L','V']){const row=body.querySelector('.cside[data-c="'+c+'"]'),p=C.pal(c),st=cur[c]||{};
+  row.querySelectorAll('.sw').forEach(b=>b.classList.toggle('on',b.dataset.p===(st.p||'default')));
+  row.querySelector('.cname').textContent='· '+(p.id==='custom'?'Custom':p.id==='default'?'Default':(C.presets.find(x=>x.id===p.id)||{}).name);
+  const ib=row.querySelector('input[data-k=body]'),ig=row.querySelector('input[data-k=glow]');
+  if(document.activeElement!==ib)ib.value=C.hx(p.body);if(document.activeElement!==ig)ig.value=C.hx(p.glow);}
+ body.querySelector('.cwarn').hidden=!C.warn();
+}
+
+/* ===================== v4: WATCH MODE (Another Intelligence plays both sides) ===================== */
+const watch={on:false,paused:false,speed:'slow',timer:null,token:0,seen:{},captions:[]};
+const WSPEED={slow:2500,normal:1400,fast:350};
+const DEMO_LIMIT=150;
+function caption(html){const tb=$('tipBar');tb.classList.add('on','caption');tb.querySelector('span').innerHTML=html;tb.querySelector('button').style.display='none';watch.captions.push(tb.querySelector('span').textContent.trim());}
+function clearCaption(){const tb=$('tipBar');tb.classList.remove('caption');tb.querySelector('button').style.display='';if(tipDismissed)tb.classList.remove('on');}
+function pct(n){return Math.round(100/n)+'%';}
+function demoCaption(st,a,eventsBefore){
+ const p=byId(st,a.id),S=SIDE[p.s],nm=TYPES[p.t].name;
+ if(a.k==='split'){const n=a.sq.length;return '<b>'+S+'</b> splits its '+nm+' into '+n+' ghosts on '+a.sq.map(([r,c])=>sqName(r,c)).join(', ')+', so it is now '+pct(n)+' in each square. Ghosts hide where the real piece is.';}
+ if(a.k==='measure')return '<b>'+S+'</b> measures its '+nm+' ghosts: the dice decide, and the group collapses to the one real square.';
+ if(a.k==='ent'){const A=byId(st,a.a),B=byId(st,a.b);return '<b>'+S+'</b> entangles two enemy ghost groups ('+TYPES[A.t].name+' and '+TYPES[B.t].name+'). Entangled pieces collapse together.';}
+ if(a.k==='move'){
+  const m=occ(st),o=m[a.r*8+a.c];
+  const from=sqName(p.r,p.c),to=sqName(a.r,a.c);
+  if(o&&o.k>=0)return '<b>'+S+'</b> moves its '+nm+' from '+from+' to '+to+' onto an enemy ghost. A capture forces a measurement: if that ghost was real it is captured, if not it vanishes.';
+  if(o)return '<b>'+S+'</b> moves its '+nm+' from '+from+' to '+to+' and captures the '+SIDE[o.p.s]+' '+TYPES[o.p.t].name+'.'+(o.p.t==='O'?' Capturing the Observer wins the game.':'');
+  if(p.t==='Q'&&a.r===lastRow(p.s))return '<b>'+S+'</b> moves its Qubit from '+from+' to '+to+' and promotes it to a stronger piece.';
+  return '<b>'+S+'</b> moves its '+nm+' from '+from+' to '+to+'.';
+ }
+ return '';
+}
+function demoAfterCaption(ev){
+ const extra=[];
+ if(ev.some(e=>e.type==='collapse'&&e.cause==='observer'))extra.push('Next to the enemy Observer, ghosts collapse.');
+ if(ev.some(e=>e.type==='collapse'&&e.cause==='entanglement'))extra.push('Entangled pieces collapse together.');
+ if(ev.some(e=>e.type==='chain'))extra.push('Chain collapse wins: one action collapsed every enemy ghost group at once.');
+ return extra;
+}
+function chooseDemo(st){
+ // Another Intelligence's normal choice, nudged so a demo shows splits, measures, entangles and captures early
+ const acts=genActions(st);if(!acts.length)return chooseAI(st);
+ const ply=st.ply,m=occ(st),seen=watch.seen;
+ const cnt=k=>acts.filter(a=>a.k===k);
+ const ghostCap=acts.filter(a=>a.k==='move'&&m[a.r*8+a.c]&&m[a.r*8+a.c].k>=0);
+ const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+ const nGhost=s=>st.pieces.filter(p=>!p.dead&&p.g&&p.s===s).length;
+ if(ply<60){
+  if(!seen.ent&&cnt('ent').length)return pick(cnt('ent'));
+  if(!seen.split&&cnt('split').length)return pick(cnt('split'));
+  if(!seen.ent&&nGhost(opp(st.turn))<2&&cnt('split').length&&Math.random()<.6)return pick(cnt('split'));
+  if(!seen.ent){
+   // steer this side's Entangler toward the enemy ghost groups so an entangle becomes possible
+   const E=st.pieces.find(p=>p.t==='E'&&p.s===st.turn&&!p.dead&&!p.g);
+   const eg=st.pieces.filter(p=>!p.dead&&p.g&&p.s!==st.turn);
+   if(E&&eg.length>=2){
+    const dist=(r,c)=>Math.min(...eg.flatMap(q=>q.g.map(([gr,gc])=>Math.max(Math.abs(gr-r),Math.abs(gc-c)))));
+    const mv=acts.filter(x=>x.k==='move'&&x.id===E.id);
+    if(mv.length){const cur=dist(E.r,E.c);const best=mv.map(x=>[dist(x.r,x.c),x]).sort((u,v)=>u[0]-v[0])[0];if(best[0]<cur&&Math.random()<.8)return best[1];}
+   }
+  }
+  if(!seen.captureGhost&&ghostCap.length)return pick(ghostCap);
+  if(!seen.measure&&cnt('measure').length&&Math.random()<.6)return pick(cnt('measure'));
+  if((seen.split||0)<3&&cnt('split').length&&Math.random()<.15)return pick(cnt('split'));
+ }
+ return chooseAI(st);
+}
+function demoHighlight(a){
+ const p=byId(state,a.id);if(!p)return;
+ sel={id:p.id,mode:a.k==='split'?'split':a.k==='ent'?'ent':'move',picks:a.k==='split'?a.sq.slice():a.k==='ent'?[a.a,a.b]:[]};
+ render();
+}
+function startWatch(){
+ if(watch.on)return;
+ watch.on=true;watch.paused=false;watch.seen={};watch.captions=[];
+ mode='watch';document.body.classList.add('watch');
+ state=newState();history=[];logItems=[];$('log').innerHTML='';sel=null;busy=false;thinking=false;
+ for(const el of pieceEls.values())el.remove();pieceEls.clear();prevPos.clear();$('fxLayer').innerHTML='';
+ if(window.View3D&&View3D.ready)View3D.clear();
+ $('winOv').classList.remove('on');$('tipBar').classList.remove('on');
+ $('watchBtn').classList.add('gold');$('wPlay').textContent='⏸ Pause';
+ sfx('newgame');
+ status('Watch mode: Another Intelligence plays both sides.');render();
+ scheduleDemo(900);
+}
+function exitWatch(silent){
+ if(!watch.on)return;
+ watch.on=false;watch.token++;clearTimeout(watch.timer);
+ document.body.classList.remove('watch');$('watchBtn').classList.remove('gold');
+ clearCaption();
+ mode='ai';$('mode').value='ai';
+ if(!silent){state=newState();history=[];logItems=[];$('log').innerHTML='';sel=null;busy=false;thinking=false;
+  for(const el of pieceEls.values())el.remove();pieceEls.clear();prevPos.clear();
+  if(window.View3D&&View3D.ready)View3D.clear();
+  $('winOv').classList.remove('on');status('Back to normal play. Light moves first — tap a piece.');render();}
+}
+function scheduleDemo(ms){
+ clearTimeout(watch.timer);const tok=++watch.token;
+ watch.timer=setTimeout(()=>demoStep(tok,false),ms);
+}
+async function demoStep(tok,single){
+ if(!watch.on||tok!==watch.token)return;
+ if(state.winner){caption('<b>'+SIDE[state.winner]+' wins!</b> '+(state.reason==='chain'?'Chain collapse wins.':state.reason==='trapped'?'The other side had no possible action.':'The enemy Observer was captured.'));status('Demo over. Press Exit Watch or New Game to play.');return;}
+ if(state.ply>=DEMO_LIMIT){caption('Demo ended, no winner yet.');status('Demo ended, no winner yet. Press Exit Watch or New Game.');return;}
+ if(watch.paused&&!single)return;
+ if(busy){watch.timer=setTimeout(()=>demoStep(tok,single),150);return;}
+ const a=chooseDemo(state);if(!a){caption('Demo ended, no winner yet.');return;}
+ demoHighlight(a);
+ caption(demoCaption(state,a));
+ const sp=WSPEED[watch.speed]||2500;
+ await new Promise(r=>setTimeout(r,sp*0.55));
+ if(!watch.on||tok!==watch.token)return;
+ if(watch.paused&&!single){sel=null;render();return;}
+ if(a.k==='split')watch.seen.split=(watch.seen.split||0)+1;
+ if(a.k==='ent')watch.seen.ent=(watch.seen.ent||0)+1;
+ if(a.k==='measure')watch.seen.measure=(watch.seen.measure||0)+1;
+ if(a.k==='move'){const o=occ(state)[a.r*8+a.c];if(o&&o.k>=0)watch.seen.captureGhost=(watch.seen.captureGhost||0)+1;if(o)watch.seen.capture=(watch.seen.capture||0)+1;}
+ watch.kinds=watch.kinds||[];watch.kinds.push(a.k+(a.k==='move'&&occ(state)[a.r*8+a.c]?'-capture':''));
+ sel=null;
+ const before=logItems.length;
+ await act(a,true);
+ if(!watch.on||tok!==watch.token)return;
+ const lastEv=watch.lastEv||[];
+ const extra=demoAfterCaption(lastEv);
+ if(extra.length)caption(extra.join(' '));
+ if(state.winner){demoStep(tok,false);return;}
+ if(!single&&!watch.paused)scheduleDemo(sp*0.45);else if(watch.paused||single){/* wait */}
+}
+
 /* v3: one-time tip banner */
 let tipDismissed=false;try{tipDismissed=localStorage.getItem('scTipV3')==='1';}catch(e){}
 function showTip(){if(!tipDismissed)$('tipBar').classList.add('on');}
-function hideTip(remember){$('tipBar').classList.remove('on');if(remember){tipDismissed=true;try{localStorage.setItem('scTipV3','1');}catch(e){}}}
+function hideTip(remember){if(watch.on)return;/* v4: a split must not hide the Watch caption */$('tipBar').classList.remove('on');if(remember){tipDismissed=true;try{localStorage.setItem('scTipV3','1');}catch(e){}}}
 $('tipClose').onclick=()=>hideTip(true);
 /* ===================== BOOT ===================== */
 const pieceLayer=$('pieceLayer');
@@ -751,7 +999,7 @@ buildBoard();stars();addEventListener('resize',stars);
 $('board').addEventListener('click',boardClick);
 $('newBtn').onclick=newGame;$('winNew').onclick=newGame;$('winClose').onclick=()=>$('winOv').classList.remove('on');
 $('undoBtn').onclick=undo;
-$('mode').onchange=e=>{mode=e.target.value;newGame();};
+$('mode').onchange=e=>{if(watch.on)exitWatch(true);mode=e.target.value;newGame();};
 $('fxBtn').onclick=()=>{if(window.View3D&&View3D.ready)View3D.setFx(!View3D.lowfx);};
 $('camBtn').onclick=()=>{if(window.View3D&&View3D.ready)View3D.resetCamera();};
 addEventListener('resize',()=>{if(window.View3D&&View3D.ready)View3D.resize();});
@@ -760,6 +1008,17 @@ if(innerWidth<=760){document.querySelector('aside').classList.add('collapsed');}
 $('infoToggle').onclick=()=>{const a=document.querySelector('aside');const c=a.classList.toggle('collapsed');$('infoToggle').setAttribute('aria-expanded',String(!c));if(window.View3D&&View3D.ready)setTimeout(()=>View3D.resize(),50);};
 showTip();
 render();
+
+/* ---- v4 boot: watch controls, colours ---- */
+$('watchBtn').onclick=()=>{if(watch.on)exitWatch();else startWatch();};
+$('wExit').onclick=()=>exitWatch();
+$('wPlay').onclick=()=>{if(!watch.on)return;watch.paused=!watch.paused;$('wPlay').textContent=watch.paused?'▶ Play':'⏸ Pause';if(!watch.paused)scheduleDemo(200);};
+$('wStep').onclick=()=>{if(!watch.on)return;watch.paused=true;$('wPlay').textContent='▶ Play';watch.token++;clearTimeout(watch.timer);demoStep(watch.token,true);};
+$('wSpeed').onchange=e=>{watch.speed=e.target.value;};
+$('colorSec').addEventListener('toggle',()=>{buildColorPanel();paintColorPanel();});
+(function waitColors(){let n=0;const t=setInterval(()=>{n++;if(window.View3D&&View3D.colors){clearInterval(t);buildColorPanel();if(!JSON.parse(COL_DEFAULT))return;colorsChanged();}else if(n>80){clearInterval(t);buildColorPanel();}},150);})();
+$('actBtns').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.disabled)sfx('illegal');},true);
+window.SC_v4={watch,caption:()=>$('tipBar').classList.contains('caption')?$('tipBar').querySelector('span').textContent.trim():''};
 
 /* test/automation hook (harmless for players) */
 window.SC={
@@ -777,10 +1036,12 @@ window.SC={
   const svg=$('board'),pt=svg.createSVGPoint();pt.x=X(c);pt.y=Y(r);const q=pt.matrixTransform(svg.getScreenCTM());return {x:q.x,y:q.y};},
  click:(r,c)=>clickSquare(r,c),
  rerender:()=>render(),
+ colorsChanged:()=>colorsChanged(),
  is3d:()=>!!(window.View3D&&View3D.ready),
  fx3d:()=>window.View3D?{ready:View3D.ready,lowfx:View3D.lowfx,bloom:!!(View3D.composer&&!View3D.lowfx),fps:Math.round(View3D.fps),instances:View3D.inst.size,failed:!!View3D.failed}:null
 };
 </script>
+<script src="./js/audio.js"></script>
 <script type="module" src="./js/view3d.js"></script>
 </body>
 </html>
