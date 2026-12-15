@@ -230,6 +230,60 @@ body.online #undoBtn,body.online #watchBtn{opacity:.4}
 #winRematch{display:none}
 body.online #winRematch{display:inline-block}
 body.online #winNew{display:none}
+/* ---- v5.1: player personas ---- */
+#seatBar{display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap;justify-content:center;width:100%;font-size:12.5px;color:var(--dim)}
+#seatBar .sbWho{color:var(--gold);font-weight:700;letter-spacing:.05em;text-shadow:0 0 8px rgba(255,200,61,.55)}
+#seatBar .sbSel{display:flex;align-items:center;gap:5px}
+#seatBar .sbSel span{color:var(--cyan);font-weight:600;text-shadow:0 0 8px rgba(0,229,255,.55)}
+#seatBar select{font-size:12.5px;padding:3px 5px;max-width:180px}
+#seatBar .btn{padding:3px 10px;font-size:12.5px}
+#seatBar [hidden],#playersCard [hidden]{display:none!important}
+#sbNew{display:inline-flex;gap:5px;align-items:center}
+#sbNew input,#pfName{font:inherit;font-size:13px;padding:4px 8px;background:#060a1f;color:var(--text);border:1px solid var(--line);border-radius:8px;min-width:0;width:130px}
+#pfName{flex:1 1 100px;width:auto}
+#sbMsg,#pfMsg{color:var(--gold);font-size:11.5px;min-height:0}
+#pfMsg:empty,#sbMsg:empty{display:none}
+#playersCard .pnote{font-size:11.5px;color:var(--dim);margin-bottom:6px;line-height:1.4}
+#playersCard .row{margin:5px 0}
+#playersCard .ph3{margin:10px 0 4px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);text-shadow:0 0 8px rgba(0,229,255,.5)}
+#playersCard .wm{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--dim);flex:1 1 40%;min-width:0}
+#playersCard.flash{box-shadow:0 0 0 2px var(--gold),0 0 22px rgba(255,200,61,.6)}
+body.watch #playersCard{order:-1}
+#wCards{display:none;margin:2px 0 10px;gap:8px;flex-direction:column}
+body.watch #wCards{display:flex}
+.pcard{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:rgba(4,12,28,.7);font-size:12px;box-shadow:0 0 14px rgba(0,229,255,.08) inset;margin:6px 0}
+#wCards .pcard{margin:0}
+.pcard .pch{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--cyan);text-shadow:0 0 10px rgba(0,229,255,.6)}
+.pcard .pch b{color:var(--gold);text-shadow:0 0 10px rgba(255,200,61,.55)}
+.pcard .pside{font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.pdot{width:10px;height:10px;border-radius:50%;box-shadow:0 0 8px currentColor;flex:none}
+.pcs{color:var(--dim);font-size:11.5px;margin:2px 0 5px;line-height:1.35}
+.pbar{display:grid;grid-template-columns:82px 1fr;align-items:center;gap:6px;margin:2px 0}
+.pbar span{color:#cfe9ff;font-size:11.5px;white-space:nowrap}
+.pbar i{display:block;height:7px;border-radius:5px;background:rgba(0,229,255,.12);overflow:hidden}
+.pbar i b{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--cyan),var(--gold));box-shadow:0 0 8px rgba(0,229,255,.7)}
+.pfav{margin-top:5px;color:var(--dim);font-size:11.5px}
+.pfav b{color:var(--gold);text-shadow:0 0 8px rgba(255,200,61,.5)}
+#miniCards{display:none;gap:6px;width:100%}
+#miniCards .pcard{flex:1 1 0;min-width:0;padding:5px 7px;margin:0}
+#miniCards .pch{font-size:12.5px;flex-wrap:wrap}
+#miniCards .pbar{grid-template-columns:58px 1fr;gap:4px}
+#miniCards .pbar span{font-size:10.5px}
+#miniCards .pcs{margin:0 0 2px;font-size:10.5px}
+#miniCards .pfav{font-size:10.5px;margin-top:3px}
+.pq{display:block;color:var(--cyan);font-style:italic;text-shadow:0 0 10px rgba(0,229,255,.85);margin-top:3px}
+@media (max-width:760px){
+ body.watch #miniCards{display:flex}
+ #seatBar{font-size:12px;gap:3px 8px}
+ #seatBar select{max-width:150px;font-size:12px}
+ #seatBar .sbWho{flex:1 0 100%;text-align:center}
+}
+@media (min-width:761px){
+ #seatBar{flex:none}
+ aside #playersCard select{width:100%}
+ #playersCard .wm select{width:100%}
+}
+
 </style>
 </head>
 <body>
@@ -240,6 +294,15 @@ body.online #winNew{display:none}
  <div id="main">
   <div id="boardCol">
    <div id="turnBar"><span id="turn"></span><span id="warn"></span></div>
+   <div id="seatBar" aria-label="Players and styles">
+    <span class="sbWho" id="sbWho">Who's playing?</span>
+    <label class="sbSel" id="sbLwrap"><span id="sbLlbl">You (Light)</span><select id="seatL" aria-label="Light player"></select></label>
+    <label class="sbSel" id="sbVwrap"><span id="sbVlbl">AI plays like</span><select id="seatV" aria-label="Void player or style"></select></label>
+    <button class="btn" id="sbManage" title="Open Players &amp; style">👤 Players</button>
+    <span id="sbNew" hidden><input type="text" id="sbNewName" maxlength="16" placeholder="Player name" aria-label="New player name"><button class="btn gold" id="sbNewAdd">Add</button><button class="btn" id="sbNewCancel" aria-label="Cancel">✕</button></span>
+    <span id="sbMsg" role="status"></span>
+   </div>
+   <div id="miniCards" aria-label="Style cards"></div>
    <div id="boardBox">
     <canvas id="gl" aria-label="Superposition Chess 3D board"></canvas>
     <div id="loading3d">Loading 3D board…</div>
@@ -262,6 +325,7 @@ body.online #winNew{display:none}
      <button class="btn gold" id="wPlay">⏸ Pause</button>
      <button class="btn" id="wStep" title="Play one move">⏭ Step</button>
      <select id="wSpeed" aria-label="Demo speed"><option value="slow" selected>Slow</option><option value="normal">Normal</option><option value="fast">Fast</option></select>
+     <button class="btn" id="wRand" title="Pick two random personas and start a new game">🎲 Random matchup</button>
      <button class="btn" id="wExit">✕ Exit Watch</button>
     </div>
     <div id="betBar" aria-label="Pick the winner (just for fun)">
@@ -315,6 +379,19 @@ body.online #winNew{display:none}
      <label>Music <input type="range" id="musVol" min="0" max="100" aria-label="Music volume"></label>
     </div>
    </div>
+   <div class="card" id="playersCard">
+    <h2>Players &amp; style</h2>
+    <div id="wCards"></div>
+    <div class="pnote">The game learns how each player plays and Watch mode can copy that style. Saved only in this browser, nothing is uploaded.</div>
+    <div class="row"><select id="pfSel" aria-label="Choose a player"></select></div>
+    <div id="pfCard"></div>
+    <div class="row"><input type="text" id="pfName" maxlength="16" placeholder="Player name" aria-label="Player name"><button class="btn gold" id="pfAdd">Add</button></div>
+    <div class="row"><button class="btn" id="pfRename" title="Rename the chosen player to the name typed above">Rename</button><button class="btn" id="pfReset">Reset style</button><button class="btn" id="pfDelete">Delete</button></div>
+    <div id="pfMsg" role="status"></div>
+    <h3 class="ph3">Watch matchup</h3>
+    <div class="row"><label class="wm">Light <select id="wmL" aria-label="Light persona for Watch"></select></label><label class="wm">Void <select id="wmV" aria-label="Void persona for Watch"></select></label></div>
+    <div class="row"><button class="btn gold" id="pfWatch">▶ Watch a player</button></div>
+   </div>
    <div class="card"><details class="sec" id="colorSec"><summary>Colors</summary><div id="colorBody"></div></details></div>
    <div class="card"><details class="sec" id="legendSec"><summary>Pieces</summary><div id="legend"></div></details></div>
    <div class="card"><h2>Move log</h2><ol id="log"></ol></div>
@@ -350,6 +427,8 @@ body.online #winNew{display:none}
        <li><b>Chain Collapse:</b> if your one action collapses <i>all</i> of the enemy's ghost groups at once, and they had at least 3, you win instantly.</li>
        <li>If a player has no possible action on their turn, they are trapped and lose.</li>
       </ul>
+      <h3>Players &amp; styles (v5.1)</h3>
+      <p>Pick or add a player under <b>Who's playing?</b> and the game quietly notes how they play: splits, captures, risks, retreats, measuring, and which pieces they love. It stays in this browser only. In <b>Watch</b> mode, give each side a saved player or a built-in style (Reckless Splitter, Careful Defender, Hunter, Balanced) and Another Intelligence will play in that style while still following every rule. You can also choose a style for the Another Intelligence opponent when you play against it.</p>
       <h3>Tips</h3>
       <p>Splitting hides where your piece really is, but every ghost is a gamble for your opponent too: attacking a ghost might hit air. The Another Intelligence opponent plays a simple, slightly random game, good for learning.</p>
      </div>
@@ -770,6 +849,7 @@ function askPromo(s){return new Promise(res=>{const box=$('promoBtns');box.inner
  $('promoOv').classList.add('on');});}
 
 async function act(a,fromAI,fromNet){
+ if(!fromAI&&!fromNet){try{persRecordHuman(a);}catch(e){console.error(e);}}
  if(NET.on&&!fromNet){
   if(!NET.connected||NET.waiting||state.winner||state.turn!==NET.side)return false;
   if(NET.role==='guest'){const err0=validate(state,a);if(err0){status('Not allowed: '+err0+'.');return false;}NET.waiting=true;sel=null;if(!netSend({t:'action',a})){NET.waiting=false;status('Not connected.');}render();netUI();return true;}
@@ -837,6 +917,7 @@ async function playEvents(ev,mover){
  status(msg.length?msg.join(' '):'');
 }
 function showWin(){
+ try{persGameEnd();}catch(e){console.error(e);}
  const w=state.winner;
  $('winTitle').textContent=SIDE[w]+' wins!';$('winTitle').style.color=COL[w].s;
  $('winText').textContent=state.reason==='chain'?'CHAIN COLLAPSE — one measurement collapsed every enemy ghost at once.':state.reason==='trapped'?SIDE[opp(w)]+' had no possible action and is trapped.':'The '+SIDE[opp(w)]+' Observer was captured.';
@@ -849,7 +930,7 @@ function showWin(){
 function maybeAI(){
  if(mode!=='ai'||state.winner||state.turn!==AI_SIDE||thinking)return;
  thinking=true;busy=true;render();
- setTimeout(()=>{let a=null;try{a=chooseAI(state);}catch(e){console.error(e);}thinking=false;
+ setTimeout(()=>{let a=null;try{a=aiChoose(state);}catch(e){console.error(e);}thinking=false;
   if(!a){busy=false;render();return;}
   act(a,true);},dur(350));
 }
@@ -861,7 +942,7 @@ function newGame(){
  state=newState();history=[];logItems=[];$('log').innerHTML='';sel=null;busy=false;
  for(const el of pieceEls.values())el.remove();pieceEls.clear();prevPos.clear();$('fxLayer').innerHTML='';
  if(window.View3D&&View3D.ready)View3D.clear();
- $('winOv').classList.remove('on');status('New game. Light moves first — tap a piece.');showTip();render();maybeAI();
+ $('winOv').classList.remove('on');status('New game. Light moves first — tap a piece.');showTip();render();maybeAI();persResetGame();uiRefresh();
 }
 function undo(){
  if(busy||!history.length||watch.on||NET.on)return;
@@ -1001,7 +1082,7 @@ function demoScoreAction(st,a,esc,base){
  if(c.winner===side)sc+=1000;
  return sc;
 }
-function chooseDemo(st){
+function chooseDemo(st,persona){
  // Another Intelligence's normal choice, nudged so a demo shows splits, measures, entangles and captures early
  const acts=genActions(st);if(!acts.length)return chooseAI(st);
  const ply=st.ply,m=occ(st),seen=watch.seen;
@@ -1033,8 +1114,10 @@ function chooseDemo(st){
   const temp=Math.max(0.08,0.6-0.25*esc); // keeps some variety, less as escalation grows
   for(const a of acts){
    const n=Math.min(outcomes(st,a),3);let tot=0;
-   for(let i=0;i<n;i++){const c=structuredClone(st);evalMode=true;forcedRolls=[i];apply(c,a);forcedRolls=[];evalMode=false;tot+=demoScoreActionOutcome(st,a,c,esc);}
-   const sc=tot/n-Math.log(-Math.log(Math.random()))*temp; // Gumbel noise = softmax sampling
+   let c0=null;
+   for(let i=0;i<n;i++){const c=structuredClone(st);evalMode=true;forcedRolls=[i];apply(c,a);forcedRolls=[];evalMode=false;if(i===0)c0=c;tot+=demoScoreActionOutcome(st,a,c,esc);}
+   let pb=0;if(persona){const f=personaFeatures(st,a,c0);if(f)pb=personaBonus(st,a,persona,f)*Math.max(0,1-0.5*esc);}
+   const sc=tot/n+pb-Math.log(-Math.log(Math.random()))*temp; // Gumbel noise = softmax sampling
    if(sc>bs){bs=sc;best=a;}
    if(performance.now()-t0>900)break;
   }
@@ -1044,7 +1127,7 @@ function chooseDemo(st){
  const ghostCap=acts.filter(a=>a.k==='move'&&m[a.r*8+a.c]&&m[a.r*8+a.c].k>=0);
  const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
  const nGhost=s=>st.pieces.filter(p=>!p.dead&&p.g&&p.s===s).length;
- if(ply<60){
+ if(ply<60&&!persona){
   if(!seen.ent&&cnt('ent').length)return pick(cnt('ent'));
   if(!seen.split&&cnt('split').length)return pick(cnt('split'));
   if(!seen.ent&&nGhost(opp(st.turn))<2&&cnt('split').length&&Math.random()<.6)return pick(cnt('split'));
@@ -1062,7 +1145,7 @@ function chooseDemo(st){
   if(!seen.measure&&cnt('measure').length&&Math.random()<.6)return pick(cnt('measure'));
   if((seen.split||0)<3&&cnt('split').length&&Math.random()<.15)return pick(cnt('split'));
  }
- return chooseAI(st);
+ return persona?(choosePersonaMove(st,persona)||chooseAI(st)):chooseAI(st);
 }
 function demoScoreActionOutcome(st,a,c,esc){
  // c is the state after action a (one sampled outcome)
@@ -1123,6 +1206,7 @@ function startWatch(){
  betStart();
  sfx('newgame');
  status('Watch mode: Another Intelligence plays both sides.');render();
+ watch.memo={L:{},V:{}};persResetGame();uiRefresh();
  scheduleDemo(900);
 }
 function exitWatch(silent){
@@ -1130,7 +1214,7 @@ function exitWatch(silent){
  watch.on=false;watch.token++;clearTimeout(watch.timer);
  document.body.classList.remove('watch');betHide();$('watchBtn').classList.remove('gold');
  clearCaption();
- mode='ai';$('mode').value='ai';
+ mode='ai';$('mode').value='ai';uiRefresh();
  if(!silent){state=newState();history=[];logItems=[];$('log').innerHTML='';sel=null;busy=false;thinking=false;
   for(const el of pieceEls.values())el.remove();pieceEls.clear();prevPos.clear();
   if(window.View3D&&View3D.ready)View3D.clear();
@@ -1142,12 +1226,15 @@ function scheduleDemo(ms){
 }
 async function demoStep(tok,single){
  if(!watch.on||tok!==watch.token)return;
- if(state.winner){betSettle();caption('<b>'+SIDE[state.winner]+' wins!</b> '+(state.reason==='chain'?'Chain collapse wins.':state.reason==='trapped'?'The other side had no possible action.':'The enemy Observer was captured.'));status('Demo over. Press Exit Watch or New Game to play.');return;}
+ if(state.winner){betSettle();caption('<b>'+betName(state.winner)+' wins!</b> '+(state.reason==='chain'?'Chain collapse wins.':state.reason==='trapped'?'The other side had no possible action.':'The enemy Observer was captured.'));status('Demo over. Press Exit Watch or New Game to play.');return;}
  if(watch.paused&&!single)return;
  if(busy){watch.timer=setTimeout(()=>demoStep(tok,single),150);return;}
- const a=chooseDemo(state);if(!a){return;}
+ const per=watchPersona(state.turn);
+ const a=chooseDemo(state,per);if(!a){return;}
  demoHighlight(a);
- caption(demoCaption(state,a));
+ watch.memo=watch.memo||{L:{},V:{}};
+ const remark=per?personaRemark(state,a,per,watch.memo[state.turn]):'';
+ caption(demoCaption(state,a)+(remark?' <span class="pq">'+escH(remark)+'</span>':''));
  const sp=WSPEED[watch.speed]||2500;
  await new Promise(r=>setTimeout(r,sp*0.55));
  if(!watch.on||tok!==watch.token)return;
@@ -1213,6 +1300,7 @@ function netUI(){
  rb.textContent=NET.rematchGot?'Accept rematch':NET.rematchAsked?'Rematch offered…':'Rematch';
  rb.disabled=NET.rematchAsked&&!NET.rematchGot;
  $('netRematchNote').textContent=NET.rematchGot?'Your opponent wants a rematch.':'';
+ persNetLine();
 }
 function netStatusLine(){
  if(!NET.on)return;
@@ -1224,7 +1312,7 @@ function showReaction(e,mine){const el=document.createElement('div');el.classNam
 function netResetBoard(st,log){
  state=st?structuredClone(st):newState();history=[];logItems=[];$('log').innerHTML='';
  if(log)for(const x of log)addLog(x.text,x.cls);
- sel=null;busy=false;thinking=false;lastWarn=false;
+ sel=null;busy=false;thinking=false;lastWarn=false;persResetGame();
  for(const el of pieceEls.values())el.remove();pieceEls.clear();prevPos.clear();$('fxLayer').innerHTML='';
  if(window.View3D&&View3D.ready)View3D.clear();
  $('winOv').classList.remove('on');$('promoOv').classList.remove('on');
@@ -1236,7 +1324,7 @@ function enterOnline(role,side,code){
  mode='online';NET.rematchAsked=false;NET.rematchGot=false;
  $('mode').disabled=true;$('watchBtn').disabled=true;$('undoBtn').disabled=true;
  document.body.classList.add('online');
- netSave();netUI();
+ netSave();netUI();uiRefresh();
 }
 
 /* ---- peer setup ---- */
@@ -1316,7 +1404,7 @@ function hostAccept(c){
   }
   NET.conn=c;NET.connected=true;NET.peerGone=false;
   const rejoin=NET.everConnected;NET.everConnected=true;
-  netSend({t:'welcome',side:opp(NET.side),snap:snapshot(),rejoin,game:NET.gameNo||0});
+  netSend({t:'welcome',side:opp(NET.side),snap:snapshot(),rejoin,game:NET.gameNo||0,pn:persMyName()});
   addLog(rejoin?'Opponent rejoined':'Opponent connected','sys');
   netToast(rejoin?'Opponent rejoined':'Connected: you are '+SIDE[NET.side]);
   status(rejoin?'Opponent rejoined.':'Connected: you are '+SIDE[NET.side]+'.');
@@ -1350,6 +1438,8 @@ async function hostData(c,m){
   if(REACTIONS.includes(m.e))showReaction(m.e,false);
  } else if(m.t==='bye'){
   hostLost();
+ } else if(m.t==='pname'){
+  NET.oppName=cleanName(m.n);netUI();
  } else if(m.t==='sync'){
   netSend({t:'state',snap:snapshot()});
  }
@@ -1401,6 +1491,7 @@ async function guestData(m){
  if(!m||typeof m!=='object')return;
  if(m.t==='welcome'){
   NET.side=m.side==='L'?'L':'V';NET.connected=true;NET.peerGone=false;
+  NET.oppName=cleanName(m.pn);netSendName();uiRefresh();
   const rejoin=NET.everConnected||m.rejoin;NET.everConnected=true;
   $('netMsg').textContent='';
   netSave();
@@ -1419,6 +1510,8 @@ async function guestData(m){
   netResetBoard(m.snap.st,m.snap.log);sfx('newgame');status('Rematch! You are '+SIDE[NET.side]+'. Light moves first.');netUI();
  } else if(m.t==='react'){
   if(REACTIONS.includes(m.e))showReaction(m.e,false);
+ } else if(m.t==='pname'){
+  NET.oppName=cleanName(m.n);netUI();
  } else if(m.t==='full'){
   status('This game already has two players.');
  } else if(m.t==='bye'){
@@ -1474,7 +1567,7 @@ function leaveOnline(){
  clearTimeout(NET.retry);
  try{NET.conn&&NET.conn.close();}catch(e){}
  try{NET.peer&&NET.peer.destroy();}catch(e){}
- Object.assign(NET,{on:false,role:null,side:null,conn:null,peer:null,connected:false,peerGone:false,waiting:false,everConnected:false,rematchAsked:false,rematchGot:false,queue:[]});
+ Object.assign(NET,{oppName:'',on:false,role:null,side:null,conn:null,peer:null,connected:false,peerGone:false,waiting:false,everConnected:false,rematchAsked:false,rematchGot:false,queue:[]});
  netSave();
  mode='ai';$('mode').disabled=false;$('mode').value='ai';$('watchBtn').disabled=false;
  document.body.classList.remove('online');
@@ -1509,7 +1602,7 @@ function betAskUI(){
  const asking=!bet.pick&&!bet.skipped&&!bet.done;
  $('betAsk').hidden=!asking;$('betLight').hidden=!asking;$('betVoid').hidden=!asking;$('betSkip').hidden=!asking;
  $('betPick').hidden=!bet.pick;
- if(bet.pick)$('betPick').textContent='Your pick: '+SIDE[bet.pick];
+ if(bet.pick)$('betPick').textContent='Your pick: '+betName(bet.pick);
  if(bet.skipped&&!bet.done){$('betPick').hidden=false;$('betPick').textContent='No pick this game';}
  $('betResult').hidden=true;$('betAgain').hidden=true;
  betShowTally();
@@ -1523,9 +1616,9 @@ function betSettle(){
  const res=$('betResult');res.hidden=false;
  if(bet.pick){
   const ok=bet.pick===state.winner;const t=betTally();if(ok)t.right++;else t.wrong++;betSaveTally(t);
-  $('betPick').hidden=false;$('betPick').textContent='Your pick: '+SIDE[bet.pick];
+  $('betPick').hidden=false;$('betPick').textContent='Your pick: '+betName(bet.pick);
   res.textContent=ok?'You called it!':'Not this time';
- }else{$('betPick').hidden=true;res.textContent=SIDE[state.winner]+' won';}
+ }else{$('betPick').hidden=true;res.textContent=betName(state.winner)+' won';}
  $('betAgain').hidden=false;betShowTally();
 }
 $('betLight').onclick=()=>betChoose('L');
@@ -1534,6 +1627,222 @@ $('betSkip').onclick=()=>{if(!watch.on||bet.done)return;bet.skipped=true;bet.pic
 $('betReset').onclick=()=>{betSaveTally({right:0,wrong:0});betShowTally();};
 $('betAgain').onclick=()=>{if(!watch.on)return;exitWatch(true);startWatch();};
 window.SC_bet={bet,betTally};
+
+
+/* ===================== v5.1: PLAYER PERSONAS (profiles, style recording, style-driven bot) ===================== */
+/* Everything here only changes how a COMPUTER-controlled side chooses between legal moves, and what is remembered
+   about human players. It never changes the game rules. Data is kept in this browser (localStorage) only. */
+const PERS_KEY='scPersonasV51',SEAT_KEY='scSeatsV51';
+const TRAITS=[
+ {k:'aggr',label:'Aggression',tip:'Captures and pushing forward'},
+ {k:'hunt',label:'Hunting',tip:'Moving pieces toward the enemy Observer'},
+ {k:'split',label:'Splitting',tip:'How often a piece is split into ghosts'},
+ {k:'risk',label:'Risk',tip:'Stepping onto squares the enemy can hit'},
+ {k:'def',label:'Defence',tip:'Backward and sideways moves'},
+ {k:'meas',label:'Measuring',tip:'Collapsing own ghosts on purpose'},
+ {k:'ent',label:'Entangling',tip:'Linking enemy ghost groups'},
+ {k:'trade',label:'Trading',tip:'Captures that can be answered by a recapture'},
+ {k:'obs',label:'Observer use',tip:'Moving the Observer, especially early'}
+];
+const PIECE_NEUTRAL={O:.06,P:.2,T:.16,D:.16,E:.1,Q:.32};
+/* neutral rates (what the standard Another Intelligence does) and the rate that fills a bar completely */
+const STYLE_MID={cap:.15,fw:.6,hu:.6,sp:.16,rk:.11,df:.25,me:.06,en:.02,tr:.35,ob:.08,obE:.02};
+const STYLE_HI={cap:.35,fw:.85,hu:.85,sp:.45,rk:.4,df:.6,me:.25,en:.1,tr:.85,ob:.25,obE:.08};
+const STYLE_K=25; /* prior weight: how many "neutral" moves a new profile starts with */
+const BUILTIN=[
+ {key:'b:splitter',name:'Reckless Splitter',blurb:'Splits pieces into ghosts all the time and happily takes risks.',fav:'P',S:{aggr:.6,hunt:.5,split:.97,risk:.85,def:.2,meas:.35,ent:.6,trade:.6,obs:.4}},
+ {key:'b:defender',name:'Careful Defender',blurb:'Holds back, avoids danger, rarely splits and keeps the Observer safe.',fav:'D',S:{aggr:.2,hunt:.25,split:.06,risk:.06,def:.92,meas:.6,ent:.4,trade:.2,obs:.35}},
+ {key:'b:hunter',name:'Hunter',blurb:'Chases the enemy Observer with everything it has.',fav:'T',S:{aggr:.92,hunt:.97,split:.3,risk:.7,def:.1,meas:.4,ent:.5,trade:.8,obs:.75}},
+ {key:'b:balanced',name:'Balanced',blurb:'A bit of everything, no strong habits.',fav:null,S:{aggr:.5,hunt:.5,split:.5,risk:.5,def:.5,meas:.5,ent:.5,trade:.5,obs:.5}}
+];
+const PERS={profiles:[]};
+const SEATS={L:null,V:null,wL:'std',wV:'std',ai:'std'};
+const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+function newStats(){return {n:0,mv:0,sp:0,me:0,en:0,cap:0,fw:0,bk:0,sd:0,hu:0,huN:0,rk:0,tr:0,ob:0,obE:0,games:0,wins:0,pc:{O:0,P:0,T:0,D:0,E:0,Q:0}};}
+function cleanStats(s){const o=newStats();if(s&&typeof s==='object'){for(const k of Object.keys(o)){if(k==='pc'){for(const t of Object.keys(o.pc)){const v=s.pc&&+s.pc[t];o.pc[t]=Number.isFinite(v)&&v>0?v:0;}}else{const v=+s[k];o[k]=Number.isFinite(v)&&v>0?v:0;}}}return o;}
+function cleanName(n){return String(n==null?'':n).replace(/[<>&"'\x60\\]/g,'').replace(/\s+/g,' ').trim().slice(0,16);}
+function persLoad(){
+ try{const o=JSON.parse(lsGet(PERS_KEY)||'null');
+  if(o&&Array.isArray(o.profiles))PERS.profiles=o.profiles.filter(p=>p&&typeof p.id==='string'&&cleanName(p.name)).slice(0,12).map(p=>({id:String(p.id).slice(0,20),name:cleanName(p.name),created:+p.created||0,s:cleanStats(p.s)}));
+ }catch(e){}
+ try{const o=JSON.parse(lsGet(SEAT_KEY)||'null');
+  if(o&&typeof o==='object'){
+   for(const k of ['L','V'])SEATS[k]=(typeof o[k]==='string'&&PERS.profiles.some(p=>p.id===o[k]))?o[k]:null;
+   for(const k of ['wL','wV','ai'])SEATS[k]=(typeof o[k]==='string'&&personaByKey(o[k]))?o[k]:'std';
+  }}catch(e){}
+}
+function persSave(){lsSet(PERS_KEY,JSON.stringify({v:1,profiles:PERS.profiles}));}
+function seatsSave(){lsSet(SEAT_KEY,JSON.stringify(SEATS));}
+function profileById(id){return PERS.profiles.find(p=>p.id===id)||null;}
+function persAdd(name){
+ name=cleanName(name);
+ if(!name)return {err:'Type a name first.'};
+ if(PERS.profiles.length>=12)return {err:'12 players is the limit. Delete one first.'};
+ if(PERS.profiles.some(p=>p.name.toLowerCase()===name.toLowerCase()))return {err:'There is already a player called '+name+'.'};
+ const p={id:'p'+Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-3),name,created:Date.now(),s:newStats()};
+ PERS.profiles.push(p);persSave();return {ok:p};
+}
+function persRename(id,name){
+ const p=profileById(id);if(!p)return {err:'Pick a player first.'};
+ name=cleanName(name);if(!name)return {err:'Type the new name first.'};
+ if(PERS.profiles.some(q=>q.id!==id&&q.name.toLowerCase()===name.toLowerCase()))return {err:'There is already a player called '+name+'.'};
+ p.name=name;persSave();return {ok:p};
+}
+function persReset(id){const p=profileById(id);if(!p)return false;p.s=newStats();persSave();return true;}
+function persDelete(id){
+ const i=PERS.profiles.findIndex(p=>p.id===id);if(i<0)return false;PERS.profiles.splice(i,1);
+ for(const k of ['L','V'])if(SEATS[k]===id)SEATS[k]=null;
+ for(const k of ['wL','wV','ai'])if(SEATS[k]==='p:'+id)SEATS[k]='std';
+ persSave();seatsSave();return true;
+}
+/* ---- what a single action says about its player ---- */
+function personaFeatures(st,a,c0){
+ const side=st.turn,p=byId(st,a.id);if(!p)return null;
+ const f={k:a.k,t:p.t,cap:0,dir:0,hunt:null,risk:0,trade:0,obs:(p.t==='O'&&a.k==='move')?1:0,early:st.ply<20?1:0};
+ let c=c0||null;
+ const after=()=>{if(c)return c;c=structuredClone(st);const e0=evalMode,r0=forcedRolls;evalMode=true;forcedRolls=[];try{apply(c,a);}finally{evalMode=e0;forcedRolls=r0;}return c;};
+ if(a.k==='move'){
+  const m=occ(st),o=m[a.r*8+a.c];
+  f.cap=(o&&o.p.s!==side)?1:0;
+  const dr=(a.r-p.r)*fwd(side);f.dir=dr>0?1:dr<0?-1:0;
+  const eo=st.pieces.find(q=>q.t==='O'&&q.s!==side&&!q.dead);
+  if(p.t!=='O'&&eo)f.hunt=cheb(a.r,a.c,eo.r,eo.c)<cheb(p.r,p.c,eo.r,eo.c)?1:0;
+  const cc=after();
+  if(!cc.winner){const atk=attackMap(cc,opp(side),occ(cc));if(atk.has(a.r*8+a.c)){f.risk=Math.min(1,TYPES[p.t].val/5);if(f.cap)f.trade=1;}}
+ }else if(a.k==='split'){
+  const cc=after(),atk=attackMap(cc,opp(side),occ(cc));
+  const n=a.sq.filter(([r,c2])=>atk.has(r*8+c2)).length;f.risk=0.25+0.45*n/a.sq.length;
+ }else if(a.k==='measure')f.risk=0.05;
+ else if(a.k==='ent')f.risk=0.1;
+ return f;
+}
+function statsAdd(s,f){
+ s.n++;s.rk+=f.risk;
+ if(f.k==='move'||f.k==='split')s.pc[f.t]=(s.pc[f.t]||0)+1;
+ if(f.k==='move'){s.mv++;s.cap+=f.cap;s.tr+=f.trade;
+  if(f.dir>0)s.fw++;else if(f.dir<0)s.bk++;else s.sd++;
+  if(f.hunt!==null){s.huN++;s.hu+=f.hunt;}
+  if(f.obs){s.ob++;s.obE+=f.early;}
+ }else if(f.k==='split')s.sp++;
+ else if(f.k==='measure')s.me++;
+ else if(f.k==='ent')s.en++;
+}
+function personaRecord(prof,st,a){const f=personaFeatures(st,a);if(!f||!prof)return null;statsAdd(prof.s,f);persSave();return f;}
+/* ---- from recorded numbers to a style (0..1 per trait, 0.5 = neutral) ---- */
+const nz=(x,mid,hi)=>x<=mid?0.5*Math.max(0,x)/mid:0.5+0.5*Math.min(1,(x-mid)/(hi-mid));
+const shr=(c,n,mid,k)=>(c+mid*k)/(n+k);
+function styleFromStats(s){
+ const K=STYLE_K,M=STYLE_MID,H=STYLE_HI,n=s.n,mv=s.mv;
+ const cap=shr(s.cap,n,M.cap,K),fw=shr(s.fw,mv,M.fw,15),hu=shr(s.hu,s.huN,M.hu,15);
+ const df=shr(s.bk+0.5*s.sd,mv,M.df,15),sp=shr(s.sp,n,M.sp,K),rk=shr(s.rk,n,M.rk,K);
+ const me=shr(s.me,n,M.me,K),en=shr(s.en,n,M.en,K),tr=shr(s.tr,s.cap,M.tr,8);
+ const ob=shr(s.ob,n,M.ob,K),obE=shr(s.obE,n,M.obE,K);
+ return {aggr:(nz(cap,M.cap,H.cap)+nz(fw,M.fw,H.fw))/2,hunt:nz(hu,M.hu,H.hu),split:nz(sp,M.sp,H.sp),risk:nz(rk,M.rk,H.rk),
+  def:nz(df,M.df,H.df),meas:nz(me,M.me,H.me),ent:nz(en,M.en,H.en),trade:nz(tr,M.tr,H.tr),obs:(nz(ob,M.ob,H.ob)+nz(obE,M.obE,H.obE))/2};
+}
+function pieceShares(s){const K=20,tot=Object.values(s.pc).reduce((a,b)=>a+b,0),o={};for(const t of Object.keys(PIECE_NEUTRAL))o[t]=((s.pc[t]||0)+PIECE_NEUTRAL[t]*K)/(tot+K);return o;}
+function favPiece(persona){
+ let best=null,bv=0.04;for(const t of Object.keys(PIECE_NEUTRAL)){const d=persona.pieces[t]-PIECE_NEUTRAL[t];if(d>bv){bv=d;best=t;}}
+ if(!persona.builtin&&persona.n<8)return null;return best;
+}
+function personaFromProfile(p){return {key:'p:'+p.id,name:p.name,builtin:false,S:styleFromStats(p.s),pieces:pieceShares(p.s),n:p.s.n,prof:p};}
+function personaFromBuiltin(b){
+ const pieces={};let tot=0;for(const t of Object.keys(PIECE_NEUTRAL)){pieces[t]=PIECE_NEUTRAL[t]+(b.fav===t?0.3:0);tot+=pieces[t];}
+ for(const t of Object.keys(pieces))pieces[t]/=tot;
+ return {key:b.key,name:b.name,builtin:true,blurb:b.blurb,S:Object.assign({},b.S),pieces,n:0};
+}
+function personaByKey(key){
+ if(!key||key==='std')return null;
+ if(key.startsWith('b:')){const b=BUILTIN.find(x=>x.key===key);return b?personaFromBuiltin(b):null;}
+ if(key.startsWith('p:')){const p=profileById(key.slice(2));return p?personaFromProfile(p):null;}
+ return null;
+}
+/* ---- the style-driven chooser ---- */
+function personaBonus(st,a,persona,f){
+ const S=persona.S,d=x=>x-0.5;let b=0;
+ if(f.k==='split')b+=d(S.split)*5.5;
+ else if(f.k==='measure')b+=d(S.meas)*2.6;
+ else if(f.k==='ent')b+=d(S.ent)*2.6;
+ else if(f.k==='move'){
+  b+=f.cap*d(S.aggr)*2.4;
+  if(f.dir>0)b+=d(S.aggr)*0.6-d(S.def)*0.6;
+  else if(f.dir<0)b+=d(S.def)*1.4-d(S.aggr)*0.4;
+  else b+=d(S.def)*0.4;
+  if(f.hunt===1)b+=d(S.hunt)*1.0;else if(f.hunt===0)b-=d(S.hunt)*0.5;
+  if(f.trade)b+=d(S.trade)*2.0;
+  if(f.obs)b+=d(S.obs)*1.6*(f.early?1.6:1);
+ }
+ b+=d(S.risk)*2.8*f.risk;
+ if(f.k==='move'||f.k==='split')b+=((persona.pieces[f.t]||0)-PIECE_NEUTRAL[f.t])*3.0;
+ return b;
+}
+function choosePersonaMove(st,persona){
+ const side=st.turn,acts=genActions(st);if(!acts.length)return null;
+ const rows=[];let bestBase=-Infinity;const t0=performance.now();
+ evalMode=true;
+ try{
+  for(const a of acts){
+   const n=outcomes(st,a);let tot=0,c0=null;
+   for(let i=0;i<n;i++){const c=structuredClone(st);forcedRolls=[i];apply(c,a);forcedRolls=[];if(i===0)c0=c;tot+=evaluate(c,side);}
+   const base=tot/n,f=personaFeatures(st,a,c0);
+   rows.push({a,base,bonus:f?personaBonus(st,a,persona,f):0});
+   if(base>bestBase)bestBase=base;
+   if(performance.now()-t0>800)break;
+  }
+ }finally{evalMode=false;forcedRolls=[];}
+ const margin=1.6+2.4*persona.S.risk; /* never throws away material or the Observer unless the persona is truly reckless */
+ let best=null,bs=-Infinity;
+ for(const r of rows){
+  if(r.base<bestBase-margin)continue;
+  const sc=r.base+r.bonus-Math.log(-Math.log(Math.random()))*0.35; /* weighted random pick, not a pure clone */
+  if(sc>bs){bs=sc;best=r.a;}
+ }
+ return best||(rows.length?rows[0].a:null);
+}
+const aiChoose=st=>{const p=personaByKey(SEATS.ai);return p?(choosePersonaMove(st,p)||chooseAI(st)):chooseAI(st);};
+/* ---- commentary ---- */
+const PNAME={O:'Observer',P:'Phaser',T:'Tunneler',D:'Drifter',E:'Entangler',Q:'Qubit'};
+function personaRemark(st,a,persona,memo){
+ if(!persona)return '';
+ let f;try{f=personaFeatures(st,a);}catch(e){return '';}if(!f)return '';
+ const S=persona.S,N=persona.name,tag=persona.builtin?'classic '+N:'very '+N,o=[];
+ if(f.k==='split'){
+  if(S.split>=.62)o.push('Splitting again — '+tag+'.','Another ghost trick, '+tag+'.',N+' can\'t resist a split.');
+  else if(S.split<=.38)o.push(N+' rarely splits, so this is a rare gamble.');
+ }else if(f.k==='measure'){
+  if(S.meas>=.62)o.push(N+' likes to measure and know where things really are.');
+  else if(S.meas<=.38)o.push(N+' usually leaves ghosts alone, so this measurement is unusual.');
+ }else if(f.k==='ent'){
+  if(S.ent>=.62)o.push('Entangling the enemy — '+tag+'.');
+ }else if(f.k==='move'){
+  if(f.cap&&S.aggr>=.62)o.push(N+' goes straight for the capture.','Aggressive play, '+tag+'.');
+  else if(f.cap&&S.aggr<=.38)o.push('Even the cautious '+N+' takes a capture when it is there.');
+  if(f.dir<0&&S.def>=.62)o.push(N+' holding back.','Careful retreat — '+tag+'.');
+  if(f.risk>=.6&&S.risk>=.62)o.push('A bold square to stand on, '+tag+'.');
+  if(f.risk===0&&S.risk<=.38&&f.dir<=0)o.push(N+' keeps it safe.');
+  if(f.hunt===1&&S.hunt>=.7)o.push(N+' closes in on the enemy Observer.');
+  if(f.obs&&f.early&&S.obs>=.62)o.push('Moving the Observer early — '+tag+'.');
+  if(S.aggr<=.38&&f.dir<=0&&!f.cap&&S.def>=.62)o.push('Careful '+N+' holding back.');
+ }
+ if(f.k==='move'||f.k==='split'){
+  const sh=persona.pieces[f.t]-PIECE_NEUTRAL[f.t];
+  if(sh>=.1&&(persona.builtin||persona.n>=8))o.push('The '+PNAME[f.t]+' again — a favourite of '+N+'.');
+ }
+ if(!o.length)return '';
+ const fresh=o.filter(x=>x!==memo.last);const pool=fresh.length?fresh:o;
+ const pick=pool[Math.floor(Math.random()*pool.length)];memo.last=pick;return pick;
+}
+
+/* ---- v5.1 shared helpers (used by patched v5 functions) ---- */
+let persGameKey=null;const persGameMoves={L:0,V:0};
+const UI={sel:null,newTarget:null,armed:null,armTimer:null};
+const escH=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function watchPersona(side){return personaByKey(side==='L'?SEATS.wL:SEATS.wV);}
+function betName(s){const p=watch.on?watchPersona(s):null;return SIDE[s]+(p?' ('+p.name+')':'');}
+function persMyName(){const p=NET.on?profileById(SEATS[NET.side]):null;return p?p.name:'';}
+function netSendName(){try{if(NET.on&&NET.connected)netSend({t:'pname',n:persMyName()});}catch(e){}}
+persLoad();
 
 /* ===================== BOOT ===================== */
 const pieceLayer=$('pieceLayer');
@@ -1588,11 +1897,158 @@ $('actBtns').addEventListener('click',e=>{const b=e.target.closest('button');if(
 window.SC_v5={net:NET,cleanAction};
 window.SC_v4={watch,caption:()=>$('tipBar').classList.contains('caption')?$('tipBar').querySelector('span').textContent.trim():''};
 
+
+/* ===================== v5.1: PERSONAS UI ===================== */
+function uiCtx(){return watch.on?'watch':NET.on?'online':mode==='two'?'two':'ai';}
+function persOptions(kind){
+ let h='';
+ if(kind==='profile'){h+='<option value="">Guest (not saved)</option>';for(const p of PERS.profiles)h+='<option value="p:'+p.id+'">'+escH(p.name)+'</option>';h+='<option value="__new">＋ New player…</option>';}
+ else{h+='<option value="std">Standard (usual Another Intelligence)</option>';
+  if(PERS.profiles.length){h+='<optgroup label="Your players">';for(const p of PERS.profiles)h+='<option value="p:'+p.id+'">'+escH(p.name)+' · '+p.s.n+' moves</option>';h+='</optgroup>';}
+  h+='<optgroup label="Built-in styles">';for(const b of BUILTIN)h+='<option value="'+b.key+'">'+escH(b.name)+'</option>';h+='</optgroup>';}
+ return h;
+}
+function setSel(sel,kind,val){sel.innerHTML=persOptions(kind);sel.value=val;if(sel.value!==val)sel.value=kind==='profile'?'':'std';}
+function persSeatProfile(side){
+ if(watch.on)return null;
+ if(NET.on)return side===NET.side?profileById(SEATS[side]):null;
+ if(mode==='ai')return side===AI_SIDE?null:profileById(SEATS.L);
+ if(mode==='two')return profileById(SEATS[side]);
+ return null;
+}
+function persRecordHuman(a){
+ if(watch.on||busy||state.winner)return;
+ if(NET.on&&(!NET.connected||NET.waiting||state.turn!==NET.side))return;
+ if(validate(state,a))return;
+ const prof=persSeatProfile(state.turn);if(!prof)return;
+ if(personaRecord(prof,state,a)){persGameMoves[state.turn]++;cardsRefresh();}
+}
+function persGameEnd(){
+ if(watch.on||persGameKey)return;persGameKey='done';
+ const w=state.winner;let any=false;
+ for(const side of ['L','V']){const p=persSeatProfile(side);if(p&&persGameMoves[side]>0){p.s.games++;if(w===side)p.s.wins++;any=true;}}
+ if(any){persSave();cardsRefresh();}
+}
+function persResetGame(){persGameKey=null;persGameMoves.L=0;persGameMoves.V=0;}
+/* ---- cards ---- */
+function barsHTML(persona,mini){
+ const keys=mini?['aggr','split','risk','def']:TRAITS.map(t=>t.k);let h='';
+ for(const t of TRAITS){if(!keys.includes(t.k))continue;const v=Math.round(100*persona.S[t.k]);
+  h+='<div class="pbar" title="'+escH(t.tip)+'"><span>'+t.label+'</span><i><b style="width:'+v+'%"></b></i></div>';}
+ return h;
+}
+function cardHTML(persona,side,mini){
+ const dot=side?'<span class="pdot" style="background:'+COL[side].s+';color:'+COL[side].s+'"></span>':'';
+ const sideTxt=side?'<span class="pside">'+SIDE[side]+'</span>':'';
+ if(!persona)return '<div class="pcard std'+(mini?' mini':'')+'"><div class="pch">'+dot+sideTxt+'<b>Standard</b></div><div class="pcs">The usual Another Intelligence play. No personal style.</div></div>';
+ let sub;
+ if(persona.builtin)sub='Built-in style · '+escH(persona.blurb);
+ else{const s=persona.prof.s;sub=(s.n<40?'Learning: ':'Style learned · ')+s.n+' move'+(s.n===1?'':'s')+' recorded'+(s.games?' · '+s.games+' game'+(s.games===1?'':'s')+(s.wins?', '+s.wins+' won':''):'');}
+ const fav=favPiece(persona);
+ return '<div class="pcard'+(mini?' mini':'')+'" data-persona="'+escH(persona.key)+'"><div class="pch">'+dot+sideTxt+'<b>'+escH(persona.name)+'</b></div>'+(mini&&!persona.builtin?'<div class="pcs">'+(persona.prof.s.n)+' moves recorded</div>':mini?'':'<div class="pcs">'+sub+'</div>')+barsHTML(persona,mini)+'<div class="pfav">Favourite piece: <b>'+(fav?PNAME[fav]:(persona.builtin?'none in particular':'still learning'))+'</b></div></div>';
+}
+function cardsRefresh(){
+ if(!$('pfSel'))return;
+ if(UI.sel&&!profileById(UI.sel))UI.sel=null;
+ if(!UI.sel&&PERS.profiles.length)UI.sel=(SEATS.L&&profileById(SEATS.L)?SEATS.L:PERS.profiles[0].id);
+ const ps=$('pfSel');
+ ps.innerHTML=PERS.profiles.length?PERS.profiles.map(p=>'<option value="'+p.id+'">'+escH(p.name)+'</option>').join(''):'<option value="">No players yet</option>';
+ ps.value=UI.sel||'';
+ const prof=UI.sel?profileById(UI.sel):null;
+ $('pfCard').innerHTML=prof?cardHTML(personaFromProfile(prof),null,false):'<div class="pcs">Type a name below and press Add. The game then learns how that person plays.</div>';
+ for(const id of ['pfRename','pfReset','pfDelete','pfWatch'])$(id).disabled=!prof;
+ $('pfReset').textContent=UI.armed==='reset'?'Tap again to reset':'Reset style';
+ $('pfDelete').textContent=UI.armed==='delete'?'Tap again to delete':'Delete';
+ $('pfWatch').textContent=prof?'▶ Watch '+prof.name+' play':'▶ Watch a player';
+ setSel($('wmL'),'persona',SEATS.wL);setSel($('wmV'),'persona',SEATS.wV);
+ const pl=watchPersona('L'),pv=watchPersona('V');
+ $('wCards').innerHTML=watch.on?cardHTML(pl,'L',false)+cardHTML(pv,'V',false):'';
+ $('miniCards').innerHTML=watch.on?cardHTML(pl,'L',true)+cardHTML(pv,'V',true):'';
+}
+function seatRefresh(){
+ const ctx=uiCtx(),L=$('seatL'),V=$('seatV');
+ let lLbl,vLbl,lKind,vKind,lVal,vVal,showV=true;
+ const pv=id=>id?'p:'+id:'';
+ if(ctx==='watch'){lLbl='Light plays like';vLbl='Void plays like';lKind=vKind='persona';lVal=SEATS.wL;vVal=SEATS.wV;}
+ else if(ctx==='online'){lLbl='You ('+SIDE[NET.side]+')';lKind='profile';lVal=pv(SEATS[NET.side]);showV=false;}
+ else if(ctx==='two'){lLbl='Light';vLbl='Void';lKind=vKind='profile';lVal=pv(SEATS.L);vVal=pv(SEATS.V);}
+ else{lLbl='You (Light)';vLbl='AI plays like';lKind='profile';vKind='persona';lVal=pv(SEATS.L);vVal=SEATS.ai;}
+ $('sbWho').textContent=ctx==='watch'?'Personas:':"Who's playing?";
+ $('sbLlbl').textContent=lLbl;setSel(L,lKind,lVal);
+ $('sbVwrap').hidden=!showV;if(showV){$('sbVlbl').textContent=vLbl;setSel(V,vKind,vVal);}
+ $('sbMsg').textContent=(!PERS.profiles.length&&ctx!=='watch')?'Pick ＋ New player to save your play style.':'';
+ $('sbNew').hidden=!UI.newTarget;
+}
+function watchTagUpdate(){
+ const a=watchPersona('L'),b=watchPersona('V');
+ $('watchTag').textContent=(a||b)?'▶ WATCH · '+SIDE.L+': '+(a?a.name:'Standard')+' vs '+SIDE.V+': '+(b?b.name:'Standard'):'▶ WATCH · Another Intelligence plays both sides';
+}
+function betLabels(){$('betLight').textContent=betName('L');$('betVoid').textContent=betName('V');}
+function persNetLine(){
+ if(!NET.on)return;const me=persMyName(),op=NET.oppName||'';
+ let x='';if(me)x+=' · playing as <b>'+escH(me)+'</b>';if(op)x+=' · opponent <b>'+escH(op)+'</b>';
+ if(x)$('netYou').innerHTML+=x;
+}
+function uiRefresh(){seatRefresh();cardsRefresh();betLabels();watchTagUpdate();if(NET.on)netUI();}
+function assignSeat(which,id){
+ const ctx=uiCtx();
+ if(ctx==='watch')SEATS[which==='L'?'wL':'wV']='p:'+id;
+ else if(ctx==='online'){SEATS[NET.side]=id;netSendName();}
+ else if(ctx==='two')SEATS[which]=id;
+ else if(which==='L')SEATS.L=id;else SEATS.ai='p:'+id;
+}
+function seatChange(which){
+ const v=$(which==='L'?'seatL':'seatV').value;
+ if(v==='__new'){UI.newTarget=which;seatRefresh();$('sbNewName').value='';setTimeout(()=>{try{$('sbNewName').focus();}catch(e){}},30);return;}
+ UI.newTarget=null;
+ const id=v.startsWith('p:')?v.slice(2):null,ctx=uiCtx();
+ if(ctx==='watch')SEATS[which==='L'?'wL':'wV']=v||'std';
+ else if(ctx==='online'){SEATS[NET.side]=id;netSendName();}
+ else if(ctx==='two')SEATS[which]=id;
+ else if(which==='L')SEATS.L=id;else SEATS.ai=v||'std';
+ if(id)UI.sel=id;
+ seatsSave();uiRefresh();
+}
+function newPlayerAdd(src){
+ const inp=src==='pf'?$('pfName'):$('sbNewName'),r=persAdd(inp.value);
+ const msg=src==='pf'?$('pfMsg'):$('sbMsg');
+ if(r.err){msg.textContent=r.err;return null;}
+ inp.value='';UI.sel=r.ok.id;
+ if(src==='sb'){assignSeat(UI.newTarget||'L',r.ok.id);UI.newTarget=null;}
+ else{const ctx=uiCtx();
+  if(ctx==='ai'&&!SEATS.L)SEATS.L=r.ok.id;else if(ctx==='two'&&!SEATS.L)SEATS.L=r.ok.id;else if(ctx==='two'&&!SEATS.V)SEATS.V=r.ok.id;else if(ctx==='online'&&!SEATS[NET.side]){SEATS[NET.side]=r.ok.id;netSendName();}}
+ seatsSave();uiRefresh();msg.textContent=src==='pf'?'Added '+r.ok.name+'.':'';
+ return r.ok;
+}
+function pfArm(kind,fn){
+ if(UI.armed===kind){clearTimeout(UI.armTimer);UI.armed=null;fn();return;}
+ UI.armed=kind;clearTimeout(UI.armTimer);UI.armTimer=setTimeout(()=>{UI.armed=null;cardsRefresh();},3500);cardsRefresh();
+}
+/* ---- boot ---- */
+$('seatL').onchange=()=>seatChange('L');$('seatV').onchange=()=>seatChange('V');
+$('sbNewAdd').onclick=()=>newPlayerAdd('sb');
+$('sbNewName').onkeydown=e=>{if(e.key==='Enter')newPlayerAdd('sb');if(e.key==='Escape'){UI.newTarget=null;seatRefresh();}};
+$('sbNewCancel').onclick=()=>{UI.newTarget=null;seatRefresh();};
+$('sbManage').onclick=()=>{const a=document.querySelector('aside');if(a.classList.contains('collapsed'))$('infoToggle').click();const pc=$('playersCard');pc.classList.add('flash');setTimeout(()=>{try{if(innerWidth<=760)window.scrollTo(0,Math.max(0,pc.getBoundingClientRect().top+window.scrollY-10));else pc.scrollIntoView({block:'nearest'});}catch(e){}},80);setTimeout(()=>pc.classList.remove('flash'),1600);};
+$('pfAdd').onclick=()=>newPlayerAdd('pf');
+$('pfName').onkeydown=e=>{if(e.key==='Enter')newPlayerAdd('pf');};
+$('pfSel').onchange=e=>{UI.sel=e.target.value||null;UI.armed=null;cardsRefresh();};
+$('pfRename').onclick=()=>{const r=persRename(UI.sel,$('pfName').value);if(r.err){$('pfMsg').textContent=r.err;return;}$('pfName').value='';$('pfMsg').textContent='Renamed to '+r.ok.name+'.';uiRefresh();};
+$('pfReset').onclick=()=>pfArm('reset',()=>{const p=profileById(UI.sel);if(p&&persReset(p.id)){$('pfMsg').textContent=p.name+"'s style was reset.";uiRefresh();}});
+$('pfDelete').onclick=()=>pfArm('delete',()=>{const p=profileById(UI.sel);if(p){const nm=p.name;persDelete(p.id);UI.sel=null;$('pfMsg').textContent='Deleted '+nm+'.';uiRefresh();}});
+$('pfWatch').onclick=()=>{const p=profileById(UI.sel);if(!p||NET.on)return;SEATS.wL='p:'+p.id;seatsSave();if(!watch.on)startWatch();else uiRefresh();};
+$('wmL').onchange=e=>{SEATS.wL=e.target.value||'std';seatsSave();uiRefresh();};
+$('wmV').onchange=e=>{SEATS.wV=e.target.value||'std';seatsSave();uiRefresh();};
+$('wRand').onclick=()=>{const keys=['std'].concat(PERS.profiles.map(p=>'p:'+p.id),BUILTIN.map(b=>b.key));const pick=()=>keys[Math.floor(Math.random()*keys.length)];SEATS.wL=pick();SEATS.wV=pick();seatsSave();if(!watch.on&&!NET.on)startWatch();else uiRefresh();};
+uiRefresh();
+
+window.SC_p={PERS,SEATS,BUILTIN,TRAITS,personaByKey,personaRecord,styleFromStats,choosePersonaMove,personaFeatures,personaRemark,persAdd,persRename,persReset,persDelete,persSave,persLoad,profileById,newStats,statsAdd,favPiece,watchPersona,uiRefresh,sim:{newState,apply,chooseDemo,demoKey,demoRep,watch,genActions,validate,evaluate}};
 /* test/automation hook (harmless for players) */
 window.SC={
  state:()=>structuredClone(state),
  load:(s)=>{state=structuredClone(s);history=[];sel=null;for(const el of pieceEls.values())el.remove();pieceEls.clear();prevPos.clear();render();},
  act:(a)=>act(a,true),
+ humanAct:(a)=>act(a),
  choose:()=>chooseAI(state),
  force:(arr)=>{forcedRolls=arr.slice();},
  setMode:(m)=>{mode=m;$('mode').value=m;},
