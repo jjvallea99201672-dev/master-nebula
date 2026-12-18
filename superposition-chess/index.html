@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Superposition Chess · Light vs Void</title>
+<!-- v6: Learn with Biscuit and Pickle -->
 <style>
 :root{--bg:#05060f;--panel:rgba(10,14,34,.82);--line:rgba(0,229,255,.28);--cyan:#00e5ff;--gold:#ffc83d;--text:#e8edff;--dim:#97a3c7;--red:#ff4d6d}
 *{box-sizing:border-box}
@@ -283,6 +284,117 @@ body.watch #wCards{display:flex}
  aside #playersCard select{width:100%}
  #playersCard .wm select{width:100%}
 }
+
+/* ---- v6: Learn with Biscuit and Pickle ---- */
+.learnBtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:8px 14px;font-size:15px;font-weight:800;letter-spacing:.03em;border:1px solid transparent;border-radius:999px;
+ background:linear-gradient(rgba(8,10,30,.92),rgba(8,10,30,.92)) padding-box,linear-gradient(90deg,#ffc83d,#00e5ff,#b56bff,#ffc83d) border-box;
+ color:#fff;box-shadow:0 0 18px rgba(0,229,255,.35),0 0 30px rgba(255,200,61,.18);text-shadow:0 0 10px rgba(0,229,255,.8)}
+.learnBtn span:last-child{background:linear-gradient(90deg,#ffe08a,#fff6d8 40%,#9ff6ff 70%,#e2c6ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px rgba(0,229,255,.55))}
+.learnBtn:hover{box-shadow:0 0 26px rgba(0,229,255,.6),0 0 40px rgba(255,200,61,.35)}
+.learnBtnHead{display:none;width:auto;padding:5px 14px;font-size:13.5px}
+.learnBtnDogs{font-size:15px;letter-spacing:-2px;text-shadow:none}
+.learnBtnDogs i{font-style:normal;font-size:12px}
+body.learn .learnBtn,body.online .learnBtn,body.online .learnBtnHead{display:none}
+#learnDock{width:100%;display:flex;flex-direction:column;gap:6px;padding:8px 10px 10px;border-radius:16px;background:linear-gradient(180deg,rgba(14,12,40,.95),rgba(6,9,26,.96));border:1px solid rgba(255,200,61,.45);box-shadow:0 0 26px rgba(255,200,61,.14),0 0 30px rgba(0,229,255,.10) inset}
+#learnDock[hidden]{display:none}
+.ldTop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+.ldTitle{font-size:17px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#9ff6ff;text-shadow:0 0 10px rgba(0,229,255,.9),0 0 22px rgba(0,229,255,.5)}
+.ldTitle b{color:#ffd45e;text-shadow:0 0 10px rgba(255,200,61,.95),0 0 22px rgba(255,200,61,.5)}
+.ldTitle b+b{color:#d9b8ff;text-shadow:0 0 10px rgba(181,107,255,.95),0 0 22px rgba(181,107,255,.5)}
+.ldStep{font-size:12.5px;color:#cfe9ff;font-weight:600}
+.ldBar{flex:1 1 80px;max-width:220px;height:6px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
+.ldBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffc83d,#00e5ff);box-shadow:0 0 8px #00e5ff;transition:width .4s}
+.ldStage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
+.ldArt{position:relative;width:300px;line-height:0}
+.ldArt svg{width:100%;height:auto;display:block}
+.ldName{position:absolute;bottom:-2px;font-size:11px;font-weight:800;letter-spacing:.08em;line-height:1;text-transform:uppercase}
+.ldNameB{left:15%;color:#ffd45e;text-shadow:0 0 8px rgba(255,200,61,.9)}
+.ldNameP{right:14%;color:#d3b0ff;text-shadow:0 0 8px rgba(181,107,255,.9)}
+.ldBub{position:relative;align-self:center;min-height:54px;padding:7px 11px 8px;border-radius:16px;font-size:14.5px;line-height:1.35;opacity:.0;visibility:hidden;transition:opacity .25s,transform .25s;transform:translateY(4px)}
+.ldBub.show{opacity:.72;visibility:visible;transform:none}
+.ldBub.talk{opacity:1}
+.ldBubB{background:rgba(40,28,6,.9);border:1.5px solid #ffc83d;color:#fff3cf;box-shadow:0 0 14px rgba(255,200,61,.25);border-bottom-right-radius:4px}
+.ldBubP{background:rgba(24,12,44,.9);border:1.5px solid #b56bff;color:#f0e4ff;box-shadow:0 0 14px rgba(181,107,255,.3);border-bottom-left-radius:4px}
+.ldBub.talk.ldBubB{box-shadow:0 0 20px rgba(255,200,61,.55)}
+.ldBub.talk.ldBubP{box-shadow:0 0 20px rgba(181,107,255,.6)}
+.ldWho{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.ldBubB .ldWho{color:#ffd45e;text-shadow:0 0 8px rgba(255,200,61,.8)}
+.ldBubP .ldWho{color:#d3b0ff;text-shadow:0 0 8px rgba(181,107,255,.8)}
+.ldBub.nudge{animation:ldNudge .45s}
+@keyframes ldNudge{0%,100%{transform:none}30%{transform:translateX(-4px)}60%{transform:translateX(4px)}}
+.ldTask{text-align:center;font-size:13.5px;font-weight:700;color:#9ff6ff;text-shadow:0 0 8px rgba(0,229,255,.6);min-height:18px}
+body.learnDone .ldTask{color:#ffe08a;text-shadow:0 0 10px rgba(255,200,61,.8)}
+.ldCtl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.ldCtl .btn{padding:6px 14px;font-size:13.5px}
+.ldCtl .btn[hidden],.ldEnd[hidden]{display:none}
+.ldNext.ready{animation:splitGlow 1.2s ease-in-out infinite alternate;border-color:var(--gold)}
+.ldEnd{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ldEnd .btn{font-size:15px;padding:9px 16px;font-weight:800}
+#ldPlay{box-shadow:0 0 18px rgba(255,200,61,.5)}
+/* dog idle motion */
+.ldArt .dgTail{transform-box:fill-box;animation:dgWag 1.1s ease-in-out infinite alternate}
+#pickle .dgTail{animation-duration:1.5s;animation-delay:-.4s}
+@keyframes dgWag{from{transform:rotate(-10deg)}to{transform:rotate(16deg)}}
+#biscuit .dgTail{transform-origin:90% 80%}
+#pickle .dgTail{transform-origin:8% 85%}
+.ldArt .dgEyes{transform-box:fill-box;transform-origin:center;animation:dgBlink 4.6s infinite}
+#pickle .dgEyes{animation-delay:-2.2s}
+@keyframes dgBlink{0%,92%,100%{transform:scaleY(1)}95%,97%{transform:scaleY(.08)}}
+.ldArt .dgEarL,.ldArt .dgEarR{transform-box:fill-box;animation:dgEar 5.5s ease-in-out infinite}
+.ldArt .dgEarL{transform-origin:80% 10%}.ldArt .dgEarR{transform-origin:20% 10%}
+#pickle .dgEarR{animation-delay:-2.7s}
+@keyframes dgEar{0%,88%,100%{transform:rotate(0)}91%{transform:rotate(-7deg)}94%{transform:rotate(4deg)}97%{transform:rotate(0)}}
+.ldArt .dgFlame{transform-box:fill-box;transform-origin:50% 100%;animation:dgFlame 1.3s ease-in-out infinite alternate}
+@keyframes dgFlame{from{transform:scale(1) translateY(0);opacity:.9}to{transform:scale(1.12,.92) translateY(-1px);opacity:1}}
+@keyframes dgBob{50%{transform:translate(var(--tx,0),-4px)}}
+#biscuit{--tx:95px}#pickle{--tx:325px}
+@keyframes dgJump{50%{transform:translate(var(--tx,0),-12px)}}
+@media (prefers-reduced-motion:reduce){.ldArt *{animation:none!important}}
+/* lesson highlights */
+#learnMarks{position:fixed;inset:0;pointer-events:none;z-index:6}
+#learnMarks .lm{position:absolute;border-radius:50%;box-sizing:border-box}
+#learnMarks .lm.piece{border:3px solid #ffe08a;box-shadow:0 0 14px #ffc83d,0 0 26px rgba(255,200,61,.6),inset 0 0 14px rgba(255,200,61,.35);animation:lmPulse 1.1s ease-in-out infinite alternate}
+#learnMarks .lm.target{border:3px dashed #7df9ff;box-shadow:0 0 14px #00e5ff,0 0 26px rgba(0,229,255,.55),inset 0 0 14px rgba(0,229,255,.3);animation:lmPulse 1.1s ease-in-out infinite alternate}
+#learnMarks .lm.ent{border:3px solid #ff7af4;box-shadow:0 0 14px #ff5cf0,inset 0 0 12px rgba(255,92,240,.35);animation:lmPulse 1.1s ease-in-out infinite alternate}
+@keyframes lmPulse{from{transform:scale(.9);opacity:.75}to{transform:scale(1.04);opacity:1}}
+.ab.learnGlow{outline:3px solid #fff;outline-offset:2px;animation:learnBtnGlow .9s ease-in-out infinite alternate!important}
+@keyframes learnBtnGlow{from{box-shadow:0 0 10px #fff,0 0 22px #00e5ff}to{box-shadow:0 0 22px #fff,0 0 44px #ffc83d}}
+#boardBox.learnWin::after{content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;z-index:6;animation:learnWinGlow 1.8s ease-out forwards}
+@keyframes learnWinGlow{0%{box-shadow:0 0 0 0 rgba(255,224,138,0)}20%{box-shadow:0 0 0 4px rgba(255,224,138,.95),0 0 60px 10px rgba(0,229,255,.55)}100%{box-shadow:0 0 0 0 rgba(255,224,138,0)}}
+#learnCheer{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%) scale(.4);z-index:40;pointer-events:none;font-size:46px;opacity:0}
+#learnCheer.on{animation:learnCheer 1.4s ease-out forwards}
+#learnCheer::before{content:"⭐"}
+@keyframes learnCheer{0%{opacity:0;transform:translate(-50%,-30%) scale(.3) rotate(-20deg)}25%{opacity:1;transform:translate(-50%,-60%) scale(1.3) rotate(8deg)}70%{opacity:1;transform:translate(-50%,-110%) scale(1) rotate(0)}100%{opacity:0;transform:translate(-50%,-170%) scale(.8)}}
+/* in lesson mode, hide game-only controls that would confuse */
+body.learn #seatBar,body.learn #tipBar,body.learn #status{display:none}
+body.learn #miniCards{display:none!important}
+@media (min-width:761px){
+ .learnBtnHead{display:none}
+ #learnDock{flex:none}
+ body.learn #boardCol{gap:5px}
+}
+@media (max-width:760px){
+ body.learn header,body.learn #infoToggle,body.learn #turnBar{display:none}
+ body.learn #app{padding-top:6px}
+ body.learn #boardBox{width:min(100%,36vh);margin:0 auto}
+ body.learn #actions{padding-top:5px}
+ .learnBtn{font-size:14.5px;padding:9px 10px}
+ .ldStage{grid-template-columns:1fr 1fr;grid-template-areas:"art art" "b p";gap:6px 8px}
+ .ldArt{grid-area:art;width:170px;justify-self:center}
+ .ldBubB{grid-area:b}.ldBubP{grid-area:p}
+ .ldBub{font-size:13.5px;padding:6px 8px;min-height:0;align-self:stretch;border-radius:14px}
+ .ldTop{gap:2px 8px}
+ .ldName{font-size:10px}
+ .ldTitle{font-size:15px}
+ .ldStep{font-size:11.5px}
+ .ldBar{flex-basis:100%;max-width:none}
+ #learnDock{padding:6px 8px 8px;gap:5px}
+ .ldCtl .btn{padding:6px 11px;font-size:13px}
+ .ldEnd .btn{font-size:14px;padding:8px 12px}
+ #learnCheer{font-size:38px}
+}
+@media (max-width:360px){.ldArt{width:180px}.ldBub{font-size:12.5px}}
+@media (max-width:760px){body.learnEnd #actions{display:none} body.learnEnd #app{padding-bottom:16px}}
 
 </style>
 </head>
@@ -849,7 +961,7 @@ function askPromo(s){return new Promise(res=>{const box=$('promoBtns');box.inner
  $('promoOv').classList.add('on');});}
 
 async function act(a,fromAI,fromNet){
- if(!fromAI&&!fromNet){try{persRecordHuman(a);}catch(e){console.error(e);}}
+ if(!fromAI&&!fromNet&&!(typeof LEARN!=='undefined'&&LEARN.on)){try{persRecordHuman(a);}catch(e){console.error(e);}}
  if(NET.on&&!fromNet){
   if(!NET.connected||NET.waiting||state.winner||state.turn!==NET.side)return false;
   if(NET.role==='guest'){const err0=validate(state,a);if(err0){status('Not allowed: '+err0+'.');return false;}NET.waiting=true;sel=null;if(!netSend({t:'action',a})){NET.waiting=false;status('Not connected.');}render();netUI();return true;}
@@ -1361,7 +1473,7 @@ function makePeer(id){
  if(MOCKNET){return new Promise(res=>{const p=new MockPeer(id);window.__mockPeer=p;p.on('open',()=>res(p));});}
  return new Promise((res,rej)=>{
   let p;try{p=id?new Peer(id,peerOpts()):new Peer(peerOpts());}catch(e){rej(e);return;}
-  const to=setTimeout(()=>rej(new Error('timeout')),20000);
+  const to=setTimeout(()=>rej(new Error('timeout')),60000); // v6: was 20000
   p.on('open',()=>{clearTimeout(to);res(p);});
   p.on('error',e=>{ if(!p.open){clearTimeout(to);rej(e);} else netPeerError(e);});
   p.on('disconnected',()=>{ if(!p.destroyed){setTimeout(()=>{try{p.reconnect();}catch(e){}},1500);} });
@@ -2043,6 +2155,456 @@ $('wRand').onclick=()=>{const keys=['std'].concat(PERS.profiles.map(p=>'p:'+p.id
 uiRefresh();
 
 window.SC_p={PERS,SEATS,BUILTIN,TRAITS,personaByKey,personaRecord,styleFromStats,choosePersonaMove,personaFeatures,personaRemark,persAdd,persRename,persReset,persDelete,persSave,persLoad,profileById,newStats,statsAdd,favPiece,watchPersona,uiRefresh,sim:{newState,apply,chooseDemo,demoKey,demoRep,watch,genActions,validate,evaluate}};
+/* ===================== v6: LEARN WITH BISCUIT AND PICKLE (guided tutorial) ===================== */
+/* Uses the real rules engine (validate/apply through act) on scripted practice positions.
+   Nothing here changes the rules or the Another Intelligence. */
+const LEARN={on:false,i:0,done:false,saved:null,rolls:null,busyNav:false,hintT:null,markRAF:0,wrong:0,stepsDone:new Set()};
+const LRC=n=>[8-(+n[1]),'abcdefgh'.indexOf(n[0])];
+const LNM=(r,c)=>sqName(r,c);
+function learnMk(list,turn){
+ let id=1;
+ const pieces=list.map(x=>{const p={id:id++,t:x.t,s:x.s,r:-1,c:-1,g:null,ent:[],dead:false};
+  if(x.g)p.g=x.g.map(LRC);else{[p.r,p.c]=LRC(x.at);} p._n=x.n; return p;});
+ list.forEach((x,i)=>{if(x.ent)for(const n of x.ent){const b=pieces.find(p=>p._n===n);if(b&&!pieces[i].ent.includes(b.id))pieces[i].ent.push(b.id);}});
+ return {pieces,turn:turn||'L',winner:null,reason:'',ply:0,last:null};
+}
+const learnId=(n)=>{const p=state.pieces.find(q=>q._n===n);return p?p.id:-1;};
+const learnAt=(n)=>{const p=state.pieces.find(q=>q._n===n&&!q.dead);if(!p)return null;return p.g?null:[p.r,p.c];};
+const learnGhost=(n,k)=>{const p=state.pieces.find(q=>q._n===n&&!q.dead);return p&&p.g?p.g[k||0]:null;};
+
+/* ---- practice positions ---- */
+const LPOS={
+ qubit:()=>learnMk([{n:'q',t:'Q',s:'L',at:'d2'},{n:'q2',t:'Q',s:'L',at:'g2'},{n:'o',t:'O',s:'L',at:'e1'},{n:'ov',t:'O',s:'V',at:'e8'},{n:'v1',t:'Q',s:'V',at:'b7'}]),
+ look:()=>learnMk([{n:'q',t:'Q',s:'L',g:['c3','e3']},{n:'q2',t:'Q',s:'L',at:'g2'},{n:'o',t:'O',s:'L',at:'e1'},{n:'ov',t:'O',s:'V',at:'e8'},{n:'v1',t:'Q',s:'V',at:'b7'}]),
+ observer:()=>learnMk([{n:'o',t:'O',s:'L',at:'d4'},{n:'g',t:'Q',s:'V',g:['e6','h6']},{n:'ov',t:'O',s:'V',at:'h8'},{n:'q',t:'Q',s:'L',at:'a2'}]),
+ entangler:()=>learnMk([{n:'e',t:'E',s:'L',at:'d4'},{n:'g1',t:'Q',s:'V',g:['b6','b7']},{n:'g2',t:'D',s:'V',g:['f6','g5']},{n:'ov',t:'O',s:'V',at:'h8'},{n:'o',t:'O',s:'L',at:'a1'},{n:'p',t:'P',s:'L',at:'h1'}]),
+ tunneler:(blocked)=>blocked
+   ?learnMk([{n:'t',t:'T',s:'L',at:'c3'},{n:'b1',t:'Q',s:'L',at:'c4'},{n:'b2',t:'Q',s:'L',at:'d3'},{n:'o',t:'O',s:'L',at:'a1'},{n:'ov',t:'O',s:'V',at:'h8'}])
+   :learnMk([{n:'t',t:'T',s:'L',at:'c3'},{n:'o',t:'O',s:'L',at:'a1'},{n:'ov',t:'O',s:'V',at:'h8'}]),
+ drifter:()=>learnMk([{n:'d',t:'D',s:'L',at:'c1'},{n:'o',t:'O',s:'L',at:'e1'},{n:'ov',t:'O',s:'V',at:'e8'},{n:'x',t:'Q',s:'V',at:'f4'}]),
+ phaser:()=>learnMk([{n:'p',t:'P',s:'L',at:'a1'},{n:'o',t:'O',s:'L',at:'e1'},{n:'ov',t:'O',s:'V',at:'h8'},{n:'x',t:'Q',s:'L',at:'a2'}]),
+ capture:()=>learnMk([{n:'p',t:'P',s:'L',at:'a3'},{n:'g',t:'T',s:'V',g:['d3','g7']},{n:'ov',t:'O',s:'V',at:'h8'},{n:'o',t:'O',s:'L',at:'a1'}]),
+ chain:()=>learnMk([{n:'p',t:'P',s:'L',at:'a5'},{n:'g1',t:'Q',s:'V',g:['c5','c6'],ent:['g2']},{n:'g2',t:'D',s:'V',g:['f2','g3'],ent:['g1','g3']},{n:'g3',t:'T',s:'V',g:['h7','f8'],ent:['g2']},{n:'ov',t:'O',s:'V',at:'a8'},{n:'o',t:'O',s:'L',at:'h1'}]),
+ obsWin:()=>learnMk([{n:'d',t:'D',s:'L',at:'c4'},{n:'o',t:'O',s:'L',at:'a1'},{n:'ov',t:'O',s:'V',at:'f7'},{n:'x',t:'Q',s:'V',at:'h7'}]),
+};
+
+/* task helpers: a task is one thing the kid does with their own hand */
+const T_sel=(n,label)=>({kind:'select',n,label});
+const T_btn=(id,label)=>({kind:'btn',id,label});
+const T_pick=(sqs,label)=>({kind:'pick',sqs,label});       // split squares (svg coords names)
+const T_move=(n,to,label)=>({kind:'move',n,to,label});
+const T_ent=(label)=>({kind:'entpick',label});
+
+const LST=[
+ {id:'intro',title:'Meet your guides',pos:null,tasks:[],
+  lines:[['B','Hi! I\'m Biscuit. I\'m a Light dog. Light loves order: keeping things together.'],
+         ['P','And I\'m Pickle! I\'m a Void dog. Void loves chaos: letting go and changing.'],
+         ['B','Light and Void are just two sides, like day and night. Neither of us is a bad guy.'],
+         ['P','We\'ll show you the quantum pieces. You do every move yourself. Tap Next!']]},
+ {id:'qubit',title:'Qubit · Exist in both',pos:'qubit',
+  tasks:[T_sel('q'),T_btn('abSplit'),T_pick(['c3','e3'])],
+  lines:[['B','This is a Qubit. Qubits love to exist in both places at once!'],
+         ['P','Tap the Qubit on d2. Then tap the gold Split button.']],
+  next:[['P','Now tap the two glowing purple squares.']],
+  ok:[['B','Whoa! Two shimmery ghosts! The Qubit is in both squares at once.'],
+      ['P','Nobody knows which one is real. That is called superposition.']],
+  hints:['Tap the Light Qubit on d2 first.','Now tap the gold Split button.','Tap the two purple squares, c3 and e3.']},
+ {id:'look',title:'Looking makes it real',pos:'look',turn:'V',auto:{k:'move',n:'ov',to:'d8'},
+  tasks:[T_sel('q'),T_btn('abMeasure')],
+  lines:[['P','Here is your Qubit, still split into two ghosts.'],
+         ['B','To find out where it really is, someone has to look. Tap a ghost, then tap Measure.']],
+  ok:[['B','Pop! It collapsed into one square. Looking is called measurement.'],
+      ['P','The dice decide which ghost was real. Until then, it was in both!']],
+  hints:['Tap one of your Qubit ghosts first.','Now tap the Measure button.'],rolls:[0]},
+ {id:'observer',title:'Observer · See through',pos:'observer',
+  tasks:[T_sel('o'),T_move('o','e5')],
+  lines:[['B','Meet the Observer. It has a special power: it can see through ghosts.'],
+         ['P','Any enemy ghost right next to it collapses at once! Move your Observer to e5, next to the Void ghost.']],
+  ok:[['B','It looked! The Void ghost collapsed to one square. That is measurement too.'],
+      ['P','Your Observer is the piece you must protect. Lose it, and you lose the game.']],
+  hints:['Tap your Light Observer on d4.','Now tap the glowing square e5, right beside the ghost.']},
+ {id:'entangler',title:'Entangler · Bind together',pos:'entangler',
+  tasks:[T_sel('e'),T_btn('abEnt'),T_ent()],
+  lines:[['P','This is the Entangler. It binds two ghost groups together.'],
+         ['B','Tap the Entangler, then tap Entangle. Then tap each of the two Void ghost groups with pink rings.']],
+  ok:[['P','Linked! See the pink line? They are entangled now.'],
+      ['B','When one is measured, the other collapses too. Find out about one, and you know about the other, even far away.'],
+      ['P','They collapse together, but they do not move together.']],
+  hints:['Tap your Light Entangler on d4.','Now tap the Entangle button.','Tap a ghost from one pink group, then a ghost from the other.']},
+ {id:'tunneler1',title:'Tunneler · The L-jump',pos:'tunneler0',
+  tasks:[T_sel('t'),T_move('t','e4')],
+  lines:[['B','This is the Tunneler. As a real piece, it jumps in an L: two squares one way, then one to the side.'],
+         ['P','Move it! Tap the Tunneler, then tap the glowing square e4.']],
+  ok:[['B','Nice jump! Two up and one across.']],
+  hints:['Tap your Light Tunneler on c3.','Now tap the glowing dot on e4.']},
+ {id:'tunneler2',title:'Tunneler · Slip away',pos:'tunneler1',
+  tasks:[T_sel('t'),T_btn('abSplit'),T_pick(['b5','d5'])],
+  lines:[['P','Now your friends are in the way. A real Tunneler is blocked if the first square along its jump is taken.'],
+         ['B','But when it splits, it tunnels! Its ghosts slip through like a secret door. Tap the Tunneler, then Split.']],
+  next:[['P','Pick the two purple squares b5 and d5, past your friends.']],
+  ok:[['P','It slipped right past them and came out on the other side!'],
+      ['B','That is tunneling: getting through where a solid piece could not go.']],
+  hints:['Tap your Light Tunneler on c3.','Now tap Split.','Tap the purple squares b5 and d5.']},
+ {id:'drifter',title:'Drifter · Flow onward',pos:'drifter',
+  tasks:[T_sel('d'),T_move('d','e3')],
+  lines:[['P','This is the Drifter. It flows along the diagonals, as far as it likes.'],
+         ['B','Things drift, nothing stays still. Slide your Drifter to e3.']],
+  ok:[['P','Smooth! It flowed across the board on the diagonal.']],
+  hints:['Tap your Light Drifter on c1.','Now tap the glowing dot on e3.']},
+ {id:'phaser',title:'Phaser · Straight lines',pos:'phaser',
+  tasks:[T_sel('p'),T_btn('abSplit'),T_pick(['b1','c1'])],
+  lines:[['B','This is the Phaser. It slides in straight lines, like a beam of light.'],
+         ['P','It can split 3 ways! Split it into two ghosts on b1 and c1. Tap it, then Split.']],
+  next:[['B','Now tap b1 and c1. Then tap "Split 2 ways".']],
+  ok:[['B','Two ghosts in a straight line. The Phaser cuts across the board!'],
+      ['P','A Phaser can even split into three ghosts at once.']],
+  hints:['Tap your Light Phaser on a1.','Now tap Split.','Tap b1 and c1, then tap "Split 2 ways".']},
+ {id:'capture',title:'Catching a ghost',pos:'capture',
+  tasks:[T_sel('p'),T_move('p','d3')],
+  lines:[['P','See that Void Tunneler ghost on d3? Try to catch it!'],
+         ['B','Capturing a ghost forces a measurement. The dice decide if it was really there. Move your Phaser onto d3.']],
+  ok:[['B','Missed! That ghost was empty. The real Tunneler was on g7, and now it shows up there.'],
+      ['P','Sometimes you hit, sometimes you miss. That is the gamble of ghosts!']],
+  hints:['Tap your Light Phaser on a3.','Now tap the ghost on d3.'],rolls:[1]},
+ {id:'chain',title:'Chain Collapse',pos:'chain',
+  tasks:[T_sel('p'),T_move('p','c5')],
+  lines:[['B','Look! Three Void ghost groups, all linked by pink entanglement lines.'],
+         ['P','Catch the ghost on c5 with your Phaser. If one action collapses ALL the enemy ghost groups, and there were at least 3, you win!']],
+  ok:[['P','CHAIN COLLAPSE! One catch measured them all, one after another.'],
+      ['B','That is one way to win.']],
+  hints:['Tap your Light Phaser on a5.','Now tap the ghost on c5.'],rolls:[0]},
+ {id:'obswin',title:'Catch the Observer',pos:'obsWin',
+  tasks:[T_sel('d'),T_move('d','f7')],
+  lines:[['B','The other main way to win: capture the enemy Observer.'],
+         ['P','Your Drifter can reach the Void Observer on f7. Go get it!'],
+         ['B','You can also win if the other side is trapped and has no possible action.']],
+  ok:[['P','You caught the Observer! You win!'],
+      ['B','So remember: protect your own Observer, and watch for chances to catch theirs.']],
+  hints:['Tap your Light Drifter on c4.','Now tap the Void Observer on f7.']},
+ {id:'end',title:'You did it!',pos:null,tasks:[],end:true,
+  lines:[['B','Amazing! You learned every quantum piece.'],
+         ['P','These are real quantum ideas: superposition, measurement, entanglement and tunneling. You might hear those words in school one day!'],
+         ['B','What would you like to do now?']]},
+];
+for(const s of LST){ if(s.pos==='tunneler0')s.mk=()=>LPOS.tunneler(false); else if(s.pos==='tunneler1')s.mk=()=>LPOS.tunneler(true); else if(s.pos)s.mk=LPOS[s.pos]; }
+
+/* ---- dog art ---- */
+const LEARN_DOGS_SVG="<svg role=\"img\" aria-label=\"Biscuit, a gold Light dog, and Pickle, a black Void dog with a purple glow, sitting by a glowing lantern\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 210\" width=\"840\" height=\"420\">\n<defs>\n <radialGradient id=\"bg\" cx=\"50%\" cy=\"60%\" r=\"70%\"><stop offset=\"0\" stop-color=\"#1a1440\"/><stop offset=\"1\" stop-color=\"#05060f\"/></radialGradient>\n <radialGradient id=\"gold\" cx=\"40%\" cy=\"30%\" r=\"80%\"><stop offset=\"0\" stop-color=\"#ffe6a0\"/><stop offset=\".55\" stop-color=\"#f2b544\"/><stop offset=\"1\" stop-color=\"#c9821d\"/></radialGradient>\n <radialGradient id=\"goldEar\" cx=\"50%\" cy=\"20%\" r=\"90%\"><stop offset=\"0\" stop-color=\"#d9922a\"/><stop offset=\"1\" stop-color=\"#9a5a12\"/></radialGradient>\n <radialGradient id=\"blk\" cx=\"40%\" cy=\"30%\" r=\"80%\"><stop offset=\"0\" stop-color=\"#3a3358\"/><stop offset=\".6\" stop-color=\"#1b1730\"/><stop offset=\"1\" stop-color=\"#0b0916\"/></radialGradient>\n <radialGradient id=\"lan\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#fff6cf\"/><stop offset=\".4\" stop-color=\"#ffd25a\"/><stop offset=\"1\" stop-color=\"#ff9a1f\" stop-opacity=\".2\"/></radialGradient>\n <radialGradient id=\"halo\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#ffd25a\" stop-opacity=\".55\"/><stop offset=\"1\" stop-color=\"#ffd25a\" stop-opacity=\"0\"/></radialGradient>\n <radialGradient id=\"pur\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#b56bff\" stop-opacity=\".55\"/><stop offset=\"1\" stop-color=\"#8a3cff\" stop-opacity=\"0\"/></radialGradient>\n <filter id=\"glow\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\"><feGaussianBlur stdDeviation=\"3\" result=\"b\"/><feMerge><feMergeNode in=\"b\"/><feMergeNode in=\"SourceGraphic\"/></feMerge></filter>\n</defs>\n<rect width=\"420\" height=\"210\" fill=\"url(#bg)\"/>\n<!-- ground -->\n<ellipse cx=\"210\" cy=\"192\" rx=\"190\" ry=\"14\" fill=\"#0c1230\"/>\n<ellipse cx=\"210\" cy=\"150\" rx=\"80\" ry=\"60\" fill=\"url(#halo)\"/>\n\n<!-- BISCUIT (gold) -->\n<g id=\"biscuit\" transform=\"translate(95,0)\">\n <!-- tail -->\n <g class=\"dgTail\">\n <path d=\"M-40 172 C-62 176 -74 160 -70 140 C-68 132 -58 132 -58 140 C-60 152 -54 160 -38 158Z\" fill=\"url(#gold)\" stroke=\"#a8681a\" stroke-width=\"2\"/>\n </g>\n <!-- body -->\n <path d=\"M-44 186 C-50 140 -34 118 -4 116 C28 116 44 140 40 186 Z\" fill=\"url(#gold)\" stroke=\"#a8681a\" stroke-width=\"2.2\"/>\n <ellipse cx=\"-2\" cy=\"166\" rx=\"20\" ry=\"20\" fill=\"#fff0c4\" opacity=\".85\"/>\n <!-- paws -->\n <ellipse cx=\"-22\" cy=\"186\" rx=\"13\" ry=\"7\" fill=\"#ffd980\" stroke=\"#a8681a\" stroke-width=\"2\"/>\n <ellipse cx=\"18\" cy=\"186\" rx=\"13\" ry=\"7\" fill=\"#ffd980\" stroke=\"#a8681a\" stroke-width=\"2\"/>\n <!-- ears -->\n <g class=\"dgEarL\"> <path d=\"M-40 62 C-58 66 -62 104 -50 122 C-44 130 -32 124 -32 112 L-30 70Z\" fill=\"url(#goldEar)\" stroke=\"#8a4f10\" stroke-width=\"2\"/>\n </g>\n <g class=\"dgEarR\">\n <path d=\"M36 62 C54 66 58 104 46 122 C40 130 28 124 28 112 L26 70Z\" fill=\"url(#goldEar)\" stroke=\"#8a4f10\" stroke-width=\"2\"/>\n </g>\n <!-- head -->\n <path d=\"M-2 40 C28 40 46 58 46 84 C46 112 26 126 -2 126 C-30 126 -50 112 -50 84 C-50 58 -32 40 -2 40Z\" fill=\"url(#gold)\" stroke=\"#a8681a\" stroke-width=\"2.2\"/>\n <!-- muzzle -->\n <ellipse cx=\"-2\" cy=\"102\" rx=\"22\" ry=\"15\" fill=\"#fff1cc\"/>\n <!-- cheeks -->\n <ellipse cx=\"-32\" cy=\"96\" rx=\"7\" ry=\"4\" fill=\"#ff9f6b\" opacity=\".45\"/>\n <ellipse cx=\"28\" cy=\"96\" rx=\"7\" ry=\"4\" fill=\"#ff9f6b\" opacity=\".45\"/>\n <!-- eyes -->\n <g class=\"dgEyes\"><g fill=\"#2a1a08\"><ellipse cx=\"-18\" cy=\"80\" rx=\"6.5\" ry=\"8\"/><ellipse cx=\"14\" cy=\"80\" rx=\"6.5\" ry=\"8\"/></g>\n <g fill=\"#fff\"><circle cx=\"-16\" cy=\"77\" r=\"2.6\"/><circle cx=\"16\" cy=\"77\" r=\"2.6\"/><circle cx=\"-20\" cy=\"83\" r=\"1.2\"/><circle cx=\"12\" cy=\"83\" r=\"1.2\"/></g></g>\n <!-- brows -->\n <path d=\"M-27 68 Q-18 64 -10 68 M6 68 Q14 64 23 68\" stroke=\"#a8681a\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"/>\n <!-- nose -->\n <path d=\"M-9 95 Q-2 91 5 95 Q5 102 -2 104 Q-9 102 -9 95Z\" fill=\"#3a2410\"/>\n <circle cx=\"-4\" cy=\"95.5\" r=\"1.3\" fill=\"#fff\" opacity=\".7\"/>\n <!-- mouth -->\n <path d=\"M-2 104 V108 M-2 108 Q-8 114 -13 108 M-2 108 Q4 114 9 108\" stroke=\"#3a2410\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/>\n <path d=\"M-4 112 Q-2 118 0 112Z\" fill=\"#ff7f8f\"/>\n <!-- collar with sun -->\n <path d=\"M-30 122 Q-2 134 26 122 L28 130 Q-2 142 -32 130Z\" fill=\"#1f7fd1\" stroke=\"#0d4c86\" stroke-width=\"1.5\"/>\n <circle cx=\"-2\" cy=\"136\" r=\"6\" fill=\"#ffe08a\" stroke=\"#c98a1a\" stroke-width=\"1.5\"/>\n</g>\n\n<!-- LANTERN -->\n<g id=\"lantern\" transform=\"translate(210,0)\">\n <circle cx=\"0\" cy=\"150\" r=\"46\" fill=\"url(#halo)\"/>\n <rect x=\"-3\" y=\"176\" width=\"6\" height=\"14\" rx=\"2\" fill=\"#5a4320\"/>\n <path d=\"M-16 118 h32 l-3 -8 h-26z\" fill=\"#3b2d55\" stroke=\"#b78cff\" stroke-width=\"1.5\"/>\n <path d=\"M-8 110 Q0 96 8 110\" fill=\"none\" stroke=\"#d8c08a\" stroke-width=\"2.5\"/>\n <rect x=\"-15\" y=\"118\" width=\"30\" height=\"52\" rx=\"6\" fill=\"#2a2140\" stroke=\"#c9a45a\" stroke-width=\"2\"/>\n <rect x=\"-11\" y=\"123\" width=\"22\" height=\"42\" rx=\"4\" fill=\"url(#lan)\"/>\n <path class=\"dgFlame\" d=\"M0 132 C6 138 7 146 0 154 C-7 146 -6 138 0 132Z\" fill=\"#fffbe6\"/>\n <rect x=\"-18\" y=\"168\" width=\"36\" height=\"8\" rx=\"3\" fill=\"#3b2d55\" stroke=\"#c9a45a\" stroke-width=\"1.5\"/>\n</g>\n\n<!-- PICKLE (black, purple glow) -->\n<g id=\"pickle\" transform=\"translate(325,0)\">\n <circle cx=\"0\" cy=\"120\" r=\"90\" fill=\"url(#pur)\"/>\n <!-- tail -->\n <g class=\"dgTail\">\n <path d=\"M38 176 C64 178 80 160 74 138 C72 130 62 132 63 140 C66 154 56 164 36 162Z\" fill=\"url(#blk)\" stroke=\"#9a5cff\" stroke-width=\"2\"/>\n </g>\n <path d=\"M-44 186 C-50 140 -34 118 -4 116 C28 116 44 140 40 186 Z\" fill=\"url(#blk)\" stroke=\"#9a5cff\" stroke-width=\"2.2\"/>\n <ellipse cx=\"-2\" cy=\"166\" rx=\"20\" ry=\"20\" fill=\"#4a3f74\" opacity=\".8\"/>\n <ellipse cx=\"-22\" cy=\"186\" rx=\"13\" ry=\"7\" fill=\"#241f3c\" stroke=\"#9a5cff\" stroke-width=\"2\"/>\n <ellipse cx=\"18\" cy=\"186\" rx=\"13\" ry=\"7\" fill=\"#241f3c\" stroke=\"#9a5cff\" stroke-width=\"2\"/>\n <!-- floppy ears -->\n <g class=\"dgEarL\"> <path d=\"M-40 56 C-60 54 -70 76 -66 104 C-64 118 -52 122 -46 112 C-42 100 -40 84 -34 70Z\" fill=\"url(#blk)\" stroke=\"#9a5cff\" stroke-width=\"2\"/>\n <path d=\"M-46 66 C-56 70 -60 86 -58 100 C-54 96 -50 84 -44 74Z\" fill=\"#5a3496\" opacity=\".8\"/>\n </g>\n <g class=\"dgEarR\">\n <path d=\"M36 56 C56 54 66 76 62 104 C60 118 48 122 42 112 C38 100 36 84 30 70Z\" fill=\"url(#blk)\" stroke=\"#9a5cff\" stroke-width=\"2\"/>\n <path d=\"M42 66 C52 70 56 86 54 100 C50 96 46 84 40 74Z\" fill=\"#5a3496\" opacity=\".8\"/>\n </g>\n <path d=\"M-2 40 C28 40 46 58 46 84 C46 112 26 126 -2 126 C-30 126 -50 112 -50 84 C-50 58 -32 40 -2 40Z\" fill=\"url(#blk)\" stroke=\"#9a5cff\" stroke-width=\"2.2\"/>\n <ellipse cx=\"-2\" cy=\"102\" rx=\"22\" ry=\"15\" fill=\"#332c52\"/>\n <!-- eyes glowing -->\n <g class=\"dgEyes\"><g filter=\"url(#glow)\"><ellipse cx=\"-18\" cy=\"80\" rx=\"7\" ry=\"8\" fill=\"#c79bff\"/><ellipse cx=\"14\" cy=\"80\" rx=\"7\" ry=\"8\" fill=\"#c79bff\"/></g>\n <g fill=\"#1a0b30\"><ellipse cx=\"-18\" cy=\"80\" rx=\"3\" ry=\"6\"/><ellipse cx=\"14\" cy=\"80\" rx=\"3\" ry=\"6\"/></g>\n <g fill=\"#fff\"><circle cx=\"-16\" cy=\"77\" r=\"1.8\"/><circle cx=\"16\" cy=\"77\" r=\"1.8\"/></g></g>\n <path d=\"M-9 95 Q-2 91 5 95 Q5 102 -2 104 Q-9 102 -9 95Z\" fill=\"#07050d\"/>\n <path d=\"M-2 104 V108 M-2 108 Q-8 113 -13 108 M-2 108 Q4 113 9 108\" stroke=\"#c9b6ff\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/>\n <!-- collar with moon -->\n <path d=\"M-30 122 Q-2 134 26 122 L28 130 Q-2 142 -32 130Z\" fill=\"#5b2aa8\" stroke=\"#b78cff\" stroke-width=\"1.5\"/>\n <path d=\"M0 131 a6 6 0 1 0 4 10 a4.6 4.6 0 1 1 -4 -10Z\" fill=\"#e6d4ff\"/>\n</g>\n</svg>";
+
+function learnBuildUI(){
+ if($('learnDock'))return;
+ const b=document.createElement('button');b.className='btn learnBtn';b.id='learnBtn';b.type='button';
+ b.innerHTML='<span class="learnBtnDogs" aria-hidden="true">🐕<i>🏮</i>🐕‍🦺</span><span>Learn with Biscuit and Pickle</span>';
+ b.title='A step-by-step lesson for new players, guided by Biscuit and Pickle';
+ $('seatBar').insertAdjacentElement('afterend',b);
+ const h=document.createElement('button');h.className='btn learnBtn learnBtnHead';h.id='learnBtnHead';h.type='button';
+ h.innerHTML='🐾 Learn with Biscuit and Pickle';
+ document.querySelector('header').appendChild(h);
+ const d=document.createElement('section');d.id='learnDock';d.hidden=true;d.setAttribute('aria-label','Learn with Biscuit and Pickle');
+ d.innerHTML='<div class="ldTop"><span class="ldTitle">Learn with <b>Biscuit</b> and <b>Pickle</b></span><span class="ldStep" id="ldStep"></span><span class="ldBar"><i id="ldProg"></i></span></div>'
+  +'<div class="ldStage"><div class="ldBub ldBubB" id="ldBubB" aria-live="polite"><span class="ldWho">Biscuit · Light</span><span class="ldTxt"></span></div>'
+  +'<div class="ldArt" id="ldArt">'+LEARN_DOGS_SVG+'<span class="ldName ldNameB">Biscuit</span><span class="ldName ldNameP">Pickle</span></div>'
+  +'<div class="ldBub ldBubP" id="ldBubP" aria-live="polite"><span class="ldWho">Pickle · Void</span><span class="ldTxt"></span></div></div>'
+  +'<div class="ldTask" id="ldTask"></div>'
+  +'<div class="ldCtl"><button class="btn" id="ldBack" type="button">◀ Back</button><button class="btn" id="ldSkip" type="button">Skip ▶</button><button class="btn gold ldNext" id="ldNext" type="button">Next ▶</button><button class="btn" id="ldExit" type="button">✕ Exit</button></div>'
+  +'<div class="ldEnd" id="ldEnd" hidden><button class="btn gold" id="ldPlay" type="button">♟ Now play a real game</button><button class="btn" id="ldWatch" type="button">▶ Watch Another Intelligence play</button></div>';
+ $('status').insertAdjacentElement('afterend',d);
+ const m=document.createElement('div');m.id='learnMarks';m.setAttribute('aria-hidden','true');document.body.appendChild(m);
+ const c=document.createElement('div');c.id='learnCheer';c.setAttribute('aria-hidden','true');document.body.appendChild(c);
+ b.onclick=()=>learnStart();h.onclick=()=>learnStart();
+ $('ldBack').onclick=()=>learnGo(LEARN.i-1);
+ $('ldSkip').onclick=()=>learnGo(LEARN.i+1);
+ $('ldNext').onclick=()=>{if(LEARN.done)learnGo(LEARN.i+1);};
+ $('ldExit').onclick=()=>learnExit();
+ $('ldPlay').onclick=()=>{learnExit('ai');};
+ $('ldWatch').onclick=()=>{learnExit('watch');};
+}
+
+/* ---- speech ---- */
+function learnSay(lines,keepOther){
+ const B=$('ldBubB'),P=$('ldBubP');
+ if(!keepOther){B.classList.remove('show','talk');P.classList.remove('show','talk');LEARN.said={B:[],P:[]};}
+ LEARN.said=LEARN.said||{B:[],P:[]};
+ for(const [w,t] of lines){LEARN.said[w].push(t);const el=w==='B'?B:P;el.querySelector('.ldTxt').textContent=LEARN.said[w].join(' ');el.classList.add('show');}
+ const last=lines[lines.length-1];
+ B.classList.toggle('talk',last[0]==='B');P.classList.toggle('talk',last[0]==='P');
+ $('ldArt').classList.toggle('talkB',last[0]==='B');$('ldArt').classList.toggle('talkP',last[0]==='P');
+}
+function learnHint(msg){
+ const s=LST[LEARN.i];
+ const who=(LEARN.wrong++%2)?'B':'P';
+ learnSay([[who,msg||'Almost! Try the glowing spot.']],true);
+ const bub=who==='B'?$('ldBubB'):$('ldBubP');bub.classList.remove('nudge');void bub.offsetWidth;bub.classList.add('nudge');
+ sfx('select',{vol:.5});
+}
+
+/* ---- step control ---- */
+function learnLoadStep(){
+ const s=LST[LEARN.i];
+ LEARN.done=false;LEARN.task=0;LEARN.wrong=0;LEARN.picks=new Set();LEARN.entPicks=new Set();
+ clearTimeout(LEARN.autoT);
+ sel=null;busy=false;thinking=false;
+ $('winOv').classList.remove('on');$('promoOv').classList.remove('on');$('chainFx').classList.remove('on');$('dice').style.display='none';
+ for(const el of pieceEls.values())el.remove();pieceEls.clear();prevPos.clear();$('fxLayer').innerHTML='';
+ if(window.View3D&&View3D.ready)View3D.clear();
+ state=s.mk?s.mk(s):newState();
+ if(s.turn)state.turn=s.turn;
+ forcedRolls=[];
+ history=[];
+ render();
+ learnSay(s.lines);
+ if(s.auto){
+  busy=true;render();
+  LEARN.autoT=setTimeout(async()=>{ if(!LEARN.on||LST[LEARN.i]!==s)return; const a={k:s.auto.k,id:learnId(s.auto.n)};const [r,c]=LRC(s.auto.to);a.r=r;a.c=c;
+    await act(a,true); if(!LEARN.on||LST[LEARN.i]!==s)return; state.turn='L';busy=false;render();learnSay([['P','The Void Observer just moved. Now it is your turn!']]);learnUI(); },900);
+ }
+ if(s.end||!s.tasks.length)LEARN.done=true;
+ learnUI();
+ learnMarksSoon();
+}
+function learnUI(){
+ const s=LST[LEARN.i],n=LST.length;
+ $('ldStep').textContent=s.end?'Lesson complete':'Step '+(LEARN.i+1)+' of '+n+' · '+s.title;
+ $('ldProg').style.width=Math.round(100*(LEARN.i+(LEARN.done?1:0))/(n-1))+'%';
+ $('ldBack').disabled=LEARN.i===0;
+ $('ldSkip').hidden=!!s.end;
+ $('ldNext').hidden=!!s.end;
+ $('ldNext').disabled=!LEARN.done;
+ $('ldNext').classList.toggle('ready',LEARN.done);
+ $('ldEnd').hidden=!s.end;
+ $('ldExit').textContent=s.end?'✕ Close':'✕ Exit';
+ // task line
+ let t='';
+ if(!s.end&&s.tasks.length){
+  if(LEARN.done)t='⭐ Great job! Tap Next.';
+  else{const tk=s.tasks[LEARN.task];t='Your turn: '+(tk?learnTaskText(tk):'');}
+ }
+ $('ldTask').textContent=t;
+ // button glow
+ for(const id of ['abMove','abSplit','abMeasure','abEnt'])$(id).classList.remove('learnGlow');
+ if(!LEARN.done&&s.tasks[LEARN.task]&&s.tasks[LEARN.task].kind==='btn'){const tk=s.tasks[LEARN.task];if(!$(tk.id).disabled)$(tk.id).classList.add('learnGlow');}
+ if(!LEARN.done&&s.tasks[LEARN.task]&&s.tasks[LEARN.task].kind==='btn'&&s.tasks[LEARN.task].id==='abSplit'&&sel&&sel.mode==='split'){}
+ document.body.classList.toggle('learnDone',LEARN.done);
+ document.body.classList.toggle('learnEnd',!!s.end);
+}
+function learnTaskText(tk){
+ const s=LST[LEARN.i];
+ if(tk.kind==='select'){const p=state.pieces.find(q=>q._n===tk.n);return 'tap your '+(p&&p.g?'ghost ':'')+TYPES[p?p.t:'Q'].name+(p&&!p.g?' on '+sqName(p.r,p.c):'');}
+ if(tk.kind==='btn')return 'tap '+({abSplit:'Split',abMeasure:'Measure',abEnt:'Entangle',abMove:'Move'}[tk.id]);
+ if(tk.kind==='pick')return 'tap '+tk.sqs.join(' and ')+(sel&&sel.mode==='split'&&maxSplit(byId(state,sel.id))===3?' (then "Split 2 ways")':'');
+ if(tk.kind==='move')return 'tap '+tk.to;
+ if(tk.kind==='entpick')return 'tap the two Void ghost groups';
+ return '';
+}
+function learnGo(i){
+ if(!LEARN.on)return;
+ if(i<0)return;
+ if(i>=LST.length)return;
+ LEARN.i=i;learnLoadStep();
+}
+function learnCur(){return LST[LEARN.i];}
+function learnTask(){const s=learnCur();return LEARN.done?null:s.tasks[LEARN.task];}
+function learnAdvanceTask(){
+ const s=learnCur();LEARN.task++;LEARN.picks=new Set();
+ if(LEARN.task>=s.tasks.length)return;
+ if(s.next&&LEARN.task===2)learnSay(s.next,true);
+ learnUI();learnMarksSoon();
+}
+function learnComplete(){
+ const s=learnCur();LEARN.done=true;LEARN.stepsDone.add(s.id);
+ $('winOv').classList.remove('on');
+ if(s.ok)learnSay(s.ok);
+ learnCelebrate();
+ learnUI();learnMarksSoon();
+}
+function learnCelebrate(){
+ sfx('promote');
+ try{const bb=$('boardBox').getBoundingClientRect();const c0=$('learnCheer');c0.style.left=(bb.left+bb.width/2)+'px';c0.style.top=(bb.top+bb.height*0.38)+'px';}catch(e){}
+ const c=$('learnCheer');c.classList.remove('on');void c.offsetWidth;c.classList.add('on');
+ $('ldArt').classList.remove('happy');void $('ldArt').offsetWidth;$('ldArt').classList.add('happy');
+ $('boardBox').classList.remove('learnWin');void $('boardBox').offsetWidth;$('boardBox').classList.add('learnWin');
+ setTimeout(()=>{$('boardBox').classList.remove('learnWin');},1800);
+}
+function learnWrong(){const s=learnCur();const tk=learnTask();const h=s.hints||[];learnHint(h[Math.min(LEARN.task,h.length-1)]||'Try the glowing spot.');learnMarksSoon();}
+
+/* ---- interception of the kid's input ---- */
+function learnSqOfPiece(n){const p=state.pieces.find(q=>q._n===n&&!q.dead);if(!p)return[];return p.g?p.g:[ [p.r,p.c] ];}
+function learnClickSquare(r,c,orig){
+ if(busy||thinking)return;
+ const s=learnCur();
+ if(LEARN.done||!s.tasks.length){learnHint(s.end?'The lesson is over. Pick what to do next below!':'Tap Next to keep going.');return;}
+ if(s.auto&&state.turn!=='L'){learnHint('Wait a moment, the Void Observer is moving.');return;}
+ const tk=learnTask();const o=occ(state)[r*8+c];
+ if(tk.kind==='select'){
+  const spots=learnSqOfPiece(tk.n);
+  if(spots.some(([R,C])=>R===r&&C===c)){orig(r,c);learnAdvanceTask();return;}
+  learnWrong();return;
+ }
+ if(tk.kind==='btn'){learnWrong();return;}
+ if(tk.kind==='pick'){
+  if(sel&&sel.mode==='split'&&tk.sqs.some(n=>{const [R,C]=LRC(n);return R===r&&C===c;})){
+   orig(r,c);
+   // split completes automatically for 2-way pieces; Phaser needs the "Split 2 ways" button
+   if(sel&&sel.mode==='split'){learnUI();learnMarksSoon();}
+   return;
+  }
+  learnWrong();return;
+ }
+ if(tk.kind==='move'){
+  const [R,C]=LRC(tk.to);
+  if(sel&&sel.mode==='move'&&R===r&&C===c){orig(r,c);return;}
+  // allow re-tapping the same piece
+  if(o&&o.p._n===tk.n){orig(r,c);return;}
+  learnWrong();return;
+ }
+ if(tk.kind==='entpick'){
+  if(sel&&sel.mode==='ent'&&o&&o.p.g&&o.p.s!=='L'){orig(r,c);learnUI();learnMarksSoon();return;}
+  learnWrong();return;
+ }
+}
+function learnBtn(id,orig){
+ return function(ev){
+  if(!LEARN.on)return orig.call(this,ev);
+  if(busy||thinking)return;
+  const tk=learnTask();
+  if(tk&&tk.kind==='btn'&&tk.id===id){
+   orig.call(this,ev);
+   if(id==='abSplit'&&sel&&sel.mode==='split')learnAdvanceTask();
+   else if(id==='abEnt'&&sel&&sel.mode==='ent')learnAdvanceTask();
+   else learnUI();
+   learnMarksSoon();return;
+  }
+  // Phaser: finish a 2-way split with "Split 2 ways"
+  if(tk&&tk.kind==='pick'&&id==='abSplit'&&sel&&sel.mode==='split'){
+   const want=tk.sqs.map(n=>LRC(n).join(',')).sort().join('|');
+   const got=sel.picks.map(x=>x.join(',')).sort().join('|');
+   if(want===got){orig.call(this,ev);return;}
+   learnWrong();return;
+  }
+  if(LEARN.done){learnHint('Great! Tap Next to keep going.');return;}
+  learnWrong();
+ };
+}
+
+/* ---- action results ---- */
+function learnAfterAct(before){
+ if(!LEARN.on)return;
+ const s=learnCur();
+ $('winOv').classList.remove('on');
+ if(LEARN.done)return;
+ const tk=learnTask();if(!tk)return;
+ let ok=false;
+ if(tk.kind==='pick'){const p=state.pieces.find(q=>q._n===(s.tasks[0].n));ok=!!(p&&p.g);}
+ else if(tk.kind==='move'){const [R,C]=LRC(tk.to);const p=state.pieces.find(q=>q._n===tk.n);ok=!!(p&&!p.dead&&!p.g&&p.r===R&&p.c===C)|| !!state.winner;}
+ else if(tk.kind==='btn'&&tk.id==='abMeasure'){const p=state.pieces.find(q=>q._n===s.tasks[0].n);ok=!!(p&&!p.g);}
+ else if(tk.kind==='entpick'){ok=state.pieces.some(q=>q.ent.length);}
+ if(ok){LEARN.task=s.tasks.length;learnComplete();}
+ else learnUI();
+}
+
+/* ---- highlight marks (work in 3D and 2D) ---- */
+function learnMarksSoon(){cancelAnimationFrame(LEARN.markRAF);LEARN.markRAF=requestAnimationFrame(()=>{learnMarks();});}
+function learnMarks(){
+ const box=$('learnMarks');if(!box)return;
+ if(!LEARN.on){box.innerHTML='';return;}
+ const tk=learnTask();let spots=[];
+ if(tk){
+  if(tk.kind==='select')spots=learnSqOfPiece(tk.n).map(x=>({rc:x,cls:'piece'}));
+  else if(tk.kind==='pick')spots=tk.sqs.map(n=>({rc:LRC(n),cls:'target'}));
+  else if(tk.kind==='move')spots=[{rc:learnAt(tk.n),cls:'piece'},{rc:LRC(tk.to),cls:'target'}].filter(x=>x.rc);
+  else if(tk.kind==='entpick'){for(const p of state.pieces)if(!p.dead&&p.g&&p.s==='V')for(const q of p.g)spots.push({rc:q,cls:'ent'});spots.push({rc:learnAt('e'),cls:'piece'});spots=spots.filter(x=>x.rc);}
+  else if(tk.kind==='btn'){const first=learnCur().tasks[0];if(first&&first.kind==='select')spots=learnSqOfPiece(first.n).map(x=>({rc:x,cls:'piece'}));}
+ }
+ if(tk&&tk.kind==='move'&&sel)spots=spots.filter(x=>x.cls!=='piece');
+ const bb=$('boardBox').getBoundingClientRect();
+ let h='';
+ for(const sp of spots){
+  const [r,c]=sp.rc;let pt;try{pt=window.SC.screenOf(LNM(r,c));}catch(e){continue;}
+  if(!pt||pt.x<bb.left-5||pt.x>bb.right+5||pt.y<bb.top-5||pt.y>bb.bottom+5)continue;
+  const size=Math.max(26,bb.width/8*0.92);
+  h+='<div class="lm '+sp.cls+'" style="left:'+(pt.x-size/2)+'px;top:'+(pt.y-size/2)+'px;width:'+size+'px;height:'+size+'px"></div>';
+ }
+ box.innerHTML=h;
+}
+
+/* ---- start / exit ---- */
+function learnStart(){
+ if(LEARN.on)return;
+ if(NET.on){status('Finish or leave the online game before starting the lesson.');return;}
+ if(watch.on)exitWatch();
+ learnBuildUI();
+ LEARN.saved={state:structuredClone(state),mode,log:structuredClone(logItems),hist:history.slice()};
+ LEARN.on=true;LEARN.i=0;
+ $('learnDock').hidden=false;
+ document.body.classList.add('learn');
+ mode='two';$('mode').value='two';
+ if(!$('learnModeOpt')){const o=document.createElement('option');o.id='learnModeOpt';o.value='two';o.textContent='Lesson · Biscuit and Pickle';o.disabled=true;$('mode').appendChild(o);}
+ $('mode').value='two';$('learnModeOpt').selected=true;
+ $('tipBar').classList.remove('on');
+ $('winOv').classList.remove('on');
+ history=[];
+ logItems=[];$('log').innerHTML='';
+ learnLoadStep();
+ try{uiRefresh();}catch(e){}
+ status('Lesson: Learn with Biscuit and Pickle.');
+ sfx('newgame');
+ if(window.View3D&&View3D.ready)setTimeout(()=>{View3D.resize();learnMarks();},80);
+ if(innerWidth<=760){setTimeout(()=>window.scrollTo(0,0),60);}
+}
+function learnExit(then){
+ if(!LEARN.on)return;
+ LEARN.on=false;clearTimeout(LEARN.autoT);
+ if($('learnModeOpt'))$('learnModeOpt').remove();
+ $('learnDock').hidden=true;
+ document.body.classList.remove('learn','learnDone','learnEnd');
+ for(const id of ['abMove','abSplit','abMeasure','abEnt'])$(id).classList.remove('learnGlow');
+ $('learnMarks').innerHTML='';
+ forcedRolls=[];
+ const sv=LEARN.saved;LEARN.saved=null;
+ busy=false;thinking=false;sel=null;
+ $('winOv').classList.remove('on');
+ if(then==='watch'){mode='ai';$('mode').value='ai';startWatch();return;}
+ mode='ai';$('mode').value='ai';
+ if(then==='ai'||!sv){state=newState();history=[];logItems=[];$('log').innerHTML='';}
+ else{state=sv.state;history=sv.hist;logItems=[];$('log').innerHTML='';for(const x of sv.log)addLog(x.text,x.cls);mode=sv.mode==='watch'?'ai':sv.mode;$('mode').value=mode;}
+ for(const el of pieceEls.values())el.remove();pieceEls.clear();prevPos.clear();$('fxLayer').innerHTML='';
+ if(window.View3D&&View3D.ready){View3D.clear();}
+ status(then==='ai'?'New game against Another Intelligence. Light moves first — tap a piece.':'Back to your game.');
+ showTip();render();maybeAI();persResetGame();uiRefresh();
+ if(window.View3D&&View3D.ready)setTimeout(()=>View3D.resize(),80);
+}
+
+/* ---- wiring ---- */
+learnBuildUI();
+{
+ const origClick=clickSquare;
+ clickSquare=function(r,c){ if(LEARN.on)return learnClickSquare(r,c,origClick); return origClick(r,c); };
+ for(const id of ['abMove','abSplit','abMeasure','abEnt']){const b=$(id);const o=b.onclick;b.onclick=learnBtn(id,o);}
+ const origAct=act;
+ act=async function(a,fromAI,fromNet){
+  if(LEARN.on){const s=learnCur();if(s.rolls&&!fromAI)forcedRolls=s.rolls.slice();else if(s.rolls&&s.id==='chain')forcedRolls=s.rolls.slice();}
+  const r=await origAct(a,fromAI,fromNet);
+  if(LEARN.on)learnAfterAct();
+  return r;
+ };
+ const origNew=newGame;
+ newGame=function(){ if(LEARN.on)learnExit(); return origNew(); };
+ $('newBtn').onclick=newGame;$('winNew').onclick=newGame;
+ const origUndo=undo;undo=function(){ if(LEARN.on)return; return origUndo(); };$('undoBtn').onclick=undo;
+ $('mode').addEventListener('change',()=>{ if(LEARN.on)learnExit(); },true);
+ $('watchBtn').addEventListener('click',()=>{ if(LEARN.on)learnExit(); },true);
+ $('onlineBtn').addEventListener('click',()=>{ if(LEARN.on)learnExit(); },true);
+ const origRender=render;
+ render=function(){ const r=origRender(); if(LEARN.on){learnMarksSoon();learnGlowSoon();learnTurnBar();} return r; };
+ addEventListener('resize',learnMarksSoon);addEventListener('scroll',learnMarksSoon,true);
+ // keep marks glued to the 3D board while the camera moves
+ const tick=()=>{ if(LEARN.on)learnMarks(); requestAnimationFrame(tick); };requestAnimationFrame(tick);
+}
+function learnTurnBar(){const ah=$('actHint');if(ah){const s0=LST[LEARN.i];ah.textContent=s0.end?'Lesson complete!':LEARN.done?'Great job! Tap Next.':'Lesson: follow Biscuit and Pickle below.';}const s=LST[LEARN.i];$('turn').innerHTML='<span class="dot" style="background:#ffc83d;box-shadow:0 0 10px #ffc83d"></span>Lesson · '+(s.end?'complete':'step '+(LEARN.i+1)+' of '+LST.length);$('warn').textContent='';}
+let learnGlowQ=false;
+function learnGlowSoon(){if(learnGlowQ)return;learnGlowQ=true;setTimeout(()=>{learnGlowQ=false;if(LEARN.on)learnUI();},0);}
+window.SC_learn={LEARN,LST,start:learnStart,exit:learnExit,go:learnGo,step:()=>LST[LEARN.i].id,task:()=>LEARN.task,done:()=>LEARN.done};
+
 /* test/automation hook (harmless for players) */
 window.SC={
  state:()=>structuredClone(state),

@@ -12,6 +12,21 @@
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<style>
+/* Play the Games: quick links at the top (added with Superposition Chess v6) */
+.play-games{position:relative;z-index:2;max-width:1150px;margin:14px auto 0;padding:12px 16px 14px;border:1px solid rgba(255,200,61,.45);border-radius:18px;
+  background:linear-gradient(135deg,rgba(255,200,61,.10),rgba(0,229,255,.08));box-shadow:0 0 24px rgba(255,200,61,.18),inset 0 0 18px rgba(0,229,255,.08);text-align:center}
+.play-games .pg-label{margin:0 0 8px;color:var(--gold);font-weight:800;letter-spacing:.28em;text-transform:uppercase;font-size:14px;text-shadow:var(--glow-g)}
+.play-games .pg-links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.play-games .pg-btn{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-height:46px;padding:8px 18px;border-radius:999px;
+  border:2px solid var(--cyan);color:var(--cyan);text-decoration:none;font-weight:700;letter-spacing:.03em;background:rgba(0,229,255,.08);line-height:1.2;transition:.2s}
+.play-games .pg-btn:hover,.play-games .pg-btn:focus-visible{background:rgba(0,229,255,.2);box-shadow:var(--glow-c);transform:translateY(-1px)}
+.play-games .pg-btn.pg-main{border-color:var(--gold);color:#1a1200;background:linear-gradient(180deg,#ffe38a,var(--gold));box-shadow:0 0 22px rgba(255,200,61,.55);font-size:17px}
+.play-games .pg-btn.pg-main small{font-size:12px;font-weight:700;letter-spacing:.02em;opacity:.85}
+.play-games .pg-btn.pg-main:hover,.play-games .pg-btn.pg-main:focus-visible{box-shadow:0 0 30px rgba(255,200,61,.85)}
+@media(max-width:760px){.play-games{margin:10px 10px 0;padding:10px 10px 12px}.play-games .pg-links{gap:8px}.play-games .pg-btn{padding:8px 14px;font-size:15px}
+  .play-games .pg-btn.pg-main{flex-basis:100%;font-size:18px}}
+</style>
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
@@ -28,6 +43,17 @@
     <a href="#about">About</a>
   </nav>
 </header>
+
+<nav class="play-games" id="play-games" aria-label="Play the Games">
+  <p class="pg-label">&#127918; Play the Games</p>
+  <div class="pg-links">
+    <a class="pg-btn pg-main" href="superposition-chess/"><span>&#9823; Superposition Chess</span><small>v6 &middot; Learn with Biscuit &amp; Pickle</small></a>
+    <a class="pg-btn" href="wave-pond/">Wave Pond</a>
+    <a class="pg-btn" href="chess/">Nebula Chess</a>
+    <a class="pg-btn" href="battle-chess/">Battle Chess</a>
+    <a class="pg-btn" href="duo-breach/">Duo Breach</a>
+  </div>
+</nav>
 
 <main id="top">
 <section class="hero">
@@ -107,9 +133,9 @@
     <article class="card">
       <div class="body">
         <span class="badge live">New · Live in your browser</span>
-        <h3>Superposition Chess</h3>
-        <p>A chess variant where pieces split into quantum ghosts. Light vs Void, 3D. Now with sound effects and music, a Colors panel, and a Watch mode where Another Intelligence plays both sides. New: play a friend online by sharing a link, and, just for fun, bet on which side wins while you watch the demo play to the end. Now v5.1: player personas, where the game learns how each player plays and Watch mode can copy that style.</p>
-        <div class="row"><a class="btn gold" href="superposition-chess/">Play Superposition Chess</a></div>
+        <h3>Superposition Chess <span class="small">v6 &middot; Learn with Biscuit and Pickle</span></h3>
+        <p>A chess variant where pieces split into quantum ghosts. Light vs Void, 3D. Now with sound effects and music, a Colors panel, and a Watch mode where Another Intelligence plays both sides. New: play a friend online by sharing a link, and, just for fun, bet on which side wins while you watch the demo play to the end. Now v5.1: player personas, where the game learns how each player plays and Watch mode can copy that style. Now v6: Learn with Biscuit and Pickle, a guided hands-on lesson where the two dogs walk you through every piece and rule.</p>
+        <div class="row"><a class="btn gold" href="superposition-chess/">Play Superposition Chess v6</a></div>
       </div>
     </article>
 
