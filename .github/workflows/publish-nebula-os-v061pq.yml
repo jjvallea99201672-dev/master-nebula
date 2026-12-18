@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           D=nebula-os-v061pq-release
-          N=9
+          N=46
           HAVE=$(ls "$D"/from05.xdelta.p*.b64 2>/dev/null | wc -l)
           echo "delta parts have $HAVE expect $N"
           if [ "$HAVE" -lt "$N" ]; then echo "waiting for delta parts"; exit 0; fi
