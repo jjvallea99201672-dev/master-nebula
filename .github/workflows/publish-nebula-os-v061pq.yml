@@ -1,7 +1,8 @@
 name: Publish Nebula OS v0.6.1-pq pre-release
 
-# Temporary: reassemble split base64 parts into the ISO and publish
-# GitHub pre-release nebula-os-v0.6.1-pq (tag on main). Same method as the v0.2.1 transfer workflow.
+# Temporary: rebuild the v0.6.1-pq ISO from the published v0.5 ISO (public release asset)
+# plus an xdelta3 patch carried as base64 parts, verify SHA-256, and publish
+# GitHub pre-release nebula-os-v0.6.1-pq (tag on main).
 # Does not modify any earlier release (v0.5, v0.3, v0.2.2, v0.2.1, v0.2, v0.1).
 on:
   push:
@@ -9,6 +10,7 @@ on:
       - nebula-os-v061pq-release
     paths:
       - "nebula-os-v061pq-release/**"
+      - ".github/workflows/publish-nebula-os-v061pq.yml"
   workflow_dispatch:
 
 permissions:
@@ -19,23 +21,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Reassemble and publish pre-release
+      - name: Rebuild from v0.5 + delta and publish pre-release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           D=nebula-os-v061pq-release
-          if [ ! -f "$D/MANIFEST.txt" ]; then echo "no manifest yet"; exit 0; fi
-          COUNT=$(awk '$1=="nebula-os-0.6.1-pq-amd64.iso"{print $2}' "$D/MANIFEST.txt")
-          HAVE=$(ls "$D"/nebula-os-0.6.1-pq-amd64.iso.b64.p* 2>/dev/null | wc -l)
-          echo "parts have $HAVE expect $COUNT"
-          if [ "$HAVE" -lt "$COUNT" ]; then echo "waiting for parts"; exit 0; fi
-          if [ "$HAVE" -gt "$COUNT" ]; then echo "too many parts"; exit 1; fi
+          N=9
+          HAVE=$(ls "$D"/from05.xdelta.p*.b64 2>/dev/null | wc -l)
+          echo "delta parts have $HAVE expect $N"
+          if [ "$HAVE" -lt "$N" ]; then echo "waiting for delta parts"; exit 0; fi
+          if [ "$HAVE" -gt "$N" ]; then echo "too many parts"; exit 1; fi
           mkdir -p /tmp/nebula-release
-          cat $(ls "$D"/nebula-os-0.6.1-pq-amd64.iso.b64.p* | sort) | base64 -d > /tmp/nebula-release/nebula-os-0.6.1-pq-amd64.iso
-          ls -l /tmp/nebula-release/
-          echo "f38794b9a2d984c02eeccea3942e7826b7bb21eefd283008ce0b72b501bbd5b6  /tmp/nebula-release/nebula-os-0.6.1-pq-amd64.iso" | sha256sum -c -
-          test "$(stat -c %s /tmp/nebula-release/nebula-os-0.6.1-pq-amd64.iso)" = "1545584640"
+          cd /tmp/nebula-release
+          curl -sSL -o nebula-os-0.5-amd64.iso https://github.com/jjvallea99201672-dev/master-nebula/releases/download/nebula-os-v0.5/nebula-os-0.5-amd64.iso
+          echo "cd816685862891b75a022c979a1b98a2712f515de27e50537263aca4965da711  nebula-os-0.5-amd64.iso" | sha256sum -c -
+          cat $(ls "$GITHUB_WORKSPACE/$D"/from05.xdelta.p*.b64 | sort) | base64 -d > from05.xdelta
+          echo "0fd6344d3defd2744803c83e30478dd631d915bd967280926a5b1caf9d111a25  from05.xdelta" | sha256sum -c -
+          sudo apt-get update -qq && sudo apt-get install -y -qq xdelta3
+          xdelta3 -d -s nebula-os-0.5-amd64.iso from05.xdelta nebula-os-0.6.1-pq-amd64.iso
+          ls -l
+          echo "f38794b9a2d984c02eeccea3942e7826b7bb21eefd283008ce0b72b501bbd5b6  nebula-os-0.6.1-pq-amd64.iso" | sha256sum -c -
+          test "$(stat -c %s nebula-os-0.6.1-pq-amd64.iso)" = "1545584640"
+          cd "$GITHUB_WORKSPACE"
 
           if gh release view nebula-os-v0.6.1-pq >/dev/null 2>&1; then
             echo "release nebula-os-v0.6.1-pq already exists; not recreating"
