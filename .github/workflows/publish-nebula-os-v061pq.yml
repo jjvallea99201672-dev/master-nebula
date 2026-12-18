@@ -1,0 +1,56 @@
+name: Publish Nebula OS v0.6.1-pq pre-release
+
+# Temporary: reassemble split base64 parts into the ISO and publish
+# GitHub pre-release nebula-os-v0.6.1-pq (tag on main). Same method as the v0.2.1 transfer workflow.
+# Does not modify any earlier release (v0.5, v0.3, v0.2.2, v0.2.1, v0.2, v0.1).
+on:
+  push:
+    branches:
+      - nebula-os-v061pq-release
+    paths:
+      - "nebula-os-v061pq-release/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble and publish pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          D=nebula-os-v061pq-release
+          if [ ! -f "$D/MANIFEST.txt" ]; then echo "no manifest yet"; exit 0; fi
+          COUNT=$(awk '$1=="nebula-os-0.6.1-pq-amd64.iso"{print $2}' "$D/MANIFEST.txt")
+          HAVE=$(ls "$D"/nebula-os-0.6.1-pq-amd64.iso.b64.p* 2>/dev/null | wc -l)
+          echo "parts have $HAVE expect $COUNT"
+          if [ "$HAVE" -lt "$COUNT" ]; then echo "waiting for parts"; exit 0; fi
+          if [ "$HAVE" -gt "$COUNT" ]; then echo "too many parts"; exit 1; fi
+          mkdir -p /tmp/nebula-release
+          cat $(ls "$D"/nebula-os-0.6.1-pq-amd64.iso.b64.p* | sort) | base64 -d > /tmp/nebula-release/nebula-os-0.6.1-pq-amd64.iso
+          ls -l /tmp/nebula-release/
+          echo "f38794b9a2d984c02eeccea3942e7826b7bb21eefd283008ce0b72b501bbd5b6  /tmp/nebula-release/nebula-os-0.6.1-pq-amd64.iso" | sha256sum -c -
+          test "$(stat -c %s /tmp/nebula-release/nebula-os-0.6.1-pq-amd64.iso)" = "1545584640"
+
+          if gh release view nebula-os-v0.6.1-pq >/dev/null 2>&1; then
+            echo "release nebula-os-v0.6.1-pq already exists; not recreating"
+          else
+            gh release create nebula-os-v0.6.1-pq \
+              --prerelease \
+              --latest=false \
+              --title "Nebula OS v0.6.1-pq (pre-release)" \
+              --notes-file "$D/notes.md" \
+              --target main
+          fi
+          gh release edit nebula-os-v0.6.1-pq --notes-file "$D/notes.md" --prerelease --latest=false
+          gh release upload nebula-os-v0.6.1-pq \
+            /tmp/nebula-release/nebula-os-0.6.1-pq-amd64.iso \
+            "$D/SHA256SUMS" \
+            "$D/nebula-os-0.6.1-pq-amd64.iso.sha256" \
+            --clobber
+          gh release view nebula-os-v0.6.1-pq --json tagName,name,isPrerelease,isDraft,url,targetCommitish,assets
