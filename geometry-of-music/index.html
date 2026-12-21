@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Geometry of Music — MASTER NEBULA</title>
+<style>
+  :root {
+    --bg: #050811;
+    --panel: #0c1222;
+    --border: #1e2a45;
+    --text: #eef4ff;
+    --muted: #8ea0c2;
+    --cyan: #38e8ff;
+    --gold: #ffcb57;
+    --rose: #ff5c8a;
+    --green: #42f59b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .app {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    height: 100vh;
+    width: 100vw;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 22px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .brand h1 {
+    font-size: 20px;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    color: var(--cyan);
+  }
+  .brand span {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+  .top-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  button {
+    background: #131c33;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.05s;
+  }
+  button:hover { background: #1a2747; border-color: #355084; }
+  button:active { transform: scale(0.98); }
+  button.active {
+    background: rgba(56, 232, 255, 0.16);
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+  button.gold.active {
+    background: rgba(255, 203, 87, 0.18);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  button.sound-on {
+    background: rgba(66, 245, 155, 0.16);
+    border-color: var(--green);
+    color: var(--green);
+  }
+  button.blind-on {
+    background: rgba(255, 92, 138, 0.2);
+    border-color: var(--rose);
+    color: var(--rose);
+  }
+
+  .stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: radial-gradient(circle at center, #0b1428 0%, #050811 72%);
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .hud-title {
+    position: absolute;
+    top: 22px;
+    left: 28px;
+    pointer-events: none;
+  }
+  .hud-title .big {
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: #ffffff;
+    text-shadow: 0 0 22px rgba(56, 232, 255, 0.35);
+  }
+  .hud-title .sub {
+    margin-top: 4px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--gold);
+    letter-spacing: 0.04em;
+  }
+  .hud-badge {
+    position: absolute;
+    top: 22px;
+    right: 28px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    border: 1px solid var(--border);
+    background: rgba(12, 18, 34, 0.85);
+    color: var(--cyan);
+    pointer-events: none;
+  }
+  .hud-badge.blind {
+    border-color: var(--rose);
+    color: var(--rose);
+  }
+  .reveal-bar {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    gap: 10px;
+    align-items: center;
+    background: rgba(12, 18, 34, 0.92);
+    border: 1px solid var(--rose);
+    padding: 10px 16px;
+    border-radius: 12px;
+  }
+  .reveal-bar.show { display: flex; flex-wrap: wrap; justify-content: center; max-width: 96vw; }
+  body.blind-unrevealed header, body.blind-unrevealed footer,
+  body.blind-unrevealed .hud-title, body.blind-unrevealed .hud-badge { display: none !important; }
+  body.blind-unrevealed .app { grid-template-rows: 1fr; }
+  #guessInput { font-size: 20px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: #131c33; color: var(--text); width: min(420px, 80vw); }
+  .logbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; color: var(--muted); }
+  #logView { white-space: pre-wrap; font-size: 13px; color: var(--muted); max-height: 110px; overflow: auto; }
+
+  .back-link {
+    font-size: 13px;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .back-link:hover { color: var(--cyan); }
+  footer {
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    padding: 12px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .presets.hidden-labels button .ratio-tag { display: none; }
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <a class="back-link" href="../">← Master Nebula</a>
+      <h1>GEOMETRY OF MUSIC</h1>
+      <span>MASTER NEBULA • LIVE VISION TEST</span>
+    </div>
+    <div class="top-controls">
+      <button id="viewLissajous" class="active" title="Lissajous interval figure">Lissajous</button>
+      <button id="viewPolar" title="Circular harmonic mandala">Polar Mandala</button>
+      <button id="viewWave" title="Phase-locked waveform">Waveform</button>
+      <button id="btnFreq" class="gold active" title="Toggle base frequency">432 Hz</button>
+      <button id="btnAudio" title="Play or mute live tone">Audio: OFF</button>
+      <button id="btnFreeze" title="Pause motion for a still frame">Freeze</button>
+      <button id="btnBlind" title="Hide names and ratios for a blind test (B)">Blind Test: OFF</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <canvas id="canvas"></canvas>
+    <div class="hud-title">
+      <div class="big" id="hudMain">Single Note (Unison)</div>
+      <div class="sub" id="hudSub">Ratio 1 : 1 • 432.0 Hz</div>
+    </div>
+    <div class="hud-badge" id="hudMode">LISSAJOUS</div>
+    <div class="reveal-bar" id="revealBar">
+      <input id="guessInput" type="text" placeholder="Emma said / guess (no answer shown)" autocomplete="off" />
+      <button id="btnSaveGuess">Save</button>
+      <button id="btnNextBlind">Next</button>
+      <button id="btnReveal" class="gold active">Reveal</button>
+      <button id="btnBlindFreeze">Unfreeze</button>
+      <button id="btnBlindView">View</button>
+      <button id="btnMarkCorrect" style="display:none">Correct</button>
+      <button id="btnMarkWrong" style="display:none">Incorrect</button>
+    </div>
+  </main>
+
+  <footer>
+    <div class="presets" id="presetBar"></div>
+    <div class="logbar">
+      <strong>Blind log:</strong> <span id="logCount">0 entries</span>
+      <button id="btnExportLog">Export log</button>
+      <button id="btnCopyLog">Copy log</button>
+    </div>
+    <div id="logView"></div>
+    <div class="hint">
+      <span>Keys: <strong>1–9</strong> switch preset • <strong>Space</strong> audio on/off • <strong>F</strong> freeze • <strong>B</strong> blind test • <strong>R</strong> reveal</span>
+      <span>Tip: Turn on <strong>Blind Test</strong> before sharing so Emma judges the geometry with zero text clues.</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const PRESETS = [
+    { id: "unison",   name: "Single Note (Unison)", ratioLabel: "1 : 1",        ratios: [1],               color: "#38e8ff", note: "Pure fundamental tone" },
+    { id: "octave",   name: "Octave",               ratioLabel: "2 : 1",        ratios: [1, 2],            color: "#38e8ff", note: "Clean figure-eight lock" },
+    { id: "fifth",    name: "Perfect Fifth",        ratioLabel: "3 : 2",        ratios: [1, 1.5],          color: "#42f59b", note: "Strongest harmonic knot" },
+    { id: "fourth",   name: "Perfect Fourth",       ratioLabel: "4 : 3",        ratios: [1, 4/3],          color: "#42f59b", note: "Tight 4:3 weave" },
+    { id: "maj3",     name: "Major Third",          ratioLabel: "5 : 4",        ratios: [1, 1.25],         color: "#ffcb57", note: "Warm bright symmetry" },
+    { id: "majTriad", name: "Major Triad",          ratioLabel: "4 : 5 : 6",    ratios: [1, 1.25, 1.5],    color: "#ffcb57", note: "Consonant 3-note star" },
+    { id: "minTriad", name: "Minor Triad",          ratioLabel: "10 : 12 : 15", ratios: [1, 1.2, 1.5],     color: "#a78bfa", note: "Darker 3-note weave" },
+    { id: "tritone",  name: "Dissonant Tritone",    ratioLabel: "45 : 32",      ratios: [1, 45/32],        color: "#ff5c8a", note: "Tangled unstable ratio" },
+    { id: "min2",     name: "Minor Second Clash",   ratioLabel: "16 : 15",      ratios: [1, 16/15],        color: "#ff5c8a", note: "Tight beating clash" }
+  ];
+
+  let currentIndex = 0;
+  let viewMode = "lissajous"; // lissajous | polar | wave
+  let baseFreq = 432;
+  let frozen = false;
+  let blindMode = false;
+  let blindRevealed = false;
+  let blindCounter = 0;
+  let blindOrder = [];
+  let blindPos = 0;
+  const CANONICAL_PHASE = 0.6;
+  let phase = 0;
+  const guessLog = [];
+  let pendingEntry = null;
+  let lastTime = performance.now();
+
+  // Audio state
+  let audioCtx = null;
+  let masterGain = null;
+  let oscNodes = [];
+  let audioOn = false;
+
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+  const hudMain = document.getElementById("hudMain");
+  const hudSub = document.getElementById("hudSub");
+  const hudMode = document.getElementById("hudMode");
+  const presetBar = document.getElementById("presetBar");
+  const revealBar = document.getElementById("revealBar");
+
+  const btnLissajous = document.getElementById("viewLissajous");
+  const btnPolar = document.getElementById("viewPolar");
+  const btnWave = document.getElementById("viewWave");
+  const btnFreq = document.getElementById("btnFreq");
+  const btnAudio = document.getElementById("btnAudio");
+  const btnFreeze = document.getElementById("btnFreeze");
+  const btnBlind = document.getElementById("btnBlind");
+  const btnNextBlind = document.getElementById("btnNextBlind");
+  const btnReveal = document.getElementById("btnReveal");
+  const guessInput = document.getElementById("guessInput");
+  const btnSaveGuess = document.getElementById("btnSaveGuess");
+  const btnBlindFreeze = document.getElementById("btnBlindFreeze");
+  const btnBlindView = document.getElementById("btnBlindView");
+  const btnMarkCorrect = document.getElementById("btnMarkCorrect");
+  const btnMarkWrong = document.getElementById("btnMarkWrong");
+  const logCount = document.getElementById("logCount");
+  const logView = document.getElementById("logView");
+
+  function shuffledIndices() {
+    const a = PRESETS.map((_, i) => i);
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  const GUESS_ALIASES = {
+    unison: ["unison","single","one note","1:1"], octave: ["octave","2:1"],
+    fifth: ["fifth","perfect fifth","3:2"], fourth: ["fourth","perfect fourth","4:3"],
+    maj3: ["major third","maj3","5:4"], majTriad: ["major triad","major chord","4:5:6"],
+    minTriad: ["minor triad","minor chord","10:12:15"],
+    tritone: ["tritone","45:32"], min2: ["minor second","min2","16:15","clash"]
+  };
+  function scoreGuess(text, presetId) {
+    const t = " " + String(text || "").toLowerCase().replace(/\s+/g, " ").trim() + " ";
+    if (t.trim().length < 2) return null;
+    for (const [id, aliases] of Object.entries(GUESS_ALIASES)) {
+      if (aliases.some(a => t.includes(a))) return id === presetId;
+    }
+    return null; // free description: Jay marks Correct/Incorrect after reveal
+  }
+  function renderLog() {
+    logCount.textContent = guessLog.length + (guessLog.length === 1 ? " entry" : " entries");
+    logView.textContent = guessLog.map(e =>
+      `#${e.blindNumber} ${e.timestamp} ${e.presetId} view=${e.view} guess="${e.guess}" ` +
+      `correct=${e.correct === null ? "unmarked" : e.correct}`).join("\n");
+  }
+  function startBlindPresentation(idx) {
+    currentIndex = idx;
+    blindRevealed = false;
+    blindCounter++;
+    phase = CANONICAL_PHASE;
+    guessInput.value = "";
+    guessInput.placeholder = "Emma said / guess (no answer shown)";
+    pendingEntry = { blindNumber: blindCounter, timestamp: new Date().toISOString(),
+      presetId: PRESETS[idx].id, view: viewMode, baseFreq,
+      description: "", guess: "", correct: null, revealedAt: null };
+    guessLog.push(pendingEntry);
+    renderLog();
+    buildPresetButtons(); updateHUD();
+    if (audioOn) rebuildOscillators();
+  }
+  function saveGuess() {
+    if (!pendingEntry || blindRevealed) return;
+    pendingEntry.guess = guessInput.value.trim();
+    pendingEntry.description = pendingEntry.guess;
+    pendingEntry.view = viewMode;
+    guessInput.value = "";
+    guessInput.placeholder = "Saved. Reveal when ready.";
+    renderLog();
+  }
+  function revealBlind() {
+    if (!blindMode) return;
+    if (!blindRevealed && pendingEntry && !pendingEntry.guess && guessInput.value.trim()) saveGuess();
+    blindRevealed = !blindRevealed;
+    if (blindRevealed && pendingEntry) {
+      pendingEntry.revealedAt = new Date().toISOString();
+      const auto = scoreGuess(pendingEntry.guess, pendingEntry.presetId);
+      if (auto !== null) pendingEntry.correct = auto;
+      renderLog();
+    }
+    updateHUD();
+  }
+
+  function buildPresetButtons() {
+    presetBar.innerHTML = "";
+    const order = blindMode && blindOrder.length ? blindOrder : PRESETS.map((_, i) => i);
+    order.forEach((idx, pos) => {
+      const p = PRESETS[idx];
+      const btn = document.createElement("button");
+      btn.dataset.idx = idx;
+      if (blindMode) {
+        btn.textContent = `Shape ${pos + 1}`;
+      } else {
+        btn.innerHTML = `${idx + 1}. ${p.name} <span class="ratio-tag" style="opacity:0.65;font-weight:500;">(${p.ratioLabel})</span>`;
+      }
+      if (idx === currentIndex) btn.classList.add("active");
+      btn.addEventListener("click", () => selectPreset(idx));
+      presetBar.appendChild(btn);
+    });
+  }
+
+  function updateHUD() {
+    const p = PRESETS[currentIndex];
+    const modeNames = { lissajous: "LISSAJOUS", polar: "POLAR MANDALA", wave: "WAVEFORM" };
+    if (blindMode && !blindRevealed) {
+      hudMain.textContent = `BLIND TEST #${blindCounter}`;
+      hudSub.textContent = "No labels — judge the geometry by sight";
+      hudMode.textContent = `BLIND • ${modeNames[viewMode]}`;
+      hudMode.classList.add("blind");
+    } else {
+      hudMain.textContent = p.name;
+      const freqs = p.ratios.map(r => (baseFreq * r).toFixed(1) + " Hz").join(" + ");
+      hudSub.textContent = `Ratio ${p.ratioLabel}  •  ${freqs}`;
+      hudMode.textContent = modeNames[viewMode];
+      hudMode.classList.remove("blind");
+    }
+    revealBar.classList.toggle("show", blindMode);
+    document.body.classList.toggle("blind-unrevealed", blindMode && !blindRevealed);
+    btnReveal.textContent = blindRevealed ? "Hide" : "Reveal";
+    btnBlindFreeze.textContent = frozen ? "Unfreeze" : "Freeze";
+    const showMark = blindMode && blindRevealed;
+    btnMarkCorrect.style.display = showMark ? "" : "none";
+    btnMarkWrong.style.display = showMark ? "" : "none";
+    guessInput.style.display = blindMode && !blindRevealed ? "" : "none";
+    btnSaveGuess.style.display = blindMode && !blindRevealed ? "" : "none";
+  }
+
+  function selectPreset(idx) {
+    if (blindMode) return; // blind order is shuffled; no direct selection
+    currentIndex = idx;
+    buildPresetButtons();
+    updateHUD();
+    if (audioOn) rebuildOscillators();
+  }
+
+  function setView(mode) {
+    viewMode = mode;
+    btnLissajous.classList.toggle("active", mode === "lissajous");
+    btnPolar.classList.toggle("active", mode === "polar");
+    btnWave.classList.toggle("active", mode === "wave");
+    updateHUD();
+  }
+
+  function stopOscillators() {
+    oscNodes.forEach(o => {
+      try { o.stop(); o.disconnect(); } catch (_) {}
+    });
+    oscNodes = [];
+  }
+
+  function rebuildOscillators() {
+    stopOscillators();
+    if (!audioCtx || !audioOn) return;
+    const p = PRESETS[currentIndex];
+    const perGain = 0.22 / Math.sqrt(p.ratios.length);
+    p.ratios.forEach(r => {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(baseFreq * r, audioCtx.currentTime);
+      g.gain.setValueAtTime(perGain, audioCtx.currentTime);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start();
+      oscNodes.push(osc);
+    });
+  }
+
+  function toggleAudio() {
+    if (!audioCtx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioCtx();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(0.85, audioCtx.currentTime);
+      masterGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    audioOn = !audioOn;
+    if (audioOn) {
+      rebuildOscillators();
+      btnAudio.textContent = "Audio: ON";
+      btnAudio.classList.add("sound-on");
+    } else {
+      stopOscillators();
+      btnAudio.textContent = "Audio: OFF";
+      btnAudio.classList.remove("sound-on");
+    }
+  }
+
+  function toggleFreq() {
+    baseFreq = baseFreq === 432 ? 440 : 432;
+    btnFreq.textContent = `${baseFreq} Hz`;
+    updateHUD();
+    if (audioOn) rebuildOscillators();
+  }
+
+  function setFrozen(v) {
+    frozen = v;
+    btnFreeze.classList.toggle("active", frozen);
+    btnFreeze.textContent = frozen ? "Frozen" : "Freeze";
+    btnBlindFreeze.textContent = frozen ? "Unfreeze" : "Freeze";
+  }
+  function toggleFreeze() { setFrozen(!frozen); }
+
+  function toggleBlind() {
+    blindMode = !blindMode;
+    blindRevealed = false;
+    btnBlind.classList.toggle("blind-on", blindMode);
+    btnBlind.textContent = blindMode ? "Blind Test: ON" : "Blind Test: OFF";
+    if (blindMode) {
+      if (audioOn) toggleAudio(); // Emma judges sight only; no audio cue
+      setFrozen(true);            // still frame, not a morphing blur
+      blindOrder = shuffledIndices();
+      blindPos = 0;
+      startBlindPresentation(blindOrder[blindPos]);
+    } else {
+      pendingEntry = null;
+      buildPresetButtons();
+      updateHUD();
+      renderLog();
+    }
+  }
+
+  function nextRandomBlind() {
+    if (!blindMode) return;
+    blindPos++;
+    if (blindPos >= blindOrder.length) {
+      const last = blindOrder[blindOrder.length - 1];
+      blindOrder = shuffledIndices();
+      if (blindOrder[0] === last) [blindOrder[0], blindOrder[1]] = [blindOrder[1], blindOrder[0]];
+      blindPos = 0;
+    }
+    setFrozen(true);
+    startBlindPresentation(blindOrder[blindPos]);
+  }
+
+  btnLissajous.addEventListener("click", () => setView("lissajous"));
+  btnPolar.addEventListener("click", () => setView("polar"));
+  btnWave.addEventListener("click", () => setView("wave"));
+  btnFreq.addEventListener("click", toggleFreq);
+  btnAudio.addEventListener("click", toggleAudio);
+  btnFreeze.addEventListener("click", toggleFreeze);
+  btnBlind.addEventListener("click", toggleBlind);
+  btnNextBlind.addEventListener("click", nextRandomBlind);
+  btnReveal.addEventListener("click", revealBlind);
+  btnSaveGuess.addEventListener("click", saveGuess);
+  guessInput.addEventListener("keydown", (e) => { if (e.key === "Enter") saveGuess(); });
+  btnBlindFreeze.addEventListener("click", toggleFreeze);
+  btnBlindView.addEventListener("click", () => {
+    const modes = ["lissajous", "polar", "wave"];
+    setView(modes[(modes.indexOf(viewMode) + 1) % modes.length]);
+    if (pendingEntry && !blindRevealed) pendingEntry.view = viewMode;
+  });
+  btnMarkCorrect.addEventListener("click", () => { if (pendingEntry) { pendingEntry.correct = true; renderLog(); } });
+  btnMarkWrong.addEventListener("click", () => { if (pendingEntry) { pendingEntry.correct = false; renderLog(); } });
+  document.getElementById("btnExportLog").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(guessLog, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "emma-geometry-blind-log.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  document.getElementById("btnCopyLog").addEventListener("click", async () => {
+    const text = JSON.stringify(guessLog, null, 2);
+    try { await navigator.clipboard.writeText(text); }
+    catch (_) { window.prompt("Copy the blind log:", text); }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+    if (!blindMode && e.key >= "1" && e.key <= String(PRESETS.length)) {
+      selectPreset(Number(e.key) - 1);
+    } else if (e.code === "Space") {
+      e.preventDefault();
+      toggleAudio();
+    } else if (e.key === "f" || e.key === "F") {
+      toggleFreeze();
+    } else if (e.key === "b" || e.key === "B") {
+      toggleBlind();
+    } else if ((e.key === "r" || e.key === "R") && blindMode) {
+      revealBlind();
+    } else if ((e.key === "n" || e.key === "N") && blindMode) {
+      nextRandomBlind();
+    }
+  });
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.floor(rect.width * dpr);
+    canvas.height = Math.floor(rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+
+  function drawGrid(w, h) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(56, 232, 255, 0.08)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
+    ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+    ctx.stroke();
+
+    const r = Math.min(w, h) * 0.36;
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function render(now) {
+    const dt = (now - lastTime) / 1000;
+    lastTime = now;
+    if (!frozen) phase += dt * 0.45;
+
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+    drawGrid(w, h);
+
+    const p = PRESETS[currentIndex];
+    const strokeColor = blindMode && !blindRevealed ? "#38e8ff" : p.color;
+    const cx = w / 2;
+    const cy = h / 2;
+    const R = Math.min(w, h) * 0.36;
+
+    ctx.save();
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 3.2;
+    ctx.shadowColor = strokeColor;
+    ctx.shadowBlur = 16;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.beginPath();
+
+    if (viewMode === "lissajous") {
+      // X = fundamental (1), Y = upper interval(s) averaged
+      const steps = 3200;
+      const cycles = 8; // same for every preset: density must not leak class
+      const tMax = Math.PI * 2 * cycles;
+      const uppers = p.ratios.length > 1 ? p.ratios.slice(1) : [1];
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * tMax;
+        const xVal = Math.sin(t + phase);
+        let yVal = 0;
+        for (let k = 0; k < uppers.length; k++) {
+          yVal += Math.sin(uppers[k] * t + phase * 1.3 + Math.PI / 2);
+        }
+        yVal /= uppers.length;
+        const x = cx + xVal * R;
+        const y = cy + yVal * R;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+    } else if (viewMode === "polar") {
+      // Circular harmonic mandala: radius modulated by sum of chord ratios
+      const steps = 3600;
+      const cycles = 6; // same for every preset: density must not leak class
+      const tMax = Math.PI * 2 * cycles;
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * tMax;
+        let mod = 0;
+        for (let k = 0; k < p.ratios.length; k++) {
+          mod += Math.cos(p.ratios[k] * t * 3 + phase * (k + 1) * 0.4);
+        }
+        mod /= p.ratios.length;
+        const rad = R * (0.64 + 0.34 * mod);
+        const x = cx + rad * Math.cos(t);
+        const y = cy + rad * Math.sin(t);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+    } else {
+      // Phase-locked waveform
+      const steps = 1600;
+      const span = w * 0.84;
+      const left = (w - span) / 2;
+      const amp = h * 0.30;
+      const cycles = 6;
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const t = u * Math.PI * 2 * cycles;
+        let val = 0;
+        for (let k = 0; k < p.ratios.length; k++) {
+          val += Math.sin(p.ratios[k] * t + phase * 3);
+        }
+        val /= p.ratios.length;
+        const x = left + u * span;
+        const y = cy - val * amp;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+    }
+
+    ctx.stroke();
+    ctx.restore();
+    requestAnimationFrame(render);
+  }
+
+  resize();
+  renderLog();
+  buildPresetButtons();
+  updateHUD();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
