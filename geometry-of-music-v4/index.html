@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Geometry of Music v4 — Super Trainer for Emma &amp; Nora — MASTER NEBULA</title>
+<style>
+  :root {
+    --bg: #050811;
+    --panel: #0c1222;
+    --border: #1e2a45;
+    --text: #eef4ff;
+    --muted: #8ea0c2;
+    --cyan: #38e8ff;
+    --gold: #ffcb57;
+    --rose: #ff5c8a;
+    --green: #42f59b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .app {
+    display: grid;
+    grid-template-rows: auto 1fr auto auto;
+    height: 100vh;
+    width: 100vw;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .brand h1 {
+    font-size: 20px;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    color: var(--cyan);
+    white-space: nowrap;
+  }
+  .brand .ver {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--gold);
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+  .brand span.tag {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  .top-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  button {
+    background: #131c33;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.05s;
+  }
+  button:hover { background: #1a2747; border-color: #355084; }
+  button:active { transform: scale(0.98); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.active {
+    background: rgba(56, 232, 255, 0.16);
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+  button.gold.active {
+    background: rgba(255, 203, 87, 0.18);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  button.sound-on {
+    background: rgba(66, 245, 155, 0.16);
+    border-color: var(--green);
+    color: var(--green);
+  }
+  button.blind-on {
+    background: rgba(255, 92, 138, 0.2);
+    border-color: var(--rose);
+    color: var(--rose);
+  }
+  button.train-on {
+    background: rgba(255, 203, 87, 0.2);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .seg {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 2px 6px 2px 8px;
+    background: rgba(5, 8, 17, 0.5);
+  }
+  .seg .seg-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .seg button { padding: 5px 9px; font-size: 13px; border-color: transparent; background: transparent; }
+
+  .stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: radial-gradient(circle at center, #0b1428 0%, #050811 72%);
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .hud-title {
+    position: absolute;
+    top: 18px;
+    left: 24px;
+    pointer-events: none;
+    max-width: 70%;
+  }
+  .hud-title .big {
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: #ffffff;
+    text-shadow: 0 0 22px rgba(56, 232, 255, 0.35);
+  }
+  .hud-title .sub {
+    margin-top: 4px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--gold);
+    letter-spacing: 0.04em;
+  }
+  .hud-badge {
+    position: absolute;
+    top: 18px;
+    right: 24px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    border: 1px solid var(--border);
+    background: rgba(12, 18, 34, 0.85);
+    color: var(--cyan);
+    pointer-events: none;
+  }
+  .hud-badge.blind {
+    border-color: var(--rose);
+    color: var(--rose);
+  }
+  .reveal-bar {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    gap: 10px;
+    align-items: center;
+    background: rgba(12, 18, 34, 0.92);
+    border: 1px solid var(--rose);
+    padding: 10px 16px;
+    border-radius: 12px;
+  }
+  .reveal-bar.show { display: flex; flex-wrap: wrap; justify-content: center; max-width: 96vw; }
+
+  /* Guided Training card: huge, high-contrast, built for a live vision feed */
+  /* train banner sits in normal flow (row 3) so it never covers the shape */
+  .train-banner {
+    display: none;
+    margin: 10px 16px;
+    align-items: center;
+    gap: 18px;
+    padding: 14px 22px;
+    border-radius: 16px;
+    border: 3px solid var(--gold);
+    background: rgba(3, 6, 14, 0.94);
+    box-shadow: 0 0 34px rgba(255, 203, 87, 0.25);
+  }
+  body.training:not(.blind) .train-banner { display: flex; }
+  .train-banner .lesson {
+    flex: 1;
+    min-width: 0;
+  }
+  .train-banner .lesson-count {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: var(--cyan);
+  }
+  .train-banner .lesson-name {
+    font-size: clamp(30px, 4.2vw, 58px);
+    line-height: 1.05;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: 0.01em;
+  }
+  .train-banner .lesson-ratio {
+    color: var(--gold);
+    font-weight: 900;
+  }
+  .train-banner .lesson-cue {
+    margin-top: 4px;
+    font-size: clamp(18px, 2vw, 28px);
+    font-weight: 700;
+    color: var(--green);
+  }
+  .train-banner .lesson-nav { display: flex; gap: 8px; flex-shrink: 0; }
+  .train-banner .lesson-nav button { font-size: 18px; padding: 12px 18px; }
+
+  /* Zero-leak blind mode */
+  body.blind header, body.blind footer, body.blind .train-banner { display: none !important; }
+  body.blind-unrevealed .hud-title, body.blind-unrevealed .hud-badge { display: none !important; }
+  body.blind .app { grid-template-rows: 1fr; }
+
+  #guessInput { font-size: 20px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: #131c33; color: var(--text); width: min(420px, 80vw); }
+  .logbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; color: var(--muted); }
+  #scoreSummary { color: var(--gold); font-weight: 700; }
+  #logView { white-space: pre-wrap; font-size: 13px; color: var(--muted); max-height: 96px; overflow: auto; }
+
+  .back-link {
+    font-size: 13px;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .back-link:hover { color: var(--cyan); }
+  footer {
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    padding: 10px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .presets.hidden-labels button .ratio-tag { display: none; }
+  .explore {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .explore .group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px 8px;
+  }
+  .explore input[type="number"] {
+    width: 54px;
+    font-size: 15px;
+    padding: 5px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #131c33;
+    color: var(--text);
+  }
+  #fileStatus { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cyan); }
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  @media (max-height: 820px) {
+    .hud-title .big { font-size: 28px; }
+    .hud-title .sub { font-size: 16px; }
+    #logView { max-height: 64px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <a class="back-link" href="../">← Master Nebula</a>
+      <h1>GEOMETRY OF MUSIC</h1>
+      <span class="ver">v4 SUPER TRAINER</span>
+      <span class="tag">MASTER NEBULA • EMMA &amp; NORA • LIVE VISION TEST</span>
+    </div>
+    <div class="top-controls">
+      <button id="viewLissajous" class="active" title="Lissajous interval figure">Lissajous</button>
+      <button id="viewPolar" title="Circular harmonic mandala">Polar Mandala</button>
+      <button id="viewHarmonograph" title="Damped pendulum harmonograph">Harmonograph</button>
+      <button id="viewWave" title="Phase-locked waveform">Waveform</button>
+      <button id="btnFreq" class="gold active" title="Toggle base frequency">432 Hz</button>
+      <button id="btnTemper" class="gold active" title="Just Intonation vs 12-tone Equal Temperament (T)">JI</button>
+      <button id="btnAudio" title="Play or mute live tone">Audio: OFF</button>
+      <button id="btnFreeze" title="Pause motion for a still frame">Freeze</button>
+      <button id="btnTrain" title="Big-print guided lessons (G)">Train: OFF</button>
+      <div class="seg" title="Who is taking the blind test">
+        <span class="seg-label">Subject</span>
+        <button id="subjEmma" class="active">Emma</button>
+        <button id="subjNora">Nora</button>
+        <button id="subjOther">Other</button>
+      </div>
+      <button id="btnBlind" title="Hide names and ratios for a blind test (B)">Blind Test: OFF</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <canvas id="canvas"></canvas>
+    <div class="hud-title">
+      <div class="big" id="hudMain">Single Note (Unison)</div>
+      <div class="sub" id="hudSub">Ratio 1 : 1 • 432.0 Hz</div>
+    </div>
+    <div class="hud-badge" id="hudMode">LISSAJOUS</div>
+    <div class="reveal-bar" id="revealBar">
+      <input id="guessInput" type="text" placeholder="Emma said / guess (no answer shown)" autocomplete="off" />
+      <button id="btnSaveGuess">Save</button>
+      <button id="btnNextBlind">Next</button>
+      <button id="btnReveal" class="gold active">Reveal</button>
+      <button id="btnBlindFreeze">Unfreeze</button>
+      <button id="btnBlindView">View</button>
+      <button id="btnMarkCorrect" style="display:none">Correct</button>
+      <button id="btnMarkWrong" style="display:none">Incorrect</button>
+      <button id="btnExitBlind">Exit blind</button>
+    </div>
+  </main>
+
+  <div class="train-banner" id="trainBanner">
+    <div class="lesson">
+      <div class="lesson-count" id="trainCount">LESSON 1 OF 9</div>
+      <div class="lesson-name"><span id="trainName">Single Note (Unison)</span> <span class="lesson-ratio" id="trainRatio">1 : 1</span></div>
+      <div class="lesson-cue" id="trainCue">Single Note 1:1 — Simplest shape of all: one clean loop, no crossings</div>
+    </div>
+    <div class="lesson-nav">
+      <button id="btnPrevLesson" title="Previous lesson">◀ Prev</button>
+      <button id="btnNextLesson" class="gold active" title="Next lesson (N)">Next Lesson ▶</button>
+    </div>
+  </div>
+  <footer>
+    <div class="presets" id="presetBar"></div>
+    <div class="explore" id="exploreBar">
+      <div class="group">
+        <span>Audio file:</span>
+        <button id="btnLoadFile" title="Load a WAV or MP3 to draw live">Load WAV/MP3</button>
+        <input id="fileInput" type="file" accept="audio/*" style="display:none" />
+        <button id="btnFilePlay" disabled>Play file</button>
+        <button id="btnFileStop" disabled>Back to presets</button>
+        <span id="fileStatus">none loaded</span>
+      </div>
+      <div class="group">
+        <span>Custom</span>
+        <input id="customA" type="number" min="1" max="16" step="1" value="3" aria-label="Custom ratio a" />
+        <span>:</span>
+        <input id="customB" type="number" min="1" max="16" step="1" value="2" aria-label="Custom ratio b" />
+        <button id="btnCustom">Show a : b</button>
+      </div>
+    </div>
+    <div class="logbar">
+      <strong>Blind log:</strong> <span id="logCount">0 entries</span>
+      <span id="scoreSummary"></span>
+      <button id="btnExportLog">Export JSON</button>
+      <button id="btnExportTxt">Export TXT</button>
+      <button id="btnCopyLog">Copy log</button>
+      <button id="btnClearLog">Clear log</button>
+    </div>
+    <div id="logView"></div>
+    <div class="hint">
+      <span>Keys: <strong>1–9</strong> preset • <strong>Space</strong> audio on/off • <strong>F</strong> freeze • <strong>B</strong> blind test • <strong>R</strong> reveal • <strong>N</strong> next • <strong>G</strong> train • <strong>T</strong> JI / 12-TET</span>
+      <span>Tip: Pick the subject, turn Blind ON before sharing. Cold round: Save → Next, never Reveal. Stop sharing before Exit blind — the log appears.</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const tet = (s) => Math.pow(2, s / 12);
+  const PRESETS = [
+    { id: "unison",   name: "Single Note (Unison)", ratioLabel: "1 : 1",        ratios: [1],            tetSemis: [0],       color: "#38e8ff", note: "Pure fundamental tone",
+      cue: "Single Note 1:1 — Simplest shape of all: one clean loop, no crossings" },
+    { id: "octave",   name: "Octave",               ratioLabel: "2 : 1",        ratios: [1, 2],         tetSemis: [0, 12],   color: "#38e8ff", note: "Clean figure-eight lock",
+      cue: "Octave 2:1 — Clean figure-eight, two symmetric loops" },
+    { id: "fifth",    name: "Perfect Fifth",        ratioLabel: "3 : 2",        ratios: [1, 1.5],       tetSemis: [0, 7],    color: "#42f59b", note: "Strongest harmonic knot",
+      cue: "Perfect Fifth 3:2 — Tight three-lobed knot, strong stable crossings" },
+    { id: "fourth",   name: "Perfect Fourth",       ratioLabel: "4 : 3",        ratios: [1, 4/3],       tetSemis: [0, 5],    color: "#42f59b", note: "Tight 4:3 weave",
+      cue: "Perfect Fourth 4:3 — Open four-by-three weave, more crossings than the fifth" },
+    { id: "maj3",     name: "Major Third",          ratioLabel: "5 : 4",        ratios: [1, 1.25],      tetSemis: [0, 4],    color: "#ffcb57", note: "Warm bright symmetry",
+      cue: "Major Third 5:4 — Warm symmetric bow, crossings gathered in the middle" },
+    { id: "majTriad", name: "Major Triad",          ratioLabel: "4 : 5 : 6",    ratios: [1, 1.25, 1.5], tetSemis: [0, 4, 7], color: "#ffcb57", note: "Consonant 3-note star",
+      cue: "Major Triad 4:5:6 — Consonant three-note star, balanced and open" },
+    { id: "minTriad", name: "Minor Triad",          ratioLabel: "10 : 12 : 15", ratios: [1, 1.2, 1.5],  tetSemis: [0, 3, 7], color: "#a78bfa", note: "Darker 3-note weave",
+      cue: "Minor Triad 10:12:15 — Darker, busier three-note weave than the major" },
+    { id: "tritone",  name: "Dissonant Tritone",    ratioLabel: "45 : 32",      ratios: [1, 45/32],     tetSemis: [0, 6],    color: "#ff5c8a", note: "Tangled unstable ratio",
+      cue: "Tritone 45:32 — Dense tangled grid, unstable crossings" },
+    { id: "min2",     name: "Minor Second Clash",   ratioLabel: "16 : 15",      ratios: [1, 16/15],     tetSemis: [0, 1],    color: "#ff5c8a", note: "Tight beating clash",
+      cue: "Minor Second 16:15 — Tightest clash: a rounded woven wall of lines" }
+  ];
+  PRESETS.forEach(p => { p.tetRatios = p.tetSemis.map(tet); });
+
+  // Standardized drawing budgets: identical for ALL presets (and every source) in every view,
+  // so line density / step budget never leaks consonant vs. dissonant.
+  const DRAW = {
+    lissajous:    { steps: 3200, cycles: 8 },
+    polar:        { steps: 3600, cycles: 6 },
+    harmonograph: { steps: 6000, cycles: 8, damping: 0.012 },
+    wave:         { steps: 1600, cycles: 6 }
+  };
+  const VIEWS = ["lissajous", "polar", "harmonograph", "wave"];
+  const MODE_NAMES = { lissajous: "LISSAJOUS", polar: "POLAR MANDALA", harmonograph: "HARMONOGRAPH", wave: "WAVEFORM" };
+  const LOG_KEY = "gom_v4_blind_log";
+  const SUBJECTS = ["Emma", "Nora", "Other"];
+
+  let currentIndex = 0;
+  let viewMode = "lissajous"; // lissajous | polar | harmonograph | wave
+  let baseFreq = 432;
+  let temperament = "JI"; // JI | 12-TET
+  let subject = "Emma";
+  let frozen = false;
+  let blindMode = false;
+  let blindRevealed = false;
+  let blindCounter = 0;
+  let blindOrder = [];
+  let blindPos = 0;
+  let training = false;
+  let sourceMode = "preset"; // preset | custom | file  (blind mode always forces "preset")
+  let customA = 3, customB = 2;
+  const CANONICAL_PHASE = 0.6;
+  let phase = 0;
+  let guessLog = [];
+  let pendingEntry = null;
+  let lastTime = performance.now();
+
+  // Audio state
+  let audioCtx = null;
+  let masterGain = null;
+  let oscNodes = [];
+  let audioOn = false;
+
+  // Audio-file state
+  let fileBuffer = null;
+  let fileName = "";
+  let fileSource = null;
+  let filePlaying = false;
+  let fileOffset = 0;
+  let fileStartedAt = 0;
+  let splitter = null, analyserL = null, analyserR = null;
+  let bufL = null, bufR = null;
+  let frozenL = null, frozenR = null;
+
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("canvas");
+  const ctx = canvas.getContext("2d");
+  const hudMain = $("hudMain");
+  const hudSub = $("hudSub");
+  const hudMode = $("hudMode");
+  const presetBar = $("presetBar");
+  const revealBar = $("revealBar");
+
+  const btnLissajous = $("viewLissajous");
+  const btnPolar = $("viewPolar");
+  const btnHarmonograph = $("viewHarmonograph");
+  const btnWave = $("viewWave");
+  const btnFreq = $("btnFreq");
+  const btnTemper = $("btnTemper");
+  const btnAudio = $("btnAudio");
+  const btnFreeze = $("btnFreeze");
+  const btnTrain = $("btnTrain");
+  const btnBlind = $("btnBlind");
+  const btnNextBlind = $("btnNextBlind");
+  const btnReveal = $("btnReveal");
+  const guessInput = $("guessInput");
+  const btnSaveGuess = $("btnSaveGuess");
+  const btnBlindFreeze = $("btnBlindFreeze");
+  const btnBlindView = $("btnBlindView");
+  const btnMarkCorrect = $("btnMarkCorrect");
+  const btnMarkWrong = $("btnMarkWrong");
+  const logCount = $("logCount");
+  const logView = $("logView");
+  const scoreSummary = $("scoreSummary");
+  const btnExitBlind = $("btnExitBlind");
+  const subjButtons = { Emma: $("subjEmma"), Nora: $("subjNora"), Other: $("subjOther") };
+  const trainCount = $("trainCount");
+  const trainName = $("trainName");
+  const trainRatio = $("trainRatio");
+  const trainCue = $("trainCue");
+  const btnPrevLesson = $("btnPrevLesson");
+  const btnNextLesson = $("btnNextLesson");
+  const btnLoadFile = $("btnLoadFile");
+  const fileInput = $("fileInput");
+  const btnFilePlay = $("btnFilePlay");
+  const btnFileStop = $("btnFileStop");
+  const fileStatus = $("fileStatus");
+  const customAInput = $("customA");
+  const customBInput = $("customB");
+  const btnCustom = $("btnCustom");
+
+  // ---------- storage ----------
+  function loadLog() {
+    try {
+      const raw = window.localStorage.getItem(LOG_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) { return []; }
+  }
+  function persistLog() {
+    try { window.localStorage.setItem(LOG_KEY, JSON.stringify(guessLog)); } catch (_) {}
+  }
+
+  // ---------- sources & ratios ----------
+  function presetRatios(p) {
+    return temperament === "12-TET" ? p.tetRatios : p.ratios;
+  }
+  function activeShape() {
+    if (!blindMode && sourceMode === "custom") {
+      return { ratios: [1, customB / customA], color: "#ffcb57", custom: true };
+    }
+    const p = PRESETS[currentIndex];
+    return { ratios: presetRatios(p), color: p.color, custom: false };
+  }
+  function ensureAudioCtx() {
+    if (!audioCtx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioCtx();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(0.85, audioCtx.currentTime);
+      masterGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  }
+
+  function shuffledIndices() {
+    const a = PRESETS.map((_, i) => i);
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  const GUESS_ALIASES = {
+    unison: ["unison","single","one note","1:1"], octave: ["octave","2:1"],
+    fifth: ["fifth","perfect fifth","3:2"], fourth: ["fourth","perfect fourth","4:3"],
+    maj3: ["major third","maj3","5:4"], majTriad: ["major triad","major chord","4:5:6"],
+    minTriad: ["minor triad","minor chord","10:12:15"],
+    tritone: ["tritone","45:32"], min2: ["minor second","min2","16:15","clash"]
+  };
+  function scoreGuess(text, presetId) {
+    const t = " " + String(text || "").toLowerCase().replace(/\s+/g, " ").trim() + " ";
+    if (t.trim().length < 2) return null;
+    for (const [id, aliases] of Object.entries(GUESS_ALIASES)) {
+      if (aliases.some(a => t.includes(a))) return id === presetId;
+    }
+    return null; // free description: Jay marks Correct/Incorrect after reveal
+  }
+
+  function logLine(e) {
+    return "#" + e.blindNumber + " " + e.timestamp +
+      " subject=" + (e.subject || "?") + " temperament=" + (e.temperament || "JI") +
+      " " + e.presetId + " view=" + e.view +
+      " viewsSeen=" + (Array.isArray(e.viewsSeen) ? e.viewsSeen.join("+") : "") +
+      " guess=\"" + (e.guess || "") + "\"" +
+      " correct=" + (e.correct === null || e.correct === undefined ? "unmarked" : e.correct) +
+      " status=" + (e.status || "");
+  }
+  function subjectSummary() {
+    const parts = [];
+    SUBJECTS.forEach(s => {
+      const rows = guessLog.filter(e => (e.subject || "") === s);
+      if (!rows.length) return;
+      const marked = rows.filter(e => e.correct === true || e.correct === false);
+      const right = rows.filter(e => e.correct === true).length;
+      parts.push(s + ": " + right + "/" + marked.length + (rows.length !== marked.length ? " (" + rows.length + " logged)" : ""));
+    });
+    const legacy = guessLog.filter(e => !SUBJECTS.includes(e.subject || "")).length;
+    if (legacy) parts.push(legacy + " without subject");
+    return parts.join("  •  ");
+  }
+  function renderLog() {
+    persistLog();
+    logCount.textContent = guessLog.length + (guessLog.length === 1 ? " entry" : " entries");
+    scoreSummary.textContent = subjectSummary();
+    logView.textContent = guessLog.map(logLine).join("\n");
+  }
+
+  function startBlindPresentation(idx) {
+    currentIndex = idx;
+    blindRevealed = false;
+    blindCounter++;
+    phase = CANONICAL_PHASE;
+    guessInput.value = "";
+    guessInput.placeholder = subject + " said / guess (no answer shown)";
+    pendingEntry = { blindNumber: blindCounter, timestamp: new Date().toISOString(),
+      subject, temperament, source: "preset",
+      presetId: PRESETS[idx].id, view: viewMode, viewsSeen: [viewMode], baseFreq,
+      description: "", guess: "", guessEdits: 0, correct: null, revealedAt: null,
+      status: "presented" };
+    guessLog.push(pendingEntry);
+    renderLog();
+    buildPresetButtons(); updateHUD();
+    if (audioOn) rebuildOscillators();
+  }
+  function saveGuess() {
+    if (!pendingEntry || blindRevealed) return;
+    if (pendingEntry.guess && pendingEntry.guess !== guessInput.value.trim()) pendingEntry.guessEdits++;
+    pendingEntry.guess = guessInput.value.trim();
+    pendingEntry.description = pendingEntry.guess;
+    pendingEntry.status = "saved";
+    pendingEntry.view = viewMode;
+    guessInput.value = "";
+    guessInput.placeholder = "Saved. Reveal when ready.";
+    renderLog();
+  }
+  function revealBlind() {
+    if (!blindMode || blindRevealed) return; // one-way: a revealed guess can never be edited
+    if (pendingEntry && guessInput.value.trim()) saveGuess();
+    blindRevealed = true;
+    if (pendingEntry) {
+      pendingEntry.revealedAt = new Date().toISOString();
+      pendingEntry.status = "revealed";
+      const auto = scoreGuess(pendingEntry.guess, pendingEntry.presetId);
+      if (auto !== null) pendingEntry.correct = auto;
+      renderLog();
+    }
+    updateHUD();
+  }
+  function closePendingCold() {
+    if (pendingEntry && !blindRevealed) {
+      if (guessInput.value.trim()) saveGuess();
+      pendingEntry.status = pendingEntry.guess ? "saved-unrevealed" : "skipped-unrevealed";
+    }
+  }
+
+  function buildPresetButtons() {
+    presetBar.innerHTML = "";
+    const order = blindMode && blindOrder.length ? blindOrder : PRESETS.map((_, i) => i);
+    order.forEach((idx, pos) => {
+      const p = PRESETS[idx];
+      const btn = document.createElement("button");
+      btn.dataset.idx = idx;
+      if (blindMode) {
+        btn.textContent = "Shape " + (pos + 1);
+      } else {
+        const label = temperament === "12-TET" ? p.tetSemis.join(":") + " st" : p.ratioLabel;
+        btn.innerHTML = (idx + 1) + ". " + p.name + " <span class=\"ratio-tag\" style=\"opacity:0.65;font-weight:500;\">(" + label + ")</span>";
+      }
+      if (idx === currentIndex && (blindMode || sourceMode === "preset")) btn.classList.add("active");
+      btn.addEventListener("click", () => selectPreset(idx));
+      presetBar.appendChild(btn);
+    });
+  }
+
+  function ratioText(p) {
+    if (temperament === "12-TET") return "12-TET " + p.tetSemis.join(" : ") + " semitones (JI " + p.ratioLabel + ")";
+    return "Ratio " + p.ratioLabel + " • JI";
+  }
+
+  function updateHUD() {
+    const modeName = MODE_NAMES[viewMode];
+    if (blindMode && !blindRevealed) {
+      hudMain.textContent = "BLIND TEST #" + blindCounter;
+      hudSub.textContent = "No labels — judge the geometry by sight";
+      hudMode.textContent = "BLIND • " + modeName;
+      hudMode.classList.add("blind");
+    } else if (!blindMode && sourceMode === "file") {
+      hudMain.textContent = "Audio File";
+      hudSub.textContent = (fileName || "loaded file") + " • " + (filePlaying ? "playing" : "paused") +
+        (fileBuffer ? " • " + (fileBuffer.numberOfChannels >= 2 ? "stereo L→X / R→Y" : "mono, phase-delay Y") : "");
+      hudMode.textContent = modeName;
+      hudMode.classList.remove("blind");
+    } else if (!blindMode && sourceMode === "custom") {
+      const r = customB / customA;
+      hudMain.textContent = "Custom Ratio";
+      hudSub.textContent = "Ratio " + customA + " : " + customB + "  •  " + baseFreq.toFixed(1) + " Hz + " + (baseFreq * r).toFixed(1) + " Hz";
+      hudMode.textContent = modeName;
+      hudMode.classList.remove("blind");
+    } else {
+      const p = PRESETS[currentIndex];
+      hudMain.textContent = p.name;
+      const freqs = presetRatios(p).map(r => (baseFreq * r).toFixed(1) + " Hz").join(" + ");
+      hudSub.textContent = ratioText(p) + "  •  " + freqs;
+      hudMode.textContent = modeName;
+      hudMode.classList.remove("blind");
+    }
+    revealBar.classList.toggle("show", blindMode);
+    document.body.classList.toggle("blind", blindMode);
+    document.body.classList.toggle("blind-unrevealed", blindMode && !blindRevealed);
+    document.body.classList.toggle("training", training);
+    btnReveal.textContent = blindRevealed ? "Revealed" : "Reveal";
+    btnReveal.disabled = blindRevealed;
+    requestAnimationFrame(resize); // stage height changed: keep bitmap = CSS size, no stretch
+    btnBlindFreeze.textContent = frozen ? "Unfreeze" : "Freeze";
+    const showMark = blindMode && blindRevealed;
+    btnMarkCorrect.style.display = showMark ? "" : "none";
+    btnMarkWrong.style.display = showMark ? "" : "none";
+    guessInput.style.display = blindMode && !blindRevealed ? "" : "none";
+    btnSaveGuess.style.display = blindMode && !blindRevealed ? "" : "none";
+    updateTrainBanner();
+  }
+
+  function updateTrainBanner() {
+    const p = PRESETS[currentIndex];
+    trainCount.textContent = "LESSON " + (currentIndex + 1) + " OF " + PRESETS.length +
+      " • " + (temperament === "12-TET" ? "12-TET" : "JUST INTONATION") + " • " + MODE_NAMES[viewMode];
+    trainName.textContent = p.name;
+    trainRatio.textContent = temperament === "12-TET" ? p.tetSemis.join(" : ") + " st" : p.ratioLabel;
+    trainCue.textContent = p.cue;
+    btnTrain.classList.toggle("train-on", training);
+    btnTrain.textContent = training ? "Train: ON" : "Train: OFF";
+  }
+
+  function selectPreset(idx) {
+    if (blindMode) return; // blind order is shuffled; no direct selection
+    if (sourceMode === "file") { stopFilePlayback(true); }
+    sourceMode = "preset";
+    btnCustom.classList.remove("active");
+    currentIndex = idx;
+    buildPresetButtons();
+    updateHUD();
+    if (audioOn) rebuildOscillators();
+  }
+
+  function setView(mode) {
+    viewMode = mode;
+    btnLissajous.classList.toggle("active", mode === "lissajous");
+    btnPolar.classList.toggle("active", mode === "polar");
+    btnHarmonograph.classList.toggle("active", mode === "harmonograph");
+    btnWave.classList.toggle("active", mode === "wave");
+    updateHUD();
+  }
+
+  function stopOscillators() {
+    oscNodes.forEach(o => {
+      try { o.stop(); o.disconnect(); } catch (_) {}
+    });
+    oscNodes = [];
+  }
+
+  function rebuildOscillators() {
+    stopOscillators();
+    if (!audioCtx || !audioOn) return;
+    if (!blindMode && sourceMode === "file") return; // file has its own playback
+    const ratios = activeShape().ratios;
+    const perGain = 0.22 / Math.sqrt(ratios.length);
+    ratios.forEach(r => {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(baseFreq * r, audioCtx.currentTime);
+      g.gain.setValueAtTime(perGain, audioCtx.currentTime);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start();
+      oscNodes.push(osc);
+    });
+  }
+
+  function setAudioButton() {
+    btnAudio.textContent = audioOn ? "Audio: ON" : "Audio: OFF";
+    btnAudio.classList.toggle("sound-on", audioOn);
+  }
+  function toggleAudio() {
+    if (blindMode) return; // sight-only in blind
+    ensureAudioCtx();
+    audioOn = !audioOn;
+    if (audioOn) {
+      if (sourceMode === "file") pauseFile(); // tones and file never play together
+      rebuildOscillators();
+    } else {
+      stopOscillators();
+    }
+    setAudioButton();
+    updateHUD();
+  }
+
+  function toggleFreq() {
+    baseFreq = baseFreq === 432 ? 440 : 432;
+    btnFreq.textContent = baseFreq + " Hz";
+    updateHUD();
+    if (audioOn) rebuildOscillators();
+  }
+
+  function toggleTemperament() {
+    if (blindMode) return;
+    temperament = temperament === "JI" ? "12-TET" : "JI";
+    btnTemper.textContent = temperament === "JI" ? "JI" : "12-TET";
+    buildPresetButtons();
+    updateHUD();
+    if (audioOn) rebuildOscillators();
+  }
+
+  function setSubject(s) {
+    if (blindMode || !SUBJECTS.includes(s)) return; // subject is fixed for a running blind session
+    subject = s;
+    SUBJECTS.forEach(k => subjButtons[k].classList.toggle("active", k === s));
+    guessInput.placeholder = subject + " said / guess (no answer shown)";
+  }
+
+  function setTraining(v) {
+    if (blindMode) return;
+    training = v;
+    if (training && sourceMode !== "preset") {
+      if (sourceMode === "file") stopFilePlayback(true);
+      sourceMode = "preset";
+      btnCustom.classList.remove("active");
+      buildPresetButtons();
+      if (audioOn) rebuildOscillators();
+    }
+    updateHUD();
+  }
+  function stepLesson(dir) {
+    if (blindMode || !training) return;
+    selectPreset((currentIndex + dir + PRESETS.length) % PRESETS.length);
+  }
+
+  function setFrozen(v) {
+    frozen = v;
+    if (frozen && sourceMode === "file") { frozenL = bufL ? bufL.slice() : null; frozenR = bufR ? bufR.slice() : null; }
+    btnFreeze.classList.toggle("active", frozen);
+    btnFreeze.textContent = frozen ? "Frozen" : "Freeze";
+    btnBlindFreeze.textContent = frozen ? "Unfreeze" : "Freeze";
+  }
+  function toggleFreeze() { setFrozen(!frozen); }
+
+  // ---------- audio file ----------
+  function setupFileGraph() {
+    ensureAudioCtx();
+    if (splitter) return;
+    splitter = audioCtx.createChannelSplitter(2);
+    analyserL = audioCtx.createAnalyser();
+    analyserR = audioCtx.createAnalyser();
+    analyserL.fftSize = 2048;
+    analyserR.fftSize = 2048;
+    splitter.connect(analyserL, 0);
+    splitter.connect(analyserR, 1);
+    bufL = new Float32Array(analyserL.fftSize);
+    bufR = new Float32Array(analyserR.fftSize);
+  }
+  async function loadFile(file) {
+    if (!file || blindMode) return;
+    try {
+      ensureAudioCtx();
+      const bytes = await file.arrayBuffer();
+      const decoded = await audioCtx.decodeAudioData(bytes);
+      stopFilePlayback(true);
+      fileBuffer = decoded;
+      fileName = file.name;
+      fileOffset = 0;
+      btnFilePlay.disabled = false;
+      btnFileStop.disabled = false;
+      fileStatus.textContent = file.name + " (" + decoded.duration.toFixed(1) + " s, " +
+        (decoded.numberOfChannels >= 2 ? "stereo" : "mono") + ")";
+      playFile();
+    } catch (err) {
+      fileStatus.textContent = "Could not decode that file";
+    }
+    fileInput.value = "";
+  }
+  function playFile() {
+    if (!fileBuffer || blindMode) return;
+    setupFileGraph();
+    if (audioOn) { audioOn = false; stopOscillators(); setAudioButton(); }
+    if (training) training = false;
+    try { if (fileSource) { fileSource.onended = null; fileSource.stop(); fileSource.disconnect(); } } catch (_) {}
+    fileSource = audioCtx.createBufferSource();
+    fileSource.buffer = fileBuffer;
+    fileSource.loop = true;
+    fileSource.connect(splitter);
+    fileSource.connect(audioCtx.destination);
+    if (fileOffset >= fileBuffer.duration) fileOffset = 0;
+    fileSource.start(0, fileOffset);
+    fileStartedAt = audioCtx.currentTime;
+    filePlaying = true;
+    sourceMode = "file";
+    btnCustom.classList.remove("active");
+    btnFilePlay.textContent = "Pause file";
+    buildPresetButtons();
+    updateHUD();
+  }
+  function pauseFile() {
+    if (!filePlaying) return;
+    fileOffset += audioCtx.currentTime - fileStartedAt;
+    if (fileBuffer) fileOffset = fileOffset % fileBuffer.duration;
+    try { if (fileSource) { fileSource.onended = null; fileSource.stop(); fileSource.disconnect(); } } catch (_) {}
+    fileSource = null;
+    filePlaying = false;
+    btnFilePlay.textContent = "Play file";
+  }
+  function stopFilePlayback(resetToPresets) {
+    pauseFile();
+    if (resetToPresets && sourceMode === "file") sourceMode = "preset";
+  }
+  function toggleFilePlay() {
+    if (blindMode || !fileBuffer) return;
+    if (filePlaying) { pauseFile(); updateHUD(); } else { playFile(); }
+  }
+  function backToPresets() {
+    if (blindMode) return;
+    stopFilePlayback(true);
+    buildPresetButtons();
+    updateHUD();
+    if (audioOn) rebuildOscillators();
+  }
+
+  function readFileSamples() {
+    if (!analyserL) return null;
+    if (frozen && frozenL && frozenR) return { L: frozenL, R: frozenR, stereo: fileBuffer && fileBuffer.numberOfChannels >= 2 };
+    analyserL.getFloatTimeDomainData(bufL);
+    const stereo = fileBuffer && fileBuffer.numberOfChannels >= 2;
+    if (stereo) analyserR.getFloatTimeDomainData(bufR);
+    else {
+      // mono: Y is the same signal delayed by a quarter of the visible window (phase offset)
+      const n = bufL.length, d = Math.floor(n / 8);
+      for (let i = 0; i < n; i++) bufR[i] = bufL[(i + d) % n];
+    }
+    return { L: bufL, R: bufR, stereo };
+  }
+
+  // ---------- custom ratio ----------
+  function clampInt(v, fallback) {
+    const n = Math.round(Number(v));
+    if (!isFinite(n)) return fallback;
+    return Math.min(16, Math.max(1, n));
+  }
+  function applyCustom() {
+    if (blindMode) return;
+    customA = clampInt(customAInput.value, 3);
+    customB = clampInt(customBInput.value, 2);
+    customAInput.value = customA;
+    customBInput.value = customB;
+    if (sourceMode === "file") stopFilePlayback(true);
+    if (training) training = false;
+    sourceMode = "custom";
+    btnCustom.classList.add("active");
+    buildPresetButtons();
+    updateHUD();
+    if (audioOn) rebuildOscillators();
+  }
+
+  // ---------- blind ----------
+  function toggleBlind() {
+    blindMode = !blindMode;
+    blindRevealed = false;
+    btnBlind.classList.toggle("blind-on", blindMode);
+    btnBlind.textContent = blindMode ? "Blind Test: ON" : "Blind Test: OFF";
+    if (blindMode) {
+      // standardized 9-preset harness only: pause any file, drop custom ratio, hide training
+      stopFilePlayback(true);
+      sourceMode = "preset";
+      btnCustom.classList.remove("active");
+      if (audioOn) { audioOn = false; stopOscillators(); setAudioButton(); } // sight only; no audio cue
+      setFrozen(true);            // still frame, not a morphing blur
+      blindOrder = shuffledIndices();
+      blindPos = 0;
+      startBlindPresentation(blindOrder[blindPos]);
+    } else {
+      closePendingCold();
+      pendingEntry = null;
+      buildPresetButtons();
+      updateHUD();
+      renderLog();
+    }
+  }
+
+  function nextRandomBlind() {
+    if (!blindMode) return;
+    if (pendingEntry && !blindRevealed) {
+      closePendingCold();
+      renderLog();
+    }
+    blindPos++;
+    if (blindPos >= blindOrder.length) {
+      const last = blindOrder[blindOrder.length - 1];
+      blindOrder = shuffledIndices();
+      if (blindOrder[0] === last) [blindOrder[0], blindOrder[1]] = [blindOrder[1], blindOrder[0]];
+      blindPos = 0;
+    }
+    setFrozen(true);
+    startBlindPresentation(blindOrder[blindPos]);
+  }
+
+  // ---------- events ----------
+  btnLissajous.addEventListener("click", () => setView("lissajous"));
+  btnPolar.addEventListener("click", () => setView("polar"));
+  btnHarmonograph.addEventListener("click", () => setView("harmonograph"));
+  btnWave.addEventListener("click", () => setView("wave"));
+  btnFreq.addEventListener("click", toggleFreq);
+  btnTemper.addEventListener("click", toggleTemperament);
+  btnAudio.addEventListener("click", toggleAudio);
+  btnFreeze.addEventListener("click", toggleFreeze);
+  btnTrain.addEventListener("click", () => setTraining(!training));
+  btnPrevLesson.addEventListener("click", () => stepLesson(-1));
+  btnNextLesson.addEventListener("click", () => stepLesson(1));
+  SUBJECTS.forEach(s => subjButtons[s].addEventListener("click", () => setSubject(s)));
+  btnBlind.addEventListener("click", toggleBlind);
+  btnNextBlind.addEventListener("click", nextRandomBlind);
+  btnReveal.addEventListener("click", revealBlind);
+  btnSaveGuess.addEventListener("click", saveGuess);
+  guessInput.addEventListener("keydown", (e) => { if (e.key === "Enter") saveGuess(); });
+  btnBlindFreeze.addEventListener("click", toggleFreeze);
+  btnBlindView.addEventListener("click", () => {
+    setView(VIEWS[(VIEWS.indexOf(viewMode) + 1) % VIEWS.length]);
+    if (pendingEntry && !blindRevealed) {
+      pendingEntry.view = viewMode;
+      if (!pendingEntry.viewsSeen.includes(viewMode)) pendingEntry.viewsSeen.push(viewMode);
+    }
+  });
+  btnExitBlind.addEventListener("click", () => { if (blindMode) toggleBlind(); });
+  btnMarkCorrect.addEventListener("click", () => { if (pendingEntry) { pendingEntry.correct = true; renderLog(); } });
+  btnMarkWrong.addEventListener("click", () => { if (pendingEntry) { pendingEntry.correct = false; renderLog(); } });
+
+  btnLoadFile.addEventListener("click", () => { if (!blindMode) fileInput.click(); });
+  fileInput.addEventListener("change", () => { if (fileInput.files && fileInput.files[0]) loadFile(fileInput.files[0]); });
+  btnFilePlay.addEventListener("click", toggleFilePlay);
+  btnFileStop.addEventListener("click", backToPresets);
+  btnCustom.addEventListener("click", applyCustom);
+  [customAInput, customBInput].forEach(inp => inp.addEventListener("keydown", (e) => { if (e.key === "Enter") applyCustom(); }));
+
+  function downloadText(text, filename, type) {
+    const blob = new Blob([text], { type });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  $("btnExportLog").addEventListener("click", () => {
+    downloadText(JSON.stringify(guessLog, null, 2), "geometry-v4-blind-log.json", "application/json");
+  });
+  $("btnExportTxt").addEventListener("click", () => {
+    const head = "Geometry of Music v4 — Blind Log\nSummary: " + (subjectSummary() || "no entries") + "\n\n";
+    downloadText(head + guessLog.map(logLine).join("\n") + "\n", "geometry-v4-blind-log.txt", "text/plain");
+  });
+  $("btnCopyLog").addEventListener("click", async () => {
+    const text = JSON.stringify(guessLog, null, 2);
+    try { await navigator.clipboard.writeText(text); }
+    catch (_) { window.prompt("Copy the blind log:", text); }
+  });
+  $("btnClearLog").addEventListener("click", () => {
+    if (blindMode) return;
+    if (!guessLog.length) return;
+    if (!window.confirm("Clear the whole blind log for every subject? Export it first if you want to keep it.")) return;
+    guessLog = [];
+    pendingEntry = null;
+    blindCounter = 0;
+    try { window.localStorage.removeItem(LOG_KEY); } catch (_) {}
+    renderLog();
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+    if (!blindMode && e.key >= "1" && e.key <= String(PRESETS.length)) {
+      selectPreset(Number(e.key) - 1);
+    } else if (e.code === "Space") {
+      e.preventDefault();
+      if (!blindMode) toggleAudio(); // sight-only in blind: Space cannot cue sound
+    } else if (e.key === "f" || e.key === "F") {
+      toggleFreeze();
+    } else if ((e.key === "b" || e.key === "B") && !blindMode) {
+      toggleBlind(); // exiting blind is the Exit button only, never a stray key
+    } else if ((e.key === "r" || e.key === "R") && blindMode) {
+      revealBlind();
+    } else if ((e.key === "n" || e.key === "N") && blindMode) {
+      nextRandomBlind();
+    } else if ((e.key === "n" || e.key === "N") && training) {
+      stepLesson(1);
+    } else if ((e.key === "g" || e.key === "G") && !blindMode) {
+      setTraining(!training);
+    } else if ((e.key === "t" || e.key === "T") && !blindMode) {
+      toggleTemperament();
+    }
+  });
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.floor(rect.width * dpr);
+    canvas.height = Math.floor(rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  if (window.ResizeObserver) new window.ResizeObserver(() => resize()).observe(canvas);
+
+  function drawGrid(w, h) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(56, 232, 255, 0.08)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
+    ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+    ctx.stroke();
+
+    const r = Math.min(w, h) * 0.36;
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---------- shape paths (math views) ----------
+  function traceMath(ratios, view, w, h) {
+    const cx = w / 2, cy = h / 2;
+    const R = Math.min(w, h) * 0.36;
+    const uppers = ratios.length > 1 ? ratios.slice(1) : [1];
+    ctx.beginPath();
+    if (view === "lissajous") {
+      // X = fundamental (1), Y = upper interval(s) averaged
+      const steps = DRAW.lissajous.steps;
+      const tMax = Math.PI * 2 * DRAW.lissajous.cycles;
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * tMax;
+        const xVal = Math.sin(t + phase);
+        let yVal = 0;
+        for (let k = 0; k < uppers.length; k++) {
+          yVal += Math.sin(uppers[k] * t + phase * 1.3 + Math.PI / 2);
+        }
+        yVal /= uppers.length;
+        const x = cx + xVal * R;
+        const y = cy + yVal * R;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+    } else if (view === "polar") {
+      // Circular harmonic mandala: radius modulated by sum of chord ratios
+      const steps = DRAW.polar.steps;
+      const tMax = Math.PI * 2 * DRAW.polar.cycles;
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * tMax;
+        let mod = 0;
+        for (let k = 0; k < ratios.length; k++) {
+          mod += Math.cos(ratios[k] * t * 3 + phase * (k + 1) * 0.4);
+        }
+        mod /= ratios.length;
+        const rad = R * (0.64 + 0.34 * mod);
+        const x = cx + rad * Math.cos(t);
+        const y = cy + rad * Math.sin(t);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+    } else if (view === "harmonograph") {
+      // Damped pendulum harmonograph; damping and cycles fixed for every preset
+      const steps = DRAW.harmonograph.steps;
+      const tMax = Math.PI * 2 * DRAW.harmonograph.cycles;
+      const d = DRAW.harmonograph.damping;
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * tMax;
+        const decay = Math.exp(-d * t);
+        const xVal = decay * Math.sin(t + phase);
+        let yVal = 0;
+        for (let k = 0; k < uppers.length; k++) {
+          yVal += Math.sin(uppers[k] * t + phase * 1.3 + Math.PI / 2);
+        }
+        yVal = decay * yVal / uppers.length;
+        const x = cx + xVal * R;
+        const y = cy + yVal * R;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+    } else {
+      // Phase-locked waveform
+      const steps = DRAW.wave.steps;
+      const span = w * 0.84;
+      const left = (w - span) / 2;
+      const amp = h * 0.30;
+      const cycles = DRAW.wave.cycles;
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const t = u * Math.PI * 2 * cycles;
+        let val = 0;
+        for (let k = 0; k < ratios.length; k++) {
+          val += Math.sin(ratios[k] * t + phase * 3);
+        }
+        val /= ratios.length;
+        const x = left + u * span;
+        const y = cy - val * amp;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+    }
+  }
+
+  function traceFile(view, w, h) {
+    const s = readFileSamples();
+    ctx.beginPath();
+    if (!s) return;
+    const cx = w / 2, cy = h / 2;
+    const R = Math.min(w, h) * 0.36;
+    const L = s.L, Rr = s.R, n = L.length;
+    const gain = 1.6;
+    if (view === "wave") {
+      const span = w * 0.84, left = (w - span) / 2, amp = h * 0.30;
+      for (let i = 0; i < n; i++) {
+        const x = left + (i / (n - 1)) * span;
+        const v = s.stereo ? (L[i] + Rr[i]) / 2 : L[i];
+        const y = cy - Math.max(-1, Math.min(1, v * gain)) * amp;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+    } else if (view === "polar") {
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const v = s.stereo ? (L[i] + Rr[i]) / 2 : L[i];
+        const rad = R * (0.64 + 0.34 * Math.max(-1, Math.min(1, v * gain)));
+        const x = cx + rad * Math.cos(a), y = cy + rad * Math.sin(a);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+    } else {
+      // Lissajous (and harmonograph view) : X = left, Y = right (or delayed mono)
+      const seam = (!s.stereo && analyserL) ? n - Math.floor(n / 8) : -1; // mono delay wraps here: start a new subpath
+      for (let i = 0; i < n; i++) {
+        const x = cx + Math.max(-1, Math.min(1, L[i] * gain)) * R;
+        const y = cy - Math.max(-1, Math.min(1, Rr[i] * gain)) * R;
+        if (i === 0 || i === seam) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+    }
+  }
+
+  function render(now) {
+    const dt = (now - lastTime) / 1000;
+    lastTime = now;
+    if (!frozen) phase += dt * 0.45;
+
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+    drawGrid(w, h);
+
+    const shape = activeShape();
+    const fileView = !blindMode && sourceMode === "file";
+    const strokeColor = blindMode && !blindRevealed ? "#38e8ff" : (fileView ? "#38e8ff" : shape.color);
+
+    ctx.save();
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 3.2;
+    ctx.shadowColor = strokeColor;
+    ctx.shadowBlur = 16;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    if (fileView) traceFile(viewMode, w, h);
+    else traceMath(shape.ratios, viewMode, w, h);
+    ctx.stroke();
+    ctx.restore();
+    requestAnimationFrame(render);
+  }
+
+  guessLog = loadLog();
+  blindCounter = guessLog.reduce((m, e) => Math.max(m, Number(e.blindNumber) || 0), 0);
+  setSubject(subject);
+  resize();
+  renderLog();
+  buildPresetButtons();
+  updateHUD();
+  requestAnimationFrame(render);
+
+  // Read-only diagnostics for verification (no effect on behaviour)
+  window.__gomV4 = {
+    DRAW, PRESETS, VIEWS,
+    state: () => ({ currentIndex, viewMode, temperament, subject, blindMode, blindRevealed, sourceMode, training, frozen, phase, blindOrder: blindOrder.slice() }),
+    log: () => guessLog
+  };
+})();
+</script>
+</body>
+</html>
