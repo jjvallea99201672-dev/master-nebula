@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Geometry of Music — MASTER NEBULA</title>
+<title>Geometry of Music v3 — MASTER NEBULA</title>
 <style>
   :root {
     --bg: #050811;
@@ -161,9 +161,9 @@
     border-radius: 12px;
   }
   .reveal-bar.show { display: flex; flex-wrap: wrap; justify-content: center; max-width: 96vw; }
-  body.blind-unrevealed header, body.blind-unrevealed footer,
+  body.blind header, body.blind footer { display: none !important; }
   body.blind-unrevealed .hud-title, body.blind-unrevealed .hud-badge { display: none !important; }
-  body.blind-unrevealed .app { grid-template-rows: 1fr; }
+  body.blind .app { grid-template-rows: 1fr; }
   #guessInput { font-size: 20px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border);
     background: #131c33; color: var(--text); width: min(420px, 80vw); }
   .logbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; color: var(--muted); }
@@ -237,6 +237,7 @@
       <button id="btnBlindView">View</button>
       <button id="btnMarkCorrect" style="display:none">Correct</button>
       <button id="btnMarkWrong" style="display:none">Incorrect</button>
+      <button id="btnExitBlind">Exit blind</button>
     </div>
   </main>
 
@@ -250,7 +251,7 @@
     <div id="logView"></div>
     <div class="hint">
       <span>Keys: <strong>1–9</strong> switch preset • <strong>Space</strong> audio on/off • <strong>F</strong> freeze • <strong>B</strong> blind test • <strong>R</strong> reveal</span>
-      <span>Tip: Turn on <strong>Blind Test</strong> before sharing so Emma judges the geometry with zero text clues.</span>
+      <span>Tip: Blind ON before sharing. Cold round: Save → Next, never Reveal. Stop sharing before Exit blind — the log appears.</span>
     </div>
   </footer>
 </div>
@@ -315,6 +316,7 @@
   const btnMarkWrong = document.getElementById("btnMarkWrong");
   const logCount = document.getElementById("logCount");
   const logView = document.getElementById("logView");
+  const btnExitBlind = document.getElementById("btnExitBlind");
 
   function shuffledIndices() {
     const a = PRESETS.map((_, i) => i);
@@ -353,8 +355,9 @@
     guessInput.value = "";
     guessInput.placeholder = "Emma said / guess (no answer shown)";
     pendingEntry = { blindNumber: blindCounter, timestamp: new Date().toISOString(),
-      presetId: PRESETS[idx].id, view: viewMode, baseFreq,
-      description: "", guess: "", correct: null, revealedAt: null };
+      presetId: PRESETS[idx].id, view: viewMode, viewsSeen: [viewMode], baseFreq,
+      description: "", guess: "", guessEdits: 0, correct: null, revealedAt: null,
+      status: "presented" };
     guessLog.push(pendingEntry);
     renderLog();
     buildPresetButtons(); updateHUD();
@@ -362,19 +365,22 @@
   }
   function saveGuess() {
     if (!pendingEntry || blindRevealed) return;
+    if (pendingEntry.guess && pendingEntry.guess !== guessInput.value.trim()) pendingEntry.guessEdits++;
     pendingEntry.guess = guessInput.value.trim();
     pendingEntry.description = pendingEntry.guess;
+    pendingEntry.status = "saved";
     pendingEntry.view = viewMode;
     guessInput.value = "";
     guessInput.placeholder = "Saved. Reveal when ready.";
     renderLog();
   }
   function revealBlind() {
-    if (!blindMode) return;
-    if (!blindRevealed && pendingEntry && !pendingEntry.guess && guessInput.value.trim()) saveGuess();
-    blindRevealed = !blindRevealed;
-    if (blindRevealed && pendingEntry) {
+    if (!blindMode || blindRevealed) return; // one-way: a revealed guess can never be edited
+    if (pendingEntry && guessInput.value.trim()) saveGuess();
+    blindRevealed = true;
+    if (pendingEntry) {
       pendingEntry.revealedAt = new Date().toISOString();
+      pendingEntry.status = "revealed";
       const auto = scoreGuess(pendingEntry.guess, pendingEntry.presetId);
       if (auto !== null) pendingEntry.correct = auto;
       renderLog();
@@ -416,8 +422,11 @@
       hudMode.classList.remove("blind");
     }
     revealBar.classList.toggle("show", blindMode);
+    document.body.classList.toggle("blind", blindMode);
     document.body.classList.toggle("blind-unrevealed", blindMode && !blindRevealed);
-    btnReveal.textContent = blindRevealed ? "Hide" : "Reveal";
+    btnReveal.textContent = blindRevealed ? "Revealed" : "Reveal";
+    btnReveal.disabled = blindRevealed;
+    requestAnimationFrame(resize); // stage height changed: keep bitmap = CSS size, no stretch
     btnBlindFreeze.textContent = frozen ? "Unfreeze" : "Freeze";
     const showMark = blindMode && blindRevealed;
     btnMarkCorrect.style.display = showMark ? "" : "none";
@@ -515,6 +524,10 @@
       blindPos = 0;
       startBlindPresentation(blindOrder[blindPos]);
     } else {
+      if (pendingEntry && !blindRevealed) {
+        if (guessInput.value.trim()) saveGuess();
+        pendingEntry.status = pendingEntry.guess ? "saved-unrevealed" : "skipped-unrevealed";
+      }
       pendingEntry = null;
       buildPresetButtons();
       updateHUD();
@@ -524,6 +537,11 @@
 
   function nextRandomBlind() {
     if (!blindMode) return;
+    if (pendingEntry && !blindRevealed) {
+      if (guessInput.value.trim()) saveGuess();
+      pendingEntry.status = pendingEntry.guess ? "saved-unrevealed" : "skipped-unrevealed";
+      renderLog();
+    }
     blindPos++;
     if (blindPos >= blindOrder.length) {
       const last = blindOrder[blindOrder.length - 1];
@@ -550,8 +568,12 @@
   btnBlindView.addEventListener("click", () => {
     const modes = ["lissajous", "polar", "wave"];
     setView(modes[(modes.indexOf(viewMode) + 1) % modes.length]);
-    if (pendingEntry && !blindRevealed) pendingEntry.view = viewMode;
+    if (pendingEntry && !blindRevealed) {
+      pendingEntry.view = viewMode;
+      if (!pendingEntry.viewsSeen.includes(viewMode)) pendingEntry.viewsSeen.push(viewMode);
+    }
   });
+  btnExitBlind.addEventListener("click", () => { if (blindMode) toggleBlind(); });
   btnMarkCorrect.addEventListener("click", () => { if (pendingEntry) { pendingEntry.correct = true; renderLog(); } });
   btnMarkWrong.addEventListener("click", () => { if (pendingEntry) { pendingEntry.correct = false; renderLog(); } });
   document.getElementById("btnExportLog").addEventListener("click", () => {
@@ -574,11 +596,11 @@
       selectPreset(Number(e.key) - 1);
     } else if (e.code === "Space") {
       e.preventDefault();
-      toggleAudio();
+      if (!blindMode) toggleAudio(); // sight-only in blind: Space cannot cue sound
     } else if (e.key === "f" || e.key === "F") {
       toggleFreeze();
-    } else if (e.key === "b" || e.key === "B") {
-      toggleBlind();
+    } else if ((e.key === "b" || e.key === "B") && !blindMode) {
+      toggleBlind(); // exiting blind is the Exit button only, never a stray key
     } else if ((e.key === "r" || e.key === "R") && blindMode) {
       revealBlind();
     } else if ((e.key === "n" || e.key === "N") && blindMode) {
@@ -594,6 +616,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   window.addEventListener("resize", resize);
+  if (window.ResizeObserver) new window.ResizeObserver(() => resize()).observe(canvas);
 
   function drawGrid(w, h) {
     ctx.save();
