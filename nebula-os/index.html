@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nebula OS v0.6.1-pq — Jay Vallea</title>
-<meta name="description" content="Nebula OS v0.6.1-pq: v0.5 plus post-quantum hybrid security and 13 offline Master Nebula apps, including Nebula Master v6.6 and Superposition Chess v6. Tested in QEMU only; real hardware is untested.">
+<title>Nebula OS v0.7-pq — Jay Vallea</title>
+<meta name="description" content="Nebula OS v0.7-pq: v0.6.1-pq plus Nebula Engram Studio, an optional local offline Another Intelligence with document memory, with AVX-VNNI and bit-exact AVX2 engine builds. Model weights downloaded separately. Tested in QEMU only; real hardware is untested.">
 <meta name="theme-color" content="#05060f">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
@@ -56,6 +56,44 @@
 
 <article class="paper" id="note">
   <a class="back" href="../">&larr; Back to Master Nebula</a>
+  <p class="eyebrow">Operating system &middot; test build &middot; pre-release</p>
+  <h1>Nebula OS v0.7-pq</h1>
+  <p class="subtitle">v0.6.1-pq plus Nebula Engram Studio, an optional local offline Another Intelligence with its own document memory.</p>
+  <p><strong>v0.7-pq is the latest Nebula OS pre-release and builds on v0.6.1-pq.</strong> Everything from v0.6.1-pq is still included: the post-quantum hybrid stack and the offline bundle of 13 Master Nebula apps. <strong>Unsigned staging build:</strong> the ISO is SHA-256 verified (below), but it does not yet have an offline release signature.</p>
+  <h2>What's new in v0.7-pq</h2>
+  <h3>Nebula Engram Studio (optional local Another Intelligence)</h3>
+  <ul>
+    <li>Based on the open-source <code>dynamic-engram-engine</code> by Marcin Titkin (Apache 2.0), an offline C++ engine for the <code>Qwen4-35B-A3B</code> model with its Engram table. It runs fully offline, with no Python and no extra runtime dependencies. The upstream project was closed by its author on December 21, 2026 as a v0.9-alpha preview, so this is a fixed snapshot.</li>
+    <li><strong>Two engine builds:</strong> one for CPUs with AVX-VNNI (Intel 12th generation and newer, AMD Zen 5 and newer) and one with an AVX2 fallback so it can also run on older x86-64 CPUs such as AMD Ryzen 4000/5000 (Zen 2/3). The launcher <code>nebula-engram</code> checks the CPU and picks the right build automatically. It defaults to <code>--native</code>, because upstream retired its tiered cache mode for quality reasons.</li>
+    <li>The AVX2 fallback was checked bit-for-bit against the AVX-VNNI instruction across 2,000,336 test cases, and the two shipped builds gave identical results on all 61 engine kernel outputs. An independent audit of the package before the build reproduced the bit-exactness test with 0 mismatches.</li>
+    <li><strong>Local document memory:</strong> <code>/ingest</code> and <code>/remember</code> store documents in <code>.engram_delta</code> files in <code>~/engrams</code>. TXT, MD, DOCX, ODT, EPUB and CSV can be ingested.</li>
+    <li>A <strong>Nebula Engram Studio &mdash; Local Another Intelligence</strong> entry in the Applications menu, plus <code>nebula-engram-setup</code>, which checks the CPU, RAM, free disk space and model files, and can print the model download commands (<code>nebula-engram-setup --download</code>). The setup tool never downloads anything by itself.</li>
+    <li>Installed under <code>/opt/nebula-engram/</code> (about 2.7 MB). The existing offline Ollama Another Intelligence helper is still included; Engram Studio is an extra, not a replacement.</li>
+    <li><strong>Model weights are not in the ISO.</strong> They are about 44 GB (about 23 GB model file plus about 21 GB Engram file; roughly 45 GB in total) and are downloaded once from <code>unsloth/Qwen4-35B-A3B-GGUF</code> on Hugging Face.</li>
+  </ul>
+  <h3>Verification</h3>
+  <ul>
+    <li>The v0.6.1-pq base ISO still matches its published SHA-256 (<code>f38794b9&hellip;</code>).</li>
+    <li>Both BIOS and UEFI boot menus were tested in QEMU and show "Nebula OS 0.7-pq".</li>
+    <li>Compared with v0.6.1-pq, the only changes inside the system are the Nebula Engram Studio files and the version labels. All Engram files are owned by root, their libraries resolve on Debian 12, <code>--help</code> works, the desktop entry validates, and the AVX2 build contains no <code>vpdpbusd</code> instructions.</li>
+  </ul>
+  <h3>Known limits</h3>
+  <ul>
+    <li>Real inference with the model weights has not been tested yet, and speed on real hardware, including the AVX2 fallback on Ryzen, is unmeasured.</li>
+    <li>The model needs about 7 GiB of RAM (16 GB recommended), about 44 GB of disk space, and works best on an NVMe SSD. A live USB session without persistence cannot hold the model files.</li>
+    <li>PDF ingest needs <code>pdftotext</code> (poppler-utils), which is not included in this image yet. TXT, MD, DOCX, ODT, EPUB and CSV still work. Until document ingest is proven further, ingest only your own documents.</li>
+    <li>Engram Studio works with one model only (<code>Qwen4-35B-A3B</code>).</li>
+    <li>Tested only in QEMU. Real hardware is untested.</li>
+    <li>No offline release signature yet (see above).</li>
+    <li>The limits listed for v0.6.1-pq below still apply.</li>
+  </ul>
+  <div class="row files"><a class="btn" href="https://github.com/jjvallea99201672-dev/master-nebula/releases/download/nebula-os-v0.7-pq/nebula-os-0.7-pq-amd64.iso">Download the ISO (1.44 GiB)</a> <a class="btn" href="https://github.com/jjvallea99201672-dev/master-nebula/releases/tag/nebula-os-v0.7-pq">Release page</a> <a class="btn" href="https://github.com/jjvallea99201672-dev/master-nebula/releases/download/nebula-os-v0.7-pq/SHA256SUMS">SHA256SUMS</a> <a class="btn gold" href="https://nebula-os.apps.grok.bot" target="_blank" rel="noopener">Nebula OS website</a></div>
+  <p class="dim">SHA-256: <code>5020f6bdecd50b0ca913ba0645767119fad146df1f8897f79f7829d2b76807a8</code><br>Size: 1,545,584,640 bytes (1.44 GiB)</p>
+
+  <hr>
+  <h2>Previous release: v0.6.1-pq</h2>
+  <p class="dim">v0.6.1-pq and the older versions are kept below for reference.</p>
+
   <p class="eyebrow">Operating system &middot; test build &middot; pre-release</p>
   <h1>Nebula OS v0.6.1-pq</h1>
   <p class="subtitle">v0.5 plus post-quantum hybrid security and an offline bundle of 13 Master Nebula apps.</p>
