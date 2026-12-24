@@ -1,0 +1,64 @@
+name: Publish Nebula OS v0.8-pq pre-release
+
+# Temporary: rebuild the v0.8-pq ISO from the published v0.7-pq ISO (public release asset)
+# plus an xdelta3 patch carried as base64 parts, verify SHA-256, and publish
+# GitHub pre-release nebula-os-v0.8-pq (tag on main). Same method as the v0.7-pq release.
+# Does not modify any earlier release (v0.7-pq, v0.6.1-pq, v0.5, v0.3, v0.2.2, v0.2.1, v0.2, v0.1).
+on:
+  push:
+    branches:
+      - nebula-os-v08pq-release
+    paths:
+      - "nebula-os-v08pq-release/**"
+      - ".github/workflows/publish-nebula-os-v08pq.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild from v0.7-pq + delta and publish pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          D=nebula-os-v08pq-release
+          N=5
+          HAVE=$(ls "$D"/from07.xdelta.p*.b64 2>/dev/null | wc -l)
+          echo "delta parts have $HAVE expect $N"
+          if [ "$HAVE" -lt "$N" ]; then echo "waiting for delta parts"; exit 0; fi
+          if [ "$HAVE" -gt "$N" ]; then echo "too many parts"; exit 1; fi
+          mkdir -p /tmp/nebula-release
+          cd /tmp/nebula-release
+          curl -sSL -o nebula-os-0.7-pq-amd64.iso https://github.com/jjvallea99201672-dev/master-nebula/releases/download/nebula-os-v0.7-pq/nebula-os-0.7-pq-amd64.iso
+          echo "5020f6bdecd50b0ca913ba0645767119fad146df1f8897f79f7829d2b76807a8  nebula-os-0.7-pq-amd64.iso" | sha256sum -c -
+          cat $(ls "$GITHUB_WORKSPACE/$D"/from07.xdelta.p*.b64 | sort) | base64 -d > from07.xdelta
+          echo "987fc98f32017239db894cebfff67d9a51839537a44b7dd48b7b82f48a880133  from07.xdelta" | sha256sum -c -
+          sudo apt-get update -qq && sudo apt-get install -y -qq xdelta3
+          xdelta3 -d -s nebula-os-0.7-pq-amd64.iso from07.xdelta nebula-os-0.8-pq-amd64.iso
+          ls -l
+          echo "f58f4aca93e156de0bc30ef7822d3a6249fc72b7bd555b3204336ee4b741a70a  nebula-os-0.8-pq-amd64.iso" | sha256sum -c -
+          test "$(stat -c %s nebula-os-0.8-pq-amd64.iso)" = "1547141120"
+          cd "$GITHUB_WORKSPACE"
+
+          if gh release view nebula-os-v0.8-pq >/dev/null 2>&1; then
+            echo "release nebula-os-v0.8-pq already exists; not recreating"
+          else
+            gh release create nebula-os-v0.8-pq \
+              --prerelease \
+              --latest=false \
+              --title "Nebula OS v0.8-pq (pre-release)" \
+              --notes-file "$D/notes.md" \
+              --target main
+          fi
+          gh release edit nebula-os-v0.8-pq --notes-file "$D/notes.md" --prerelease --latest=false
+          gh release upload nebula-os-v0.8-pq \
+            /tmp/nebula-release/nebula-os-0.8-pq-amd64.iso \
+            "$D/SHA256SUMS" \
+            "$D/nebula-os-0.8-pq-amd64.iso.sha256" \
+            --clobber
+          gh release view nebula-os-v0.8-pq --json tagName,name,isPrerelease,isDraft,url,targetCommitish,assets
