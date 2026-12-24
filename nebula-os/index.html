@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nebula OS v0.7-pq — Jay Vallea</title>
-<meta name="description" content="Nebula OS v0.7-pq: v0.6.1-pq plus Nebula Engram Studio, an optional local offline Another Intelligence with document memory, with AVX-VNNI and bit-exact AVX2 engine builds. Model weights downloaded separately. Tested in QEMU only; real hardware is untested.">
+<title>Nebula OS v0.8-pq — Jay Vallea</title>
+<meta name="description" content="Nebula OS v0.8-pq: v0.7-pq plus PDF ingest for Nebula Engram Studio, an encrypted USB backup/restore helper, and updated version labels. Nebula Engram Studio is an optional local offline Another Intelligence; model weights downloaded separately. Tested in QEMU only; real hardware is untested.">
 <meta name="theme-color" content="#05060f">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
@@ -57,9 +57,51 @@
 <article class="paper" id="note">
   <a class="back" href="../">&larr; Back to Master Nebula</a>
   <p class="eyebrow">Operating system &middot; test build &middot; pre-release</p>
+  <h1>Nebula OS v0.8-pq</h1>
+  <p class="subtitle">v0.7-pq plus PDF ingest for Nebula Engram Studio, an encrypted USB backup/restore helper, and updated version labels.</p>
+  <p><strong>v0.8-pq is the latest Nebula OS pre-release and builds on v0.7-pq.</strong> Everything from v0.7-pq is still included: Nebula Engram Studio, the post-quantum hybrid stack and the offline bundle of 13 Master Nebula apps. <strong>Unsigned staging build:</strong> the ISO is SHA-256 verified (below), but it does not yet have an offline release signature.</p>
+  <h2>What's new in v0.8-pq</h2>
+  <h3>PDF ingest for Nebula Engram Studio</h3>
+  <ul>
+    <li>Debian 12 <code>poppler-utils</code> (<code>pdftotext</code> 22.12.0) is now installed, so Nebula Engram Studio, the optional local offline Another Intelligence, can ingest PDF documents as well as TXT, MD, DOCX, ODT, EPUB and CSV. <code>nebula-engram-setup</code> now reports &ldquo;pdftotext present: PDF ingest available&rdquo;.</li>
+  </ul>
+  <h3>Security and recovery</h3>
+  <ul>
+    <li>New <code>/usr/local/bin/nebula-usb-backup</code>: an encrypted USB backup and restore helper for the Lattice Keeper ledger and keys. It wraps <code>nebula-pq-backup</code> (hybrid X25519 + ML-KEM-768 key exchange, AES-256-GCM encryption, Ed25519 + ML-DSA-65 signatures), writes a <code>.sha256</code> sidecar next to each backup, and supports <code>--dry-run</code>. Keep a separate offline copy of the backup keys; a backup cannot be restored without them.</li>
+    <li><code>ufw</code> (default deny incoming, allow outgoing, enabled), <code>wireguard-tools</code> and <code>unattended-upgrades</code> (Debian security updates, no automatic reboot, not run on the live USB) were already present in v0.7-pq and were checked again in this build; they are unchanged.</li>
+  </ul>
+  <h3>Version labels</h3>
+  <ul>
+    <li>The main version labels now say 0.8-pq: <code>os-release</code>, <code>/etc/motd</code>, the Calamares installer branding, the Ledger OS name, the About dialog, the Plymouth boot splash, the GRUB/ISOLINUX boot-menu splash graphics and menus, and the ISO volume ID <code>NEBULA_OS_0_8_PQ</code>. The genesis anchor is unchanged.</li>
+    <li>Some older version strings remain in file header comments and in <code>/etc/issue</code> and <code>/etc/issue.net</code> (console and network login banners, which still say 0.3).</li>
+  </ul>
+  <h3>Verification</h3>
+  <ul>
+    <li>The v0.7-pq base ISO still matches its published SHA-256 (<code>5020f6bd&hellip;</code>), and v0.6.1-pq is unchanged.</li>
+    <li>Both BIOS and UEFI boot menus were tested in QEMU and show &ldquo;Nebula OS 0.8-pq&rdquo;.</li>
+    <li>The internal <code>sha256sum.txt</code> of the ISO checks out (289 of 289 files).</li>
+    <li><code>pdftotext</code>, <code>ufw</code>, <code>wg</code>, <code>unattended-upgrades</code>, <code>nebula-engram</code> and <code>nebula-engram-setup</code> were checked inside the image, and <code>nebula-usb-backup</code> passed a full encrypted backup and restore round trip with signature verification.</li>
+  </ul>
+  <h3>Known limits</h3>
+  <ul>
+    <li>Real inference with the Engram model weights has not been tested yet, and speed on real hardware, including the AVX2 fallback on Ryzen, is unmeasured.</li>
+    <li>The Engram model weights are <strong>not</strong> in the ISO. They are about 44 GB (roughly 45 GB in total) and are downloaded once separately.</li>
+    <li>PDF ingest is installed but has not yet been tested end to end with a real PDF. Until document ingest is proven further, ingest only your own documents.</li>
+    <li>Tested only in QEMU. Real hardware is untested.</li>
+    <li>No offline release signature yet (see above).</li>
+    <li>The limits listed for v0.7-pq and v0.6.1-pq below still apply.</li>
+  </ul>
+  <div class="row files"><a class="btn" href="https://github.com/jjvallea99201672-dev/master-nebula/releases/download/nebula-os-v0.8-pq/nebula-os-0.8-pq-amd64.iso">Download the ISO (1.44 GiB)</a> <a class="btn" href="https://github.com/jjvallea99201672-dev/master-nebula/releases/tag/nebula-os-v0.8-pq">Release page</a> <a class="btn" href="https://github.com/jjvallea99201672-dev/master-nebula/releases/download/nebula-os-v0.8-pq/SHA256SUMS">SHA256SUMS</a> <a class="btn gold" href="https://nebula-os.apps.grok.bot" target="_blank" rel="noopener">Nebula OS website</a></div>
+  <p class="dim">SHA-256: <code>f58f4aca93e156de0bc30ef7822d3a6249fc72b7bd555b3204336ee4b741a70a</code><br>Size: 1,547,141,120 bytes (1.44 GiB)</p>
+
+  <hr>
+  <h2>Previous release: v0.7-pq</h2>
+  <p class="dim">v0.7-pq and the older versions are kept below for reference.</p>
+
+  <p class="eyebrow">Operating system &middot; test build &middot; pre-release</p>
   <h1>Nebula OS v0.7-pq</h1>
   <p class="subtitle">v0.6.1-pq plus Nebula Engram Studio, an optional local offline Another Intelligence with its own document memory.</p>
-  <p><strong>v0.7-pq is the latest Nebula OS pre-release and builds on v0.6.1-pq.</strong> Everything from v0.6.1-pq is still included: the post-quantum hybrid stack and the offline bundle of 13 Master Nebula apps. <strong>Unsigned staging build:</strong> the ISO is SHA-256 verified (below), but it does not yet have an offline release signature.</p>
+  <p><strong>v0.7-pq is the previous Nebula OS pre-release and builds on v0.6.1-pq.</strong> Everything from v0.6.1-pq is still included: the post-quantum hybrid stack and the offline bundle of 13 Master Nebula apps. <strong>Unsigned staging build:</strong> the ISO is SHA-256 verified (below), but it does not yet have an offline release signature.</p>
   <h2>What's new in v0.7-pq</h2>
   <h3>Nebula Engram Studio (optional local Another Intelligence)</h3>
   <ul>
