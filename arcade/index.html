@@ -247,21 +247,21 @@
     </div>
   </header>
 
-  <div class="totals" aria-label="Combined totals across all twelve games">
+  <div class="totals" aria-label="Combined totals across all sixteen games">
     <div class="stat"><div class="v c-gold" id="totStars">0 <small>/ 118</small></div><div class="k">Total stars ★</div></div>
     <div class="stat"><div class="v c-cyan" id="totCleared">0 <small>/ 44</small></div><div class="k">Levels, ponds &amp; songs cleared</div></div>
     <div class="stat"><div class="v c-pink" id="totSongs">0 <small>/ 12</small></div><div class="k">Echo Duel songs finished</div></div>
     <div class="stat"><div class="v c-purple" id="totBadges">0 <small>/ 20</small></div><div class="k">Game badges earned</div></div>
-    <div class="stat"><div class="v" id="totPlayed">0 <small>/ 12</small></div><div class="k">Games played</div></div>
+    <div class="stat"><div class="v" id="totPlayed">0 <small>/ 16</small></div><div class="k">Games played</div></div>
   </div>
 
   <section class="block" id="trophies" aria-labelledby="trophyTitle">
-    <h2 id="trophyTitle">🏆 Combined Trophy Shelf <span class="sub" id="trophyCount">0 of 12 unlocked</span></h2>
+    <h2 id="trophyTitle">🏆 Combined Trophy Shelf <span class="sub" id="trophyCount">0 of 16 unlocked</span></h2>
     <div class="shelf" id="shelf" role="list"></div>
   </section>
 
   <section class="block" id="games" aria-labelledby="gamesTitle">
-    <h2 id="gamesTitle">🎮 The Twelve Games <span class="sub">progress is read from this browser only</span></h2>
+    <h2 id="gamesTitle">🎮 The Sixteen Games <span class="sub">progress is read from this browser only</span></h2>
     <div class="games" id="gameCards"></div>
   </section>
 
@@ -284,7 +284,7 @@
   <section class="block" id="backup" aria-labelledby="backupTitle">
     <h2 id="backupTitle">💾 All-in-One Backup</h2>
     <div class="backup">
-      <p>Save the progress of all twelve games into one small file, or bring it back later. Everything stays on this device.</p>
+      <p>Save the progress of all sixteen games into one small file, or bring it back later. Everything stays on this device.</p>
       <div class="row">
         <button type="button" class="btn" id="btnExport">Export Backup (.json)</button>
         <button type="button" class="btn" id="btnShowText">Show Backup as Text</button>
@@ -326,7 +326,11 @@
     breakout: 'nebula_breakout_v1',
     maze: 'lantern_maze_v1',
     invaders: 'starlight_invaders_v1',
-    comet: 'comet_racer_v1'
+    comet: 'comet_racer_v1',
+    joust: 'starlight_joust_v1',
+    hopper: 'warp_hopper_v1',
+    prism: 'prism_pyramid_v1',
+    courier: 'comet_courier_v1'
   };
   const ALL_KEYS = Object.values(KEYS);
 
@@ -596,8 +600,69 @@
     return out;
   }
 
+  function readJoust() {
+    // starlight_joust_v1: { highScore, bestWave, enemiesJousted, eggsCollected, versusWins, muted, touch }
+    // bestWave is written when a wave ends or the game ends; versusWins only in 2P versus.
+    const out = { present: false, highScore: 0, bestWave: 0, jousted: 0, eggs: 0, versusWins: 0, played: false };
+    const s = readJSON(KEYS.joust);
+    if (!isPlain(s)) return out;
+    out.present = true;
+    out.highScore = clampInt(s.highScore, 0, 1e9, 0);
+    out.bestWave = clampInt(s.bestWave, 0, 1e6, 0);
+    out.jousted = clampInt(s.enemiesJousted, 0, 1e9, 0);
+    out.eggs = clampInt(s.eggsCollected, 0, 1e9, 0);
+    out.versusWins = clampInt(s.versusWins, 0, 1e6, 0);
+    out.played = out.highScore > 0 || out.bestWave > 0 || out.jousted > 0 || out.eggs > 0 || out.versusWins > 0;
+    return out;
+  }
+
+  function readHopper() {
+    // warp_hopper_v1: { highScore, bestStage, podsFilled, treatsCollected, muted, touch }
+    // Stage starts at 1; game over or stage clear writes bestStage, so bestStage >= 1 means played.
+    const out = { present: false, highScore: 0, bestStage: 0, pods: 0, treats: 0, played: false };
+    const s = readJSON(KEYS.hopper);
+    if (!isPlain(s)) return out;
+    out.present = true;
+    out.highScore = clampInt(s.highScore, 0, 1e9, 0);
+    out.bestStage = clampInt(s.bestStage, 0, 1e6, 0);
+    out.pods = clampInt(s.podsFilled, 0, 1e9, 0);
+    out.treats = clampInt(s.treatsCollected, 0, 1e9, 0);
+    out.played = out.highScore > 0 || out.bestStage > 0 || out.pods > 0 || out.treats > 0;
+    return out;
+  }
+
+  function readPrism() {
+    // prism_pyramid_v1: { highScore, bestRound, tilesFlipped, serpentsLured, muted, touch }
+    // Starting a game loads round 1 and writes bestRound, so bestRound >= 1 means played.
+    const out = { present: false, highScore: 0, bestRound: 0, tiles: 0, lured: 0, played: false };
+    const s = readJSON(KEYS.prism);
+    if (!isPlain(s)) return out;
+    out.present = true;
+    out.highScore = clampInt(s.highScore, 0, 1e9, 0);
+    out.bestRound = clampInt(s.bestRound, 0, 1e6, 0);
+    out.tiles = clampInt(s.tilesFlipped, 0, 1e9, 0);
+    out.lured = clampInt(s.serpentsLured, 0, 1e9, 0);
+    out.played = out.highScore > 0 || out.bestRound > 0 || out.tiles > 0 || out.lured > 0;
+    return out;
+  }
+
+  function readCourier() {
+    // comet_courier_v1: { highScore, bestDay, deliveriesMade, perfectDays, muted, touch }
+    // Day starts at 1; game over or day clear writes bestDay, so bestDay >= 1 means played.
+    const out = { present: false, highScore: 0, bestDay: 0, deliveries: 0, perfectDays: 0, played: false };
+    const s = readJSON(KEYS.courier);
+    if (!isPlain(s)) return out;
+    out.present = true;
+    out.highScore = clampInt(s.highScore, 0, 1e9, 0);
+    out.bestDay = clampInt(s.bestDay, 0, 1e6, 0);
+    out.deliveries = clampInt(s.deliveriesMade, 0, 1e9, 0);
+    out.perfectDays = clampInt(s.perfectDays, 0, 1e6, 0);
+    out.played = out.highScore > 0 || out.bestDay > 0 || out.deliveries > 0 || out.perfectDays > 0;
+    return out;
+  }
+
   function readAll() {
-    const g = { chess: readChess(), wave: readWave(), twins: readTwins(), phase: readPhase(), echo: readEcho(), golf: readGolf(), pinball: readPinball(), asteroids: readAsteroids(), breakout: readBreakout(), maze: readMaze(), invaders: readInvaders(), comet: readComet() };
+    const g = { chess: readChess(), wave: readWave(), twins: readTwins(), phase: readPhase(), echo: readEcho(), golf: readGolf(), pinball: readPinball(), asteroids: readAsteroids(), breakout: readBreakout(), maze: readMaze(), invaders: readInvaders(), comet: readComet(), joust: readJoust(), hopper: readHopper(), prism: readPrism(), courier: readCourier() };
     const t = {};
     t.stars = g.wave.solved + g.twins.stars + g.phase.stars + g.echo.stars;
     t.maxStars = WAVE_PONDS + TWINS_LEVELS * 3 + PHASE_LEVELS * 3 + ECHO_SONGS * 3;
@@ -606,7 +671,7 @@
     t.badges = g.twins.badges + g.phase.badges + g.echo.badges;
     t.maxBadges = TWINS_BADGES.length + PHASE_BADGES.length + ECHO_BADGES.length;
     t.playedCore = [g.chess, g.wave, g.twins, g.phase, g.echo].filter(x => x.played).length;
-    t.played = [g.chess, g.wave, g.twins, g.phase, g.echo, g.golf, g.pinball, g.asteroids, g.breakout, g.maze, g.invaders, g.comet].filter(x => x.played).length;
+    t.played = [g.chess, g.wave, g.twins, g.phase, g.echo, g.golf, g.pinball, g.asteroids, g.breakout, g.maze, g.invaders, g.comet, g.joust, g.hopper, g.prism, g.courier].filter(x => x.played).length;
     t.puzzleCleared = g.wave.solved + g.twins.completed + g.phase.completed;
     t.chessWins = g.chess.wins;
     return { g, t };
@@ -625,7 +690,11 @@
     { id: 'core_breaker', name: 'Core Breaker', desc: 'Defeat a Boss Core in Nebula Breakout', test: (g, t) => g.breakout.bosses >= 1 },
     { id: 'lantern_keeper', name: 'Lantern Keeper', desc: 'Clear a stage or banish a shadow in Lantern Maze', test: (g, t) => g.maze.bestStage >= 1 || g.maze.shadows >= 1 },
     { id: 'mothership_down', name: 'Mothership Down', desc: 'Defeat a Mothership Boss in Starlight Invaders', test: (g, t) => g.invaders.bosses >= 1 },
-    { id: 'comet_champion', name: 'Comet Champion', desc: 'Win a race in Comet Racer', test: (g, t) => g.comet.racesWon >= 1 }
+    { id: 'comet_champion', name: 'Comet Champion', desc: 'Win a race in Comet Racer', test: (g, t) => g.comet.racesWon >= 1 },
+    { id: 'sky_lancer', name: 'Sky Lancer', desc: 'Joust an enemy rider in Starlight Joust', test: (g, t) => g.joust.jousted >= 1 },
+    { id: 'pod_hopper', name: 'Pod Hopper', desc: 'Fill a Lantern Home Pod in Warp Hopper', test: (g, t) => g.hopper.pods >= 1 },
+    { id: 'serpent_lure', name: 'Serpent Lure', desc: 'Lure a Star-Serpent off the pyramid in Prism Pyramid', test: (g, t) => g.prism.lured >= 1 },
+    { id: 'parcel_pro', name: 'Parcel Pro', desc: 'Deliver a Star-Parcel in Comet Courier', test: (g, t) => g.courier.deliveries >= 1 }
   ];
   const RANKS = [
     { min: 0, name: 'New Visitor' },
@@ -650,7 +719,13 @@
     const invFrac = Math.min(1, Math.max(g.invaders.bestWave / 8, g.invaders.bosses / 2, g.invaders.highScore / 20000, g.invaders.cleared / 80));
     const cometFrac = Math.min(1, Math.max(g.comet.racesWon / 3, g.comet.totalLaps / 9, g.comet.tracksWithBest / 4));
     const newerBonus = brkFrac + mazeFrac + invFrac + cometFrac;
-    const pts = 80 * (t.stars / t.maxStars) + 10 * (t.badges / t.maxBadges) + Math.min(5, g.chess.wins) + t.playedCore + newBonus + newerBonus;
+    // The 4 newest 80s-style games add up to 4 more bonus points, so earlier ranks never drop.
+    const joustFrac = Math.min(1, Math.max(g.joust.bestWave / 8, g.joust.jousted / 20, g.joust.highScore / 20000, g.joust.versusWins / 3));
+    const hopperFrac = Math.min(1, Math.max(g.hopper.bestStage / 4, g.hopper.pods / 10, g.hopper.highScore / 10000, g.hopper.treats / 8));
+    const prismFrac = Math.min(1, Math.max(Math.max(0, g.prism.bestRound - 1) / 6, g.prism.lured / 3, g.prism.highScore / 15000, g.prism.tiles / 80));
+    const courierFrac = Math.min(1, Math.max(g.courier.bestDay / 7, g.courier.deliveries / 20, g.courier.perfectDays / 3, g.courier.highScore / 15000));
+    const eightiesBonus = joustFrac + hopperFrac + prismFrac + courierFrac;
+    const pts = 80 * (t.stars / t.maxStars) + 10 * (t.badges / t.maxBadges) + Math.min(5, g.chess.wins) + t.playedCore + newBonus + newerBonus + eightiesBonus;
     return Math.max(0, Math.min(100, Math.round(pts)));
   }
 
@@ -719,7 +794,7 @@
     setStat('totCleared', t.cleared, t.maxCleared);
     setStat('totSongs', g.echo.completed, ECHO_SONGS);
     setStat('totBadges', t.badges, t.maxBadges);
-    setStat('totPlayed', t.played, 12);
+    setStat('totPlayed', t.played, 16);
 
     // rank
     const pts = arcadePoints(g, t);
@@ -740,7 +815,7 @@
       const b1 = el('b', '', t.stars + ' star' + (t.stars === 1 ? '' : 's')); w.appendChild(b1);
       w.appendChild(document.createTextNode(' and '));
       const b2 = el('b', '', t.cleared + ' clear' + (t.cleared === 1 ? '' : 's')); w.appendChild(b2);
-      w.appendChild(document.createTextNode(' across ' + t.played + ' of 12 games. Biscuit & Pickle are cheering for you!'));
+      w.appendChild(document.createTextNode(' across ' + t.played + ' of 16 games. Biscuit & Pickle are cheering for you!'));
     }
 
     // trophies
@@ -907,6 +982,59 @@
         { label: 'Laps completed', value: cm.totalLaps },
         { label: 'Tracks with a best lap', value: cm.tracksWithBest + ' / 4' },
         { label: 'Best lap', value: bestLapText }
+      ] : [fresh('Not played yet')]
+    }));
+    const jo = g.joust;
+    box.appendChild(gameCard({
+      id: 'joust', name: 'Starlight Joust', tag: 'Sky jousting · crystal ledges, star-eggs & 2-player duels', accent: '#ffd166',
+      href: '../starlight-joust/', played: jo.played,
+      big: jo.highScore, bigLabel: 'high score',
+      pct: Math.round(100 * Math.min(1, Math.max(jo.bestWave / 8, jo.jousted / 20, jo.highScore / 20000, jo.versusWins / 3))),
+      pctLabel: '% activity',
+      details: jo.played ? [
+        { label: 'Best wave', value: jo.bestWave },
+        { label: 'Enemies jousted', value: jo.jousted },
+        { label: 'Eggs collected', value: jo.eggs },
+        { label: 'Versus wins', value: jo.versusWins }
+      ] : [fresh('Not played yet')]
+    }));
+    const hp = g.hopper;
+    box.appendChild(gameCard({
+      id: 'hopper', name: 'Warp Hopper', tag: 'Lane hopping · starlight highway, warp river & lantern pods', accent: '#7dffb0',
+      href: '../warp-hopper/', played: hp.played,
+      big: hp.highScore, bigLabel: 'high score',
+      pct: Math.round(100 * Math.min(1, Math.max(hp.bestStage / 4, hp.pods / 10, hp.highScore / 10000, hp.treats / 8))),
+      pctLabel: '% activity',
+      details: hp.played ? [
+        { label: 'Best stage', value: hp.bestStage },
+        { label: 'Pods filled', value: hp.pods },
+        { label: 'Treats & flies', value: hp.treats }
+      ] : [fresh('Not played yet')]
+    }));
+    const pr = g.prism;
+    box.appendChild(gameCard({
+      id: 'prism', name: 'Prism Pyramid', tag: 'Pyramid hopping · color flips, warp discs & star-serpents', accent: '#d8b4ff',
+      href: '../prism-pyramid/', played: pr.played,
+      big: pr.highScore, bigLabel: 'high score',
+      pct: Math.round(100 * Math.min(1, Math.max(Math.max(0, pr.bestRound - 1) / 6, pr.lured / 3, pr.highScore / 15000, pr.tiles / 80))),
+      pctLabel: '% activity',
+      details: pr.played ? [
+        { label: 'Best round', value: pr.bestRound },
+        { label: 'Tiles flipped', value: pr.tiles },
+        { label: 'Serpents lured', value: pr.lured }
+      ] : [fresh('Not played yet')]
+    }));
+    const co = g.courier;
+    box.appendChild(gameCard({
+      id: 'courier', name: 'Comet Courier', tag: 'Parcel delivery · starlight boulevard, mailboxes & bonus ramps', accent: '#7ff0ff',
+      href: '../comet-courier/', played: co.played,
+      big: co.highScore, bigLabel: 'high score',
+      pct: Math.round(100 * Math.min(1, Math.max(co.bestDay / 7, co.deliveries / 20, co.perfectDays / 3, co.highScore / 15000))),
+      pctLabel: '% activity',
+      details: co.played ? [
+        { label: 'Best day', value: co.bestDay },
+        { label: 'Deliveries made', value: co.deliveries },
+        { label: 'Perfect days', value: co.perfectDays }
       ] : [fresh('Not played yet')]
     }));
     return lastSummary;
@@ -1089,6 +1217,51 @@
         bestLaps, ghosts,
         racesWon: clampInt(val.racesWon, 0, 1e6, 0),
         totalLaps: clampInt(val.totalLaps, 0, 1e6, 0),
+        muted: val.muted === true,
+        touch: val.touch === true
+      });
+    }
+    if (key === KEYS.joust) {
+      if (!isPlain(val)) return null;
+      return JSON.stringify({
+        highScore: clampInt(val.highScore, 0, 1e9, 0),
+        bestWave: clampInt(val.bestWave, 0, 1e6, 0),
+        enemiesJousted: clampInt(val.enemiesJousted, 0, 1e9, 0),
+        eggsCollected: clampInt(val.eggsCollected, 0, 1e9, 0),
+        versusWins: clampInt(val.versusWins, 0, 1e6, 0),
+        muted: val.muted === true,
+        touch: val.touch === true
+      });
+    }
+    if (key === KEYS.hopper) {
+      if (!isPlain(val)) return null;
+      return JSON.stringify({
+        highScore: clampInt(val.highScore, 0, 1e9, 0),
+        bestStage: clampInt(val.bestStage, 0, 1e6, 0),
+        podsFilled: clampInt(val.podsFilled, 0, 1e9, 0),
+        treatsCollected: clampInt(val.treatsCollected, 0, 1e9, 0),
+        muted: val.muted === true,
+        touch: val.touch === true
+      });
+    }
+    if (key === KEYS.prism) {
+      if (!isPlain(val)) return null;
+      return JSON.stringify({
+        highScore: clampInt(val.highScore, 0, 1e9, 0),
+        bestRound: clampInt(val.bestRound, 0, 1e6, 0),
+        tilesFlipped: clampInt(val.tilesFlipped, 0, 1e9, 0),
+        serpentsLured: clampInt(val.serpentsLured, 0, 1e9, 0),
+        muted: val.muted === true,
+        touch: val.touch === true
+      });
+    }
+    if (key === KEYS.courier) {
+      if (!isPlain(val)) return null;
+      return JSON.stringify({
+        highScore: clampInt(val.highScore, 0, 1e9, 0),
+        bestDay: clampInt(val.bestDay, 0, 1e6, 0),
+        deliveriesMade: clampInt(val.deliveriesMade, 0, 1e9, 0),
+        perfectDays: clampInt(val.perfectDays, 0, 1e6, 0),
         muted: val.muted === true,
         touch: val.touch === true
       });
