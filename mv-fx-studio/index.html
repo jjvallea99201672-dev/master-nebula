@@ -353,6 +353,17 @@
   }
 
   .hidden-input { display: none; }
+  .duet-toggle {
+    display: inline-flex;
+    gap: 4px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: rgba(7, 9, 20, 0.6);
+  }
+  .duet-toggle button { border-color: transparent; background: transparent; }
+  #duetPanel { border-color: rgba(255, 79, 216, 0.45); }
+  .duet-note { margin: 0; font-size: 12px; color: var(--muted); }
   .pill-note {
     font-size: 11px;
     color: var(--muted);
@@ -408,6 +419,10 @@
         <h1>Music Video FX Studio</h1>
         <small>100% Local Offline Stage &middot; Real Performance + Audio-Reactive Animation</small>
       </div>
+    </div>
+    <div class="duet-toggle" role="group" aria-label="Duet Mode">
+      <button type="button" id="btnSingleStage" aria-pressed="true">Single Stage</button>
+      <button type="button" id="btnDuetMode" aria-pressed="false">Duet Split-Screen</button>
     </div>
     <div id="statusBanner" class="status-banner" role="status" aria-live="polite">
       Ready &mdash; Demo Performer active. Load a song or switch to Live Camera!
@@ -474,6 +489,36 @@
 
     <!-- RIGHT: VIDEO SOURCE + 6 FILTERS + FX + AUDIO MIX -->
     <aside class="controls-column" aria-label="Studio Controls">
+      <!-- DUET STUDIO -->
+      <div class="card" id="duetPanel" style="display:none;" aria-label="Duet Studio">
+        <h2 class="card-title">Duet Studio &middot; Two-Take Split-Screen</h2>
+        <p class="duet-note" id="duetStatus">Step 1: record or load Take 1 (left half).</p>
+        <div class="row">
+          <button type="button" id="btnRecordTake1" class="btn-record">Record Take 1</button>
+          <button type="button" id="btnLoadTake1">Load Take 1 (.mp4/.webm)</button>
+          <input type="file" id="take1FileInput" class="hidden-input" accept="video/*,.mp4,.webm">
+        </div>
+        <div class="row">
+          <button type="button" id="btnRecordTake2" class="btn-record" disabled>Record Take 2 (Duet)</button>
+          <button type="button" id="btnClearTake1" disabled>Clear Take 1</button>
+          <button type="button" id="btnSwapSides" aria-pressed="false" disabled>Swap Sides</button>
+        </div>
+        <div class="slider-row">
+          <label for="take1Vol">Take 1 Volume</label>
+          <input type="range" id="take1Vol" min="0" max="100" value="90" aria-label="Take 1 Volume">
+          <span id="take1VolVal" class="slider-val">90%</span>
+        </div>
+        <div class="row">
+          <button type="button" id="btnFilterShared" aria-pressed="true">Shared Filter</button>
+          <button type="button" id="btnFilterPerSide" aria-pressed="false">Independent Filter Per Side</button>
+        </div>
+        <div class="row" id="sideEditRow" style="display:none;">
+          <span class="pill-note">Filter buttons edit:</span>
+          <button type="button" id="btnEditLeft" aria-pressed="true">Left Side</button>
+          <button type="button" id="btnEditRight" aria-pressed="false">Right Side</button>
+        </div>
+      </div>
+
       <!-- VIDEO SOURCE -->
       <div class="card">
         <h2 class="card-title">1. Video Source</h2>
@@ -588,6 +633,8 @@
 <!-- HIDDEN MEDIA ELEMENTS FOR SOURCE DECODING -->
 <video id="camVideo" playsinline muted style="display:none;"></video>
 <video id="clipVideo" playsinline loop style="display:none;"></video>
+<video id="take1Video" playsinline loop style="display:none;"></video>
+<canvas id="take1Canvas" width="640" height="720" style="display:none;" aria-hidden="true"></canvas>
 <audio id="songAudio" preload="auto" style="display:none;"></audio>
 
 <!-- ACCESSIBLE LYRICS MODAL -->
@@ -1321,6 +1368,24 @@
       tw: i * 0.61,
     })),
     lastModalTrigger: null,
+    // Duet Studio
+    duetMode: false,
+    duetSwap: false,
+    take1Ready: false,
+    take1Url: "",
+    take1Kind: "",          // "recorded" | "loaded"
+    take1DurationSec: 0,
+    take1Volume: 0.9,
+    take1Source: null,
+    take1Gain: null,
+    perfDest: null,
+    recordRole: "single",   // "single" | "take1" | "take2"
+    activeRole: "single",
+    filterSplit: false,
+    filterLeft: "neon",
+    filterRight: "neon",
+    editSide: "left",
+    duetRecording: false,
   };
 
   // DOM refs
@@ -1337,6 +1402,22 @@
   motCanvas.width = MOT_W;
   motCanvas.height = MOT_H;
   const motCtx = motCanvas.getContext("2d", { willReadFrequently: true });
+
+  const HALF_W = 640;
+  const HALF_H = 720;
+  const HFX_W = 240;
+  const HFX_H = 270;
+  function makeHalfBuffer() {
+    const canvas = document.createElement("canvas");
+    canvas.width = HFX_W;
+    canvas.height = HFX_H;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    return { canvas, ctx, out: ctx.createImageData(HFX_W, HFX_H) };
+  }
+  const halfBufs = [makeHalfBuffer(), makeHalfBuffer()];
+  const take1Canvas = $("take1Canvas");
+  const take1Ctx = take1Canvas.getContext("2d", { alpha: false });
+  const take1Video = $("take1Video");
 
   const camVideo = $("camVideo");
   const clipVideo = $("clipVideo");
@@ -1361,7 +1442,19 @@
         : state.sourceMode === "clip"
           ? "Video Clip"
           : "Demo Stage";
+    if (state.duetMode) {
+      const fl = duetSideFilter(0);
+      const fr = duetSideFilter(1);
+      const fLabel = fl === fr ? FILTER_LABELS[fl] : FILTER_LABELS[fl] + " / " + FILTER_LABELS[fr];
+      stageBadge.textContent = "Duet Split-Screen · " + fLabel + " · " + srcLabel;
+      return;
+    }
     stageBadge.textContent = FILTER_LABELS[state.filter] + " · " + srcLabel;
+  }
+
+  function duetSideFilter(sideIdx) {
+    if (!state.filterSplit) return state.filter;
+    return sideIdx === 0 ? state.filterLeft : state.filterRight;
   }
 
   // --- Web Audio Graph ---
@@ -1404,6 +1497,15 @@
     state.trackSource = trackSource;
     state.trackGain = trackGain;
     state.keepAliveOsc = keepOsc;
+
+    // Performance-only bus for Take 1: live mic + clip audio, never the backing song,
+    // so the duet mix (Song + Take 1 + Take 2) does not double the song.
+    const perfDest = ctx.createMediaStreamDestination();
+    const perfKeep = ctx.createGain();
+    perfKeep.gain.value = 0.00001;
+    keepOsc.connect(perfKeep);
+    perfKeep.connect(perfDest);
+    state.perfDest = perfDest;
     return ctx;
   }
 
@@ -1478,6 +1580,7 @@
       micSource.connect(micGain);
       micGain.connect(state.mixDest);
       micGain.connect(state.analyser);
+      if (state.perfDest) micGain.connect(state.perfDest);
       micSource.connect(monitorGain);
       monitorGain.connect(ctx.destination);
 
@@ -1534,6 +1637,7 @@
       gain.connect(ctx.destination);
       gain.connect(state.mixDest);
       gain.connect(state.analyser);
+      if (state.perfDest) gain.connect(state.perfDest);
       state.clipSource = src;
       state.clipGain = gain;
       applyClipGain();
@@ -1717,20 +1821,24 @@
   }
 
   // --- Draw Active Source Into FX Canvas ---
-  function drawSourceToFx(t, bass) {
-    fxCtx.save();
+  function drawLiveSource(ctx, w, h, t, bass) {
+    ctx.save();
     if (state.sourceMode === "camera" && camVideo.readyState >= 2) {
       if (state.mirrorCam) {
-        fxCtx.translate(FX_W, 0);
-        fxCtx.scale(-1, 1);
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
       }
-      drawCover(fxCtx, camVideo, FX_W, FX_H);
+      drawCover(ctx, camVideo, w, h);
     } else if (state.sourceMode === "clip" && state.clipLoaded && clipVideo.readyState >= 2) {
-      drawCover(fxCtx, clipVideo, FX_W, FX_H);
+      drawCover(ctx, clipVideo, w, h);
     } else {
-      renderDemoPerformer(fxCtx, FX_W, FX_H, t, bass);
+      renderDemoPerformer(ctx, w, h, t, bass);
     }
-    fxCtx.restore();
+    ctx.restore();
+  }
+
+  function drawSourceToFx(t, bass) {
+    drawLiveSource(fxCtx, FX_W, FX_H, t, bass);
   }
 
   function drawCover(ctx, videoEl, cw, ch) {
@@ -2191,6 +2299,192 @@
     ctx.restore();
   }
 
+
+  // --- Duet Studio split-screen rendering ---
+  function processHalf(buf, kind, filterName, t, bass) {
+    const { canvas, ctx, out } = buf;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "#050814";
+    ctx.fillRect(0, 0, HFX_W, HFX_H);
+    if (kind === "live") {
+      drawLiveSource(ctx, HFX_W, HFX_H, t, bass);
+    } else if (kind === "take1" && take1Video.readyState >= 2) {
+      drawCover(ctx, take1Video, HFX_W, HFX_H);
+    } else {
+      const g = ctx.createLinearGradient(0, 0, HFX_W, HFX_H);
+      g.addColorStop(0, "#0c1230");
+      g.addColorStop(1, "#1a0f2e");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, HFX_W, HFX_H);
+    }
+    ctx.restore();
+    const raw = ctx.getImageData(0, 0, HFX_W, HFX_H);
+    applyFilter(filterName, raw.data, out.data, HFX_W, HFX_H, {
+      intensity: state.fxIntensity,
+      bass,
+      time: t,
+    });
+    ctx.putImageData(out, 0, 0);
+    return canvas;
+  }
+
+  function blitHalf(canvas, x0, zoom) {
+    stageCtx.save();
+    stageCtx.beginPath();
+    stageCtx.rect(x0, 0, HALF_W, HALF_H);
+    stageCtx.clip();
+    stageCtx.translate(x0 + HALF_W / 2, HALF_H / 2);
+    stageCtx.scale(zoom, zoom);
+    stageCtx.imageSmoothingEnabled = true;
+    stageCtx.drawImage(canvas, -HALF_W / 2, -HALF_H / 2, HALF_W, HALF_H);
+    stageCtx.restore();
+  }
+
+  function drawAvatarOnHalf(x0, beat, zoom) {
+    if (!state.avatar || state.avatar === "none") return;
+    stageCtx.save();
+    stageCtx.beginPath();
+    stageCtx.rect(x0, 0, HALF_W, HALF_H);
+    stageCtx.clip();
+    stageCtx.translate(x0 + HALF_W / 2, HALF_H / 2);
+    stageCtx.scale(zoom * 0.92, zoom * 0.92);
+    stageCtx.translate(-STAGE_W / 2, -STAGE_H / 2);
+    drawAvatarOverlay(stageCtx, beat);
+    stageCtx.restore();
+  }
+
+  function drawHalfLabel(text, x0, color, placeholder) {
+    stageCtx.save();
+    stageCtx.font = "800 20px system-ui, -apple-system, Segoe UI, sans-serif";
+    stageCtx.textAlign = "left";
+    stageCtx.textBaseline = "middle";
+    stageCtx.shadowColor = color;
+    stageCtx.shadowBlur = 12;
+    stageCtx.fillStyle = color;
+    stageCtx.fillText(text, x0 + 22, 146);
+    if (placeholder) {
+      stageCtx.shadowBlur = 0;
+      stageCtx.textAlign = "center";
+      stageCtx.font = "700 26px system-ui, -apple-system, Segoe UI, sans-serif";
+      stageCtx.fillStyle = "rgba(238, 243, 255, 0.85)";
+      stageCtx.fillText(placeholder, x0 + HALF_W / 2, HALF_H * 0.42);
+      stageCtx.font = "600 17px system-ui, -apple-system, Segoe UI, sans-serif";
+      stageCtx.fillStyle = "rgba(147, 163, 204, 0.9)";
+      stageCtx.fillText("Record Take 1 or Load Take 1", x0 + HALF_W / 2, HALF_H * 0.42 + 34);
+    }
+    stageCtx.restore();
+  }
+
+  function drawNeonSeam(beat) {
+    const x = STAGE_W / 2;
+    stageCtx.save();
+    stageCtx.globalCompositeOperation = "lighter";
+    const glow = stageCtx.createLinearGradient(x - 26, 0, x + 26, 0);
+    glow.addColorStop(0, "rgba(0,229,255,0)");
+    glow.addColorStop(0.5, "rgba(0,229,255," + (0.22 + beat * 0.25).toFixed(3) + ")");
+    glow.addColorStop(1, "rgba(255,79,216,0)");
+    stageCtx.fillStyle = glow;
+    stageCtx.fillRect(x - 26, 0, 52, STAGE_H);
+    stageCtx.shadowColor = "#ff4fd8";
+    stageCtx.shadowBlur = 16 + beat * 14;
+    const seam = stageCtx.createLinearGradient(0, 0, 0, STAGE_H);
+    seam.addColorStop(0, "#00e5ff");
+    seam.addColorStop(0.5, "#ffffff");
+    seam.addColorStop(1, "#ff4fd8");
+    stageCtx.fillStyle = seam;
+    stageCtx.fillRect(x - 2, 0, 4, STAGE_H);
+    stageCtx.restore();
+  }
+
+  function paintTake1Capture(t, bass) {
+    take1Ctx.save();
+    take1Ctx.setTransform(1, 0, 0, 1, 0, 0);
+    take1Ctx.fillStyle = "#04060d";
+    take1Ctx.fillRect(0, 0, HALF_W, HALF_H);
+    drawLiveSource(take1Ctx, HALF_W, HALF_H, t, bass);
+    take1Ctx.restore();
+  }
+
+  // Which content sits on each screen side: { kind, label }
+  function duetLayout() {
+    const recordingTake1 = state.isRecording && state.activeRole === "take1";
+    let take1Slot;
+    if (recordingTake1) take1Slot = { kind: "live", label: "TAKE 1 · RECORDING" };
+    else if (state.take1Ready) take1Slot = { kind: "take1", label: "TAKE 1" };
+    else take1Slot = { kind: "empty", label: "TAKE 1" };
+    const liveSlot = { kind: "live", label: state.take1Ready && !recordingTake1 ? "TAKE 2 · LIVE" : "LIVE" };
+    if (recordingTake1) liveSlot.label = "TAKE 2 NEXT";
+    return state.duetSwap ? [liveSlot, take1Slot] : [take1Slot, liveSlot];
+  }
+
+  function renderDuetStage(t, bass, bins, dt) {
+    if (state.isRecording && state.activeRole === "take1") paintTake1Capture(t, bass);
+    syncTake1Playback();
+
+    const layout = duetLayout();
+    const targetZoom = state.beatZoomOn ? 1 + state.bassSmooth * 0.065 * (0.4 + state.fxIntensity * 0.6) : 1;
+    state.beatZoomScale += (targetZoom - state.beatZoomScale) * 0.28;
+    const zoom = state.beatZoomScale;
+
+    stageCtx.save();
+    stageCtx.fillStyle = "#04060d";
+    stageCtx.fillRect(0, 0, STAGE_W, STAGE_H);
+    stageCtx.restore();
+
+    const filters = [duetSideFilter(0), duetSideFilter(1)];
+    let liveCanvas = null;
+    for (let i = 0; i < 2; i++) {
+      const slot = layout[i];
+      const x0 = i * HALF_W;
+      const c = processHalf(halfBufs[i], slot.kind, filters[i], t, state.bassSmooth);
+      if (slot.kind === "live" && !liveCanvas) liveCanvas = c;
+      blitHalf(c, x0, zoom);
+      drawAvatarOnHalf(x0, state.beatPulse, zoom);
+    }
+    if (!liveCanvas) liveCanvas = halfBufs[1].canvas;
+
+    if (filters.includes("aurora") || filters.includes("nebula")) {
+      stageCtx.save();
+      for (const st of state.stars) {
+        const a = 0.25 + 0.65 * (Math.sin(t * 2.2 + st.tw) * 0.5 + 0.5);
+        stageCtx.fillStyle = "rgba(255, 245, 220," + a.toFixed(2) + ")";
+        stageCtx.beginPath();
+        stageCtx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        stageCtx.fill();
+      }
+      stageCtx.restore();
+    }
+
+    const vig = stageCtx.createRadialGradient(
+      STAGE_W * 0.5, STAGE_H * 0.45, STAGE_H * 0.28,
+      STAGE_W * 0.5, STAGE_H * 0.5, STAGE_W * 0.68
+    );
+    vig.addColorStop(0, "rgba(0,0,0,0)");
+    vig.addColorStop(1, "rgba(3,5,14,0.52)");
+    stageCtx.fillStyle = vig;
+    stageCtx.fillRect(0, 0, STAGE_W, STAGE_H);
+
+    fxCtx.drawImage(liveCanvas, 0, 0, FX_W, FX_H);
+    updateAndDrawStardust(stageCtx, dt);
+    drawSpectrumOverlay(stageCtx, bins, state.bassSmooth, t);
+
+    for (let i = 0; i < 2; i++) {
+      const slot = layout[i];
+      drawHalfLabel(slot.label, i * HALF_W, i === 0 ? "#00e5ff" : "#ffd166", slot.kind === "empty" ? "Take 1 goes here" : "");
+    }
+    drawNeonSeam(state.beatPulse);
+
+    const lyricTime = state.songLoaded ? songAudio.currentTime : state.demoClock;
+    drawLyricsOverlay(stageCtx, lyricTime, state.bassSmooth);
+
+    if (state.thermalHud && filters.includes("thermal")) {
+      drawThermalHud(stageCtx, t, state.beatPulse);
+    } else if (state.thermalHud && (state.filter === "thermal")) {
+      drawThermalHud(stageCtx, t, state.beatPulse);
+    }
+  }
+
   // --- Main Render Loop ---
   let lastFrameMs = performance.now();
   function renderFrame(nowMs) {
@@ -2206,6 +2500,22 @@
     const onset = state.beatDetector.update(bass, nowMs);
     state.beatPulse = onset.beatPulse;
     state.bassSmooth = state.beatPulse;
+
+    if (state.duetMode) {
+      renderDuetStage(t, bass, bins, dt);
+      if (state.countdownActive) drawCountdown(stageCtx, performance.now());
+      if (state.isRecording) {
+        const elapsedD = (performance.now() - state.recStartMs) / 1000;
+        recHudText.textContent = "REC " + formatTime(elapsedD);
+      }
+      if (state.songLoaded && Number.isFinite(songAudio.duration) && songAudio.duration > 0) {
+        $("songScrubber").max = String(songAudio.duration);
+        $("songScrubber").value = String(songAudio.currentTime);
+        $("songTime").textContent = formatTime(songAudio.currentTime) + " / " + formatTime(songAudio.duration);
+      }
+      requestAnimationFrame(renderFrame);
+      return;
+    }
 
     // 1. Draw raw video/demo frame to FX working buffer
     drawSourceToFx(t, state.bassSmooth);
@@ -2286,6 +2596,181 @@
     }
 
     requestAnimationFrame(renderFrame);
+  }
+
+
+  // --- Duet Studio: Take 1 lock, sync, sides ---
+  function applyTake1Gain() {
+    if (state.take1Gain) state.take1Gain.gain.value = state.take1Volume;
+  }
+
+  function ensureTake1AudioRoute() {
+    const ctx = ensureAudioGraph();
+    if (!ctx) return;
+    take1Video.muted = false;
+    if (state.take1Source) {
+      applyTake1Gain();
+      return;
+    }
+    try {
+      const src = ctx.createMediaElementSource(take1Video);
+      const gain = ctx.createGain();
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      gain.connect(state.mixDest);
+      gain.connect(state.analyser);
+      state.take1Source = src;
+      state.take1Gain = gain;
+      applyTake1Gain();
+      take1Video.dataset.audioRouted = "true";
+    } catch {
+      setStatus("Could not route Take 1 audio into the mix.");
+    }
+  }
+
+  function take1Duration() {
+    const d = take1Video.duration;
+    if (Number.isFinite(d) && d > 0.05) return d;
+    return state.take1DurationSec > 0.05 ? state.take1DurationSec : 0;
+  }
+
+  function restartTake1() {
+    if (!state.take1Ready) return;
+    try { take1Video.currentTime = 0; } catch {}
+    take1Video.play().catch(() => {});
+  }
+
+  function syncTake1Playback() {
+    if (!state.duetMode || !state.take1Ready) return;
+    if (state.isRecording && state.activeRole === "take1") return;
+    const v = take1Video;
+    if (v.readyState < 1) return;
+    let clock = null;
+    if (state.songLoaded) {
+      if (!songAudio.paused) clock = songAudio.currentTime;
+    } else if (state.isRecording && state.activeRole === "take2") {
+      clock = (performance.now() - state.recStartMs) / 1000;
+    }
+    if (clock === null) {
+      if (v.paused && !state.songLoaded) v.play().catch(() => {});
+      if (!v.paused && state.songLoaded && songAudio.paused && !(state.isRecording && state.activeRole === "take2")) {
+        // keep Take 1 rolling as a loop preview while the song is paused
+      }
+      return;
+    }
+    const dur = take1Duration();
+    if (dur > 0) {
+      const target = clock % dur;
+      let diff = Math.abs(v.currentTime - target);
+      diff = Math.min(diff, Math.abs(dur - diff));
+      if (diff > 0.15) {
+        try { v.currentTime = target; } catch {}
+      }
+    }
+    if (v.paused) v.play().catch(() => {});
+  }
+
+  function lockTake1(blobOrUrl, kind, durationSec) {
+    if (state.take1Url) URL.revokeObjectURL(state.take1Url);
+    const url = typeof blobOrUrl === "string" ? blobOrUrl : URL.createObjectURL(blobOrUrl);
+    state.take1Url = url;
+    state.take1Kind = kind;
+    state.take1DurationSec = durationSec || 0;
+    ensureTake1AudioRoute();
+    take1Video.loop = true;
+    take1Video.src = url;
+    take1Video.load();
+    take1Video.play().catch(() => {});
+    state.take1Ready = true;
+    state.recordRole = "take2";
+    updateDuetButtons();
+    updateStageBadge();
+  }
+
+  function clearTake1() {
+    if (state.isRecording || state.countdownActive) return;
+    take1Video.pause();
+    take1Video.removeAttribute("src");
+    take1Video.load();
+    if (state.take1Url) URL.revokeObjectURL(state.take1Url);
+    state.take1Url = "";
+    state.take1Ready = false;
+    state.take1Kind = "";
+    state.take1DurationSec = 0;
+    state.recordRole = "take1";
+    $("take1FileInput").value = "";
+    updateDuetButtons();
+    setStatus("Take 1 cleared — record or load a new Take 1.");
+  }
+
+  function updateDuetButtons() {
+    const panel = $("duetPanel");
+    if (!panel) return;
+    panel.style.display = state.duetMode ? "flex" : "none";
+    $("btnSingleStage").setAttribute("aria-pressed", String(!state.duetMode));
+    $("btnDuetMode").setAttribute("aria-pressed", String(state.duetMode));
+    const busy = state.isRecording || state.countdownActive;
+    $("btnRecordTake1").disabled = busy;
+    $("btnLoadTake1").disabled = busy;
+    $("btnRecordTake2").disabled = busy || !state.take1Ready;
+    $("btnClearTake1").disabled = busy || !state.take1Ready;
+    $("btnSwapSides").disabled = !state.take1Ready;
+    $("btnSwapSides").setAttribute("aria-pressed", String(state.duetSwap));
+    $("btnFilterShared").setAttribute("aria-pressed", String(!state.filterSplit));
+    $("btnFilterPerSide").setAttribute("aria-pressed", String(state.filterSplit));
+    $("sideEditRow").style.display = state.filterSplit ? "flex" : "none";
+    $("btnEditLeft").setAttribute("aria-pressed", String(state.editSide === "left"));
+    $("btnEditRight").setAttribute("aria-pressed", String(state.editSide === "right"));
+    const st = $("duetStatus");
+    if (state.take1Ready) {
+      const side = state.duetSwap ? "right" : "left";
+      st.textContent = "Take 1 locked (" + (state.take1Kind === "loaded" ? "loaded file" : "recorded") +
+        ", " + side + " side). Step 2: Record Take 2 for the split-screen duet.";
+    } else {
+      st.textContent = "Step 1: record or load Take 1 (" + (state.duetSwap ? "right" : "left") + " half, 640×720).";
+    }
+    if (!busy && state.duetMode) $("btnRecord").textContent = idleRecordLabel();
+    stageCanvas.dataset.duet = state.duetMode ? "on" : "off";
+    stageCanvas.dataset.take1 = state.take1Ready ? "ready" : "empty";
+  }
+
+  function setDuetMode(on) {
+    if (state.isRecording || state.countdownActive) {
+      setStatus("Stop the current recording before switching Duet Mode.");
+      return;
+    }
+    state.duetMode = !!on;
+    if (!on) $("btnRecord").textContent = "Record";
+    state.recordRole = state.take1Ready ? "take2" : "take1";
+    if (on && state.take1Ready) take1Video.play().catch(() => {});
+    if (!on) take1Video.pause();
+    updateDuetButtons();
+    updateStageBadge();
+    setStatus(on
+      ? (state.take1Ready
+        ? "Duet Split-Screen on — Take 1 is locked. Record Take 2 to perform beside it."
+        : "Duet Split-Screen on — record Take 1 or load a Take 1 video file.")
+      : "Single Stage mode.");
+  }
+
+  function beginDuetTake(role) {
+    if (!state.duetMode) setDuetMode(true);
+    if (state.countdownActive || state.isRecording) return;
+    if (role === "take2" && !state.take1Ready) {
+      setStatus("Record or load Take 1 first.");
+      return;
+    }
+    if (role === "take1" && state.take1Ready) {
+      // Re-recording Take 1 replaces the locked take when the new one finishes.
+    }
+    state.recordRole = role;
+    ensureAudioGraph();
+    if (state.songLoaded && state.syncCountdown) beginSyncedCountdown();
+    else {
+      if (role === "take2") restartTake1();
+      startRecording(false);
+    }
+    updateDuetButtons();
   }
 
   // --- Recording, Play Back & Export ---
@@ -2377,7 +2862,7 @@
     state.countdownActive = false;
     state.countdownShown = 0;
     delete stageCanvas.dataset.countdown;
-    $("btnRecord").textContent = "Record";
+    $("btnRecord").textContent = idleRecordLabel();
     $("btnRecord").setAttribute("aria-pressed", "false");
     setStatus("Countdown cancelled.");
   }
@@ -2394,6 +2879,7 @@
       try { clipVideo.currentTime = 0; } catch {}
       clipVideo.play().catch(() => {});
     }
+    if (state.duetMode && state.recordRole === "take2" && state.take1Ready) restartTake1();
     startRecording(true);
   }
 
@@ -2403,10 +2889,25 @@
       return;
     }
     ensureAudioGraph();
-    const videoStream = stageCanvas.captureStream(30);
+    const role = state.duetMode ? (state.recordRole === "take1" || !state.take1Ready ? "take1" : "take2") : "single";
+    state.activeRole = role;
+    let videoStream;
+    if (role === "take1") {
+      paintTake1Capture(performance.now() / 1000, state.bassSmooth);
+      videoStream = take1Canvas.captureStream(30);
+    } else {
+      videoStream = stageCanvas.captureStream(30);
+    }
     const tracks = [...videoStream.getVideoTracks()];
-    if (state.mixDest && state.mixDest.stream) {
+    if (role === "take1") {
+      // Take 1 stores the performance sound only (mic + clip), so the song isn't doubled later.
+      if (state.perfDest && state.perfDest.stream) tracks.push(...state.perfDest.stream.getAudioTracks());
+    } else if (state.mixDest && state.mixDest.stream) {
       tracks.push(...state.mixDest.stream.getAudioTracks());
+    }
+    if (role === "take2") {
+      if (!synced && state.take1Ready) restartTake1();
+      state.duetRecording = true;
     }
     const combined = new MediaStream(tracks);
     const mimeType = pickRecorderMime();
@@ -2423,9 +2924,14 @@
     state.mediaRecorder.ondataavailable = (ev) => {
       if (ev.data && ev.data.size > 0) state.recChunks.push(ev.data);
     };
+    const recRoleAtStart = role;
+    const recStartedMs = performance.now();
     state.mediaRecorder.onstop = () => {
       const type = state.mediaRecorder?.mimeType || "video/webm";
       const blob = new Blob(state.recChunks, { type });
+      if (recRoleAtStart === "take1") {
+        lockTake1(blob, "recorded", Math.max(0.1, (performance.now() - recStartedMs) / 1000));
+      }
       if (state.recUrl) URL.revokeObjectURL(state.recUrl);
       state.recBlob = blob;
       state.recUrl = URL.createObjectURL(blob);
@@ -2435,7 +2941,9 @@
       previewVideo.load();
       previewPanel.classList.add("visible");
       const kb = (blob.size / 1024).toFixed(1);
-      recMeta.textContent = formatTime(state.recDurationSec) + " · " + kb + " KB";
+      recMeta.textContent = formatTime(state.recDurationSec) + " · " + kb + " KB" +
+        (recRoleAtStart === "take1" ? " · Take 1 (640×720)" : recRoleAtStart === "take2" ? " · Duet Split-Screen" : "");
+      $("btnExport").textContent = recRoleAtStart === "take2" ? "Export Duet (.webm)" : "Export Video (.webm)";
 
       $("btnPlayBack").disabled = false;
       $("btnExport").disabled = false;
@@ -2450,9 +2958,24 @@
     recHud.classList.add("active");
     $("btnRecord").setAttribute("aria-pressed", "true");
     $("btnRecord").textContent = "Stop Rec";
-    setStatus(synced
-      ? "Recording in sync with the song — it stops automatically when the track ends."
-      : "Recording 1280×720 HD music video locally...");
+    if (role === "take1") {
+      setStatus(synced
+        ? "Recording Take 1 (left half, 640×720) in sync with the song — auto-stops when the track ends."
+        : "Recording Take 1 (left half, 640×720)... press Stop when done.");
+    } else if (role === "take2") {
+      setStatus(synced
+        ? "Recording Take 2 duet — Take 1 plays in sync on its side. Auto-stops when the track ends."
+        : "Recording Take 2 split-screen duet with Take 1...");
+    } else {
+      setStatus(synced
+        ? "Recording in sync with the song — it stops automatically when the track ends."
+        : "Recording 1280×720 HD music video locally...");
+    }
+  }
+
+  function idleRecordLabel() {
+    if (!state.duetMode) return "Record";
+    return state.take1Ready ? "Record Take 2" : "Record Take 1";
   }
 
   function stopRecording() {
@@ -2461,7 +2984,8 @@
     state.autoStopOnSongEnd = false;
     recHud.classList.remove("active");
     $("btnRecord").setAttribute("aria-pressed", "false");
-    $("btnRecord").textContent = "Record";
+    $("btnRecord").textContent = idleRecordLabel();
+    updateDuetButtons();
     if (state.mediaRecorder && state.mediaRecorder.state !== "inactive") {
       state.mediaRecorder.stop();
     }
@@ -2625,7 +3149,19 @@
   document.querySelectorAll(".filter-btn[data-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const f = btn.dataset.filter;
+      if (state.duetMode && state.filterSplit) {
+        if (state.editSide === "right") state.filterRight = f;
+        else state.filterLeft = f;
+        document.querySelectorAll(".filter-btn[data-filter]").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.dataset.filter === f));
+        });
+        updateStageBadge();
+        setStatus((state.editSide === "right" ? "Right" : "Left") + " side filter: " + FILTER_LABELS[f] + ".");
+        return;
+      }
       state.filter = f;
+      state.filterLeft = f;
+      state.filterRight = f;
       document.querySelectorAll(".filter-btn[data-filter]").forEach((b) => {
         b.setAttribute("aria-pressed", String(b.dataset.filter === f));
       });
@@ -2745,6 +3281,7 @@
     if (state.sourceMode === "clip" && state.clipLoaded) {
       clipVideo.currentTime = 0;
     }
+    if (state.duetMode && state.take1Ready) restartTake1();
     setStatus("Restarted from 00:00.");
   });
 
@@ -2814,8 +3351,73 @@
       stopRecording();
       return;
     }
+    if (state.duetMode) {
+      beginDuetTake(state.take1Ready ? "take2" : "take1");
+      return;
+    }
+    state.recordRole = "single";
     if (state.songLoaded && state.syncCountdown) beginSyncedCountdown();
     else startRecording();
+  });
+
+  // Duet Studio Controls
+  $("btnSingleStage").addEventListener("click", () => setDuetMode(false));
+  $("btnDuetMode").addEventListener("click", () => setDuetMode(true));
+  $("btnRecordTake1").addEventListener("click", () => beginDuetTake("take1"));
+  $("btnRecordTake2").addEventListener("click", () => beginDuetTake("take2"));
+  $("btnLoadTake1").addEventListener("click", () => $("take1FileInput").click());
+  $("take1FileInput").addEventListener("change", (ev) => {
+    const file = ev.target.files?.[0];
+    if (!file) return;
+    if (state.isRecording || state.countdownActive) return;
+    const url = URL.createObjectURL(file);
+    const probe = () => {
+      const d = Number.isFinite(take1Video.duration) ? take1Video.duration : 0;
+      state.take1DurationSec = d;
+    };
+    take1Video.addEventListener("loadedmetadata", probe, { once: true });
+    lockTake1(url, "loaded", 0);
+    if (!state.duetMode) setDuetMode(true);
+    setStatus("Loaded Take 1: " + file.name + " — its audio is routed into the duet mix (Take 1 Volume).");
+  });
+  take1Video.addEventListener("loadedmetadata", () => {
+    if (Number.isFinite(take1Video.duration) && take1Video.duration > 0) state.take1DurationSec = take1Video.duration;
+  });
+  $("btnClearTake1").addEventListener("click", clearTake1);
+  $("btnSwapSides").addEventListener("click", () => {
+    state.duetSwap = !state.duetSwap;
+    updateDuetButtons();
+    setStatus(state.duetSwap ? "Sides swapped — Take 1 is now on the right." : "Sides swapped back — Take 1 is on the left.");
+  });
+  $("take1Vol").addEventListener("input", (ev) => {
+    const v = parseInt(ev.target.value, 10) || 0;
+    state.take1Volume = v / 100;
+    $("take1VolVal").textContent = v + "%";
+    applyTake1Gain();
+  });
+  $("btnFilterShared").addEventListener("click", () => {
+    state.filterSplit = false;
+    updateDuetButtons();
+    updateStageBadge();
+    setStatus("Both duet sides share one filter.");
+  });
+  $("btnFilterPerSide").addEventListener("click", () => {
+    if (!state.filterSplit) {
+      state.filterLeft = state.filter;
+      state.filterRight = state.filter;
+    }
+    state.filterSplit = true;
+    updateDuetButtons();
+    updateStageBadge();
+    setStatus("Independent filters: choose Left Side or Right Side, then pick a filter.");
+  });
+  $("btnEditLeft").addEventListener("click", () => {
+    state.editSide = "left";
+    updateDuetButtons();
+  });
+  $("btnEditRight").addEventListener("click", () => {
+    state.editSide = "right";
+    updateDuetButtons();
   });
 
   $("btnPlayBack").addEventListener("click", () => {
@@ -2845,6 +3447,7 @@
   $("btnClearRec").addEventListener("click", clearRecording);
 
   // Start render loop
+  updateDuetButtons();
   updateStageBadge();
   requestAnimationFrame(renderFrame);
 })();
