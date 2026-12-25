@@ -78,7 +78,7 @@
 
   /* ---------- trophies ---------- */
   .shelf{
-    display:grid;grid-template-columns:repeat(5,1fr);gap:10px;
+    display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
     padding:12px 12px 10px;border-radius:18px;
     background:linear-gradient(180deg,#14163a,#0d0f28);
     border:1px solid var(--line);
@@ -98,7 +98,7 @@
   @keyframes shine{0%,100%{filter:drop-shadow(0 0 4px rgba(255,200,61,.5))}50%{filter:drop-shadow(0 0 14px rgba(255,220,120,.95))}}
 
   /* ---------- game cards ---------- */
-  .games{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .games{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
   .card{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;position:relative;overflow:hidden}
   .card::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--accent,var(--cyan))}
   .card h3{margin:2px 0 0;font-size:17px}
@@ -247,21 +247,21 @@
     </div>
   </header>
 
-  <div class="totals" aria-label="Combined totals across all five games">
+  <div class="totals" aria-label="Combined totals across all eight games">
     <div class="stat"><div class="v c-gold" id="totStars">0 <small>/ 118</small></div><div class="k">Total stars ★</div></div>
     <div class="stat"><div class="v c-cyan" id="totCleared">0 <small>/ 44</small></div><div class="k">Levels, ponds &amp; songs cleared</div></div>
     <div class="stat"><div class="v c-pink" id="totSongs">0 <small>/ 12</small></div><div class="k">Echo Duel songs finished</div></div>
     <div class="stat"><div class="v c-purple" id="totBadges">0 <small>/ 20</small></div><div class="k">Game badges earned</div></div>
-    <div class="stat"><div class="v" id="totPlayed">0 <small>/ 5</small></div><div class="k">Games played</div></div>
+    <div class="stat"><div class="v" id="totPlayed">0 <small>/ 8</small></div><div class="k">Games played</div></div>
   </div>
 
   <section class="block" id="trophies" aria-labelledby="trophyTitle">
-    <h2 id="trophyTitle">🏆 Combined Trophy Shelf <span class="sub" id="trophyCount">0 of 5 unlocked</span></h2>
+    <h2 id="trophyTitle">🏆 Combined Trophy Shelf <span class="sub" id="trophyCount">0 of 8 unlocked</span></h2>
     <div class="shelf" id="shelf" role="list"></div>
   </section>
 
   <section class="block" id="games" aria-labelledby="gamesTitle">
-    <h2 id="gamesTitle">🎮 The Five Games <span class="sub">progress is read from this browser only</span></h2>
+    <h2 id="gamesTitle">🎮 The Eight Games <span class="sub">progress is read from this browser only</span></h2>
     <div class="games" id="gameCards"></div>
   </section>
 
@@ -284,7 +284,7 @@
   <section class="block" id="backup" aria-labelledby="backupTitle">
     <h2 id="backupTitle">💾 All-in-One Backup</h2>
     <div class="backup">
-      <p>Save the progress of all five games into one small file, or bring it back later. Everything stays on this device.</p>
+      <p>Save the progress of all eight games into one small file, or bring it back later. Everything stays on this device.</p>
       <div class="row">
         <button type="button" class="btn" id="btnExport">Export Backup (.json)</button>
         <button type="button" class="btn" id="btnShowText">Show Backup as Text</button>
@@ -319,11 +319,14 @@
     wave: 'wavePondSolved',
     twins: 'entangled_twins_v1',
     phase: 'phase_labyrinth_v1',
-    echo: 'echo_duel_v1'
+    echo: 'echo_duel_v1',
+    golf: 'gravity_slingshot_v1',
+    pinball: 'starlight_pinball_v1',
+    asteroids: 'nebula_asteroids_v1'
   };
   const ALL_KEYS = Object.values(KEYS);
 
-  const TWINS_LEVELS = 10, PHASE_LEVELS = 15, ECHO_SONGS = 12, WAVE_PONDS = 7; // Wave Pond: 7 puzzles + Free Pond (never "solved")
+  const TWINS_LEVELS = 10, PHASE_LEVELS = 15, ECHO_SONGS = 12, WAVE_PONDS = 7, GOLF_HOLES = 12; // Wave Pond: 7 puzzles + Free Pond (never "solved")
   const TWINS_BADGES = ['collapse', 'spooky', 'bell', 'basis', 'nosignal', 'genius'];
   const PHASE_BADGES = ['first_beam', 'recombiner', 'phase_turner', 'dark_corridor', 'untouched_tester', 'double_pass', 'par_ace', 'grand_master'];
   const ECHO_BADGES = ['first_echo', 'warmup_star', 'ring_glider', 'streak_fire', 'octave_soarer', 'stage_legend'];
@@ -474,8 +477,58 @@
     return out;
   }
 
+  function readGolf() {
+    // gravity_slingshot_v1: { best[12] strokes|null, stars[12] stardust collected, aces, aceHoles[12], unlocked, muted, mode }
+    const out = { present: false, completed: 0, total: GOLF_HOLES, stars: 0, aces: 0, aceHoles: 0, unlocked: 1, bestTotal: 0, played: false };
+    const s = readJSON(KEYS.golf);
+    if (!isPlain(s)) return out;
+    out.present = true;
+    for (let i = 0; i < GOLF_HOLES; i++) {
+      const b = Array.isArray(s.best) ? s.best[i] : undefined;
+      if (typeof b === 'number' && Number.isFinite(b) && b >= 1) {
+        out.completed++;
+        out.bestTotal += Math.min(99, Math.floor(b));
+      }
+      if (Array.isArray(s.stars)) out.stars += clampInt(s.stars[i], 0, 30, 0);
+      if (Array.isArray(s.aceHoles) && s.aceHoles[i] === true) out.aceHoles++;
+    }
+    out.aces = Math.max(clampInt(s.aces, 0, 9999, 0), out.aceHoles);
+    out.unlocked = clampInt(s.unlocked, 1, GOLF_HOLES, 1);
+    out.played = out.completed > 0 || out.stars > 0 || out.aces > 0;
+    return out;
+  }
+
+  function readPinball() {
+    // starlight_pinball_v1: { highScore, bestCombo, multiballsUnlocked, gamesPlayed }
+    const out = { present: false, highScore: 0, bestCombo: 0, multiballs: 0, gamesPlayed: 0, played: false };
+    const s = readJSON(KEYS.pinball);
+    if (!isPlain(s)) return out;
+    out.present = true;
+    out.highScore = clampInt(s.highScore, 0, 1e9, 0);
+    out.bestCombo = clampInt(s.bestCombo, 0, 1e6, 0);
+    out.multiballs = clampInt(s.multiballsUnlocked, 0, 1e6, 0);
+    out.gamesPlayed = clampInt(s.gamesPlayed, 0, 1e6, 0);
+    out.played = out.gamesPlayed > 0 || out.highScore > 0 || out.bestCombo > 0 || out.multiballs > 0;
+    return out;
+  }
+
+  function readAsteroids() {
+    // nebula_asteroids_v1: { highScore, bestWave, asteroidsShattered, bossesDefeated, muted, touch }
+    const out = { present: false, highScore: 0, bestWave: 0, shattered: 0, bosses: 0, played: false };
+    const s = readJSON(KEYS.asteroids);
+    if (!isPlain(s)) return out;
+    out.present = true;
+    out.highScore = clampInt(s.highScore, 0, 1e9, 0);
+    out.bestWave = clampInt(s.bestWave, 0, 1e6, 0);
+    out.shattered = clampInt(s.asteroidsShattered, 0, 1e9, 0);
+    out.bosses = clampInt(s.bossesDefeated, 0, 1e6, 0);
+    // muted / touch are settings, not play, so they do not count as having played.
+    out.played = out.highScore > 0 || out.bestWave > 0 || out.shattered > 0 || out.bosses > 0;
+    return out;
+  }
+
   function readAll() {
-    const g = { chess: readChess(), wave: readWave(), twins: readTwins(), phase: readPhase(), echo: readEcho() };
+    const g = { chess: readChess(), wave: readWave(), twins: readTwins(), phase: readPhase(), echo: readEcho(), golf: readGolf(), pinball: readPinball(), asteroids: readAsteroids() };
     const t = {};
     t.stars = g.wave.solved + g.twins.stars + g.phase.stars + g.echo.stars;
     t.maxStars = WAVE_PONDS + TWINS_LEVELS * 3 + PHASE_LEVELS * 3 + ECHO_SONGS * 3;
@@ -483,7 +536,8 @@
     t.maxCleared = WAVE_PONDS + TWINS_LEVELS + PHASE_LEVELS + ECHO_SONGS;
     t.badges = g.twins.badges + g.phase.badges + g.echo.badges;
     t.maxBadges = TWINS_BADGES.length + PHASE_BADGES.length + ECHO_BADGES.length;
-    t.played = [g.chess, g.wave, g.twins, g.phase, g.echo].filter(x => x.played).length;
+    t.playedCore = [g.chess, g.wave, g.twins, g.phase, g.echo].filter(x => x.played).length;
+    t.played = [g.chess, g.wave, g.twins, g.phase, g.echo, g.golf, g.pinball, g.asteroids].filter(x => x.played).length;
     t.puzzleCleared = g.wave.solved + g.twins.completed + g.phase.completed;
     t.chessWins = g.chess.wins;
     return { g, t };
@@ -495,7 +549,10 @@
     { id: 'puzzle_whiz', name: 'Puzzle Whiz', desc: 'Clear 10 puzzle levels or ponds', test: (g, t) => t.puzzleCleared >= 10 },
     { id: 'songbird', name: 'Songbird', desc: 'Finish 3 Echo Duel songs', test: (g, t) => g.echo.completed >= 3 },
     { id: 'grand_champion', name: 'Grand Champion', desc: 'Earn 60 stars across the arcade', test: (g, t) => t.stars >= 60 },
-    { id: 'full_house', name: 'Full House', desc: 'Play all 5 arcade games', test: (g, t) => t.played >= 5 }
+    { id: 'full_house', name: 'Full House', desc: 'Play all 5 original arcade games', test: (g, t) => t.playedCore >= 5 },
+    { id: 'orbit_golfer', name: 'Orbit Golfer', desc: 'Complete 3 Gravity Slingshot holes', test: (g, t) => g.golf.completed >= 3 },
+    { id: 'multiball_master', name: 'Multiball Master', desc: 'Unlock a Nebula Multiball in Starlight Pinball', test: (g, t) => g.pinball.multiballs >= 1 },
+    { id: 'dreadnought_down', name: 'Dreadnought Down', desc: 'Defeat a Nebula Dreadnought in Nebula Asteroids', test: (g, t) => g.asteroids.bosses >= 1 }
   ];
   const RANKS = [
     { min: 0, name: 'New Visitor' },
@@ -508,8 +565,13 @@
     { min: 100, name: 'Arcade Grand Master' }
   ];
   function arcadePoints(g, t) {
-    // 0..100: stars (max 118) weigh 80, badges (max 20) weigh 10, chess wins weigh up to 5, games tried up to 5.
-    const pts = 80 * (t.stars / t.maxStars) + 10 * (t.badges / t.maxBadges) + Math.min(5, g.chess.wins) + t.played;
+    // 0..100: stars (max 118) weigh 80, badges (max 20) weigh 10, chess wins weigh up to 5, the original 5 games tried weigh up to 5.
+    // The 3 new games add up to 5 bonus points (golf holes 2, pinball 1.5, asteroids 1.5) so earlier ranks never drop.
+    const golfFrac = g.golf.completed / GOLF_HOLES;
+    const pinFrac = Math.min(1, Math.max(g.pinball.gamesPlayed / 5, g.pinball.highScore / 50000, g.pinball.multiballs / 3));
+    const astFrac = Math.min(1, Math.max(g.asteroids.bestWave / 10, g.asteroids.bosses / 2, g.asteroids.highScore / 20000));
+    const newBonus = 2 * golfFrac + 1.5 * pinFrac + 1.5 * astFrac;
+    const pts = 80 * (t.stars / t.maxStars) + 10 * (t.badges / t.maxBadges) + Math.min(5, g.chess.wins) + t.playedCore + newBonus;
     return Math.max(0, Math.min(100, Math.round(pts)));
   }
 
@@ -578,7 +640,7 @@
     setStat('totCleared', t.cleared, t.maxCleared);
     setStat('totSongs', g.echo.completed, ECHO_SONGS);
     setStat('totBadges', t.badges, t.maxBadges);
-    setStat('totPlayed', t.played, 5);
+    setStat('totPlayed', t.played, 8);
 
     // rank
     const pts = arcadePoints(g, t);
@@ -599,7 +661,7 @@
       const b1 = el('b', '', t.stars + ' star' + (t.stars === 1 ? '' : 's')); w.appendChild(b1);
       w.appendChild(document.createTextNode(' and '));
       const b2 = el('b', '', t.cleared + ' clear' + (t.cleared === 1 ? '' : 's')); w.appendChild(b2);
-      w.appendChild(document.createTextNode(' across ' + t.played + ' of 5 games. Biscuit & Pickle are cheering for you!'));
+      w.appendChild(document.createTextNode(' across ' + t.played + ' of 8 games. Biscuit & Pickle are cheering for you!'));
     }
 
     // trophies
@@ -674,6 +736,45 @@
         { label: 'Rings flown', value: ec.ringsFlown },
         { label: 'Best streak', value: ec.bestStreak },
         { label: 'Badges', value: ec.badges + ' / ' + ec.badgeTotal }
+      ] : [fresh('Not played yet')]
+    }));
+    const gf = g.golf;
+    box.appendChild(gameCard({
+      id: 'golf', name: 'Gravity Slingshot (Orbit Golf)', tag: 'Orbit golf · planets, black holes & lanterns', accent: '#ffb347',
+      href: '../gravity-slingshot/', played: gf.played,
+      big: gf.completed, bigLabel: '/ ' + gf.total + ' holes',
+      starsLine: gf.stars + ' stardust collected',
+      pct: Math.round(100 * gf.completed / gf.total),
+      details: gf.played ? [
+        { label: 'Holes-in-one', value: gf.aces },
+        { label: 'Stardust', value: gf.stars },
+        { label: 'Unlocked', value: gf.unlocked + ' / ' + gf.total }
+      ] : [fresh('Not played yet')]
+    }));
+    const pb = g.pinball;
+    box.appendChild(gameCard({
+      id: 'pinball', name: 'Starlight Pinball', tag: 'Pinball · time-warp bumpers & nebula multiball', accent: '#7df9ff',
+      href: '../starlight-pinball/', played: pb.played,
+      big: pb.highScore, bigLabel: 'high score',
+      pct: Math.round(100 * Math.min(1, Math.max(pb.gamesPlayed / 5, pb.highScore / 50000, pb.multiballs / 3))),
+      pctLabel: '% activity',
+      details: pb.played ? [
+        { label: 'Best combo', value: pb.bestCombo },
+        { label: 'Multiballs', value: pb.multiballs },
+        { label: 'Games played', value: pb.gamesPlayed }
+      ] : [fresh('Not played yet')]
+    }));
+    const ast = g.asteroids;
+    box.appendChild(gameCard({
+      id: 'asteroids', name: 'Nebula Asteroids', tag: 'Asteroids · power-ups, gravity wells & dreadnoughts', accent: '#c9a0ff',
+      href: '../nebula-asteroids/', played: ast.played,
+      big: ast.highScore, bigLabel: 'high score',
+      pct: Math.round(100 * Math.min(1, Math.max(ast.bestWave / 10, ast.bosses / 2, ast.highScore / 20000))),
+      pctLabel: '% activity',
+      details: ast.played ? [
+        { label: 'Best wave', value: ast.bestWave },
+        { label: 'Asteroids shattered', value: ast.shattered },
+        { label: 'Bosses defeated', value: ast.bosses }
       ] : [fresh('Not played yet')]
     }));
     return lastSummary;
@@ -756,6 +857,44 @@
         profiles.push({ id: p.id.slice(0, 20), name, created: clampInt(p.created, 0, 1e15, 0), s });
       }
       return JSON.stringify({ v: 1, profiles });
+    }
+    if (key === KEYS.golf) {
+      if (!isPlain(val)) return null;
+      const best = [], stars = [], aceHoles = [];
+      for (let i = 0; i < GOLF_HOLES; i++) {
+        const b = Array.isArray(val.best) ? val.best[i] : null;
+        best.push(typeof b === 'number' && Number.isFinite(b) && b >= 1 ? Math.min(99, Math.floor(b)) : null);
+        stars.push(Array.isArray(val.stars) ? clampInt(val.stars[i], 0, 30, 0) : 0);
+        aceHoles.push(Array.isArray(val.aceHoles) && val.aceHoles[i] === true);
+      }
+      return JSON.stringify({
+        best, stars,
+        aces: clampInt(val.aces, 0, 9999, 0),
+        aceHoles,
+        unlocked: clampInt(val.unlocked, 1, GOLF_HOLES, 1),
+        muted: val.muted === true,
+        mode: val.mode === '2p' ? '2p' : '1p'
+      });
+    }
+    if (key === KEYS.pinball) {
+      if (!isPlain(val)) return null;
+      return JSON.stringify({
+        highScore: clampInt(val.highScore, 0, 1e9, 0),
+        bestCombo: clampInt(val.bestCombo, 0, 1e6, 0),
+        multiballsUnlocked: clampInt(val.multiballsUnlocked, 0, 1e6, 0),
+        gamesPlayed: clampInt(val.gamesPlayed, 0, 1e6, 0)
+      });
+    }
+    if (key === KEYS.asteroids) {
+      if (!isPlain(val)) return null;
+      return JSON.stringify({
+        highScore: clampInt(val.highScore, 0, 1e9, 0),
+        bestWave: clampInt(val.bestWave, 0, 1e6, 0),
+        asteroidsShattered: clampInt(val.asteroidsShattered, 0, 1e9, 0),
+        bossesDefeated: clampInt(val.bossesDefeated, 0, 1e6, 0),
+        muted: val.muted === true,
+        touch: val.touch === true
+      });
     }
     // The three level/song games sanitize their own saves on load; here we only require a plain object of sane size.
     if (key === KEYS.twins || key === KEYS.phase || key === KEYS.echo) {
