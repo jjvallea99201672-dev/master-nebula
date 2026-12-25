@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starlight Pinball — Biscuit &amp; Pickle</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05030f; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; width: 1280px; height: 800px; touch-action: none; }
+  @media (max-width: 1280px), (max-height: 800px) {
+    canvas { width: min(100vw, calc(100vh * 1.6)); height: auto; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="800" aria-label="Starlight Pinball table"></canvas>
+<script>
+(function () {
+"use strict";
+
+/* ============================================================
+   Starlight Pinball — a Master Nebula cosmic pinball table
+   starring Biscuit (golden) and Pickle (black-and-white).
+   Single offline file. No network requests.
+   ============================================================ */
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const W = 1280, H = 800;
+
+// ---------------- persistence ----------------
+const SAVE_KEY = "starlight_pinball_v1";
+function defaultSave() {
+  return { highScore: 0, bestCombo: 0, multiballsUnlocked: 0, gamesPlayed: 0 };
+}
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return defaultSave();
+    const o = JSON.parse(raw);
+    const d = defaultSave();
+    for (const k of Object.keys(d)) if (typeof o[k] === "number" && isFinite(o[k])) d[k] = o[k];
+    return d;
+  } catch (e) { return defaultSave(); }
+}
+function writeSave() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+}
+let save = loadSave();
+
+// ---------------- audio ----------------
+const AudioFX = {
+  ctx: null, muted: false, master: null,
+  init() {
+    if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {}); return; }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : 0.5;
+      this.master.connect(this.ctx.destination);
+    } catch (e) { this.ctx = null; }
+  },
+  setMuted(m) {
+    this.muted = m;
+    if (this.master) this.master.gain.value = m ? 0 : 0.5;
+  },
+  tone(freq, dur, type, vol, slideTo, delay) {
+    if (!this.ctx || this.muted) return;
+    const t0 = this.ctx.currentTime + (delay || 0);
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.3, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(this.master);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  },
+  noise(dur, vol, freq, delay) {
+    if (!this.ctx || this.muted) return;
+    const t0 = this.ctx.currentTime + (delay || 0);
+    const n = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = this.ctx.createBufferSource(); src.buffer = buf;
+    const f = this.ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq || 1800;
+    const g = this.ctx.createGain(); g.gain.value = vol || 0.3;
+    src.connect(f); f.connect(g); g.connect(this.master);
+    src.start(t0);
+  },
+  flipper() { this.noise(0.05, 0.35, 2400); this.tone(180, 0.06, "square", 0.12, 90); },
+  bumper(i) { const base = [660, 880, 740][i % 3]; this.tone(base, 0.16, "triangle", 0.28, base * 1.5); this.tone(base * 2, 0.08, "sine", 0.12); },
+  sling() { this.tone(520, 0.12, "sawtooth", 0.18, 1400); this.noise(0.06, 0.2, 3200); },
+  warp() { this.tone(900, 0.55, "sine", 0.22, 180); this.tone(450, 0.55, "triangle", 0.12, 90); },
+  hole() { this.tone(300, 0.7, "sawtooth", 0.14, 1200); this.tone(150, 0.7, "sine", 0.18, 600); },
+  target() { this.tone(1200, 0.09, "square", 0.12, 1600); },
+  rollover() { this.tone(1500, 0.07, "sine", 0.14, 1900); },
+  launch() { this.noise(0.12, 0.3, 900); this.tone(220, 0.18, "triangle", 0.2, 660); },
+  kickback() { this.tone(140, 0.2, "square", 0.25, 700); this.noise(0.1, 0.25, 1500); },
+  drain() { this.tone(420, 0.6, "triangle", 0.25, 90); this.tone(300, 0.6, "sine", 0.15, 60, 0.1); },
+  multiball() { [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.28, "triangle", 0.22, null, i * 0.09)); },
+  save() { [784, 988, 1175].forEach((f, i) => this.tone(f, 0.18, "sine", 0.2, null, i * 0.07)); },
+  tilt() { this.tone(110, 0.5, "sawtooth", 0.25, 70); },
+  nudge() { this.noise(0.07, 0.25, 500); },
+  gameover() { [392, 330, 262, 196].forEach((f, i) => this.tone(f, 0.35, "triangle", 0.22, null, i * 0.18)); },
+  start() { [523, 784, 1046].forEach((f, i) => this.tone(f, 0.2, "triangle", 0.2, null, i * 0.08)); }
+};
+
+// ---------------- table geometry ----------------
+// Table lives in logical coords 0..500 x 0..780, drawn scaled.
+const TX = 392, TY = 10, TS = 1.0; // screen = TX + x*TS
+const BALL_R = 9;
+
+function seg(x1, y1, x2, y2, o) { return Object.assign({ x1, y1, x2, y2, r: 3, e: 0.45, kind: "wall" }, o || {}); }
+function arcPts(cx, cy, rx, ry, a0, a1, n) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + (a1 - a0) * i / n;
+    pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
+  }
+  return pts;
+}
+function chain(pts, o) {
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) out.push(seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], o));
+  return out;
+}
+
+const walls = [];
+// outer boundary: left wall, top arch, right wall
+walls.push(seg(16, 130, 16, 790, { r: 4 }));
+walls.push(...chain(arcPts(250, 130, 234, 112, Math.PI, Math.PI * 2, 28), { r: 4 }));
+walls.push(seg(484, 130, 484, 790, { r: 4 }));
+// plunger lane divider
+walls.push(seg(444, 196, 444, 760, { r: 3 }));
+walls.push(seg(444, 196, 436, 184, { r: 3 }));
+// plunger floor sides (plunger head sits between)
+walls.push(seg(444, 760, 484, 760, { r: 2, kind: "hidden" }));
+
+// top rollover lane dividers
+const laneXs = [128, 176, 224, 272];
+for (const x of laneXs) walls.push(seg(x, 40, x, 118, { r: 2.5, kind: "lane" }));
+
+// left orbit: outer guide from left wall up over the top, inner guide
+walls.push(...chain([[16, 330], [30, 250], [62, 190], [110, 160]], { r: 3, kind: "rail" }));
+
+// drop target bank (13th Chair) — targets are separate; side walls of bank
+// lantern targets on right
+
+// slingshot bodies (triangles) — faces are kick segments
+const slingL = { pts: [[62, 548], [62, 636], [128, 612]], face: null, lit: 0, dog: "biscuit" };
+const slingR = { pts: [[400, 548], [400, 636], [334, 612]], face: null, lit: 0, dog: "pickle" };
+function slingSegs(s) {
+  const p = s.pts;
+  const out = [];
+  out.push(seg(p[0][0], p[0][1], p[1][0], p[1][1], { r: 3, kind: "slingbody", sling: s }));
+  out.push(seg(p[1][0], p[1][1], p[2][0], p[2][1], { r: 3, kind: "slingbody", sling: s }));
+  const face = seg(p[2][0], p[2][1], p[0][0], p[0][1], { r: 3.5, kind: "sling", sling: s, e: 0.5 });
+  s.face = face;
+  out.push(face);
+  return out;
+}
+walls.push(...slingSegs(slingL), ...slingSegs(slingR));
+
+// outlane / inlane guides
+// left outlane outer is left wall; inner divider
+walls.push(seg(44, 560, 44, 690, { r: 2.5, kind: "rail" }));
+walls.push(seg(44, 560, 62, 548, { r: 2.5, kind: "rail" }));
+// left inlane guide from slingshot down to flipper
+walls.push(seg(128, 612, 118, 640, { r: 2.5, kind: "rail" }));
+walls.push(seg(118, 640, 104, 700, { r: 2.5, kind: "rail" }));
+// right outlane
+walls.push(seg(418, 560, 418, 690, { r: 2.5, kind: "rail" }));
+walls.push(seg(418, 560, 400, 548, { r: 2.5, kind: "rail" }));
+// right inlane
+walls.push(seg(334, 612, 344, 640, { r: 2.5, kind: "rail" }));
+walls.push(seg(344, 640, 358, 700, { r: 2.5, kind: "rail" }));
+// bottom side walls funneling to outlanes? outlane bottoms open to drain
+walls.push(seg(16, 760, 44, 786, { r: 2, kind: "hidden" }));
+
+// ---------------- bumpers (time-warp) ----------------
+const bumpers = [
+  { x: 176, y: 236, r: 27, flash: 0, hits: 0 },
+  { x: 286, y: 236, r: 27, flash: 0, hits: 0 },
+  { x: 231, y: 318, r: 27, flash: 0, hits: 0 }
+];
+
+// ---------------- black hole ----------------
+const hole = { x: 236, y: 452, r: 46, captureR: 24, spin: 0, flash: 0, cooldown: 0 };
+
+// spinner
+const spinner = { x: 372, y: 470, angle: 0, omega: 0, flash: 0 };
+
+// ---------------- targets ----------------
+// 3 lantern standup targets, right side
+const lanterns = [
+  { x: 404, y: 262, lit: false, flash: 0 },
+  { x: 404, y: 312, lit: false, flash: 0 },
+  { x: 404, y: 362, lit: false, flash: 0 }
+];
+// 13th Chair drop targets, left side
+const drops = [
+  { x: 58, y: 372, down: false, flash: 0 },
+  { x: 58, y: 414, down: false, flash: 0 },
+  { x: 58, y: 456, down: false, flash: 0 }
+];
+
+// rollover lanes sensors
+const rollovers = [
+  { x: 152, y: 92, lit: false, flash: 0, letter: "S" },
+  { x: 200, y: 92, lit: false, flash: 0, letter: "T" },
+  { x: 248, y: 92, lit: false, flash: 0, letter: "A" }
+];
+
+// kickbacks
+const kickbacks = [
+  { x: 30, side: "L", lit: true, flash: 0 },
+  { x: 431, side: "R", lit: true, flash: 0 }
+];
+
+// ---------------- flippers ----------------
+const flipL = { px: 112, py: 706, len: 74, rest: 0.50, active: -0.52, angle: 0.50, omega: 0, pressed: false, side: "L", r0: 9, r1: 6.5 };
+const flipR = { px: 350, py: 706, len: 74, rest: Math.PI - 0.50, active: Math.PI + 0.52, angle: Math.PI - 0.50, omega: 0, pressed: false, side: "R", r0: 9, r1: 6.5 };
+flipL.angle = flipL.rest; flipR.angle = flipR.rest;
+
+// ---------------- plunger ----------------
+const plunger = { x: 464, y: 742, charge: 0, charging: false, releaseV: 0, anim: 0 };
+
+// ---------------- game state ----------------
+const G = {
+  mode: "attract", // attract | ready | play | draining | gameover
+  score: 0,
+  ball: 1,
+  ballsTotal: 3,
+  multiplier: 1,
+  combo: 0,
+  comboTimer: 0,
+  bestComboGame: 0,
+  multiball: false,
+  multiballCount: 0,
+  balls: [],
+  ballSave: 0,
+  tilt: 0,
+  tilted: false,
+  tiltWarn: 0,
+  slowmo: 0,
+  message: "",
+  messageT: 0,
+  messageColor: "#fff",
+  time: 0,
+  shake: 0,
+  launchArmed: false,
+  newHigh: false,
+  drainTimer: 0,
+  particles: [],
+  popups: [],
+  stars: [],
+  stats: { bumperHits: 0, slingHits: 0, launches: 0, flipperL: 0, flipperR: 0, multiballs: 0, holeCaptures: 0, drains: 0, saves: 0, kickbacks: 0, nudges: 0 }
+};
+
+for (let i = 0; i < 160; i++) {
+  G.stars.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.4 + 0.3, p: Math.random() * Math.PI * 2, s: 0.5 + Math.random() * 1.5 });
+}
+
+function say(text, t, color) {
+  G.message = text; G.messageT = t || 2; G.messageColor = color || "#fff";
+}
+
+function addScore(n, x, y, label) {
+  const mult = G.multiplier * (G.multiball ? multiballMult() : 1);
+  const pts = Math.round(n * mult);
+  G.score += pts;
+  if (x != null) {
+    let py = y;
+    for (let guard = 0; guard < 6; guard++) {
+      const clash = G.popups.some(q => Math.abs(q.x - x) < 90 && Math.abs(q.y - py) < 17);
+      if (!clash) break;
+      py -= 18;
+    }
+    G.popups.push({ x, y: py, text: (label ? label + " " : "") + "+" + pts, t: 1.1, color: G.multiball ? "#ffd36b" : "#9ff6ff" });
+  }
+  if (G.score > save.highScore) { save.highScore = G.score; G.newHigh = true; writeSave(); }
+}
+function multiballMult() {
+  return G.multiballCount >= 3 ? 4 : G.multiballCount === 2 ? 3 : 2;
+}
+function bumpCombo() {
+  G.combo += 1;
+  G.comboTimer = 2.4;
+  if (G.combo > G.bestComboGame) G.bestComboGame = G.combo;
+  if (G.combo > save.bestCombo) { save.bestCombo = G.combo; writeSave(); }
+  if (G.combo > 0 && G.combo % 5 === 0) {
+    addScore(1000 * G.combo / 5, 231, 380, "COMBO x" + G.combo);
+  }
+}
+
+function newBall(x, y, vx, vy) {
+  return { x, y, vx: vx || 0, vy: vy || 0, r: BALL_R, trail: [], orbit: null, inLane: false, hue: 190, spin: 0 };
+}
+
+function startGame() {
+  G.mode = "ready";
+  G.score = 0;
+  G.ball = 1;
+  G.multiplier = 1;
+  G.combo = 0;
+  G.bestComboGame = 0;
+  G.multiball = false;
+  G.multiballCount = 0;
+  G.tilted = false;
+  G.tilt = 0;
+  G.newHigh = false;
+  G.slowmo = 0;
+  for (const k of Object.keys(G.stats)) G.stats[k] = 0;
+  resetTargets();
+  kickbacks[0].lit = true; kickbacks[1].lit = true;
+  save.gamesPlayed += 1;
+  writeSave();
+  G.ballSaveUsed = false;
+  serveBall();
+  AudioFX.start();
+  say("BALL 1 — HOLD SPACE TO CHARGE", 3, "#9ff6ff");
+}
+
+function resetTargets() {
+  lanterns.forEach(l => l.lit = false);
+  drops.forEach(d => d.down = false);
+}
+
+function serveBall() {
+  G.balls = [newBall(464, 724, 0, 0)];
+  G.balls[0].inLane = true;
+  plunger.charge = 0;
+  G.mode = "ready";
+  G.tilted = false;
+  G.tilt = 0;
+  G.launchArmed = true;
+}
+
+function launchBall() {
+  const b = G.balls.find(b => b.inLane);
+  if (!b) return false;
+  const c = Math.max(0.18, plunger.charge);
+  b.vy = -(620 + 1250 * c);
+  b.vx = 0;
+  b.inLane = false;
+  G.launched = true;
+  plunger.anim = 1;
+  plunger.charge = 0;
+  plunger.charging = false;
+  G.mode = "play";
+  G.ballSave = G.ballSaveUsed ? 0 : 9;
+  G.stats.launches++;
+  AudioFX.launch();
+  say("BALL SAVE ON", 1.6, "#ffd36b");
+  return true;
+}
+
+// ---------------- physics ----------------
+const GRAV = 760;
+const SUB_DT = 1 / 600;
+
+function closestOnSeg(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const l2 = dx * dx + dy * dy;
+  let t = l2 > 0 ? ((px - x1) * dx + (py - y1) * dy) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return { x: x1 + dx * t, y: y1 + dy * t, t };
+}
+
+function collideSeg(b, s) {
+  const c = closestOnSeg(b.x, b.y, s.x1, s.y1, s.x2, s.y2);
+  let dx = b.x - c.x, dy = b.y - c.y;
+  let d = Math.hypot(dx, dy);
+  const rr = b.r + s.r;
+  if (d >= rr) return false;
+  let nx, ny;
+  if (d < 1e-6) {
+    const sx = s.x2 - s.x1, sy = s.y2 - s.y1;
+    const L = Math.hypot(sx, sy) || 1;
+    nx = -sy / L; ny = sx / L;
+    d = 0;
+  } else { nx = dx / d; ny = dy / d; }
+  const pen = rr - d;
+  b.x += nx * pen; b.y += ny * pen;
+  const vn = b.vx * nx + b.vy * ny;
+  if (vn < 0) {
+    const e = s.e;
+    b.vx -= (1 + e) * vn * nx;
+    b.vy -= (1 + e) * vn * ny;
+    // slight friction
+    const tx = -ny, ty = nx;
+    const vt = b.vx * tx + b.vy * ty;
+    b.vx -= vt * 0.02 * tx; b.vy -= vt * 0.02 * ty;
+    if (s.kind === "sling" && -vn > 40) hitSling(s.sling, b, nx, ny);
+  }
+  return true;
+}
+
+function hitSling(s, b, nx, ny) {
+  const now = G.time;
+  if (s.lastHit && now - s.lastHit < 0.08) return;
+  s.lastHit = now;
+  const kick = 430;
+  b.vx += nx * kick; b.vy += ny * kick;
+  s.lit = 1;
+  G.stats.slingHits++;
+  addScore(120, b.x, b.y - 20);
+  bumpCombo();
+  AudioFX.sling();
+  burst(b.x, b.y, s.dog === "biscuit" ? "#ffc857" : "#d9b3ff", 10);
+  G.shake = Math.max(G.shake, 3);
+}
+
+function collideCircle(b, cx, cy, r, e) {
+  let dx = b.x - cx, dy = b.y - cy;
+  let d = Math.hypot(dx, dy);
+  const rr = b.r + r;
+  if (d >= rr) return null;
+  let nx, ny;
+  if (d < 1e-6) { nx = 0; ny = -1; d = 0; } else { nx = dx / d; ny = dy / d; }
+  b.x += nx * (rr - d); b.y += ny * (rr - d);
+  const vn = b.vx * nx + b.vy * ny;
+  if (vn < 0) {
+    b.vx -= (1 + e) * vn * nx;
+    b.vy -= (1 + e) * vn * ny;
+  }
+  return { nx, ny, impact: -vn };
+}
+
+// flipper as tapered capsule
+function flipperTip(f) {
+  return { x: f.px + Math.cos(f.angle) * f.len, y: f.py + Math.sin(f.angle) * f.len };
+}
+function collideFlipper(b, f) {
+  const tip = flipperTip(f);
+  const c = closestOnSeg(b.x, b.y, f.px, f.py, tip.x, tip.y);
+  const fr = f.r0 + (f.r1 - f.r0) * c.t;
+  let dx = b.x - c.x, dy = b.y - c.y;
+  let d = Math.hypot(dx, dy);
+  const rr = b.r + fr;
+  if (d >= rr) return false;
+  let nx, ny;
+  if (d < 1e-6) { nx = -Math.sin(f.angle); ny = Math.cos(f.angle); if (f.side === "R") { nx = -nx; ny = -ny; } d = 0; }
+  else { nx = dx / d; ny = dy / d; }
+  b.x += nx * (rr - d); b.y += ny * (rr - d);
+  // surface velocity at contact
+  const rx = c.x - f.px, ry = c.y - f.py;
+  const svx = f.omega * (-ry), svy = f.omega * rx;
+  const rvx = b.vx - svx, rvy = b.vy - svy;
+  const vn = rvx * nx + rvy * ny;
+  if (vn < 0) {
+    const moving = Math.abs(f.omega) > 1.5;
+    const e = moving ? 0.42 : 0.28;
+    const j = -(1 + e) * vn;
+    b.vx += j * nx; b.vy += j * ny;
+    // friction
+    const tx = -ny, ty = nx;
+    const vt = (b.vx - svx) * tx + (b.vy - svy) * ty;
+    b.vx -= vt * 0.08 * tx; b.vy -= vt * 0.08 * ty;
+  }
+  return true;
+}
+
+function updateFlipper(f, dt) {
+  const target = (f.pressed && !G.tilted && G.mode !== "gameover") ? f.active : f.rest;
+  const prev = f.angle;
+  const speed = f.pressed ? 26 : 16;
+  const diff = target - f.angle;
+  const maxStep = speed * dt;
+  if (Math.abs(diff) <= maxStep) f.angle = target;
+  else f.angle += Math.sign(diff) * maxStep;
+  f.omega = dt > 0 ? (f.angle - prev) / dt : 0;
+}
+
+// targets: lanterns are vertical standup plates facing left
+function collideLantern(b, L) {
+  const s = { x1: L.x, y1: L.y - 18, x2: L.x, y2: L.y + 18, r: 4 };
+  const c = closestOnSeg(b.x, b.y, s.x1, s.y1, s.x2, s.y2);
+  const dx = b.x - c.x, dy = b.y - c.y;
+  const d = Math.hypot(dx, dy);
+  const rr = b.r + s.r;
+  if (d >= rr) return;
+  let nx = d > 1e-6 ? dx / d : -1, ny = d > 1e-6 ? dy / d : 0;
+  b.x += nx * (rr - d); b.y += ny * (rr - d);
+  const vn = b.vx * nx + b.vy * ny;
+  if (vn < 0) {
+    b.vx -= 1.5 * vn * nx; b.vy -= 1.5 * vn * ny;
+    // rebound push
+    b.vx += nx * 120;
+    hitLantern(L);
+  }
+}
+function hitLantern(L) {
+  L.flash = 1;
+  AudioFX.target();
+  if (!L.lit) {
+    L.lit = true;
+    addScore(750, L.x - 40, L.y, "LANTERN");
+  } else addScore(200, L.x - 40, L.y);
+  bumpCombo();
+  burst(L.x - 8, L.y, "#ffd36b", 12);
+  checkMultiballUnlock();
+}
+function collideDrop(b, D) {
+  if (D.down) return;
+  const s = { x1: D.x, y1: D.y - 15, x2: D.x, y2: D.y + 15, r: 4 };
+  const c = closestOnSeg(b.x, b.y, s.x1, s.y1, s.x2, s.y2);
+  const dx = b.x - c.x, dy = b.y - c.y;
+  const d = Math.hypot(dx, dy);
+  const rr = b.r + s.r;
+  if (d >= rr) return;
+  let nx = d > 1e-6 ? dx / d : 1, ny = d > 1e-6 ? dy / d : 0;
+  b.x += nx * (rr - d); b.y += ny * (rr - d);
+  const vn = b.vx * nx + b.vy * ny;
+  if (vn < 0) {
+    b.vx -= 1.4 * vn * nx; b.vy -= 1.4 * vn * ny;
+    b.vx += nx * 100;
+    D.down = true; D.flash = 1;
+    AudioFX.target();
+    addScore(600, D.x + 40, D.y, "CHAIR");
+    bumpCombo();
+    burst(D.x + 8, D.y, "#7df9ff", 12);
+    checkMultiballUnlock();
+  }
+}
+
+function checkMultiballUnlock() {
+  if (G.multiball) return;
+  const allLanterns = lanterns.every(l => l.lit);
+  const allDrops = drops.every(d => d.down);
+  if (allLanterns || allDrops) startMultiball(allLanterns ? "LANTERNS LIT" : "13TH CHAIR");
+}
+
+function startMultiball(reason) {
+  if (G.multiball) return;
+  G.multiball = true;
+  G.multiballCount = 1;
+  G.stats.multiballs++;
+  save.multiballsUnlocked += 1;
+  writeSave();
+  // spawn two extra balls near the top
+  const spots = [[150, 170], [320, 170]];
+  for (const [x, y] of spots) {
+    const nb = newBall(x, y, (Math.random() - 0.5) * 300, 120);
+    nb.hue = spots.indexOf(spots.find(s => s[0] === x)) === 0 ? 45 : 285;
+    G.balls.push(nb);
+  }
+  G.balls.forEach((b, i) => { b.hue = [190, 45, 290][i % 3]; });
+  AudioFX.multiball();
+  say("NEBULA MULTIBALL! " + (reason || ""), 3, "#ffd36b");
+  G.shake = 8;
+  burst(236, 300, "#ffd36b", 40);
+  resetTargets();
+}
+
+function endMultiballIfNeeded() {
+  if (G.multiball && G.balls.filter(b => !b.dead).length <= 1) {
+    G.multiball = false;
+    say("MULTIBALL OVER", 1.5, "#c9b6ff");
+  }
+}
+
+// sensors
+function checkSensors(b) {
+  // rollovers
+  for (const r of rollovers) {
+    if (Math.abs(b.x - r.x) < 16 && Math.abs(b.y - r.y) < 14) {
+      if (!r.cool || G.time - r.cool > 0.6) {
+        r.cool = G.time;
+        r.flash = 1;
+        if (!r.lit) { r.lit = true; addScore(500, r.x, r.y + 30, r.letter); }
+        else addScore(150, r.x, r.y + 30);
+        AudioFX.rollover();
+        if (rollovers.every(q => q.lit)) {
+          rollovers.forEach(q => q.lit = false);
+          if (G.multiplier < 5) G.multiplier++;
+          say("BONUS MULTIPLIER x" + G.multiplier, 2, "#ffd36b");
+          addScore(1500, 200, 150, "LANES");
+          kickbacks.forEach(k => k.lit = true);
+        }
+      }
+    }
+  }
+  // spinner
+  if (Math.abs(b.x - spinner.x) < 14 && Math.abs(b.y - spinner.y) < 26) {
+    const sp = Math.hypot(b.vx, b.vy);
+    if (sp > 60 && (!spinner.cool || G.time - spinner.cool > 0.12)) {
+      spinner.cool = G.time;
+      spinner.omega += Math.sign(b.vy || 1) * Math.min(40, sp / 20);
+      spinner.flash = 1;
+      addScore(80, spinner.x - 30, spinner.y);
+    }
+  }
+  // kickbacks
+  for (const k of kickbacks) {
+    const inLane = k.side === "L" ? (b.x < 44 && b.x > 16) : (b.x > 418 && b.x < 444);
+    if (k.lit && inLane && b.y > 690 && b.y < 740 && b.vy > 0) {
+      k.lit = false; k.flash = 1;
+      b.vy = -1250; b.vx = k.side === "L" ? 60 : -60;
+      G.stats.kickbacks++;
+      AudioFX.kickback();
+      addScore(400, k.x, 660, "KICKBACK");
+      say((k.side === "L" ? "BISCUIT" : "PICKLE") + " KICKBACK!", 1.4, "#ffd36b");
+      burst(b.x, b.y, "#ffd36b", 16);
+    }
+  }
+}
+
+function blackHoleStep(b, dt) {
+  if (b.orbit) {
+    const o = b.orbit;
+    o.t += dt;
+    o.ang += o.dir * (7 + o.t * 10) * dt;
+    const rad = hole.captureR + 10 + Math.sin(o.t * 6) * 4;
+    b.x = hole.x + Math.cos(o.ang) * rad;
+    b.y = hole.y + Math.sin(o.ang) * rad * 0.8;
+    b.trail.push({ x: b.x, y: b.y });
+    if (b.trail.length > 26) b.trail.shift();
+    if (o.t > 0.85) {
+      // eject tangentially upward
+      const tx = -Math.sin(o.ang) * o.dir, ty = Math.cos(o.ang) * o.dir;
+      let vx = tx * 980, vy = ty * 980;
+      if (vy > -300) vy = -Math.abs(vy) - 500;
+      b.vx = vx; b.vy = vy;
+      b.orbit = null;
+      hole.cooldown = 1.2;
+      hole.flash = 1;
+    }
+    return true;
+  }
+  if (hole.cooldown > 0) return false;
+  const d = Math.hypot(b.x - hole.x, b.y - hole.y);
+  if (d < hole.captureR) {
+    const cross = (b.x - hole.x) * b.vy - (b.y - hole.y) * b.vx;
+    b.orbit = { t: 0, ang: Math.atan2((b.y - hole.y) / 0.8, b.x - hole.x), dir: cross >= 0 ? 1 : -1 };
+    G.stats.holeCaptures++;
+    addScore(1200, hole.x, hole.y - 60, "SLINGSHOT");
+    bumpCombo();
+    AudioFX.hole();
+    say("BLACK-HOLE SLINGSHOT!", 1.4, "#c9b6ff");
+    hole.flash = 1;
+    return true;
+  }
+  // gentle pull
+  if (d < hole.r * 1.6 && d > 1) {
+    const pull = 9000 / (d * d) * 60;
+    b.vx -= (b.x - hole.x) / d * pull * dt * 60 * 0.02;
+    b.vy -= (b.y - hole.y) / d * pull * dt * 60 * 0.02;
+  }
+  return false;
+}
+
+function stepBall(b, dt) {
+  if (b.dead) return;
+  if (blackHoleStep(b, dt)) return;
+
+  b.vy += GRAV * dt;
+  // lane: ball waiting on plunger
+  b.x += b.vx * dt;
+  b.y += b.vy * dt;
+
+  // plunger head holds ball in lane
+  if (b.x > 444 && b.y > plunger.y - 26 - plunger.charge * 22 && b.vy >= 0 && b.x < 484) {
+    const top = plunger.y - 8 - plunger.charge * 22;
+    if (b.y + b.r > top) {
+      b.y = top - b.r;
+      b.vy = 0; b.vx *= 0.8;
+      if (G.mode === "play" && !G.balls.some(q => q.inLane) && b.vy === 0) {
+        // fell back into lane: allow relaunch without losing ball
+        b.inLane = true;
+        G.mode = "ready";
+      }
+    }
+  }
+
+  for (const s of walls) collideSeg(b, s);
+  collideFlipper(b, flipL);
+  collideFlipper(b, flipR);
+  for (const L of lanterns) collideLantern(b, L);
+  for (const D of drops) collideDrop(b, D);
+
+  for (let i = 0; i < bumpers.length; i++) {
+    const bp = bumpers[i];
+    const hit = collideCircle(b, bp.x, bp.y, bp.r, 0.6);
+    if (hit && hit.impact > 20) {
+      const kick = 360;
+      b.vx += hit.nx * kick; b.vy += hit.ny * kick;
+      bp.flash = 1; bp.hits++;
+      G.stats.bumperHits++;
+      if (G.multiball && G.multiballCount < 3 && G.stats.bumperHits % 3 === 0) {
+        G.multiballCount++;
+        say("MULTIBALL x" + multiballMult(), 1.2, "#ffd36b");
+      }
+      addScore(250, bp.x, bp.y - 40);
+      bumpCombo();
+      AudioFX.bumper(i);
+      // time-warp pulse
+      G.slowmo = Math.max(G.slowmo, 0.75);
+      AudioFX.warp();
+      burst(b.x, b.y, i === 2 ? "#c58cff" : "#5ff3ff", 14);
+      G.shake = Math.max(G.shake, 4);
+      say("TIME WARP!", 0.8, "#7df9ff");
+    }
+  }
+
+  // speed cap
+  const sp = Math.hypot(b.vx, b.vy);
+  const MAX = 1900;
+  if (sp > MAX) { b.vx *= MAX / sp; b.vy *= MAX / sp; }
+
+  // safety: keep inside outer bounds
+  if (b.x < 16 + b.r - 6) { b.x = 16 + b.r; if (b.vx < 0) b.vx = -b.vx * 0.5; }
+  if (b.x > 484 - b.r + 6) { b.x = 484 - b.r; if (b.vx > 0) b.vx = -b.vx * 0.5; }
+  if (b.y < 18 + b.r - 8 && b.y > -50) { b.y = 18 + b.r; if (b.vy < 0) b.vy = -b.vy * 0.5; }
+
+  checkSensors(b);
+
+  // drain
+  if (b.y > 800) {
+    b.dead = true;
+  }
+}
+
+function burst(x, y, color, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = 60 + Math.random() * 260;
+    G.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0.5 + Math.random() * 0.4, life: 0.9, color, r: 1.5 + Math.random() * 2.5 });
+  }
+}
+
+function drainCheck() {
+  const dead = G.balls.filter(b => b.dead);
+  if (!dead.length) return;
+  G.balls = G.balls.filter(b => !b.dead);
+  if (G.multiball && G.balls.length >= 1) {
+    endMultiballIfNeeded();
+    return;
+  }
+  if (G.balls.length > 0) return;
+  // all balls gone
+  G.stats.drains++;
+  if (G.ballSave > 0 && !G.tilted) {
+    G.stats.saves++;
+    AudioFX.save();
+    say("BALL SAVED!", 1.6, "#7dffb0");
+    serveBall();
+    G.ballSave = 0;
+    G.ballSaveUsed = true;
+    return;
+  }
+  AudioFX.drain();
+  if (G.ball >= G.ballsTotal) {
+    G.mode = "gameover";
+    AudioFX.gameover();
+    writeSave();
+    say(G.newHigh ? "NEW HIGH SCORE!" : "GAME OVER", 99, "#ffd36b");
+  } else {
+    G.ball++;
+    G.ballSaveUsed = false;
+    G.multiplier = 1;
+    G.combo = 0;
+    serveBall();
+    say("BALL " + G.ball + " — HOLD SPACE TO CHARGE", 2.5, "#9ff6ff");
+  }
+}
+
+function nudge(dir) {
+  if (G.mode !== "play" || G.tilted) return;
+  G.stats.nudges++;
+  G.tilt += 0.34;
+  G.shake = 6;
+  AudioFX.nudge();
+  for (const b of G.balls) {
+    if (b.orbit) continue;
+    b.vx += dir * 90 + (Math.random() - 0.5) * 40;
+    b.vy -= 70;
+  }
+  if (G.tilt >= 1) {
+    G.tilted = true;
+    flipL.pressed = false; flipR.pressed = false;
+    AudioFX.tilt();
+    say("TILT!", 2.5, "#ff5f7a");
+    G.ballSave = 0;
+  } else if (G.tilt > 0.6) {
+    G.tiltWarn = 1.2;
+    say("WARNING — TILT", 1.0, "#ffb347");
+  }
+}
+
+// ---------------- main update ----------------
+function update(dtReal) {
+  G.time += dtReal;
+  const scale = G.slowmo > 0 ? 0.38 : 1;
+  if (G.slowmo > 0) G.slowmo -= dtReal;
+  const dt = dtReal * scale;
+
+  // plunger charge
+  if (plunger.charging && (G.mode === "ready" || G.mode === "attract")) {
+    plunger.charge = Math.min(1, plunger.charge + dtReal * 0.9);
+  }
+  if (plunger.anim > 0) plunger.anim = Math.max(0, plunger.anim - dtReal * 5);
+
+  updateFlipper(flipL, dt);
+  updateFlipper(flipR, dt);
+
+  if (G.mode === "play" || G.mode === "ready") {
+    let remaining = dt;
+    while (remaining > 1e-9) {
+      const h = Math.min(SUB_DT, remaining);
+      // flipper omega per substep already computed per frame; ok
+      for (const b of G.balls) {
+        if (b.inLane) {
+          // sit on plunger
+          b.x = 464;
+          b.y = plunger.y - 8 - plunger.charge * 22 - b.r;
+          b.vx = 0; b.vy = 0;
+          continue;
+        }
+        stepBall(b, h);
+      }
+      remaining -= h;
+    }
+    // trails
+    for (const b of G.balls) {
+      if (b.orbit) continue;
+      b._tt = (b._tt || 0) + dtReal;
+      if (b._tt > 0.016) {
+        b._tt = 0;
+        b.trail.push({ x: b.x, y: b.y });
+        if (b.trail.length > 22) b.trail.shift();
+      }
+    }
+    drainCheck();
+  }
+
+  if (G.ballSave > 0 && G.mode === "play") G.ballSave -= dtReal;
+  if (hole.cooldown > 0) hole.cooldown -= dt;
+  hole.spin += dtReal * (1.6 + (G.slowmo > 0 ? 0.5 : 0));
+  spinner.angle += spinner.omega * dtReal;
+  spinner.omega *= Math.pow(0.25, dtReal);
+  if (G.comboTimer > 0) { G.comboTimer -= dtReal; if (G.comboTimer <= 0) G.combo = 0; }
+  G.tilt = Math.max(0, G.tilt - dtReal * 0.12);
+  if (G.tiltWarn > 0) G.tiltWarn -= dtReal;
+  if (G.messageT > 0 && G.mode !== "gameover") G.messageT -= dtReal;
+  G.shake *= Math.pow(0.02, dtReal);
+
+  for (const bp of bumpers) bp.flash = Math.max(0, bp.flash - dtReal * 3);
+  for (const s of [slingL, slingR]) s.lit = Math.max(0, s.lit - dtReal * 4);
+  for (const L of lanterns) L.flash = Math.max(0, L.flash - dtReal * 3);
+  for (const D of drops) D.flash = Math.max(0, D.flash - dtReal * 3);
+  for (const r of rollovers) r.flash = Math.max(0, r.flash - dtReal * 3);
+  for (const k of kickbacks) k.flash = Math.max(0, k.flash - dtReal * 2);
+  hole.flash = Math.max(0, hole.flash - dtReal * 1.5);
+  spinner.flash = Math.max(0, spinner.flash - dtReal * 4);
+
+  for (const p of G.particles) { p.t -= dtReal; p.x += p.vx * dtReal; p.y += p.vy * dtReal; p.vy += 300 * dtReal; }
+  G.particles = G.particles.filter(p => p.t > 0);
+  for (const p of G.popups) { p.t -= dtReal; p.y -= 28 * dtReal; }
+  G.popups = G.popups.filter(p => p.t > 0);
+
+  // attract demo: gentle
+  if (G.mode === "attract" && G.balls.length === 0) {
+    // nothing
+  }
+}
+
+// ---------------- rendering ----------------
+function sx(x) { return TX + x * TS; }
+function sy(y) { return TY + y * TS; }
+
+function drawBackground() {
+  const g = ctx.createRadialGradient(W / 2, H / 2, 100, W / 2, H / 2, 800);
+  g.addColorStop(0, "#1a0f3d");
+  g.addColorStop(0.6, "#0b0622");
+  g.addColorStop(1, "#04020c");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  // nebula clouds
+  const clouds = [[180, 200, 260, "rgba(120,60,220,0.16)"], [1100, 560, 300, "rgba(40,120,220,0.14)"], [640, 700, 320, "rgba(200,60,180,0.10)"], [1050, 140, 220, "rgba(255,180,80,0.07)"]];
+  for (const [x, y, r, c] of clouds) {
+    const cg = ctx.createRadialGradient(x, y, 0, x, y, r);
+    cg.addColorStop(0, c); cg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = cg; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  for (const s of G.stars) {
+    const a = 0.45 + 0.55 * Math.sin(G.time * s.s + s.p);
+    ctx.globalAlpha = a * 0.9;
+    ctx.fillStyle = "#e8ecff";
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawTable() {
+  ctx.save();
+  const sh = G.shake;
+  if (sh > 0.2) ctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
+
+  // table body
+  const x0 = sx(0), y0 = sy(0), tw = 500 * TS, th = 780 * TS;
+  ctx.save();
+  ctx.shadowColor = "rgba(90,200,255,0.55)";
+  ctx.shadowBlur = 28;
+  roundRect(x0 - 6, y0 - 4, tw + 12, th + 8, 26);
+  const tg = ctx.createLinearGradient(x0, y0, x0 + tw, y0 + th);
+  tg.addColorStop(0, "#1b1050");
+  tg.addColorStop(0.5, "#24125e");
+  tg.addColorStop(1, "#120a38");
+  ctx.fillStyle = tg;
+  ctx.fill();
+  ctx.restore();
+
+  // clip to table for playfield art
+  ctx.save();
+  roundRect(x0, y0, tw, th, 22);
+  ctx.clip();
+  // nebula swirls on table
+  const sw = [[140, 300, 180, "rgba(0,220,255,0.10)"], [360, 420, 200, "rgba(255,80,200,0.10)"], [240, 620, 180, "rgba(255,200,90,0.07)"]];
+  for (const [x, y, r, c] of sw) {
+    const cg = ctx.createRadialGradient(sx(x), sy(y), 0, sx(x), sy(y), r);
+    cg.addColorStop(0, c); cg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = cg; ctx.fillRect(sx(x) - r, sy(y) - r, r * 2, r * 2);
+  }
+  // star specks on table
+  ctx.fillStyle = "rgba(255,255,255,0.35)";
+  for (let i = 0; i < 70; i++) {
+    const px = sx((i * 97) % 480 + 10), py = sy((i * 173) % 760 + 10);
+    ctx.fillRect(px, py, 1.4, 1.4);
+  }
+  // subtle grid
+  ctx.strokeStyle = "rgba(120,160,255,0.05)";
+  ctx.lineWidth = 1;
+  for (let x = 20; x < 500; x += 40) { ctx.beginPath(); ctx.moveTo(sx(x), sy(0)); ctx.lineTo(sx(x), sy(780)); ctx.stroke(); }
+
+  drawBlackHole();
+  drawArt();
+
+  // walls
+  for (const s of walls) {
+    if (s.kind === "hidden") continue;
+    ctx.lineCap = "round";
+    ctx.lineWidth = s.r * 2;
+    if (s.kind === "sling" || s.kind === "slingbody") continue;
+    const gold = s.kind === "lane";
+    ctx.strokeStyle = gold ? "#ffd36b" : (s.kind === "rail" ? "#7df9ff" : "#5fe9ff");
+    ctx.shadowColor = gold ? "rgba(255,200,80,0.9)" : "rgba(80,230,255,0.9)";
+    ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.moveTo(sx(s.x1), sy(s.y1)); ctx.lineTo(sx(s.x2), sy(s.y2)); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(sx(s.x1), sy(s.y1)); ctx.lineTo(sx(s.x2), sy(s.y2)); ctx.stroke();
+  }
+
+  drawSling(slingL);
+  drawSling(slingR);
+  drawRollovers();
+  drawBumpers();
+  drawLanterns();
+  drawDrops();
+  drawSpinner();
+  drawKickbacks();
+  drawFlipper(flipL);
+  drawFlipper(flipR);
+  drawPlunger();
+  drawBalls();
+  drawParticles();
+  drawChair();
+
+  // message banner on table
+  if (G.messageT > 0 && G.message) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, G.messageT * 2);
+    ctx.font = "bold 22px 'Trebuchet MS', sans-serif";
+    ctx.textAlign = "center";
+    ctx.shadowColor = G.messageColor; ctx.shadowBlur = 14;
+    ctx.fillStyle = G.messageColor;
+    ctx.fillText(G.message, sx(231), sy(520));
+    ctx.restore();
+  }
+  if (G.slowmo > 0) {
+    ctx.fillStyle = "rgba(120,220,255,0.06)";
+    ctx.fillRect(x0, y0, tw, th);
+  }
+  ctx.restore();
+
+  // table rim
+  ctx.save();
+  roundRect(x0 - 6, y0 - 4, tw + 12, th + 8, 26);
+  ctx.lineWidth = 4;
+  const rg = ctx.createLinearGradient(x0, y0, x0 + tw, y0 + th);
+  rg.addColorStop(0, "#ffd36b"); rg.addColorStop(0.5, "#5fe9ff"); rg.addColorStop(1, "#ffd36b");
+  ctx.strokeStyle = rg;
+  ctx.shadowColor = "rgba(120,220,255,0.8)"; ctx.shadowBlur = 16;
+  ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawArt() {
+  // title art on lower playfield
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.font = "bold 20px 'Trebuchet MS', sans-serif";
+  ctx.fillStyle = "rgba(255,220,140,0.55)";
+  ctx.shadowColor = "rgba(255,200,90,0.6)"; ctx.shadowBlur = 8;
+  ctx.fillText("STARLIGHT PINBALL", sx(231), sy(600));
+  ctx.font = "12px 'Trebuchet MS', sans-serif";
+  ctx.fillStyle = "rgba(160,240,255,0.55)";
+  ctx.fillText("MASTER NEBULA  •  BISCUIT & PICKLE", sx(231), sy(620));
+  ctx.restore();
+}
+
+function drawBlackHole() {
+  const x = sx(hole.x), y = sy(hole.y);
+  ctx.save();
+  ctx.translate(x, y);
+  // accretion disk
+  for (let i = 5; i >= 0; i--) {
+    ctx.save();
+    ctx.rotate(hole.spin * (i % 2 ? -1 : 1) + i);
+    ctx.scale(1, 0.62);
+    ctx.beginPath();
+    ctx.arc(0, 0, hole.r + 16 - i * 6, 0, Math.PI * 2);
+    ctx.lineWidth = 3;
+    const cols = ["#ffb347", "#ff7ad9", "#9b6bff", "#5fe9ff", "#ffd36b", "#ffffff"];
+    ctx.strokeStyle = cols[i];
+    ctx.globalAlpha = 0.35 + hole.flash * 0.5;
+    ctx.shadowColor = cols[i]; ctx.shadowBlur = 14;
+    ctx.stroke();
+    ctx.restore();
+  }
+  const g = ctx.createRadialGradient(0, 0, 2, 0, 0, hole.captureR + 4);
+  g.addColorStop(0, "#000000");
+  g.addColorStop(0.7, "#05010f");
+  g.addColorStop(1, "rgba(120,80,255,0.0)");
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(0, 0, hole.captureR + 6, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "rgba(200,170,255,0.8)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(0, 0, hole.captureR, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+
+function drawSling(s) {
+  const p = s.pts;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(sx(p[0][0]), sy(p[0][1]));
+  ctx.lineTo(sx(p[1][0]), sy(p[1][1]));
+  ctx.lineTo(sx(p[2][0]), sy(p[2][1]));
+  ctx.closePath();
+  const gold = s.dog === "biscuit";
+  ctx.fillStyle = gold ? "rgba(255,190,70,0.22)" : "rgba(190,150,255,0.22)";
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = s.lit > 0 ? "#ffffff" : (gold ? "#ffc857" : "#d7b8ff");
+  ctx.shadowColor = gold ? "#ffb347" : "#c9a0ff";
+  ctx.shadowBlur = 12 + s.lit * 18;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  // dog face on slingshot
+  const cx = (p[0][0] + p[1][0] + p[2][0]) / 3;
+  const cy = (p[0][1] + p[1][1] + p[2][1]) / 3;
+  drawDogFace(sx(cx), sy(cy), 15, s.dog);
+  ctx.restore();
+}
+
+function drawDogFace(x, y, r, who) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (who === "biscuit") {
+    // ears
+    ctx.fillStyle = "#c98a2e";
+    ctx.beginPath(); ctx.ellipse(-r * 0.85, -r * 0.2, r * 0.38, r * 0.75, 0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(r * 0.85, -r * 0.2, r * 0.38, r * 0.75, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f2c14e";
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffe3a1";
+    ctx.beginPath(); ctx.ellipse(0, r * 0.38, r * 0.5, r * 0.36, 0, 0, Math.PI * 2); ctx.fill();
+    // collar
+    ctx.strokeStyle = "#3b82f6"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, r * 0.55, r * 0.75, 0.25, Math.PI - 0.25); ctx.stroke();
+  } else {
+    ctx.fillStyle = "#1a1a1f";
+    ctx.beginPath(); ctx.ellipse(-r * 0.85, -r * 0.25, r * 0.36, r * 0.7, 0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(r * 0.85, -r * 0.25, r * 0.36, r * 0.7, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#23232a";
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f4f4f6";
+    ctx.beginPath(); ctx.ellipse(0, r * 0.15, r * 0.42, r * 0.75, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, r * 0.45, r * 0.55, r * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, r * 0.55, r * 0.75, 0.25, Math.PI - 0.25); ctx.stroke();
+  }
+  // eyes
+  ctx.fillStyle = who === "biscuit" ? "#2a1a08" : "#111";
+  ctx.beginPath(); ctx.arc(-r * 0.34, -r * 0.12, r * 0.13, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(r * 0.34, -r * 0.12, r * 0.13, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.beginPath(); ctx.arc(-r * 0.30, -r * 0.17, r * 0.05, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(r * 0.38, -r * 0.17, r * 0.05, 0, Math.PI * 2); ctx.fill();
+  // nose
+  ctx.fillStyle = "#111";
+  ctx.beginPath(); ctx.ellipse(0, r * 0.28, r * 0.16, r * 0.11, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawRollovers() {
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.font = "bold 16px 'Trebuchet MS', sans-serif";
+  for (const r of rollovers) {
+    const on = r.lit || r.flash > 0;
+    ctx.beginPath();
+    ctx.arc(sx(r.x), sy(r.y), 13, 0, Math.PI * 2);
+    ctx.fillStyle = on ? "rgba(255,211,107,0.85)" : "rgba(40,30,80,0.8)";
+    ctx.shadowColor = "#ffd36b"; ctx.shadowBlur = on ? 16 : 0;
+    ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#ffd36b"; ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = on ? "#2a1600" : "#ffe6a8";
+    ctx.fillText(r.letter, sx(r.x), sy(r.y) + 6);
+  }
+  ctx.restore();
+}
+
+function drawBumpers() {
+  bumpers.forEach((bp, i) => {
+    const x = sx(bp.x), y = sy(bp.y);
+    const col = i === 2 ? "#c58cff" : "#5ff3ff";
+    ctx.save();
+    // glow
+    const g = ctx.createRadialGradient(x, y, bp.r * 0.3, x, y, bp.r * 1.9);
+    g.addColorStop(0, i === 2 ? "rgba(197,140,255,0.45)" : "rgba(95,243,255,0.45)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, bp.r * 1.9, 0, Math.PI * 2); ctx.fill();
+    // body
+    ctx.beginPath(); ctx.arc(x, y, bp.r, 0, Math.PI * 2);
+    const bg = ctx.createRadialGradient(x - 6, y - 8, 4, x, y, bp.r);
+    bg.addColorStop(0, "#ffffff");
+    bg.addColorStop(0.35, col);
+    bg.addColorStop(1, i === 2 ? "#4a1d8a" : "#0b4f6b");
+    ctx.fillStyle = bg;
+    ctx.shadowColor = col; ctx.shadowBlur = 18 + bp.flash * 26;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = bp.flash > 0 ? "#ffffff" : "#ffe6a8";
+    ctx.stroke();
+    // clock / warp rings
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(255,255,255,0.75)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(x, y, bp.r * 0.55, 0, Math.PI * 2); ctx.stroke();
+    const a = G.time * (G.slowmo > 0 ? 0.6 : 2.2) + i;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * bp.r * 0.5, y + Math.sin(a) * bp.r * 0.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a * 0.4) * bp.r * 0.32, y + Math.sin(a * 0.4) * bp.r * 0.32); ctx.stroke();
+    ctx.restore();
+  });
+}
+
+function drawLanterns() {
+  ctx.save();
+  ctx.font = "bold 11px 'Trebuchet MS', sans-serif";
+  ctx.textAlign = "center";
+  lanterns.forEach((L, i) => {
+    const x = sx(L.x), y = sy(L.y);
+    const on = L.lit;
+    // plate
+    ctx.fillStyle = on ? "#ffd36b" : "#3a2d66";
+    ctx.shadowColor = "#ffd36b"; ctx.shadowBlur = on ? 18 : 4 + L.flash * 16;
+    roundRect(x - 6, y - 18, 12, 36, 4);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    // lantern icon to the left
+    const lx = x - 24;
+    ctx.strokeStyle = on ? "#ffe6a8" : "rgba(255,220,150,0.45)";
+    ctx.lineWidth = 2;
+    ctx.shadowColor = "#ffd36b"; ctx.shadowBlur = on ? 14 : 0;
+    roundRect(lx - 7, y - 9, 14, 18, 4);
+    ctx.stroke();
+    ctx.fillStyle = on ? "rgba(255,200,80,0.9)" : "rgba(255,200,80,0.15)";
+    ctx.fill();
+    ctx.beginPath(); ctx.moveTo(lx - 4, y - 9); ctx.lineTo(lx, y - 15); ctx.lineTo(lx + 4, y - 9); ctx.stroke();
+    ctx.shadowBlur = 0;
+  });
+  ctx.fillStyle = "rgba(255,226,160,0.8)";
+  ctx.save();
+  ctx.translate(sx(392), sy(232));
+  ctx.rotate(-Math.PI / 2);
+  ctx.font = "bold 10px 'Trebuchet MS', sans-serif";
+  ctx.fillText("LANTERNS", 0, 0);
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawDrops() {
+  ctx.save();
+  drops.forEach((D, i) => {
+    if (D.down) {
+      ctx.strokeStyle = "rgba(125,249,255,0.35)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(sx(D.x), sy(D.y - 15)); ctx.lineTo(sx(D.x), sy(D.y + 15)); ctx.stroke();
+      return;
+    }
+    const x = sx(D.x), y = sy(D.y);
+    ctx.fillStyle = D.flash > 0 ? "#ffffff" : "#7df9ff";
+    ctx.shadowColor = "#7df9ff"; ctx.shadowBlur = 12;
+    roundRect(x - 6, y - 15, 12, 30, 3);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#06202a";
+    ctx.font = "bold 11px 'Trebuchet MS', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(String(i + 1), x, y + 4);
+  });
+  ctx.restore();
+}
+
+function drawChair() {
+  // 13th chair emblem near drop targets
+  const x = sx(92), y = sy(414);
+  const done = drops.every(d => d.down);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = done ? "#ffd36b" : "rgba(255,220,150,0.75)";
+  ctx.fillStyle = done ? "rgba(255,211,107,0.35)" : "rgba(255,211,107,0.08)";
+  ctx.lineWidth = 2.5;
+  ctx.shadowColor = "#ffd36b"; ctx.shadowBlur = 10;
+  // back
+  roundRect(-11, -22, 22, 20, 3); ctx.fill(); ctx.stroke();
+  // seat
+  roundRect(-13, -2, 26, 7, 2); ctx.fill(); ctx.stroke();
+  // legs
+  ctx.beginPath(); ctx.moveTo(-10, 5); ctx.lineTo(-11, 18); ctx.moveTo(10, 5); ctx.lineTo(11, 18); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#ffe6a8";
+  ctx.font = "bold 10px 'Trebuchet MS', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("13", 0, -8);
+  ctx.font = "bold 9px 'Trebuchet MS', sans-serif";
+  ctx.fillStyle = "rgba(255,226,160,0.8)";
+  ctx.fillText("13TH CHAIR", 0, 32);
+  ctx.restore();
+}
+
+function drawSpinner() {
+  const x = sx(spinner.x), y = sy(spinner.y);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = spinner.flash > 0 ? "#ffffff" : "#ffd36b";
+  ctx.shadowColor = "#ffd36b"; ctx.shadowBlur = 10;
+  ctx.lineWidth = 3;
+  // gate posts
+  ctx.beginPath(); ctx.moveTo(-13, -26); ctx.lineTo(-13, 26); ctx.moveTo(13, -26); ctx.lineTo(13, 26); ctx.stroke();
+  ctx.rotate(spinner.angle);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#fff4cf";
+  for (let i = 0; i < 3; i++) {
+    ctx.rotate(Math.PI / 3);
+    ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(10, 0); ctx.stroke();
+  }
+  ctx.fillStyle = "#ffd36b";
+  ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawKickbacks() {
+  for (const k of kickbacks) {
+    const x = sx(k.x), y = sy(716);
+    ctx.save();
+    ctx.fillStyle = k.lit ? "#7dffb0" : "rgba(80,90,110,0.7)";
+    ctx.shadowColor = "#7dffb0"; ctx.shadowBlur = k.lit ? 12 + k.flash * 16 : 0;
+    ctx.beginPath();
+    ctx.moveTo(x - 8, y + 8); ctx.lineTo(x, y - 8); ctx.lineTo(x + 8, y + 8);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawFlipper(f) {
+  const tip = flipperTip(f);
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.shadowColor = f.side === "L" ? "#ffd36b" : "#7df9ff";
+  ctx.shadowBlur = 14;
+  ctx.strokeStyle = G.tilted ? "#664455" : (f.side === "L" ? "#ffcf5a" : "#6ff3ff");
+  ctx.lineWidth = (f.r0 + f.r1);
+  ctx.beginPath(); ctx.moveTo(sx(f.px), sy(f.py)); ctx.lineTo(sx(tip.x), sy(tip.y)); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(255,255,255,0.7)";
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(sx(f.px), sy(f.py)); ctx.lineTo(sx(tip.x), sy(tip.y)); ctx.stroke();
+  // pivot
+  ctx.fillStyle = "#fff";
+  ctx.beginPath(); ctx.arc(sx(f.px), sy(f.py), 5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawPlunger() {
+  const x = sx(plunger.x);
+  const top = plunger.y - plunger.charge * 22 + plunger.anim * 10;
+  ctx.save();
+  // spring
+  ctx.strokeStyle = "#cfd8ff";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  const yStart = top + 8, yEnd = 758;
+  const coils = 7;
+  ctx.moveTo(x, sy(yStart));
+  for (let i = 0; i <= coils * 2; i++) {
+    const yy = yStart + (yEnd - yStart) * i / (coils * 2);
+    const xx = plunger.x + (i % 2 === 0 ? -7 : 7);
+    ctx.lineTo(sx(xx), sy(yy));
+  }
+  ctx.stroke();
+  // head
+  ctx.fillStyle = "#ffd36b";
+  ctx.shadowColor = "#ffd36b"; ctx.shadowBlur = 10;
+  roundRect(sx(448), sy(top - 6), 32, 12, 4);
+  ctx.fill();
+  // knob
+  ctx.fillStyle = "#ff7a59";
+  ctx.beginPath(); ctx.arc(x, sy(770), 9, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  // charge meter
+  ctx.save();
+  ctx.fillStyle = "rgba(0,0,0,0.45)";
+  roundRect(sx(450), sy(600), 8, 90, 3); ctx.fill();
+  const ch = 86 * plunger.charge;
+  ctx.fillStyle = plunger.charge > 0.8 ? "#ff7a59" : "#7df9ff";
+  ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
+  roundRect(sx(451), sy(602 + 86 - ch), 6, ch, 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawBalls() {
+  for (const b of G.balls) {
+    // trail
+    for (let i = 0; i < b.trail.length; i++) {
+      const t = b.trail[i];
+      const a = (i + 1) / b.trail.length;
+      ctx.globalAlpha = a * 0.55;
+      ctx.fillStyle = "hsl(" + b.hue + ",100%,70%)";
+      ctx.beginPath(); ctx.arc(sx(t.x), sy(t.y), b.r * (0.3 + 0.6 * a), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    const x = sx(b.x), y = sy(b.y);
+    const g = ctx.createRadialGradient(x - 3, y - 3, 1, x, y, b.r + 1);
+    g.addColorStop(0, "#ffffff");
+    g.addColorStop(0.45, "hsl(" + b.hue + ",90%,82%)");
+    g.addColorStop(1, "hsl(" + b.hue + ",80%,45%)");
+    ctx.fillStyle = g;
+    ctx.shadowColor = "hsl(" + b.hue + ",100%,70%)";
+    ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.arc(x, y, b.r, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+}
+
+function drawParticles() {
+  for (const p of G.particles) {
+    ctx.globalAlpha = Math.max(0, p.t / p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), p.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.font = "bold 15px 'Trebuchet MS', sans-serif";
+  for (const p of G.popups) {
+    ctx.globalAlpha = Math.min(1, p.t * 2);
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color; ctx.shadowBlur = 8;
+    ctx.fillText(p.text, sx(p.x), sy(p.y));
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+// ---------------- side panels ----------------
+const buttons = [];
+function addButton(id, x, y, w, h, label) { buttons.push({ id, x, y, w, h, label, down: false }); }
+addButton("start", 70, 690, 250, 54, "START / NEW GAME");
+addButton("mute", 960, 690, 250, 54, "SOUND: ON");
+addButton("flipL", 40, 600, 140, 70, "◀ FLIP");
+addButton("flipR", 200, 600, 140, 70, "FLIP ▶");
+addButton("plunge", 1010, 560, 150, 110, "PLUNGER");
+
+function ledText(text, x, y, size, color, align) {
+  ctx.save();
+  ctx.font = "bold " + size + "px 'Courier New', monospace";
+  ctx.textAlign = align || "center";
+  ctx.shadowColor = color; ctx.shadowBlur = 12;
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function panel(x, y, w, h, title) {
+  ctx.save();
+  roundRect(x, y, w, h, 14);
+  ctx.fillStyle = "rgba(12,8,34,0.82)";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(125,249,255,0.55)";
+  ctx.shadowColor = "rgba(95,233,255,0.5)"; ctx.shadowBlur = 10;
+  ctx.stroke();
+  ctx.restore();
+  if (title) ledText(title, x + w / 2, y + 24, 14, "#ffd36b");
+}
+
+function drawLeftPanel() {
+  // title
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.font = "bold 34px 'Trebuchet MS', sans-serif";
+  ctx.shadowColor = "#5fe9ff"; ctx.shadowBlur = 18;
+  ctx.fillStyle = "#eafcff";
+  ctx.fillText("STARLIGHT", 185, 58);
+  ctx.shadowColor = "#ffd36b";
+  ctx.fillStyle = "#ffe6a8";
+  ctx.fillText("PINBALL", 185, 96);
+  ctx.restore();
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.font = "14px 'Trebuchet MS', sans-serif";
+  ctx.fillStyle = "rgba(200,210,255,0.8)";
+  ctx.fillText("Biscuit & Pickle's cosmic table", 185, 120);
+  ctx.restore();
+
+  // dogs
+  drawDogFace(120, 190, 40, "biscuit");
+  drawDogFace(250, 190, 40, "pickle");
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.font = "bold 13px 'Trebuchet MS', sans-serif";
+  ctx.fillStyle = "#ffd36b"; ctx.fillText("BISCUIT", 120, 250);
+  ctx.fillStyle = "#d7b8ff"; ctx.fillText("PICKLE", 250, 250);
+  ctx.restore();
+
+  panel(28, 268, 314, 150, "HOW TO PLAY");
+  ctx.save();
+  ctx.font = "13px 'Trebuchet MS', sans-serif";
+  ctx.fillStyle = "#dfe6ff";
+  ctx.textAlign = "left";
+  const lines = [
+    "Z / ←   Left flipper",
+    "/ / →   Right flipper",
+    "Space / ↓   Hold & release plunger",
+    "↑ / Shift   Nudge (watch the tilt!)",
+    "Enter   Start    M   Mute"
+  ];
+  lines.forEach((l, i) => ctx.fillText(l, 46, 312 + i * 21));
+  ctx.restore();
+
+  panel(28, 430, 314, 150, "TABLE FEATURES");
+  ctx.save();
+  ctx.font = "13px 'Trebuchet MS', sans-serif";
+  ctx.fillStyle = "#dfe6ff";
+  ctx.textAlign = "left";
+  const feats = [
+    "Time-Warp bumpers: slow-mo pulse",
+    "Black-hole slingshot orbit",
+    "Light 3 lanterns or 13th Chair",
+    "targets for Nebula Multiball",
+    "Kickbacks save outlane drains"
+  ];
+  feats.forEach((l, i) => ctx.fillText(l, 46, 474 + i * 21));
+  ctx.restore();
+
+  // buttons drawn later
+}
+
+function drawRightPanel() {
+  panel(936, 24, 316, 250, null);
+  ledText("SCORE", 1094, 56, 16, "#ffd36b");
+  const scoreStr = String(Math.floor(G.score)).padStart(8, "0");
+  // LED ghost
+  ledText("88888888", 1094, 112, 44, "rgba(255,80,60,0.10)");
+  ledText(scoreStr, 1094, 112, 44, "#ff5a4a");
+  ledText("HIGH SCORE", 1094, 146, 13, "#7df9ff");
+  ledText(String(Math.floor(save.highScore)).padStart(8, "0"), 1094, 174, 26, "#7df9ff");
+  ledText("BALL " + (G.mode === "attract" ? "-" : G.ball) + " / 3", 1010, 214, 16, "#ffe6a8");
+  const mm = G.multiball ? multiballMult() : 1;
+  ledText("x" + (G.multiplier * mm), 1180, 214, 20, "#ffd36b");
+  ledText(G.multiball ? "NEBULA MULTIBALL" : (G.mode === "gameover" ? "GAME OVER" : G.mode === "attract" ? "PRESS START" : "IN PLAY"), 1094, 250, 15, G.multiball ? "#ffd36b" : "#c9b6ff");
+
+  panel(936, 288, 316, 130, "RECORDS");
+  ctx.save();
+  ctx.font = "14px 'Courier New', monospace";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#dfe6ff";
+  ctx.fillText("Best combo", 956, 340);
+  ctx.fillText("Multiballs", 956, 366);
+  ctx.fillText("Games played", 956, 392);
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#ffd36b";
+  ctx.fillText(String(save.bestCombo), 1232, 340);
+  ctx.fillText(String(save.multiballsUnlocked), 1232, 366);
+  ctx.fillText(String(save.gamesPlayed), 1232, 392);
+  ctx.restore();
+
+  panel(936, 432, 316, 110, "STATUS");
+  // tilt meter
+  ctx.save();
+  ctx.font = "13px 'Trebuchet MS', sans-serif";
+  ctx.fillStyle = "#dfe6ff"; ctx.textAlign = "left";
+  ctx.fillText("TILT", 956, 482);
+  ctx.fillStyle = "rgba(255,255,255,0.12)";
+  roundRect(1000, 470, 150, 14, 6); ctx.fill();
+  ctx.fillStyle = G.tilted ? "#ff3b5c" : (G.tilt > 0.6 ? "#ffb347" : "#7dffb0");
+  roundRect(1000, 470, 150 * Math.min(1, G.tilted ? 1 : G.tilt), 14, 6); ctx.fill();
+  ctx.fillStyle = "#dfe6ff";
+  ctx.fillText("BALL SAVE", 956, 512);
+  ctx.fillStyle = G.ballSave > 0 ? "#7dffb0" : "rgba(255,255,255,0.4)";
+  ctx.fillText(G.ballSave > 0 ? G.ballSave.toFixed(1) + "s" : "—", 1050, 512);
+  ctx.fillStyle = "#dfe6ff";
+  ctx.fillText("COMBO", 1140, 512);
+  ctx.fillStyle = "#ffd36b";
+  ctx.fillText(String(G.combo), 1196, 512);
+  if (G.slowmo > 0) {
+    ctx.fillStyle = "#7df9ff";
+    ctx.textAlign = "center";
+    ctx.fillText("TIME WARP", 1094, 534);
+  }
+  ctx.restore();
+}
+
+function drawButtons() {
+  for (const b of buttons) {
+    let label = b.label;
+    if (b.id === "mute") label = AudioFX.muted ? "SOUND: OFF" : "SOUND: ON";
+    if (b.id === "start" && G.mode !== "attract" && G.mode !== "gameover") label = "NEW GAME";
+    const active = b.down || (b.id === "flipL" && flipL.pressed) || (b.id === "flipR" && flipR.pressed) || (b.id === "plunge" && plunger.charging);
+    ctx.save();
+    roundRect(b.x, b.y, b.w, b.h, 12);
+    const g = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+    if (b.id === "start") { g.addColorStop(0, active ? "#ffe6a8" : "#ffd36b"); g.addColorStop(1, "#c98a1e"); }
+    else if (b.id === "plunge") { g.addColorStop(0, active ? "#ffb199" : "#ff7a59"); g.addColorStop(1, "#a33a22"); }
+    else { g.addColorStop(0, active ? "#bffbff" : "#1d6f86"); g.addColorStop(1, "#0d3444"); }
+    ctx.fillStyle = g;
+    ctx.shadowColor = b.id === "start" ? "#ffd36b" : "#5fe9ff";
+    ctx.shadowBlur = active ? 20 : 8;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(255,255,255,0.6)";
+    ctx.stroke();
+    ctx.fillStyle = (b.id === "start" || b.id === "plunge") ? "#1a0d00" : "#eafcff";
+    ctx.font = "bold 18px 'Trebuchet MS', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2 + 1);
+    if (b.id === "plunge") {
+      ctx.font = "12px 'Trebuchet MS', sans-serif";
+      ctx.fillText("hold & release", b.x + b.w / 2, b.y + b.h - 16);
+    }
+    ctx.textBaseline = "alphabetic";
+    ctx.restore();
+  }
+}
+
+function drawOverlay() {
+  if (G.mode === "attract" || G.mode === "gameover") {
+    ctx.save();
+    const x = sx(40), y = sy(560), w = 380, h = 150;
+    roundRect(x, y, w, h, 16);
+    ctx.fillStyle = "rgba(6,3,20,0.78)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,211,107,0.8)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.textAlign = "center";
+    if (G.mode === "attract") {
+      ctx.font = "bold 26px 'Trebuchet MS', sans-serif";
+      ctx.fillStyle = "#ffe6a8";
+      ctx.shadowColor = "#ffd36b"; ctx.shadowBlur = 12;
+      ctx.fillText("PRESS START", sx(230), sy(615));
+      ctx.shadowBlur = 0;
+      ctx.font = "15px 'Trebuchet MS', sans-serif";
+      ctx.fillStyle = "#cfefff";
+      ctx.fillText("or press Enter", sx(230), sy(645));
+      ctx.fillText("3 balls  •  ball save on every launch", sx(230), sy(675));
+    } else {
+      ctx.font = "bold 26px 'Trebuchet MS', sans-serif";
+      ctx.fillStyle = "#ffe6a8";
+      ctx.shadowColor = "#ffd36b"; ctx.shadowBlur = 12;
+      ctx.fillText(G.newHigh ? "NEW HIGH SCORE!" : "GAME OVER", sx(230), sy(610));
+      ctx.shadowBlur = 0;
+      ctx.font = "18px 'Courier New', monospace";
+      ctx.fillStyle = "#ff8a7a";
+      ctx.fillText("SCORE " + Math.floor(G.score), sx(230), sy(642));
+      ctx.font = "15px 'Trebuchet MS', sans-serif";
+      ctx.fillStyle = "#cfefff";
+      ctx.fillText("Press Enter or Start to play again", sx(230), sy(676));
+    }
+    ctx.restore();
+  }
+}
+
+function render() {
+  drawBackground();
+  drawLeftPanel();
+  drawRightPanel();
+  drawTable();
+  drawButtons();
+  drawOverlay();
+}
+
+// ---------------- input ----------------
+const keys = {};
+function setFlip(side, on) {
+  const f = side === "L" ? flipL : flipR;
+  if (on && !f.pressed && !G.tilted) {
+    AudioFX.flipper();
+    if (side === "L") G.stats.flipperL++; else G.stats.flipperR++;
+  }
+  f.pressed = on;
+}
+function startCharge() {
+  if (G.mode === "attract" || G.mode === "gameover") return;
+  if (G.balls.some(b => b.inLane)) plunger.charging = true;
+}
+function releaseCharge() {
+  if (!plunger.charging) return;
+  plunger.charging = false;
+  if (G.balls.some(b => b.inLane)) launchBall();
+  else plunger.charge = 0;
+}
+
+window.addEventListener("keydown", (e) => {
+  const k = e.key;
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " ", "Spacebar"].includes(k)) e.preventDefault();
+  if (e.repeat) return;
+  AudioFX.init();
+  keys[k] = true;
+  if (k === "z" || k === "Z" || k === "ArrowLeft") setFlip("L", true);
+  if (k === "/" || k === "?" || k === "ArrowRight") setFlip("R", true);
+  if (k === " " || k === "Spacebar" || k === "ArrowDown") startCharge();
+  if (k === "ArrowUp") nudge(0);
+  if (k === "Shift") nudge(e.location === 2 ? 1 : -1);
+  if (k === "Enter") { if (G.mode === "attract" || G.mode === "gameover") startGame(); }
+  if (k === "m" || k === "M") AudioFX.setMuted(!AudioFX.muted);
+});
+window.addEventListener("keyup", (e) => {
+  const k = e.key;
+  keys[k] = false;
+  if (k === "z" || k === "Z" || k === "ArrowLeft") setFlip("L", false);
+  if (k === "/" || k === "?" || k === "ArrowRight") setFlip("R", false);
+  if (k === " " || k === "Spacebar" || k === "ArrowDown") releaseCharge();
+});
+
+function canvasPos(e) {
+  const r = canvas.getBoundingClientRect();
+  const cx = (e.clientX - r.left) * (W / r.width);
+  const cy = (e.clientY - r.top) * (H / r.height);
+  return { x: cx, y: cy };
+}
+function hitButton(p) {
+  return buttons.find(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);
+}
+let dragPlunger = null;
+canvas.addEventListener("pointerdown", (e) => {
+  AudioFX.init();
+  const p = canvasPos(e);
+  const b = hitButton(p);
+  if (b) {
+    b.down = true;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    if (b.id === "flipL") setFlip("L", true);
+    if (b.id === "flipR") setFlip("R", true);
+    if (b.id === "plunge") { startCharge(); dragPlunger = { y: p.y, id: e.pointerId }; }
+    if (b.id === "start") startGame();
+    if (b.id === "mute") AudioFX.setMuted(!AudioFX.muted);
+    e.preventDefault();
+    return;
+  }
+  // plunger on table
+  const px = sx(464), py = sy(740);
+  if (Math.abs(p.x - px) < 30 && p.y > sy(680)) {
+    startCharge();
+    dragPlunger = { y: p.y, id: e.pointerId };
+  }
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (!dragPlunger) return;
+  const p = canvasPos(e);
+  const dy = p.y - dragPlunger.y;
+  if (dy > 0 && G.balls.some(b => b.inLane)) {
+    plunger.charging = true;
+    plunger.charge = Math.min(1, Math.max(plunger.charge, dy / 90));
+  }
+});
+function pointerUp(e) {
+  for (const b of buttons) {
+    if (!b.down) continue;
+    b.down = false;
+    if (b.id === "flipL") setFlip("L", false);
+    if (b.id === "flipR") setFlip("R", false);
+    if (b.id === "plunge") releaseCharge();
+  }
+  if (dragPlunger) {
+    dragPlunger = null;
+    if (plunger.charging) releaseCharge();
+  }
+}
+canvas.addEventListener("pointerup", pointerUp);
+canvas.addEventListener("pointercancel", pointerUp);
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+// ---------------- loop ----------------
+let last = performance.now();
+let paused = false;
+function frame(now) {
+  let dt = (now - last) / 1000;
+  last = now;
+  if (dt > 0.05) dt = 0.05;
+  if (!paused) update(dt);
+  render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// attract: show a ball waiting
+G.balls = [];
+say("", 0);
+
+// ---------------- debug / test API ----------------
+window.StarlightPinball = {
+  getState() {
+    return {
+      mode: G.mode, score: G.score, ball: G.ball, multiplier: G.multiplier,
+      combo: G.combo, bestComboGame: G.bestComboGame,
+      multiball: G.multiball, multiballCount: G.multiballCount,
+      ballSave: G.ballSave, tilt: G.tilt, tilted: G.tilted, slowmo: G.slowmo,
+      plungerCharge: plunger.charge, plungerCharging: plunger.charging,
+      flipL: { angle: flipL.angle, pressed: flipL.pressed, rest: flipL.rest, active: flipL.active },
+      flipR: { angle: flipR.angle, pressed: flipR.pressed, rest: flipR.rest, active: flipR.active },
+      lanterns: lanterns.map(l => l.lit),
+      drops: drops.map(d => d.down),
+      balls: G.balls.map(b => ({ x: b.x, y: b.y, vx: b.vx, vy: b.vy, inLane: !!b.inLane, orbit: !!b.orbit, trail: b.trail.length })),
+      stats: Object.assign({}, G.stats),
+      save: loadSave(),
+      muted: AudioFX.muted,
+      message: G.message
+    };
+  },
+  startGame,
+  pause(v) { paused = !!v; },
+  step(seconds) {
+    const n = Math.max(1, Math.round(seconds / (1 / 120)));
+    for (let i = 0; i < n; i++) update(1 / 120);
+  },
+  placeBall(i, x, y, vx, vy) {
+    const b = G.balls[i];
+    if (!b) return false;
+    b.x = x; b.y = y; b.vx = vx || 0; b.vy = vy || 0; b.inLane = false; b.orbit = null; b.dead = false;
+    if (G.mode === "ready") G.mode = "play";
+    return true;
+  },
+  setCharge(c) { plunger.charge = Math.max(0, Math.min(1, c)); },
+  launch() { return launchBall(); },
+  hitLantern(i) { hitLantern(lanterns[i]); },
+  dropTarget(i) { if (!drops[i].down) { drops[i].down = true; checkMultiballUnlock(); } },
+  forceMultiball() { startMultiball("TEST"); },
+  nudge,
+  buttons: buttons.map(b => ({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h })),
+  key: SAVE_KEY
+};
+})();
+</script>
+</body>
+</html>
