@@ -247,21 +247,21 @@
     </div>
   </header>
 
-  <div class="totals" aria-label="Combined totals across all eight games">
+  <div class="totals" aria-label="Combined totals across all twelve games">
     <div class="stat"><div class="v c-gold" id="totStars">0 <small>/ 118</small></div><div class="k">Total stars ★</div></div>
     <div class="stat"><div class="v c-cyan" id="totCleared">0 <small>/ 44</small></div><div class="k">Levels, ponds &amp; songs cleared</div></div>
     <div class="stat"><div class="v c-pink" id="totSongs">0 <small>/ 12</small></div><div class="k">Echo Duel songs finished</div></div>
     <div class="stat"><div class="v c-purple" id="totBadges">0 <small>/ 20</small></div><div class="k">Game badges earned</div></div>
-    <div class="stat"><div class="v" id="totPlayed">0 <small>/ 8</small></div><div class="k">Games played</div></div>
+    <div class="stat"><div class="v" id="totPlayed">0 <small>/ 12</small></div><div class="k">Games played</div></div>
   </div>
 
   <section class="block" id="trophies" aria-labelledby="trophyTitle">
-    <h2 id="trophyTitle">🏆 Combined Trophy Shelf <span class="sub" id="trophyCount">0 of 8 unlocked</span></h2>
+    <h2 id="trophyTitle">🏆 Combined Trophy Shelf <span class="sub" id="trophyCount">0 of 12 unlocked</span></h2>
     <div class="shelf" id="shelf" role="list"></div>
   </section>
 
   <section class="block" id="games" aria-labelledby="gamesTitle">
-    <h2 id="gamesTitle">🎮 The Eight Games <span class="sub">progress is read from this browser only</span></h2>
+    <h2 id="gamesTitle">🎮 The Twelve Games <span class="sub">progress is read from this browser only</span></h2>
     <div class="games" id="gameCards"></div>
   </section>
 
@@ -284,7 +284,7 @@
   <section class="block" id="backup" aria-labelledby="backupTitle">
     <h2 id="backupTitle">💾 All-in-One Backup</h2>
     <div class="backup">
-      <p>Save the progress of all eight games into one small file, or bring it back later. Everything stays on this device.</p>
+      <p>Save the progress of all twelve games into one small file, or bring it back later. Everything stays on this device.</p>
       <div class="row">
         <button type="button" class="btn" id="btnExport">Export Backup (.json)</button>
         <button type="button" class="btn" id="btnShowText">Show Backup as Text</button>
@@ -322,7 +322,11 @@
     echo: 'echo_duel_v1',
     golf: 'gravity_slingshot_v1',
     pinball: 'starlight_pinball_v1',
-    asteroids: 'nebula_asteroids_v1'
+    asteroids: 'nebula_asteroids_v1',
+    breakout: 'nebula_breakout_v1',
+    maze: 'lantern_maze_v1',
+    invaders: 'starlight_invaders_v1',
+    comet: 'comet_racer_v1'
   };
   const ALL_KEYS = Object.values(KEYS);
 
@@ -527,8 +531,73 @@
     return out;
   }
 
+  function readBreakout() {
+    // nebula_breakout_v1: { highScore, bestLevel, bricksBroken, bossesDefeated, muted }
+    // bestLevel defaults to 1, and mute can write that default, so bestLevel 1 alone is not play.
+    const out = { present: false, highScore: 0, bestLevel: 1, bricks: 0, bosses: 0, played: false };
+    const s = readJSON(KEYS.breakout);
+    if (!isPlain(s)) return out;
+    out.present = true;
+    out.highScore = clampInt(s.highScore, 0, 1e9, 0);
+    out.bestLevel = clampInt(s.bestLevel, 1, 10, 1);
+    out.bricks = clampInt(s.bricksBroken, 0, 1e9, 0);
+    out.bosses = clampInt(s.bossesDefeated, 0, 1e6, 0);
+    out.played = out.highScore > 0 || out.bricks > 0 || out.bosses > 0 || out.bestLevel > 1;
+    return out;
+  }
+
+  function readMaze() {
+    // lantern_maze_v1: { highScore, bestStage, pelletsCollected, shadowsBanished, muted, touch }
+    const out = { present: false, highScore: 0, bestStage: 0, pellets: 0, shadows: 0, played: false };
+    const s = readJSON(KEYS.maze);
+    if (!isPlain(s)) return out;
+    out.present = true;
+    out.highScore = clampInt(s.highScore, 0, 1e9, 0);
+    out.bestStage = clampInt(s.bestStage, 0, 1e6, 0);
+    out.pellets = clampInt(s.pelletsCollected, 0, 1e9, 0);
+    out.shadows = clampInt(s.shadowsBanished, 0, 1e9, 0);
+    out.played = out.highScore > 0 || out.bestStage > 0 || out.pellets > 0 || out.shadows > 0;
+    return out;
+  }
+
+  function readInvaders() {
+    // starlight_invaders_v1: { highScore, bestWave, invadersCleared, bossesDefeated, muted, touch }
+    // Starting a game advances to wave 1 and saves, so bestWave >= 1 means played.
+    const out = { present: false, highScore: 0, bestWave: 0, cleared: 0, bosses: 0, played: false };
+    const s = readJSON(KEYS.invaders);
+    if (!isPlain(s)) return out;
+    out.present = true;
+    out.highScore = clampInt(s.highScore, 0, 1e9, 0);
+    out.bestWave = clampInt(s.bestWave, 0, 1e6, 0);
+    out.cleared = clampInt(s.invadersCleared, 0, 1e9, 0);
+    out.bosses = clampInt(s.bossesDefeated, 0, 1e6, 0);
+    out.played = out.highScore > 0 || out.bestWave > 0 || out.cleared > 0 || out.bosses > 0;
+    return out;
+  }
+
+  function readComet() {
+    // comet_racer_v1: { bestLaps, ghosts, racesWon, totalLaps, muted, touch }
+    const out = { present: false, racesWon: 0, totalLaps: 0, tracksWithBest: 0, bestLap: null, played: false };
+    const s = readJSON(KEYS.comet);
+    if (!isPlain(s)) return out;
+    out.present = true;
+    out.racesWon = clampInt(s.racesWon, 0, 1e6, 0);
+    out.totalLaps = clampInt(s.totalLaps, 0, 1e6, 0);
+    if (isPlain(s.bestLaps)) {
+      for (const k of Object.keys(s.bestLaps)) {
+        const v = Number(s.bestLaps[k]);
+        if (Number.isFinite(v) && v > 0) {
+          out.tracksWithBest++;
+          if (out.bestLap === null || v < out.bestLap) out.bestLap = v;
+        }
+      }
+    }
+    out.played = out.racesWon > 0 || out.totalLaps > 0 || out.tracksWithBest > 0;
+    return out;
+  }
+
   function readAll() {
-    const g = { chess: readChess(), wave: readWave(), twins: readTwins(), phase: readPhase(), echo: readEcho(), golf: readGolf(), pinball: readPinball(), asteroids: readAsteroids() };
+    const g = { chess: readChess(), wave: readWave(), twins: readTwins(), phase: readPhase(), echo: readEcho(), golf: readGolf(), pinball: readPinball(), asteroids: readAsteroids(), breakout: readBreakout(), maze: readMaze(), invaders: readInvaders(), comet: readComet() };
     const t = {};
     t.stars = g.wave.solved + g.twins.stars + g.phase.stars + g.echo.stars;
     t.maxStars = WAVE_PONDS + TWINS_LEVELS * 3 + PHASE_LEVELS * 3 + ECHO_SONGS * 3;
@@ -537,7 +606,7 @@
     t.badges = g.twins.badges + g.phase.badges + g.echo.badges;
     t.maxBadges = TWINS_BADGES.length + PHASE_BADGES.length + ECHO_BADGES.length;
     t.playedCore = [g.chess, g.wave, g.twins, g.phase, g.echo].filter(x => x.played).length;
-    t.played = [g.chess, g.wave, g.twins, g.phase, g.echo, g.golf, g.pinball, g.asteroids].filter(x => x.played).length;
+    t.played = [g.chess, g.wave, g.twins, g.phase, g.echo, g.golf, g.pinball, g.asteroids, g.breakout, g.maze, g.invaders, g.comet].filter(x => x.played).length;
     t.puzzleCleared = g.wave.solved + g.twins.completed + g.phase.completed;
     t.chessWins = g.chess.wins;
     return { g, t };
@@ -552,7 +621,11 @@
     { id: 'full_house', name: 'Full House', desc: 'Play all 5 original arcade games', test: (g, t) => t.playedCore >= 5 },
     { id: 'orbit_golfer', name: 'Orbit Golfer', desc: 'Complete 3 Gravity Slingshot holes', test: (g, t) => g.golf.completed >= 3 },
     { id: 'multiball_master', name: 'Multiball Master', desc: 'Unlock a Nebula Multiball in Starlight Pinball', test: (g, t) => g.pinball.multiballs >= 1 },
-    { id: 'dreadnought_down', name: 'Dreadnought Down', desc: 'Defeat a Nebula Dreadnought in Nebula Asteroids', test: (g, t) => g.asteroids.bosses >= 1 }
+    { id: 'dreadnought_down', name: 'Dreadnought Down', desc: 'Defeat a Nebula Dreadnought in Nebula Asteroids', test: (g, t) => g.asteroids.bosses >= 1 },
+    { id: 'core_breaker', name: 'Core Breaker', desc: 'Defeat a Boss Core in Nebula Breakout', test: (g, t) => g.breakout.bosses >= 1 },
+    { id: 'lantern_keeper', name: 'Lantern Keeper', desc: 'Clear a stage or banish a shadow in Lantern Maze', test: (g, t) => g.maze.bestStage >= 1 || g.maze.shadows >= 1 },
+    { id: 'mothership_down', name: 'Mothership Down', desc: 'Defeat a Mothership Boss in Starlight Invaders', test: (g, t) => g.invaders.bosses >= 1 },
+    { id: 'comet_champion', name: 'Comet Champion', desc: 'Win a race in Comet Racer', test: (g, t) => g.comet.racesWon >= 1 }
   ];
   const RANKS = [
     { min: 0, name: 'New Visitor' },
@@ -571,7 +644,13 @@
     const pinFrac = Math.min(1, Math.max(g.pinball.gamesPlayed / 5, g.pinball.highScore / 50000, g.pinball.multiballs / 3));
     const astFrac = Math.min(1, Math.max(g.asteroids.bestWave / 10, g.asteroids.bosses / 2, g.asteroids.highScore / 20000));
     const newBonus = 2 * golfFrac + 1.5 * pinFrac + 1.5 * astFrac;
-    const pts = 80 * (t.stars / t.maxStars) + 10 * (t.badges / t.maxBadges) + Math.min(5, g.chess.wins) + t.playedCore + newBonus;
+    // The 4 newest games add up to 4 more bonus points, so earlier ranks never drop.
+    const brkFrac = g.breakout.played ? Math.min(1, Math.max((g.breakout.bestLevel - 1) / 9, g.breakout.bosses / 2, g.breakout.highScore / 20000, g.breakout.bricks / 200)) : 0;
+    const mazeFrac = Math.min(1, Math.max(g.maze.bestStage / 4, g.maze.shadows / 8, g.maze.highScore / 10000, g.maze.pellets / 200));
+    const invFrac = Math.min(1, Math.max(g.invaders.bestWave / 8, g.invaders.bosses / 2, g.invaders.highScore / 20000, g.invaders.cleared / 80));
+    const cometFrac = Math.min(1, Math.max(g.comet.racesWon / 3, g.comet.totalLaps / 9, g.comet.tracksWithBest / 4));
+    const newerBonus = brkFrac + mazeFrac + invFrac + cometFrac;
+    const pts = 80 * (t.stars / t.maxStars) + 10 * (t.badges / t.maxBadges) + Math.min(5, g.chess.wins) + t.playedCore + newBonus + newerBonus;
     return Math.max(0, Math.min(100, Math.round(pts)));
   }
 
@@ -640,7 +719,7 @@
     setStat('totCleared', t.cleared, t.maxCleared);
     setStat('totSongs', g.echo.completed, ECHO_SONGS);
     setStat('totBadges', t.badges, t.maxBadges);
-    setStat('totPlayed', t.played, 8);
+    setStat('totPlayed', t.played, 12);
 
     // rank
     const pts = arcadePoints(g, t);
@@ -661,7 +740,7 @@
       const b1 = el('b', '', t.stars + ' star' + (t.stars === 1 ? '' : 's')); w.appendChild(b1);
       w.appendChild(document.createTextNode(' and '));
       const b2 = el('b', '', t.cleared + ' clear' + (t.cleared === 1 ? '' : 's')); w.appendChild(b2);
-      w.appendChild(document.createTextNode(' across ' + t.played + ' of 8 games. Biscuit & Pickle are cheering for you!'));
+      w.appendChild(document.createTextNode(' across ' + t.played + ' of 12 games. Biscuit & Pickle are cheering for you!'));
     }
 
     // trophies
@@ -775,6 +854,59 @@
         { label: 'Best wave', value: ast.bestWave },
         { label: 'Asteroids shattered', value: ast.shattered },
         { label: 'Bosses defeated', value: ast.bosses }
+      ] : [fresh('Not played yet')]
+    }));
+    const br = g.breakout;
+    box.appendChild(gameCard({
+      id: 'breakout', name: 'Nebula Breakout', tag: 'Brick breaker · orbital rings, portals & boss cores', accent: '#ff7ad9',
+      href: '../nebula-breakout/', played: br.played,
+      big: br.highScore, bigLabel: 'high score',
+      pct: Math.round(100 * Math.min(1, Math.max((br.bestLevel - 1) / 9, br.bosses / 2, br.highScore / 20000))),
+      pctLabel: '% activity',
+      details: br.played ? [
+        { label: 'Best level', value: br.bestLevel + ' / 10' },
+        { label: 'Bricks broken', value: br.bricks },
+        { label: 'Bosses defeated', value: br.bosses }
+      ] : [fresh('Not played yet')]
+    }));
+    const mz = g.maze;
+    box.appendChild(gameCard({
+      id: 'maze', name: 'Lantern Maze', tag: 'Maze chase · stardust, lanterns & shadow-chasers', accent: '#ffe08a',
+      href: '../lantern-maze/', played: mz.played,
+      big: mz.highScore, bigLabel: 'high score',
+      pct: Math.round(100 * Math.min(1, Math.max(mz.bestStage / 4, mz.shadows / 8, mz.highScore / 10000))),
+      pctLabel: '% activity',
+      details: mz.played ? [
+        { label: 'Best stage', value: mz.bestStage },
+        { label: 'Stardust collected', value: mz.pellets },
+        { label: 'Shadows banished', value: mz.shadows }
+      ] : [fresh('Not played yet')]
+    }));
+    const inv = g.invaders;
+    box.appendChild(gameCard({
+      id: 'invaders', name: 'Starlight Invaders', tag: 'Invaders · diving formations & mothership bosses', accent: '#7dffb0',
+      href: '../starlight-invaders/', played: inv.played,
+      big: inv.highScore, bigLabel: 'high score',
+      pct: Math.round(100 * Math.min(1, Math.max(inv.bestWave / 8, inv.bosses / 2, inv.highScore / 20000))),
+      pctLabel: '% activity',
+      details: inv.played ? [
+        { label: 'Best wave', value: inv.bestWave },
+        { label: 'Invaders cleared', value: inv.cleared },
+        { label: 'Bosses defeated', value: inv.bosses }
+      ] : [fresh('Not played yet')]
+    }));
+    const cm = g.comet;
+    const bestLapText = cm.bestLap === null ? '—' : (Math.floor(cm.bestLap / 60) + ':' + ((cm.bestLap % 60) < 10 ? '0' : '') + (cm.bestLap % 60).toFixed(2));
+    box.appendChild(gameCard({
+      id: 'comet', name: 'Comet Racer', tag: 'Drift racing · boost pads, ghosts & 2-player battles', accent: '#ff9f6b',
+      href: '../comet-racer/', played: cm.played,
+      big: cm.racesWon, bigLabel: cm.racesWon === 1 ? 'race won' : 'races won',
+      pct: Math.round(100 * Math.min(1, Math.max(cm.racesWon / 3, cm.totalLaps / 9, cm.tracksWithBest / 4))),
+      pctLabel: '% activity',
+      details: cm.played ? [
+        { label: 'Laps completed', value: cm.totalLaps },
+        { label: 'Tracks with a best lap', value: cm.tracksWithBest + ' / 4' },
+        { label: 'Best lap', value: bestLapText }
       ] : [fresh('Not played yet')]
     }));
     return lastSummary;
@@ -892,6 +1024,71 @@
         bestWave: clampInt(val.bestWave, 0, 1e6, 0),
         asteroidsShattered: clampInt(val.asteroidsShattered, 0, 1e9, 0),
         bossesDefeated: clampInt(val.bossesDefeated, 0, 1e6, 0),
+        muted: val.muted === true,
+        touch: val.touch === true
+      });
+    }
+    if (key === KEYS.breakout) {
+      if (!isPlain(val)) return null;
+      return JSON.stringify({
+        highScore: clampInt(val.highScore, 0, 1e9, 0),
+        bestLevel: clampInt(val.bestLevel, 1, 10, 1),
+        bricksBroken: clampInt(val.bricksBroken, 0, 1e9, 0),
+        bossesDefeated: clampInt(val.bossesDefeated, 0, 1e6, 0),
+        muted: val.muted === true
+      });
+    }
+    if (key === KEYS.maze) {
+      if (!isPlain(val)) return null;
+      return JSON.stringify({
+        highScore: clampInt(val.highScore, 0, 1e9, 0),
+        bestStage: clampInt(val.bestStage, 0, 1e6, 0),
+        pelletsCollected: clampInt(val.pelletsCollected, 0, 1e9, 0),
+        shadowsBanished: clampInt(val.shadowsBanished, 0, 1e9, 0),
+        muted: val.muted === true,
+        touch: val.touch === true
+      });
+    }
+    if (key === KEYS.invaders) {
+      if (!isPlain(val)) return null;
+      return JSON.stringify({
+        highScore: clampInt(val.highScore, 0, 1e9, 0),
+        bestWave: clampInt(val.bestWave, 0, 1e6, 0),
+        invadersCleared: clampInt(val.invadersCleared, 0, 1e9, 0),
+        bossesDefeated: clampInt(val.bossesDefeated, 0, 1e6, 0),
+        muted: val.muted === true,
+        touch: val.touch === true
+      });
+    }
+    if (key === KEYS.comet) {
+      if (!isPlain(val)) return null;
+      const ids = ['nebula_oval', 'photon_hairpins', 'blackhole_figure8', 'lantern_speedway'];
+      const bestLaps = {}, ghosts = {};
+      if (isPlain(val.bestLaps)) {
+        for (const k of ids) {
+          const v = Number(val.bestLaps[k]);
+          if (Number.isFinite(v) && v > 0) bestLaps[k] = Math.min(v, 1e6);
+        }
+      }
+      if (isPlain(val.ghosts)) {
+        for (const k of ids) {
+          const gh = val.ghosts[k];
+          if (!isPlain(gh) || !Array.isArray(gh.samples)) continue;
+          const time = Number(gh.time);
+          if (!Number.isFinite(time) || time <= 0) continue;
+          const samples = [];
+          for (const sample of gh.samples.slice(0, 4000)) {
+            if (!Array.isArray(sample) || sample.length < 4) continue;
+            const nums = sample.slice(0, 4).map(Number);
+            if (nums.every(n => Number.isFinite(n))) samples.push(nums.map(n => Math.round(n * 1000) / 1000));
+          }
+          if (samples.length) ghosts[k] = { time: Math.min(time, 1e6), samples };
+        }
+      }
+      return JSON.stringify({
+        bestLaps, ghosts,
+        racesWon: clampInt(val.racesWon, 0, 1e6, 0),
+        totalLaps: clampInt(val.totalLaps, 0, 1e6, 0),
         muted: val.muted === true,
         touch: val.touch === true
       });
