@@ -1,0 +1,2489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase Labyrinth — Biscuit &amp; Pickle's Optical Table</title>
+<style>
+  :root {
+    --bg-deep: #061218;
+    --bg-panel: #0b1d26;
+    --bg-card: #102835;
+    --bg-table: #081820;
+    --border: #1e4254;
+    --border-hi: #2d627a;
+    --text: #e6f4f8;
+    --muted: #8cb2c4;
+    --gold: #f5c542;
+    --cyan: #38e8ff;
+    --magenta: #ff5c8a;
+    --mint: #42f59b;
+    --danger: #ff6b6b;
+    --ok: #42f59b;
+    --radius: 12px;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: radial-gradient(circle at 20% 0%, #0e2a38 0%, var(--bg-deep) 65%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.4;
+  }
+  button {
+    font-family: inherit;
+    color: var(--text);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.14s, border-color 0.14s, transform 0.08s;
+  }
+  button:hover:not(:disabled) {
+    background: #163748;
+    border-color: var(--cyan);
+  }
+  button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  button:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+  button:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #1b5c73, #114054);
+    border-color: var(--cyan);
+    color: #ffffff;
+  }
+  .btn-gold {
+    background: linear-gradient(135deg, #8a6814, #5c4309);
+    border-color: var(--gold);
+    color: #fff6d6;
+  }
+  .btn-active {
+    background: #194b5e;
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  .app {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 12px 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    box-shadow: var(--shadow);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-title {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    background: linear-gradient(90deg, var(--gold), var(--cyan));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Banner */
+  .banner {
+    background: rgba(16, 40, 53, 0.85);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--cyan);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 13.5px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 40px;
+  }
+  .banner.win {
+    border-left-color: var(--mint);
+    background: rgba(20, 68, 52, 0.72);
+  }
+  .banner.warn {
+    border-left-color: var(--danger);
+    background: rgba(74, 24, 34, 0.65);
+  }
+
+  /* Main Layout */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 330px;
+    gap: 12px;
+    align-items: start;
+  }
+  @media (max-width: 960px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Optical Table Container */
+  .table-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .table-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .level-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .level-num {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .level-name {
+    font-size: 17px;
+    font-weight: 800;
+  }
+  .hud-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .pill {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .pill strong { color: var(--text); }
+  .pill.ok strong { color: var(--mint); }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: var(--bg-table);
+    border: 2px solid var(--border-hi);
+    border-radius: 10px;
+    overflow: hidden;
+    user-select: none;
+  }
+  #opticsCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .grid-overlay {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(6, 1fr);
+  }
+  .cell-slot {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  .optic-btn {
+    position: absolute;
+    inset: 4px;
+    width: calc(100% - 8px);
+    height: calc(100% - 8px);
+    padding: 0;
+    background: transparent;
+    border: 2px dashed rgba(245, 197, 66, 0.35);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color 0.14s, background 0.14s, box-shadow 0.14s;
+  }
+  .optic-btn:hover {
+    background: rgba(56, 232, 255, 0.08);
+    border-color: var(--gold);
+    box-shadow: 0 0 12px rgba(245, 197, 66, 0.25);
+  }
+  .optic-btn:focus-visible {
+    outline: none;
+    border-style: solid;
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(56, 232, 255, 0.35);
+  }
+
+  .table-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .phase-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .swatch {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* Right Sidebar */
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    box-shadow: var(--shadow);
+  }
+  .card h2 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--gold);
+  }
+
+  /* Mascot Card */
+  .mascot-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .mascot-avatar {
+    flex: 0 0 68px;
+    width: 68px;
+    height: 68px;
+    border-radius: 12px;
+    background: #0d2531;
+    border: 1px solid var(--border-hi);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .mascot-text {
+    font-size: 12.5px;
+    color: var(--text);
+  }
+  .mascot-name {
+    font-weight: 800;
+    color: var(--cyan);
+    margin-bottom: 2px;
+    font-size: 13px;
+  }
+
+  /* World Toggle (Crate Levels) */
+  .world-toggle {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .world-toggle button {
+    flex: 1;
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+
+  /* Detector Readout */
+  .det-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .det-row {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 9px;
+  }
+  .det-row.pass { border-color: rgba(66, 245, 155, 0.55); }
+  .det-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    margin-bottom: 4px;
+  }
+  .det-goal {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .bar-bg {
+    height: 7px;
+    background: #07151c;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.16s ease;
+  }
+  .proof-box {
+    margin-top: 8px;
+    padding: 7px 9px;
+    background: #091d27;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .proof-box strong { color: var(--mint); }
+
+  /* Controls help */
+  .controls-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .controls-row button { flex: 1; min-width: 80px; }
+  .hint-box {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: rgba(245, 197, 66, 0.09);
+    border: 1px solid rgba(245, 197, 66, 0.35);
+    border-radius: 8px;
+    font-size: 12px;
+    color: #ffe8a3;
+    display: none;
+  }
+  .hint-box.open { display: block; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 10, 14, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-hi);
+    border-radius: 14px;
+    max-width: 560px;
+    width: 100%;
+    max-height: 86vh;
+    overflow-y: auto;
+    padding: 16px 18px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .modal-head h2 {
+    margin: 0;
+    font-size: 17px;
+    color: var(--gold);
+  }
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 520px) {
+    .level-grid { grid-template-columns: 1fr; }
+  }
+  .lvl-btn {
+    text-align: left;
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .lvl-btn.current { border-color: var(--gold); background: #173a4c; }
+  .lvl-btn.locked { opacity: 0.5; border-style: dashed; cursor: not-allowed; }
+  .lvl-btn.locked:hover:not(:disabled) { background: var(--bg-card); border-color: var(--border); }
+  .cell-fixed { position: absolute; inset: 0; }
+  .lvl-meta { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+  .stars { color: var(--gold); letter-spacing: 1px; }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .stat-tile {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px;
+    text-align: center;
+  }
+  .stat-val { font-size: 20px; font-weight: 800; color: var(--cyan); }
+  .stat-lbl { font-size: 11px; color: var(--muted); }
+  .badge-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+  .badge-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    opacity: 0.48;
+  }
+  .badge-item.earned {
+    opacity: 1;
+    border-color: var(--gold);
+    background: rgba(245, 197, 66, 0.08);
+  }
+  .badge-title { font-size: 12.5px; font-weight: 700; color: var(--gold); }
+  .badge-desc { font-size: 11px; color: var(--muted); }
+
+  textarea.backup-area {
+    width: 100%;
+    min-height: 120px;
+    background: #06131a;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    resize: vertical;
+  }
+  .backup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .backup-msg {
+    margin-top: 8px;
+    font-size: 12.5px;
+    min-height: 18px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+        <rect x="2" y="2" width="32" height="32" rx="8" fill="#0d2633" stroke="#38e8ff" stroke-width="1.5"/>
+        <line x1="6" y1="18" x2="18" y2="18" stroke="#f5c542" stroke-width="2.6" stroke-linecap="round"/>
+        <line x1="18" y1="18" x2="30" y2="18" stroke="#38e8ff" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="18" y1="18" x2="18" y2="30" stroke="#ff5c8a" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="12" y1="12" x2="24" y2="24" stroke="#e6f4f8" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div class="brand-title">Phase Labyrinth</div>
+        <div class="brand-sub">Biscuit &amp; Pickle's Optical Table</div>
+      </div>
+    </div>
+    <nav class="toolbar" aria-label="Game toolbar">
+      <button id="btnLevels" type="button" aria-label="Open level selector">Levels</button>
+      <button id="btnUndo" type="button" aria-label="Undo last move">Undo (Z)</button>
+      <button id="btnReset" type="button" aria-label="Reset current level">Reset (R)</button>
+      <button id="btnHint" type="button" aria-label="Toggle level hint" aria-expanded="false" aria-controls="hintBox">Hint (H)</button>
+      <button id="btnStats" type="button" aria-label="Open stats and badges">Stats &amp; Badges</button>
+      <button id="btnBackup" type="button" aria-label="Export or import progress">Backup</button>
+      <button id="btnMute" type="button" aria-label="Sound effects on" aria-pressed="true">Sound: On</button>
+    </nav>
+  </header>
+
+  <div id="statusBanner" class="banner" role="status" aria-live="polite">
+    <span id="bannerText">Turn the mounted optics to guide the wave to its target detectors.</span>
+    <button id="btnNextBanner" type="button" class="btn-gold" style="display:none;" aria-label="Go to next level">Next Level &rarr;</button>
+  </div>
+
+  <main class="main-grid">
+    <section class="table-card" aria-label="Optical table workspace">
+      <div class="table-head">
+        <div class="level-heading">
+          <span id="levelNum" class="level-num">Level 1 / 12</span>
+          <span id="levelName" class="level-name">Biscuit's First Bounce</span>
+        </div>
+        <div class="hud-pills">
+          <span class="pill">Moves: <strong id="movesVal">0</strong></span>
+          <span class="pill">Par: <strong id="parVal">2</strong></span>
+          <span class="pill ok" id="conservationPill">&Sigma;P = <strong id="probSumVal">100.00%</strong></span>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <canvas id="opticsCanvas" width="800" height="600" aria-hidden="true"></canvas>
+        <div id="gridOverlay" class="grid-overlay" role="grid" aria-label="Optical table grid"></div>
+      </div>
+
+      <div class="table-footer">
+        <div class="phase-legend" aria-label="Phase color legend">
+          <span>Phase:</span>
+          <span class="swatch"><span class="dot" style="background:#f5c542"></span>0&deg; (+1)</span>
+          <span class="swatch"><span class="dot" style="background:#38e8ff"></span>90&deg; (+i)</span>
+          <span class="swatch"><span class="dot" style="background:#ff5c8a"></span>180&deg; (&minus;1)</span>
+          <span class="swatch"><span class="dot" style="background:#42f59b"></span>270&deg; (&minus;i)</span>
+        </div>
+        <div>Click / Enter: turn CW &bull; Shift+Click / Right-click: turn CCW</div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="mascot-row">
+          <div id="mascotAvatar" class="mascot-avatar" aria-hidden="true"></div>
+          <div class="mascot-text">
+            <div id="mascotName" class="mascot-name">Biscuit</div>
+            <div id="mascotQuote">Let's bounce this golden beam straight into Detector A!</div>
+          </div>
+        </div>
+        <div id="worldToggleWrap" class="world-toggle" style="display:none;">
+          <button id="btnWorldEmpty" type="button" class="btn-active" aria-label="View empty crate beam path" aria-pressed="true">View: Empty Crate</button>
+          <button id="btnWorldLive" type="button" aria-label="View live crate beam path" aria-pressed="false">View: Live Crate</button>
+        </div>
+        <div id="hintBox" class="hint-box" role="note"></div>
+      </div>
+
+      <div class="card">
+        <h2 id="detHeading">Detector Readout</h2>
+        <div id="detList" class="det-list" aria-live="polite" aria-label="Detector readout"></div>
+        <div id="proofBox" class="proof-box" style="display:none;" aria-live="polite"></div>
+      </div>
+
+      <div class="card">
+        <h2>Table Controls</h2>
+        <div class="controls-row">
+          <button id="btnPrevLvl" type="button" aria-label="Previous level">&larr; Prev</button>
+          <button id="btnNextLvl" type="button" class="btn-primary" aria-label="Next level">Next &rarr;</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- Levels Modal -->
+<div id="modalLevels" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="levelsTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="levelsTitle">Select Level</h2>
+      <button type="button" class="modal-close" data-close="modalLevels" aria-label="Close level selector">Close</button>
+    </div>
+    <div id="levelGrid" class="level-grid"></div>
+  </div>
+</div>
+
+<!-- Stats Modal -->
+<div id="modalStats" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="statsTitle">Optical Lab Stats &amp; Badges</h2>
+      <button type="button" class="modal-close" data-close="modalStats" aria-label="Close stats and badges">Close</button>
+    </div>
+    <div id="statGrid" class="stat-grid"></div>
+    <h3 style="margin:0 0 8px;font-size:13px;color:var(--gold);text-transform:uppercase;letter-spacing:0.6px;">Badges</h3>
+    <div id="badgeList" class="badge-list"></div>
+  </div>
+</div>
+
+<!-- Backup Modal -->
+<div id="modalBackup" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="backupTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="backupTitle">Export / Import Progress</h2>
+      <button type="button" class="modal-close" data-close="modalBackup" aria-label="Close backup dialog">Close</button>
+    </div>
+    <p style="margin:0 0 8px;font-size:12.5px;color:var(--muted);">
+      Copy your JSON backup or paste a saved backup below to restore your optical lab records.
+    </p>
+    <textarea id="backupArea" class="backup-area" aria-label="Progress JSON data"></textarea>
+    <div class="backup-actions">
+      <button id="btnExportCopy" type="button" class="btn-primary" aria-label="Copy progress JSON">Copy Export</button>
+      <button id="btnImportApply" type="button" class="btn-gold" aria-label="Import progress JSON">Import JSON</button>
+      <button id="btnResetProgress" type="button" aria-label="Clear all saved progress">Reset All Progress</button>
+    </div>
+    <div id="backupMsg" class="backup-msg" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  // =========================================================================
+  // PURE COMPLEX-AMPLITUDE OPTICAL ENGINE
+  // =========================================================================
+  const STORAGE_KEY = "phase_labyrinth_v1";
+  const INV_SQRT2 = Math.SQRT1_2;
+  // Directions: 0=E(+1,0), 1=S(0,+1), 2=W(-1,0), 3=N(0,-1)
+  const DX = [1, 0, -1, 0];
+  const DY = [0, 1, 0, -1];
+  const REFL_SLASH = [3, 2, 1, 0]; // '/' mirror: E<->N, S<->W
+  const REFL_BACK = [1, 0, 3, 2];  // '\' mirror: E<->S, W<->N
+  const PHASE_RE = [1, 0, -1, 0];
+  const PHASE_IM = [0, 1, 0, -1];
+  const PHASE_DEG = [0, 90, 180, 270];
+
+  const BADGE_DEFS = [
+    { id: "first_beam", title: "First Beam", desc: "Complete Biscuit's first mirror bounce." },
+    { id: "recombiner", title: "Wave Recombiner", desc: "Build your first full recombiner loop." },
+    { id: "phase_turner", title: "Phase Turner", desc: "Steer a beam using a turnable phase wheel." },
+    { id: "dark_corridor", title: "Zero-Touch Bypass", desc: "Keep 0.0% light on the fragile glass vase." },
+    { id: "untouched_tester", title: "Untouched Tester", desc: "Spot a live crate without touching it." },
+    { id: "double_pass", title: "Second-Pass Pro", desc: "Exceed 31% untouched detection on a 2-pass table." },
+    { id: "par_ace", title: "Optical Ace", desc: "Solve any level at or under par." },
+    { id: "grand_master", title: "Labyrinth Master", desc: "Complete all 15 optical table levels, bonus levels included." }
+  ];
+  const ALLOWED_BADGES = new Set(BADGE_DEFS.map(b => b.id));
+
+  function makeLevel(def) {
+    const cols = def.cols || 8;
+    const rows = def.rows || 6;
+    const tiles = Array.from({ length: cols * rows }, () => ({
+      type: ".", fixed: true, val: 0, dir: 0, label: ""
+    }));
+    for (const p of def.items) {
+      tiles[p.y * cols + p.x] = {
+        type: p.type,
+        fixed: p.fixed !== undefined ? p.fixed : true,
+        val: p.val || 0,
+        dir: p.dir || 0,
+        label: p.label || ""
+      };
+    }
+    return Object.assign({}, def, { cols, rows, tiles });
+  }
+
+  const LEVELS = [
+    makeLevel({
+      id: 0, par: 2, mascot: "biscuit",
+      name: "Biscuit's First Bounce",
+      quote: "Welcome to the optical bench! Turn the two loose mirrors so 100% of my golden beam lands in Detector A.",
+      hint: "Click the two dashed mirrors on row 5 to angle the beam right, then straight up into Detector A.",
+      hasCrate: false,
+      goals: [{ det: "A", min: 0.999, desc: "Target 100%" }],
+      items: [
+        { x: 0, y: 1, type: "S", dir: 0 },
+        { x: 4, y: 1, type: "M", val: 1, fixed: true },
+        { x: 4, y: 4, type: "M", val: 0, fixed: false },
+        { x: 6, y: 4, type: "M", val: 1, fixed: false },
+        { x: 6, y: 1, type: "D", label: "A" }
+      ]
+    }),
+    makeLevel({
+      id: 1, par: 2, mascot: "biscuit",
+      name: "Two Halves of One Beam",
+      quote: "A 50/50 beam splitter sends half the light straight and bounces half sideways. Split the beam evenly between A and B!",
+      hint: "Flip the beam splitter at column 4, row 3 so half goes down, then angle the lower mirror right into B.",
+      hasCrate: false,
+      goals: [
+        { det: "A", min: 0.499, max: 0.501, desc: "Exact 50%" },
+        { det: "B", min: 0.499, max: 0.501, desc: "Exact 50%" }
+      ],
+      items: [
+        { x: 0, y: 2, type: "S", dir: 0 },
+        { x: 3, y: 2, type: "BS", val: 0, fixed: false },
+        { x: 7, y: 2, type: "D", label: "A" },
+        { x: 3, y: 4, type: "M", val: 0, fixed: false },
+        { x: 6, y: 4, type: "D", label: "B" }
+      ]
+    }),
+    makeLevel({
+      id: 2, par: 3, mascot: "biscuit",
+      name: "The Recombiner",
+      quote: "When two split paths meet at a second splitter, their waves add on one exit and cancel to 0% on the other!",
+      hint: "Align both splitters and the upper-right mirror as '\' so the two arms form a rectangle and recombine at A.",
+      hasCrate: false,
+      goals: [
+        { det: "A", min: 0.999, desc: "Bright port 100%" },
+        { det: "B", max: 0.001, desc: "Dark port 0%" }
+      ],
+      items: [
+        { x: 0, y: 1, type: "S", dir: 0 },
+        { x: 2, y: 1, type: "BS", val: 0, fixed: false },
+        { x: 5, y: 1, type: "M", val: 0, fixed: false },
+        { x: 2, y: 4, type: "M", val: 1, fixed: true },
+        { x: 5, y: 4, type: "BS", val: 0, fixed: false },
+        { x: 7, y: 4, type: "D", label: "A" },
+        { x: 5, y: 5, type: "D", label: "B" }
+      ]
+    }),
+    makeLevel({
+      id: 3, par: 3, mascot: "biscuit",
+      name: "Turn the Wave",
+      quote: "Meet the Phase Wheel! Turning a wave by 180 degrees flips cancellation into reinforcement. Steer 100% into A!",
+      hint: "Align the upper-right mirror, then turn the Phase Wheel twice to 180 degrees so A gets 100% and B goes dark.",
+      hasCrate: false,
+      goals: [
+        { det: "A", min: 0.999, desc: "Target 100%" },
+        { det: "B", max: 0.001, desc: "Keep dark 0%" }
+      ],
+      items: [
+        { x: 0, y: 1, type: "S", dir: 0 },
+        { x: 2, y: 1, type: "BS", val: 1, fixed: true },
+        { x: 3, y: 1, type: "P", val: 0, fixed: false },
+        { x: 5, y: 1, type: "M", val: 0, fixed: false },
+        { x: 2, y: 4, type: "M", val: 1, fixed: true },
+        { x: 5, y: 4, type: "BS", val: 1, fixed: true },
+        { x: 7, y: 4, type: "D", label: "B" },
+        { x: 5, y: 5, type: "D", label: "A" }
+      ]
+    }),
+    makeLevel({
+      id: 4, par: 3, mascot: "biscuit",
+      name: "Quarter-Turn Balance",
+      quote: "A 90-degree quarter-turn sits right between reinforcement and cancellation. Balance the two exits at 50% / 50%!",
+      hint: "Complete the lower-left mirror and lower-right splitter, then give the Phase Wheel one quarter-turn (90° or 270°).",
+      hasCrate: false,
+      goals: [
+        { det: "A", min: 0.499, max: 0.501, desc: "Exact 50%" },
+        { det: "B", min: 0.499, max: 0.501, desc: "Exact 50%" }
+      ],
+      items: [
+        { x: 0, y: 1, type: "S", dir: 0 },
+        { x: 2, y: 1, type: "BS", val: 1, fixed: true },
+        { x: 5, y: 1, type: "M", val: 1, fixed: true },
+        { x: 2, y: 4, type: "M", val: 0, fixed: false },
+        { x: 3, y: 4, type: "P", val: 0, fixed: false },
+        { x: 5, y: 4, type: "BS", val: 0, fixed: false },
+        { x: 7, y: 4, type: "D", label: "A" },
+        { x: 5, y: 5, type: "D", label: "B" }
+      ]
+    }),
+    makeLevel({
+      id: 5, par: 3, mascot: "biscuit",
+      name: "Two Wheels, One Crest",
+      quote: "Only the difference between the two arms matters! The upper wheel is bolted at 90 degrees — tune the lower wheel to send 100% to A.",
+      hint: "Align the upper optics, then turn the lower Phase Wheel to 270 degrees (a 180-degree difference from 90°). Shift+Click turns counter-clockwise in 1 move!",
+      hasCrate: false,
+      goals: [
+        { det: "A", min: 0.999, desc: "Target 100%" },
+        { det: "B", max: 0.001, desc: "Keep dark 0%" }
+      ],
+      items: [
+        { x: 0, y: 1, type: "S", dir: 0 },
+        { x: 2, y: 1, type: "BS", val: 0, fixed: false },
+        { x: 3, y: 1, type: "P", val: 1, fixed: true },
+        { x: 5, y: 1, type: "M", val: 0, fixed: false },
+        { x: 2, y: 4, type: "M", val: 1, fixed: true },
+        { x: 3, y: 4, type: "P", val: 2, fixed: false },
+        { x: 5, y: 4, type: "BS", val: 1, fixed: true },
+        { x: 7, y: 4, type: "D", label: "B" },
+        { x: 5, y: 5, type: "D", label: "A" }
+      ]
+    }),
+    makeLevel({
+      id: 6, par: 4, mascot: "biscuit",
+      name: "Double Stage",
+      quote: "Two recombiners chained back-to-back! Stage 1 feeds Stage 2. Tune both phase wheels so 100% reaches Detector A.",
+      hint: "Match Stage 1's upper wheel to 180° so all light enters Stage 2. Then align Stage 2's upper-right mirror and turn its lower wheel to 270° (1 move CCW).",
+      hasCrate: false,
+      goals: [
+        { det: "A", min: 0.999, desc: "Target 100%" },
+        { det: "B", max: 0.001, desc: "Keep dark 0%" },
+        { det: "C", max: 0.001, desc: "Keep dark 0%" }
+      ],
+      items: [
+        { x: 0, y: 0, type: "S", dir: 0 },
+        { x: 1, y: 0, type: "BS", val: 1, fixed: true },
+        { x: 2, y: 0, type: "P", val: 0, fixed: false },
+        { x: 3, y: 0, type: "M", val: 1, fixed: true },
+        { x: 1, y: 2, type: "M", val: 1, fixed: true },
+        { x: 2, y: 2, type: "P", val: 2, fixed: true },
+        { x: 3, y: 2, type: "BS", val: 1, fixed: true },
+        { x: 3, y: 4, type: "D", label: "C" },
+        { x: 4, y: 2, type: "BS", val: 1, fixed: true },
+        { x: 5, y: 2, type: "P", val: 1, fixed: true },
+        { x: 6, y: 2, type: "M", val: 0, fixed: false },
+        { x: 4, y: 4, type: "M", val: 1, fixed: true },
+        { x: 5, y: 4, type: "P", val: 0, fixed: false },
+        { x: 6, y: 4, type: "BS", val: 1, fixed: true },
+        { x: 7, y: 4, type: "D", label: "B" },
+        { x: 6, y: 5, type: "D", label: "A" }
+      ]
+    }),
+    makeLevel({
+      id: 7, par: 3, mascot: "biscuit",
+      name: "The Dark Corridor",
+      quote: "A fragile glass vase sits in the lower corridor! Cancel the downward wave to exact 0.0% before it reaches the vase, and route 100% to A.",
+      hint: "Turn the Phase Wheel CCW to 0° so the downward exit cancels completely, then flip the two right-hand mirrors to guide the beam into A.",
+      hasCrate: false,
+      zeroFragile: true,
+      goals: [
+        { det: "A", min: 0.999, desc: "Target 100%" },
+        { det: "B", max: 0.001, desc: "Dark corridor 0%" }
+      ],
+      items: [
+        { x: 0, y: 1, type: "S", dir: 0 },
+        { x: 1, y: 1, type: "BS", val: 1, fixed: true },
+        { x: 2, y: 1, type: "P", val: 1, fixed: false },
+        { x: 3, y: 1, type: "M", val: 1, fixed: true },
+        { x: 1, y: 3, type: "M", val: 1, fixed: true },
+        { x: 3, y: 3, type: "BS", val: 1, fixed: true },
+        { x: 3, y: 4, type: "F", label: "Vase" },
+        { x: 3, y: 5, type: "D", label: "B" },
+        { x: 5, y: 3, type: "M", val: 0, fixed: false },
+        { x: 5, y: 5, type: "M", val: 0, fixed: false },
+        { x: 7, y: 5, type: "D", label: "A" }
+      ]
+    }),
+    makeLevel({
+      id: 8, par: 3, mascot: "pickle",
+      name: "The Tester That Must Not Be Touched",
+      quote: "Pickle reporting for duty! A mystery crate sits on the upper arm. Build the tester so Detector B stays 0% when empty, yet lights up at 25% when live — so the alarm click comes only from the untouched arm!",
+      hint: "Complete the rectangle with both splitters and the upper-right mirror as '\'. Toggle Empty vs Live view to watch Detector B!",
+      hasCrate: true,
+      goals: [
+        { det: "A", min: 0.999, desc: "Empty: 100%" },
+        { det: "B", max: 0.001, desc: "Empty: 0% (no false alarm)" }
+      ],
+      liveGoals: [
+        { det: "B", min: 0.249, desc: "Live: >= 25% untouched alarm" }
+      ],
+      items: [
+        { x: 0, y: 1, type: "S", dir: 0 },
+        { x: 2, y: 1, type: "BS", val: 0, fixed: false },
+        { x: 3, y: 1, type: "B" },
+        { x: 5, y: 1, type: "M", val: 0, fixed: false },
+        { x: 2, y: 4, type: "M", val: 1, fixed: true },
+        { x: 5, y: 4, type: "BS", val: 0, fixed: false },
+        { x: 7, y: 4, type: "D", label: "A" },
+        { x: 5, y: 5, type: "D", label: "B" }
+      ]
+    }),
+    makeLevel({
+      id: 9, par: 4, mascot: "pickle",
+      name: "Tuned Alarm",
+      quote: "False alarms ruin a good tester! The upper arm has a bolted 90-degree wheel. Tune the lower wheel so an empty crate leaves Alarm B at exact 0%.",
+      hint: "Align the upper-right mirror and lower-right splitter, then turn the lower Phase Wheel twice to 90° to match the upper arm.",
+      hasCrate: true,
+      goals: [
+        { det: "A", min: 0.999, desc: "Empty: 100%" },
+        { det: "B", max: 0.001, desc: "Empty: 0%" }
+      ],
+      liveGoals: [
+        { det: "B", min: 0.249, desc: "Live: >= 25% untouched alarm" }
+      ],
+      items: [
+        { x: 0, y: 1, type: "S", dir: 0 },
+        { x: 2, y: 1, type: "BS", val: 1, fixed: true },
+        { x: 3, y: 1, type: "B" },
+        { x: 4, y: 1, type: "P", val: 1, fixed: true },
+        { x: 5, y: 1, type: "M", val: 0, fixed: false },
+        { x: 2, y: 4, type: "M", val: 1, fixed: true },
+        { x: 3, y: 4, type: "P", val: 3, fixed: false },
+        { x: 5, y: 4, type: "BS", val: 0, fixed: false },
+        { x: 7, y: 4, type: "D", label: "A" },
+        { x: 5, y: 5, type: "D", label: "B" }
+      ]
+    }),
+    makeLevel({
+      id: 10, par: 4, mascot: "pickle",
+      name: "Second-Pass Proof",
+      quote: "Can we beat 25% untouched detection? Route Stage 1's bright exit back into a second tester passing vertically across the SAME crate for 31.25%!",
+      hint: "Flip the four loose optics so Stage 1 feeds the top-right loop into Stage 2, sending 100% to A when empty and 31.25% to B1+B2 when live.",
+      hasCrate: true,
+      goals: [
+        { det: "A", min: 0.999, desc: "Empty: 100%" },
+        { det: "B1", max: 0.001, desc: "Empty: 0%" },
+        { det: "B2", max: 0.001, desc: "Empty: 0%" }
+      ],
+      liveGoals: [
+        { sum: ["B1", "B2"], label: "B1 + B2", min: 0.31, desc: "Live: >= 31% untouched (31.25%)" }
+      ],
+      items: [
+        { x: 0, y: 2, type: "S", dir: 0 },
+        { x: 1, y: 2, type: "BS", val: 0, fixed: false },
+        { x: 3, y: 2, type: "B" },
+        { x: 4, y: 2, type: "M", val: 1, fixed: true },
+        { x: 1, y: 4, type: "M", val: 1, fixed: true },
+        { x: 4, y: 4, type: "BS", val: 1, fixed: true },
+        { x: 4, y: 5, type: "D", label: "B1" },
+        { x: 6, y: 4, type: "M", val: 1, fixed: false },
+        { x: 6, y: 0, type: "M", val: 1, fixed: true },
+        { x: 5, y: 0, type: "BS", val: 1, fixed: false },
+        { x: 3, y: 0, type: "M", val: 0, fixed: true },
+        { x: 3, y: 3, type: "M", val: 1, fixed: true },
+        { x: 5, y: 3, type: "BS", val: 0, fixed: false },
+        { x: 7, y: 3, type: "D", label: "A" },
+        { x: 5, y: 5, type: "D", label: "B2" }
+      ]
+    }),
+    makeLevel({
+      id: 11, par: 4, mascot: "pickle",
+      name: "Pickle's Grand Labyrinth",
+      quote: "The final optical test! Balance both stages of the two-pass tester with phase wheels so empty gives 100% at A and live triggers 31.25% untouched!",
+      hint: "Set Stage 1's lower wheel to 180° and Stage 1's recombiner to '\'. Align Stage 2's top-left mirror to '/' and tune Stage 2's lower wheel to 90°.",
+      hasCrate: true,
+      goals: [
+        { det: "A", min: 0.999, desc: "Empty: 100%" },
+        { det: "B1", max: 0.001, desc: "Empty: 0%" },
+        { det: "B2", max: 0.001, desc: "Empty: 0%" }
+      ],
+      liveGoals: [
+        { sum: ["B1", "B2"], label: "B1 + B2", min: 0.31, desc: "Live: >= 31% untouched (31.25%)" }
+      ],
+      items: [
+        { x: 0, y: 2, type: "S", dir: 0 },
+        { x: 1, y: 2, type: "BS", val: 1, fixed: true },
+        { x: 2, y: 2, type: "P", val: 2, fixed: true },
+        { x: 3, y: 2, type: "B" },
+        { x: 4, y: 2, type: "M", val: 1, fixed: true },
+        { x: 1, y: 4, type: "M", val: 1, fixed: true },
+        { x: 2, y: 4, type: "P", val: 0, fixed: false },
+        { x: 4, y: 4, type: "BS", val: 0, fixed: false },
+        { x: 4, y: 5, type: "D", label: "B1" },
+        { x: 6, y: 4, type: "M", val: 0, fixed: true },
+        { x: 6, y: 0, type: "M", val: 1, fixed: true },
+        { x: 5, y: 0, type: "BS", val: 0, fixed: true },
+        { x: 5, y: 1, type: "P", val: 1, fixed: true },
+        { x: 3, y: 0, type: "M", val: 1, fixed: false },
+        { x: 3, y: 3, type: "M", val: 1, fixed: true },
+        { x: 4, y: 3, type: "P", val: 0, fixed: false },
+        { x: 5, y: 3, type: "BS", val: 1, fixed: true },
+        { x: 7, y: 3, type: "D", label: "A" },
+        { x: 5, y: 5, type: "D", label: "B2" }
+      ]
+    }),
+    makeLevel({
+      id: 12, par: 6, mascot: "biscuit", cols: 10, rows: 8,
+      name: "Triple Lock",
+      quote: "Bonus bench! Three recombiners in a staircase. Each stage only passes its beam onward when its phase wheels lock, so tune all three stages until 100% reaches Detector A.",
+      hint: "Stage 1: turn the top wheel to 180 degrees (2 moves). Stage 2: flip the top-right mirror and turn the lower wheel to 90 degrees. Stage 3: flip its top-right mirror and turn its lower wheel to 90 degrees.",
+      hasCrate: false,
+      goals: [
+        { det: "A", min: 0.999, desc: "Target 100%" },
+        { det: "C1", max: 0.001, desc: "Stage 1 dark 0%" },
+        { det: "C2", max: 0.001, desc: "Stage 2 dark 0%" }
+      ],
+      items: [
+        { x: 0, y: 0, type: "S", dir: 0 },
+        { x: 1, y: 0, type: "BS", val: 1 }, { x: 2, y: 0, type: "P", val: 0, fixed: false }, { x: 3, y: 0, type: "M", val: 1 },
+        { x: 1, y: 2, type: "M", val: 1 }, { x: 2, y: 2, type: "P", val: 2 }, { x: 3, y: 2, type: "BS", val: 1 }, { x: 3, y: 4, type: "D", label: "C1" },
+        { x: 4, y: 2, type: "BS", val: 1 }, { x: 5, y: 2, type: "P", val: 1 }, { x: 6, y: 2, type: "M", val: 0, fixed: false },
+        { x: 4, y: 4, type: "M", val: 1 }, { x: 5, y: 4, type: "P", val: 0, fixed: false }, { x: 6, y: 4, type: "BS", val: 1 }, { x: 6, y: 5, type: "D", label: "C2" },
+        { x: 7, y: 4, type: "BS", val: 1 }, { x: 8, y: 4, type: "P", val: 3 }, { x: 9, y: 4, type: "M", val: 0, fixed: false },
+        { x: 7, y: 6, type: "M", val: 1 }, { x: 8, y: 6, type: "P", val: 0, fixed: false }, { x: 9, y: 6, type: "BS", val: 1 },
+        { x: 9, y: 7, type: "D", label: "A" }
+      ]
+    }),
+    makeLevel({
+      id: 13, par: 8, mascot: "biscuit", cols: 10, rows: 7,
+      name: "Twin Dark Corridors",
+      quote: "Bonus bench! Two fragile vases sit under two recombiners. Rebuild both stages and cancel the beam on BOTH vases to exact 0.0% while 100% reaches Detector A.",
+      hint: "Stage 1's splitter and lower mirror are flipped the wrong way. Stage 1's wheel must reach 0 degrees and Stage 2's lower wheel must reach 90 degrees, then align Stage 2's mirror and recombiner.",
+      hasCrate: false,
+      zeroFragile: true,
+      goals: [
+        { det: "A", min: 0.999, desc: "Target 100%" },
+        { det: "B1", max: 0.001, desc: "Vase 1 corridor 0%" },
+        { det: "B2", max: 0.001, desc: "Vase 2 corridor 0%" }
+      ],
+      items: [
+        { x: 0, y: 0, type: "S", dir: 0 },
+        { x: 1, y: 0, type: "BS", val: 0, fixed: false }, { x: 2, y: 0, type: "P", val: 2, fixed: false }, { x: 3, y: 0, type: "M", val: 1 },
+        { x: 1, y: 2, type: "M", val: 0, fixed: false },
+        { x: 3, y: 2, type: "BS", val: 1 }, { x: 3, y: 3, type: "F", label: "V1" }, { x: 3, y: 4, type: "D", label: "B1" },
+        { x: 5, y: 2, type: "BS", val: 1 }, { x: 6, y: 2, type: "P", val: 1 }, { x: 7, y: 2, type: "M", val: 0, fixed: false },
+        { x: 5, y: 4, type: "M", val: 1 }, { x: 6, y: 4, type: "P", val: 3, fixed: false }, { x: 7, y: 4, type: "BS", val: 0, fixed: false },
+        { x: 7, y: 5, type: "F", label: "V2" }, { x: 7, y: 6, type: "D", label: "B2" },
+        { x: 9, y: 4, type: "D", label: "A" }
+      ]
+    }),
+    makeLevel({
+      id: 14, par: 8, mascot: "pickle",
+      name: "Pickle's Master Test",
+      quote: "Pickle's bonus challenge! The two-pass tester is scrambled: splitters, mirrors and phase wheels all need tuning so an empty crate sends 100% to A with both alarms dark, while a live crate still sets off 31.25% of alarms from the untouched arm.",
+      hint: "Rebuild Stage 1 first: both splitters and the upper-right mirror as backslash, lower wheel to 180 degrees. Then Stage 2: top-left mirror to slash, lower wheel to 90 degrees, and the last recombiner to backslash.",
+      hasCrate: true,
+      goals: [
+        { det: "A", min: 0.999, desc: "Empty: 100%" },
+        { det: "B1", max: 0.001, desc: "Empty: 0%" },
+        { det: "B2", max: 0.001, desc: "Empty: 0%" }
+      ],
+      liveGoals: [
+        { sum: ["B1", "B2"], label: "B1 + B2", min: 0.31, desc: "Live: >= 31% untouched (31.25%)" }
+      ],
+      items: [
+        { x: 0, y: 2, type: "S", dir: 0 },
+        { x: 1, y: 2, type: "BS", val: 0, fixed: false },
+        { x: 2, y: 2, type: "P", val: 2, fixed: true },
+        { x: 3, y: 2, type: "B" },
+        { x: 4, y: 2, type: "M", val: 0, fixed: false },
+        { x: 1, y: 4, type: "M", val: 1, fixed: true },
+        { x: 2, y: 4, type: "P", val: 0, fixed: false },
+        { x: 4, y: 4, type: "BS", val: 0, fixed: false },
+        { x: 4, y: 5, type: "D", label: "B1" },
+        { x: 6, y: 4, type: "M", val: 1, fixed: false },
+        { x: 6, y: 0, type: "M", val: 1, fixed: true },
+        { x: 5, y: 0, type: "BS", val: 0, fixed: true },
+        { x: 5, y: 1, type: "P", val: 1, fixed: true },
+        { x: 3, y: 0, type: "M", val: 1, fixed: false },
+        { x: 3, y: 3, type: "M", val: 1, fixed: true },
+        { x: 4, y: 3, type: "P", val: 2, fixed: false },
+        { x: 5, y: 3, type: "BS", val: 0, fixed: false },
+        { x: 7, y: 3, type: "D", label: "A" },
+        { x: 5, y: 5, type: "D", label: "B2" }
+      ]
+    })
+  ];
+
+  function simulate(level, states, opts) {
+    const cols = level.cols;
+    const rows = level.rows;
+    const tiles = level.tiles;
+    const crateLive = !!(opts && opts.crateLive);
+    const N = cols * rows * 4;
+    const idx = (x, y, d) => ((y * cols + x) * 4 + d);
+
+    const grid = tiles.map((t, i) => ({
+      type: t.type,
+      fixed: t.fixed,
+      val: states && states[i] !== undefined ? states[i] : t.val,
+      dir: t.dir,
+      label: t.label
+    }));
+
+    let curRe = new Float64Array(N);
+    let curIm = new Float64Array(N);
+    const totRe = new Float64Array(N);
+    const totIm = new Float64Array(N);
+    const sinkRe = new Float64Array(N);
+    const sinkIm = new Float64Array(N);
+    const exitRe = new Float64Array(N);
+    const exitIm = new Float64Array(N);
+    const segRe = new Float64Array(N);
+    const segIm = new Float64Array(N);
+
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const t = grid[y * cols + x];
+        if (t.type === "S") {
+          const d = t.dir;
+          const sk = idx(x, y, d);
+          segRe[sk] += 1;
+          const nx = x + DX[d];
+          const ny = y + DY[d];
+          if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) {
+            exitRe[sk] += 1;
+          } else {
+            const nk = idx(nx, ny, d);
+            curRe[nk] += 1;
+            totRe[nk] += 1;
+          }
+        }
+      }
+    }
+
+    const MAX_STEPS = 2048;
+    let inFlightProb = 0;
+
+    for (let step = 0; step < MAX_STEPS; step++) {
+      const nextRe = new Float64Array(N);
+      const nextIm = new Float64Array(N);
+
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const t = grid[y * cols + x];
+          for (let d = 0; d < 4; d++) {
+            const k = idx(x, y, d);
+            const ar = curRe[k];
+            const ai = curIm[k];
+            if (ar === 0 && ai === 0) continue;
+            if (ar * ar + ai * ai < 1e-28) continue;
+
+            const emit = (od, br, bi) => {
+              const ek = idx(x, y, od);
+              segRe[ek] += br;
+              segIm[ek] += bi;
+              const nx = x + DX[od];
+              const ny = y + DY[od];
+              if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) {
+                exitRe[ek] += br;
+                exitIm[ek] += bi;
+              } else {
+                const nk = idx(nx, ny, od);
+                nextRe[nk] += br;
+                nextIm[nk] += bi;
+                totRe[nk] += br;
+                totIm[nk] += bi;
+              }
+            };
+
+            if (t.type === "." || (t.type === "B" && !crateLive) || t.type === "F") {
+              emit(d, ar, ai);
+            } else if (t.type === "W" || t.type === "D" || t.type === "S" || (t.type === "B" && crateLive)) {
+              sinkRe[k] += ar;
+              sinkIm[k] += ai;
+            } else if (t.type === "M") {
+              const od = (t.val & 1) === 0 ? REFL_SLASH[d] : REFL_BACK[d];
+              emit(od, -ai, ar);
+            } else if (t.type === "BS") {
+              const od = (t.val & 1) === 0 ? REFL_SLASH[d] : REFL_BACK[d];
+              emit(d, ar * INV_SQRT2, ai * INV_SQRT2);
+              emit(od, -ai * INV_SQRT2, ar * INV_SQRT2);
+            } else if (t.type === "P") {
+              const pIdx = t.val & 3;
+              const pr = PHASE_RE[pIdx];
+              const pi = PHASE_IM[pIdx];
+              emit(d, ar * pr - ai * pi, ar * pi + ai * pr);
+            }
+          }
+        }
+      }
+
+      curRe = nextRe;
+      curIm = nextIm;
+      inFlightProb = 0;
+      for (let i = 0; i < N; i++) {
+        inFlightProb += curRe[i] * curRe[i] + curIm[i] * curIm[i];
+      }
+      if (inFlightProb < 1e-24) break;
+    }
+
+    const detectors = {};
+    const detectorAmp = {};
+    let dumped = 0;
+    let exited = 0;
+    let crateProb = 0;
+    let fragileProb = 0;
+
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const t = grid[y * cols + x];
+        let tileSinkP = 0;
+        let tileTotP = 0;
+        let bestRe = 0, bestIm = 0, bestP = 0;
+        for (let d = 0; d < 4; d++) {
+          const k = idx(x, y, d);
+          const sp = sinkRe[k] * sinkRe[k] + sinkIm[k] * sinkIm[k];
+          tileSinkP += sp;
+          if (sp > bestP) {
+            bestP = sp;
+            bestRe = sinkRe[k];
+            bestIm = sinkIm[k];
+          }
+          tileTotP += totRe[k] * totRe[k] + totIm[k] * totIm[k];
+          exited += exitRe[k] * exitRe[k] + exitIm[k] * exitIm[k];
+        }
+        if (t.type === "D") {
+          detectors[t.label] = tileSinkP;
+          detectorAmp[t.label] = { re: bestRe, im: bestIm, p: tileSinkP };
+        } else if (t.type === "B" && crateLive) {
+          crateProb += tileSinkP;
+        } else if (t.type === "W" || t.type === "S") {
+          dumped += tileSinkP;
+        } else if (t.type === "F") {
+          fragileProb += tileTotP;
+        }
+      }
+    }
+
+    let detSum = 0;
+    for (const k in detectors) detSum += detectors[k];
+    const totalProb = detSum + dumped + exited + crateProb + inFlightProb;
+
+    return {
+      grid,
+      detectors,
+      detectorAmp,
+      dumped,
+      exited,
+      crateProb,
+      fragileProb,
+      trapped: inFlightProb,
+      totalProb,
+      segRe,
+      segIm,
+      totRe,
+      totIm
+    };
+  }
+
+  function checkWin(level, states) {
+    const emptyRes = simulate(level, states, { crateLive: false });
+    let liveRes = level.hasCrate ? simulate(level, states, { crateLive: true }) : null;
+    const eps = 1e-6;
+    for (const g of level.goals) {
+      const val = emptyRes.detectors[g.det] || 0;
+      if (g.min !== undefined && val < g.min - eps) return { won: false, emptyRes, liveRes };
+      if (g.max !== undefined && val > g.max + eps) return { won: false, emptyRes, liveRes };
+    }
+    if (Math.abs(emptyRes.totalProb - 1) > 1e-9) return { won: false, emptyRes, liveRes };
+    if (level.zeroFragile && emptyRes.fragileProb > 1e-9) {
+      return { won: false, emptyRes, liveRes };
+    }
+    if (level.hasCrate) {
+      if (Math.abs(liveRes.totalProb - 1) > 1e-9) return { won: false, emptyRes, liveRes };
+      for (const g of level.liveGoals) {
+        let val = 0;
+        if (g.sum) {
+          for (const d of g.sum) val += (liveRes.detectors[d] || 0);
+        } else {
+          val = liveRes.detectors[g.det] || 0;
+        }
+        if (g.min !== undefined && val < g.min - eps) return { won: false, emptyRes, liveRes };
+        if (g.max !== undefined && val > g.max + eps) return { won: false, emptyRes, liveRes };
+      }
+    }
+    return { won: true, emptyRes, liveRes };
+  }
+
+  // =========================================================================
+  // PROGRESS STORAGE & STRICT SANITIZATION
+  // =========================================================================
+  function defaultProgress() {
+    return {
+      v: 1,
+      levels: {},
+      completed: 0,
+      stars: 0,
+      movesTotal: 0,
+      streak: 0,
+      bestStreak: 0,
+      badges: [],
+      lastLevel: 0,
+      unlocked: 1,
+      muted: false,
+      plays: 0
+    };
+  }
+
+  function clampInt(val, min, max, fallback) {
+    if (typeof val !== "number" || !Number.isFinite(val)) return fallback;
+    const n = Math.floor(val);
+    if (n < min) return min;
+    if (n > max) return max;
+    return n;
+  }
+
+  function isCompletedEntry(e) {
+    return !!(e && (e.wins > 0 || e.stars > 0));
+  }
+
+  function sequentialUnlocked(levels) {
+    let n = 1;
+    for (let id = 0; id < LEVELS.length - 1; id++) {
+      if (!isCompletedEntry(levels[String(id)])) break;
+      n = id + 2;
+    }
+    return n;
+  }
+
+  function isLevelUnlocked(id) {
+    return id >= 0 && id < LEVELS.length && id < (progress.unlocked || 1);
+  }
+
+  function sanitizeProgress(raw) {
+    if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+      return null;
+    }
+    if (Object.prototype.hasOwnProperty.call(raw, "levels")) {
+      if (raw.levels === null || typeof raw.levels !== "object" || Array.isArray(raw.levels)) {
+        return null;
+      }
+    }
+    const clean = defaultProgress();
+    const cleanLevels = {};
+    let compCount = 0;
+    let starCount = 0;
+
+    if (raw.levels && typeof raw.levels === "object") {
+      for (let id = 0; id < LEVELS.length; id++) {
+        const key = String(id);
+        if (!Object.prototype.hasOwnProperty.call(raw.levels, key)) continue;
+        const entry = raw.levels[key];
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+        const stars = clampInt(entry.stars, 0, 3, 0);
+        const best = clampInt(entry.best, 0, 999, 0);
+        const wins = clampInt(entry.wins, 0, 99999, 0);
+        cleanLevels[key] = { stars, best, wins };
+        if (wins > 0 || stars > 0) compCount++;
+        starCount += stars;
+      }
+    }
+
+    clean.levels = cleanLevels;
+    clean.completed = compCount;
+    clean.stars = starCount;
+    clean.movesTotal = clampInt(raw.movesTotal, 0, 999999, 0);
+    clean.streak = clampInt(raw.streak, 0, 9999, 0);
+    clean.bestStreak = Math.max(clean.streak, clampInt(raw.bestStreak, 0, 9999, 0));
+    clean.lastLevel = clampInt(raw.lastLevel, 0, LEVELS.length - 1, 0);
+    // Sequential gating: unlocked = length of the completed prefix + 1 (stored unlocked can never skip ahead).
+    clean.unlocked = sequentialUnlocked(cleanLevels);
+    clean.muted = typeof raw.muted === "boolean" ? raw.muted : false;
+    clean.plays = clampInt(raw.plays, 0, 999999, 0);
+
+    const badgeSet = new Set();
+    if (Array.isArray(raw.badges)) {
+      for (const b of raw.badges) {
+        if (typeof b === "string" && ALLOWED_BADGES.has(b)) {
+          badgeSet.add(b);
+        }
+      }
+    }
+    clean.badges = Array.from(badgeSet);
+    return clean;
+  }
+
+  // Expose pure engine for external verification (no duplicated code)
+  const Engine = {
+    STORAGE_KEY,
+    LEVELS,
+    BADGE_DEFS,
+    simulate,
+    checkWin,
+    defaultProgress,
+    sanitizeProgress,
+    sequentialUnlocked
+  };
+  if (typeof window !== "undefined") {
+    window.PhaseLabyrinthEngine = Engine;
+  }
+  if (typeof globalThis !== "undefined") {
+    globalThis.PhaseLabyrinthEngine = Engine;
+  }
+
+  // Stop here if running in headless Node without DOM
+  if (typeof document === "undefined") return;
+
+  // =========================================================================
+  // MASCOT SVGS (BISCUIT & PICKLE)
+  // =========================================================================
+  const BISCUIT_SVG = `
+    <svg viewBox="0 0 64 64" width="60" height="60" aria-hidden="true">
+      <ellipse cx="14" cy="30" rx="8" ry="14" fill="#c7882c" transform="rotate(12 14 30)"/>
+      <ellipse cx="50" cy="30" rx="8" ry="14" fill="#c7882c" transform="rotate(-12 50 30)"/>
+      <circle cx="32" cy="34" r="19" fill="#f0b954"/>
+      <ellipse cx="32" cy="40" rx="11" ry="8" fill="#ffe1a6"/>
+      <circle cx="25" cy="31" r="2.7" fill="#182229"/>
+      <circle cx="39" cy="31" r="2.7" fill="#182229"/>
+      <circle cx="25.8" cy="30" r="0.9" fill="#fff"/>
+      <circle cx="39.8" cy="30" r="0.9" fill="#fff"/>
+      <ellipse cx="32" cy="37" rx="4" ry="2.8" fill="#2d1e15"/>
+      <path d="M27 42 Q32 46 37 42" fill="none" stroke="#2d1e15" stroke-width="2" stroke-linecap="round"/>
+      <rect x="17" y="15" width="30" height="8" rx="4" fill="#38e8ff" opacity="0.25" stroke="#38e8ff" stroke-width="1.6"/>
+      <circle cx="25" cy="19" r="4.5" fill="#0d2b38" stroke="#f5c542" stroke-width="1.8"/>
+      <circle cx="39" cy="19" r="4.5" fill="#0d2b38" stroke="#f5c542" stroke-width="1.8"/>
+      <line x1="29.5" y1="19" x2="34.5" y2="19" stroke="#f5c542" stroke-width="1.8"/>
+    </svg>
+  `;
+
+  const PICKLE_SVG = `
+    <svg viewBox="0 0 64 64" width="60" height="60" aria-hidden="true">
+      <ellipse cx="14" cy="30" rx="8" ry="14" fill="#1c2329" transform="rotate(14 14 30)"/>
+      <ellipse cx="50" cy="30" rx="8" ry="14" fill="#dfe8ee" stroke="#1c2329" stroke-width="1.5" transform="rotate(-14 50 30)"/>
+      <circle cx="32" cy="35" r="18.5" fill="#eef4f8"/>
+      <path d="M14 27 Q23 17 31 28 Q26 39 14 35 Z" fill="#1c2329"/>
+      <circle cx="24.5" cy="32" r="2.7" fill="#38e8ff"/>
+      <circle cx="39.5" cy="32" r="2.7" fill="#182229"/>
+      <circle cx="25.2" cy="31.2" r="0.9" fill="#fff"/>
+      <circle cx="40.2" cy="31.2" r="0.9" fill="#fff"/>
+      <ellipse cx="32" cy="38" rx="4" ry="2.7" fill="#1c2329"/>
+      <path d="M27 43 Q32 46.5 37 43" fill="none" stroke="#1c2329" stroke-width="2" stroke-linecap="round"/>
+      <path d="M15 21 Q32 8 49 21 Z" fill="#f5c542" stroke="#8a6814" stroke-width="1.5"/>
+      <rect x="13" y="20" width="38" height="3.5" rx="1.7" fill="#f5c542" stroke="#8a6814" stroke-width="1.2"/>
+    </svg>
+  `;
+
+  // =========================================================================
+  // AUDIO (OPTIONAL PURE WEB AUDIO CLICKS)
+  // =========================================================================
+  let audioCtx = null;
+  function playTone(freq, dur, type) {
+    if (progress.muted) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  // =========================================================================
+  // UI STATE
+  // =========================================================================
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultProgress();
+      const parsed = JSON.parse(raw);
+      return sanitizeProgress(parsed) || defaultProgress();
+    } catch (_) {
+      return defaultProgress();
+    }
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    } catch (_) {}
+  }
+
+  function cloneObj(o) {
+    return JSON.parse(JSON.stringify(o));
+  }
+
+  let progress = loadProgress();
+  let currentLevelIdx = Math.min(progress.lastLevel || 0, LEVELS.length - 1, Math.max(0, (progress.unlocked || 1) - 1));
+  let tileStates = {};
+  let moves = 0;
+  let levelWon = false;
+  let undoStack = [];
+  let viewLiveCrate = false;
+  let lastEval = null;
+  let animPhase = 0;
+  let activeModal = null;
+  let modalTrigger = null;
+
+  // DOM refs
+  const canvas = document.getElementById("opticsCanvas");
+  const ctx = canvas.getContext("2d");
+  const gridOverlay = document.getElementById("gridOverlay");
+  const statusBanner = document.getElementById("statusBanner");
+  const bannerText = document.getElementById("bannerText");
+  const btnNextBanner = document.getElementById("btnNextBanner");
+  const levelNumEl = document.getElementById("levelNum");
+  const levelNameEl = document.getElementById("levelName");
+  const movesValEl = document.getElementById("movesVal");
+  const parValEl = document.getElementById("parVal");
+  const probSumValEl = document.getElementById("probSumVal");
+  const mascotAvatarEl = document.getElementById("mascotAvatar");
+  const mascotNameEl = document.getElementById("mascotName");
+  const mascotQuoteEl = document.getElementById("mascotQuote");
+  const worldToggleWrap = document.getElementById("worldToggleWrap");
+  const btnWorldEmpty = document.getElementById("btnWorldEmpty");
+  const btnWorldLive = document.getElementById("btnWorldLive");
+  const hintBox = document.getElementById("hintBox");
+  const detHeading = document.getElementById("detHeading");
+  const detList = document.getElementById("detList");
+  const proofBox = document.getElementById("proofBox");
+  const btnUndo = document.getElementById("btnUndo");
+  const btnMute = document.getElementById("btnMute");
+  const btnPrevLvl = document.getElementById("btnPrevLvl");
+  const btnNextLvl = document.getElementById("btnNextLvl");
+  const backupArea = document.getElementById("backupArea");
+  const backupMsg = document.getElementById("backupMsg");
+
+  function setBanner(text, kind) {
+    bannerText.textContent = text;
+    statusBanner.className = "banner" + (kind ? " " + kind : "");
+  }
+
+  function updateMuteButton() {
+    btnMute.textContent = progress.muted ? "Sound: Off" : "Sound: On";
+    btnMute.setAttribute("aria-pressed", progress.muted ? "false" : "true");
+    btnMute.setAttribute("aria-label", progress.muted ? "Sound effects off" : "Sound effects on");
+  }
+
+  function loadLevel(idx, opts) {
+    let target = Math.max(0, Math.min(LEVELS.length - 1, idx));
+    if (!isLevelUnlocked(target)) {
+      // Blocked by unlock gating: fall back to the highest unlocked level.
+      const requested = target;
+      target = Math.max(0, Math.min(LEVELS.length - 1, (progress.unlocked || 1) - 1));
+      currentLevelIdx = target;
+      loadLevel(target, { countPlay: false });
+      setBanner("Level " + (requested + 1) + " is locked. Complete Level " + requested + " to unlock it.", "warn");
+      return false;
+    }
+    currentLevelIdx = target;
+    const lvl = LEVELS[currentLevelIdx];
+    tileStates = {};
+    for (let i = 0; i < lvl.tiles.length; i++) {
+      if (!lvl.tiles[i].fixed) {
+        tileStates[i] = lvl.tiles[i].val;
+      }
+    }
+    moves = 0;
+    levelWon = false;
+    undoStack = [];
+    viewLiveCrate = false;
+    hintBox.classList.remove("open");
+    document.getElementById("btnHint").setAttribute("aria-expanded", "false");
+    hintBox.textContent = lvl.hint;
+    progress.lastLevel = currentLevelIdx;
+    if (!opts || opts.countPlay !== false) progress.plays = (progress.plays || 0) + 1;
+    saveProgress();
+
+    // Mascot & world toggle
+    if (lvl.mascot === "pickle") {
+      mascotAvatarEl.innerHTML = PICKLE_SVG;
+      mascotNameEl.textContent = "Pickle (Bomb Tester)";
+    } else {
+      mascotAvatarEl.innerHTML = BISCUIT_SVG;
+      mascotNameEl.textContent = "Biscuit";
+    }
+    mascotQuoteEl.textContent = lvl.quote;
+    worldToggleWrap.style.display = lvl.hasCrate ? "flex" : "none";
+    updateWorldButtons();
+    buildGridOverlay(lvl);
+    evaluateAndRender();
+    setBanner("Level " + (lvl.id + 1) + ": " + lvl.name + " — turn the highlighted optics to hit the goal.", "");
+    btnNextBanner.style.display = "none";
+    return true;
+  }
+
+  function updateWorldButtons() {
+    btnWorldEmpty.className = viewLiveCrate ? "" : "btn-active";
+    btnWorldLive.className = viewLiveCrate ? "btn-active" : "";
+    btnWorldEmpty.setAttribute("aria-pressed", viewLiveCrate ? "false" : "true");
+    btnWorldLive.setAttribute("aria-pressed", viewLiveCrate ? "true" : "false");
+  }
+
+  function oriName(val) {
+    return (val & 1) === 0 ? "slash (/)" : "backslash (\\)";
+  }
+
+  function opticLabel(t, val, x, y) {
+    const col = x + 1, row = y + 1;
+    if (t.type === "M") {
+      return "Turnable Mirror at column " + col + ", row " + row + ", angled " + oriName(val) + ". Press Enter to flip.";
+    }
+    if (t.type === "BS") {
+      return "Turnable Beam Splitter at column " + col + ", row " + row + ", angled " + oriName(val) + ". Press Enter to flip.";
+    }
+    if (t.type === "P") {
+      const deg = PHASE_DEG[val & 3];
+      return "Turnable Phase Wheel at column " + col + ", row " + row + ", set to " + deg + " degrees. Press Enter for +90 degrees, Shift+Enter for -90 degrees.";
+    }
+    return "";
+  }
+
+  function fixedLabel(t, x, y, sim) {
+    const at = " at column " + (x + 1) + ", row " + (y + 1);
+    if (t.type === "S") return "Light source" + at + ", shining " + ["east", "south", "west", "north"][t.dir & 3];
+    if (t.type === "M") return "Fixed mirror" + at + ", angled " + oriName(t.val);
+    if (t.type === "BS") return "Fixed 50/50 beam splitter" + at + ", angled " + oriName(t.val);
+    if (t.type === "P") return "Fixed phase wheel" + at + ", set to " + PHASE_DEG[t.val & 3] + " degrees";
+    if (t.type === "D") {
+      const p = sim && sim.detectors ? (sim.detectors[t.label] || 0) : 0;
+      return "Detector " + t.label + at + ", reading " + fmtPct(p);
+    }
+    if (t.type === "B") return "Mystery crate, the tester that must not be touched," + at + ", shown " + (viewLiveCrate ? "live" : "empty");
+    if (t.type === "F") return "Fragile glass vase " + (t.label || "") + at;
+    return "Empty tile" + at;
+  }
+
+  function shownSim(lvl) {
+    if (!lastEval) return null;
+    return (lvl.hasCrate && viewLiveCrate && lastEval.liveRes) ? lastEval.liveRes : lastEval.emptyRes;
+  }
+
+  function buildGridOverlay(lvl) {
+    gridOverlay.textContent = "";
+    gridOverlay.style.gridTemplateColumns = "repeat(" + lvl.cols + ", 1fr)";
+    gridOverlay.style.gridTemplateRows = "repeat(" + lvl.rows + ", 1fr)";
+    const wrap = gridOverlay.parentElement;
+    if (wrap) wrap.style.aspectRatio = lvl.cols + " / " + lvl.rows;
+    const sim = shownSim(lvl);
+    for (let y = 0; y < lvl.rows; y++) {
+      const rowEl = document.createElement("div");
+      rowEl.className = "grid-row";
+      rowEl.setAttribute("role", "row");
+      rowEl.setAttribute("aria-rowindex", String(y + 1));
+      rowEl.style.display = "grid";
+      rowEl.style.gridTemplateColumns = "subgrid";
+      rowEl.style.gridColumn = "1 / -1";
+      for (let x = 0; x < lvl.cols; x++) {
+        const i = y * lvl.cols + x;
+        const t = lvl.tiles[i];
+        const slot = document.createElement("div");
+        slot.className = "cell-slot";
+        slot.setAttribute("role", "gridcell");
+        slot.setAttribute("aria-colindex", String(x + 1));
+        slot.dataset.tileIdx = String(i);
+        if (!t.fixed) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "optic-btn";
+          btn.dataset.tileIdx = String(i);
+          btn.dataset.x = String(x);
+          btn.dataset.y = String(y);
+          btn.setAttribute("aria-label", opticLabel(t, tileStates[i], x, y));
+          btn.addEventListener("click", (e) => {
+            turnOptic(i, e.shiftKey ? -1 : 1);
+          });
+          btn.addEventListener("contextmenu", (e) => {
+            e.preventDefault();
+            turnOptic(i, -1);
+          });
+          slot.appendChild(btn);
+        } else {
+          slot.setAttribute("aria-label", fixedLabel(t, x, y, sim));
+        }
+        rowEl.appendChild(slot);
+      }
+      gridOverlay.appendChild(rowEl);
+    }
+  }
+
+  function refreshOverlayLabels(lvl) {
+    const btns = gridOverlay.querySelectorAll("button.optic-btn");
+    for (const btn of btns) {
+      const i = Number(btn.dataset.tileIdx);
+      const x = Number(btn.dataset.x);
+      const y = Number(btn.dataset.y);
+      btn.setAttribute("aria-label", opticLabel(lvl.tiles[i], tileStates[i], x, y));
+    }
+    const sim = shownSim(lvl);
+    const slots = gridOverlay.querySelectorAll(".cell-slot");
+    for (const slot of slots) {
+      const i = Number(slot.dataset.tileIdx);
+      const t = lvl.tiles[i];
+      if (t.fixed) slot.setAttribute("aria-label", fixedLabel(t, i % lvl.cols, Math.floor(i / lvl.cols), sim));
+    }
+  }
+
+  function awardBadges(lvl, movesUsed) {
+    const set = new Set(progress.badges);
+    if (lvl.id === 0) set.add("first_beam");
+    if (lvl.id === 2) set.add("recombiner");
+    if (lvl.id >= 3 && lvl.tiles.some(t => t.type === "P")) set.add("phase_turner");
+    if (lvl.zeroFragile) set.add("dark_corridor");
+    if (lvl.id === 8) set.add("untouched_tester");
+    if (lvl.id >= 10) set.add("double_pass");
+    if (movesUsed <= lvl.par) set.add("par_ace");
+    if (progress.completed >= LEVELS.length) set.add("grand_master");
+    progress.badges = Array.from(set);
+  }
+
+  function recordWin(lvl, movesUsed) {
+    const key = String(lvl.id);
+    const prev = progress.levels[key] || { stars: 0, best: 0, wins: 0 };
+    const earnedStars = movesUsed <= lvl.par ? 3 : (movesUsed <= lvl.par + 2 ? 2 : 1);
+    const nextStars = Math.max(prev.stars, earnedStars);
+    const nextBest = prev.best === 0 ? movesUsed : Math.min(prev.best, movesUsed);
+    progress.levels[key] = {
+      stars: nextStars,
+      best: nextBest,
+      wins: prev.wins + 1
+    };
+
+    let comp = 0, stars = 0;
+    for (let id = 0; id < LEVELS.length; id++) {
+      const e = progress.levels[String(id)];
+      if (e) {
+        if (e.wins > 0 || e.stars > 0) comp++;
+        stars += e.stars;
+      }
+    }
+    progress.completed = comp;
+    progress.stars = stars;
+    progress.streak = (progress.streak || 0) + 1;
+    progress.bestStreak = Math.max(progress.bestStreak || 0, progress.streak);
+    progress.unlocked = sequentialUnlocked(progress.levels);
+    awardBadges(lvl, movesUsed);
+    saveProgress();
+    return earnedStars;
+  }
+
+  function turnOptic(tileIdx, delta) {
+    const lvl = LEVELS[currentLevelIdx];
+    const t = lvl.tiles[tileIdx];
+    if (!t || t.fixed) return;
+
+    // Push full snapshot BEFORE mutating anything (so Undo rolls back stats & badges!)
+    undoStack.push({
+      states: cloneObj(tileStates),
+      moves: moves,
+      levelWon: levelWon,
+      progressBefore: cloneObj(progress)
+    });
+
+    const mod = t.type === "P" ? 4 : 2;
+    const step = mod === 2 ? 1 : (delta < 0 ? 3 : 1);
+    tileStates[tileIdx] = (tileStates[tileIdx] + step) % mod;
+    moves += 1;
+    progress.movesTotal = (progress.movesTotal || 0) + 1;
+    saveProgress();
+    playTone(t.type === "P" ? 520 : 410, 0.06, "triangle");
+
+    refreshOverlayLabels(lvl);
+    const res = evaluateAndRender();
+
+    if (res.won && !levelWon) {
+      levelWon = true;
+      const earnedStars = recordWin(lvl, moves);
+      playTone(660, 0.12, "sine");
+      setTimeout(() => playTone(880, 0.18, "sine"), 110);
+      const starTxt = "★".repeat(earnedStars) + "☆".repeat(3 - earnedStars);
+      if (lvl.hasCrate) {
+        setBanner("Solved in " + moves + " moves (" + starTxt + ")! The alarm click comes only from the untouched arm!", "win");
+      } else if (lvl.zeroFragile) {
+        setBanner("Solved in " + moves + " moves (" + starTxt + ")! Exact 0.0% reached the fragile vase!", "win");
+      } else {
+        setBanner("Level complete in " + moves + " moves (Par " + lvl.par + ") " + starTxt, "win");
+      }
+      btnNextLvl.disabled = currentLevelIdx >= LEVELS.length - 1 || !isLevelUnlocked(currentLevelIdx + 1);
+      btnNextBanner.style.display = currentLevelIdx < LEVELS.length - 1 && isLevelUnlocked(currentLevelIdx + 1) ? "inline-block" : "none";
+    } else if (!res.won) {
+      levelWon = false;
+      btnNextBanner.style.display = "none";
+      const valDesc = t.type === "P" ? (PHASE_DEG[tileStates[tileIdx]] + "°") : ((tileStates[tileIdx] & 1) === 0 ? "/" : "\\");
+      setBanner("Turned optic to " + valDesc + " (Move " + moves + ").", "");
+    }
+  }
+
+  function undoMove() {
+    if (undoStack.length === 0) return;
+    const snap = undoStack.pop();
+    tileStates = snap.states;
+    moves = snap.moves;
+    levelWon = snap.levelWon;
+    progress = snap.progressBefore;
+    saveProgress();
+    updateMuteButton();
+    const lvl = LEVELS[currentLevelIdx];
+    refreshOverlayLabels(lvl);
+    evaluateAndRender();
+    btnNextBanner.style.display = levelWon && currentLevelIdx < LEVELS.length - 1 ? "inline-block" : "none";
+    setBanner("Undid last move (stats & badges restored).", "");
+    playTone(310, 0.06, "sine");
+  }
+
+  function resetLevel() {
+    const lvl = LEVELS[currentLevelIdx];
+    tileStates = {};
+    for (let i = 0; i < lvl.tiles.length; i++) {
+      if (!lvl.tiles[i].fixed) tileStates[i] = lvl.tiles[i].val;
+    }
+    moves = 0;
+    levelWon = false;
+    undoStack = [];
+    refreshOverlayLabels(lvl);
+    evaluateAndRender();
+    btnNextBanner.style.display = "none";
+    setBanner("Level reset.", "");
+  }
+
+  function detTotal(res) {
+    let t = 0;
+    for (const k in res.detectors) t += res.detectors[k];
+    return t;
+  }
+
+  function alarmProb(lvl, res) {
+    let t = 0;
+    for (const g of lvl.liveGoals || []) {
+      if (g.sum) { for (const d of g.sum) t += res.detectors[d] || 0; }
+      else t += res.detectors[g.det] || 0;
+    }
+    return t;
+  }
+
+  function fmtPct(p) {
+    const v = p * 100;
+    if (Math.abs(v) < 0.005) return "0.0%";
+    if (Math.abs(v - Math.round(v)) < 0.01) return Math.round(v) + ".0%";
+    return v.toFixed(2) + "%";
+  }
+
+  function evaluateAndRender() {
+    const lvl = LEVELS[currentLevelIdx];
+    lastEval = checkWin(lvl, tileStates);
+
+    levelNumEl.textContent = "Level " + (lvl.id + 1) + " / " + LEVELS.length;
+    levelNameEl.textContent = lvl.name;
+    movesValEl.textContent = String(moves);
+    parValEl.textContent = String(lvl.par);
+    btnUndo.disabled = undoStack.length === 0;
+    btnPrevLvl.disabled = currentLevelIdx === 0;
+    btnNextLvl.disabled = currentLevelIdx >= LEVELS.length - 1 || !isLevelUnlocked(currentLevelIdx + 1);
+    refreshOverlayLabels(lvl);
+
+    const shownRes = (lvl.hasCrate && viewLiveCrate && lastEval.liveRes) ? lastEval.liveRes : lastEval.emptyRes;
+    probSumValEl.textContent = (shownRes.totalProb * 100).toFixed(2) + "%";
+
+    // Render detector panel
+    detList.textContent = "";
+    detHeading.textContent = lvl.hasCrate ? "Dual-World Detector Readout" : "Detector Readout";
+
+    const addDetRow = (title, pct, desc, pass, color) => {
+      const row = document.createElement("div");
+      row.className = "det-row" + (pass ? " pass" : "");
+      const top = document.createElement("div");
+      top.className = "det-top";
+      const left = document.createElement("strong");
+      left.textContent = title + ": " + fmtPct(pct);
+      const right = document.createElement("span");
+      right.className = "det-goal";
+      right.textContent = desc + (pass ? " ✓" : "");
+      top.appendChild(left);
+      top.appendChild(right);
+
+      const bg = document.createElement("div");
+      bg.className = "bar-bg";
+      const fill = document.createElement("div");
+      fill.className = "bar-fill";
+      fill.style.width = Math.min(100, Math.max(0, pct * 100)).toFixed(1) + "%";
+      fill.style.background = color;
+      bg.appendChild(fill);
+
+      row.appendChild(top);
+      row.appendChild(bg);
+      detList.appendChild(row);
+    };
+
+    const eps = 1e-6;
+    for (const g of lvl.goals) {
+      const val = lastEval.emptyRes.detectors[g.det] || 0;
+      const pass = (g.min === undefined || val >= g.min - eps) && (g.max === undefined || val <= g.max + eps);
+      const prefix = lvl.hasCrate ? "Empty → Det " + g.det : "Detector " + g.det;
+      addDetRow(prefix, val, g.desc, pass, pass ? "#42f59b" : "#38e8ff");
+    }
+
+    if (lvl.zeroFragile) {
+      const fp = lastEval.emptyRes.fragileProb;
+      const pass = fp < 1e-9;
+      addDetRow(lvl.id === 13 ? "Both Fragile Vases" : "Fragile Vase", fp, "Must stay 0.0%", pass, pass ? "#42f59b" : "#ff6b6b");
+    }
+
+    if (lvl.hasCrate && lastEval.liveRes) {
+      for (const g of lvl.liveGoals) {
+        let val = 0;
+        if (g.sum) {
+          for (const d of g.sum) val += (lastEval.liveRes.detectors[d] || 0);
+        } else {
+          val = lastEval.liveRes.detectors[g.det] || 0;
+        }
+        const pass = (g.min === undefined || val >= g.min - eps) && (g.max === undefined || val <= g.max + eps);
+        const lbl = g.label ? ("Live → " + g.label) : ("Live → Det " + g.det);
+        addDetRow(lbl, val, g.desc, pass, pass ? "#f5c542" : "#ff5c8a");
+      }
+      addDetRow("Live → Crate Absorbed", lastEval.liveRes.crateProb, "Blocked arm", true, "#8cb2c4");
+      proofBox.style.display = "block";
+      proofBox.textContent = "";
+      const e = lastEval.emptyRes, l = lastEval.liveRes;
+      const alarmEmpty = alarmProb(lvl, e);
+      const alarmLive = alarmProb(lvl, l);
+      const safeEmpty = e.detectors["A"] || 0;
+      const acctOk = alarmEmpty < 1e-9 && Math.abs(safeEmpty - 1) < 1e-6 &&
+        Math.abs(e.totalProb - 1) < 1e-9 && Math.abs(l.totalProb - 1) < 1e-9;
+      const lines = [
+        "Empty crate: Alarm = " + fmtPct(alarmEmpty) + " (" + alarmEmpty.toExponential(1) + "), Safe Detector A = " + fmtPct(safeEmpty) + ", ΣP = " + fmtPct(e.totalProb) + ".",
+        "Live crate: Untouched Alarm = " + fmtPct(alarmLive) + ", Crate Absorbed = " + fmtPct(l.crateProb) + ", Other detectors = " + fmtPct(Math.max(0, detTotal(l) - alarmLive)) + ", ΣP = " + fmtPct(l.totalProb) + ".",
+        "The alarm click comes only from the untouched arm: the live crate blocks its own arm, so no alarm light can have passed through the crate."
+      ];
+      const b1 = document.createElement("strong");
+      b1.textContent = "Untouched-Arm Accounting" + (acctOk ? " ✓" : "") + ": ";
+      proofBox.appendChild(b1);
+      lines.forEach((txt, k) => {
+        if (k > 0) proofBox.appendChild(document.createElement("br"));
+        proofBox.appendChild(document.createTextNode(txt));
+      });
+    } else if (lvl.zeroFragile) {
+      proofBox.style.display = "block";
+      proofBox.textContent = "";
+      const b1 = document.createElement("strong");
+      b1.textContent = "Zero-Amplitude Check: ";
+      proofBox.appendChild(b1);
+      proofBox.appendChild(document.createTextNode(
+        "Light reaching the fragile vase tile" + (lvl.id === 13 ? "s" : "") + " = " + lastEval.emptyRes.fragileProb.toExponential(1) + " (" + fmtPct(lastEval.emptyRes.fragileProb) + ")."
+      ));
+    } else {
+      proofBox.style.display = "none";
+    }
+
+    drawTable();
+    return lastEval;
+  }
+
+  // =========================================================================
+  // CANVAS RENDERING
+  // =========================================================================
+  function phaseColor(re, im) {
+    const ang = ((Math.atan2(im, re) * 180 / Math.PI) % 360 + 360) % 360;
+    if (ang < 45 || ang >= 315) return "#f5c542"; // 0 deg gold
+    if (ang < 135) return "#38e8ff";              // 90 deg cyan
+    if (ang < 225) return "#ff5c8a";              // 180 deg magenta
+    return "#42f59b";                             // 270 deg mint
+  }
+
+  function drawTable() {
+    if (!lastEval) return;
+    const lvl = LEVELS[currentLevelIdx];
+    const sim = (lvl.hasCrate && viewLiveCrate && lastEval.liveRes) ? lastEval.liveRes : lastEval.emptyRes;
+
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = Math.max(400, Math.round((rect.width || 800) * dpr));
+    const H = Math.max(300, Math.round((rect.height || 600) * dpr));
+    if (canvas.width !== W || canvas.height !== H) {
+      canvas.width = W;
+      canvas.height = H;
+    }
+
+    const cw = W / lvl.cols;
+    const ch = H / lvl.rows;
+
+    // 1. Optical breadboard background
+    ctx.fillStyle = "#081820";
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle breadboard grid & bolt holes
+    ctx.strokeStyle = "rgba(45, 98, 122, 0.22)";
+    ctx.lineWidth = 1 * dpr;
+    for (let x = 0; x <= lvl.cols; x++) {
+      ctx.beginPath();
+      ctx.moveTo(x * cw, 0);
+      ctx.lineTo(x * cw, H);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= lvl.rows; y++) {
+      ctx.beginPath();
+      ctx.moveTo(0, y * ch);
+      ctx.lineTo(W, y * ch);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(70, 130, 155, 0.22)";
+    for (let y = 0; y < lvl.rows; y++) {
+      for (let x = 0; x < lvl.cols; x++) {
+        ctx.beginPath();
+        ctx.arc((x + 0.14) * cw, (y + 0.14) * ch, 1.8 * dpr, 0, Math.PI * 2);
+        ctx.arc((x + 0.86) * cw, (y + 0.86) * ch, 1.8 * dpr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 2. Draw complex-amplitude light beams
+    const idx = (x, y, d) => ((y * lvl.cols + x) * 4 + d);
+    for (let y = 0; y < lvl.rows; y++) {
+      for (let x = 0; x < lvl.cols; x++) {
+        const cx = (x + 0.5) * cw;
+        const cy = (y + 0.5) * ch;
+        for (let d = 0; d < 4; d++) {
+          const k = idx(x, y, d);
+          const re = sim.segRe[k];
+          const im = sim.segIm[k];
+          const p = re * re + im * im;
+          if (p < 1e-6) continue;
+
+          const ex = cx + DX[d] * cw;
+          const ey = cy + DY[d] * ch;
+          const col = phaseColor(re, im);
+          const intensity = Math.min(1, Math.sqrt(p));
+
+          ctx.save();
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = 0.22 + 0.78 * intensity;
+          ctx.lineWidth = (2.5 + 5.5 * intensity) * dpr;
+          ctx.lineCap = "round";
+          ctx.shadowColor = col;
+          ctx.shadowBlur = (8 + 14 * intensity) * dpr;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+
+          // Bright white core
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = "#ffffff";
+          ctx.globalAlpha = 0.35 + 0.55 * intensity;
+          ctx.lineWidth = (1.1 + 1.8 * intensity) * dpr;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+
+          // Animated wave-crest pulse
+          const tPos = (animPhase % 1);
+          const px = cx + (ex - cx) * tPos;
+          const py = cy + (ey - cy) * tPos;
+          ctx.fillStyle = "#ffffff";
+          ctx.globalAlpha = 0.75 * intensity;
+          ctx.beginPath();
+          ctx.arc(px, py, (2.2 + 2.2 * intensity) * dpr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+
+    // 3. Draw optical components
+    for (let y = 0; y < lvl.rows; y++) {
+      for (let x = 0; x < lvl.cols; x++) {
+        const t = sim.grid[y * lvl.cols + x];
+        if (t.type === ".") continue;
+        const cx = (x + 0.5) * cw;
+        const cy = (y + 0.5) * ch;
+        const r = Math.min(cw, ch) * 0.34;
+
+        ctx.save();
+        if (t.type === "S") {
+          // Light source emitter
+          ctx.fillStyle = "#163848";
+          ctx.strokeStyle = "#f5c542";
+          ctx.lineWidth = 2.5 * dpr;
+          ctx.beginPath();
+          ctx.roundRect(cx - r, cy - r * 0.85, r * 2, r * 1.7, 8 * dpr);
+          ctx.fill();
+          ctx.stroke();
+          // Emitter lens
+          ctx.fillStyle = "#f5c542";
+          ctx.beginPath();
+          ctx.arc(cx + DX[t.dir] * r * 0.65, cy + DY[t.dir] * r * 0.65, r * 0.32, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#fff6d6";
+          ctx.font = "bold " + Math.round(11 * dpr) + "px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("SRC", cx - DX[t.dir] * r * 0.25, cy);
+        } else if (t.type === "M") {
+          const slash = (t.val & 1) === 0;
+          const x1 = cx + (slash ? -r : -r);
+          const y1 = cy + (slash ? r : -r);
+          const x2 = cx + (slash ? r : r);
+          const y2 = cy + (slash ? -r : r);
+          // Backing
+          ctx.strokeStyle = t.fixed ? "#4b6b7a" : "#f5c542";
+          ctx.lineWidth = 7 * dpr;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+          // Reflective silver surface
+          ctx.strokeStyle = "#e6f8ff";
+          ctx.lineWidth = 3 * dpr;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        } else if (t.type === "BS") {
+          const slash = (t.val & 1) === 0;
+          const x1 = cx - r;
+          const y1 = cy + (slash ? r : -r);
+          const x2 = cx + r;
+          const y2 = cy + (slash ? -r : r);
+          // Semi-transparent prism cube
+          ctx.fillStyle = "rgba(56, 232, 255, 0.14)";
+          ctx.strokeStyle = t.fixed ? "rgba(140, 178, 196, 0.65)" : "#f5c542";
+          ctx.lineWidth = 2 * dpr;
+          ctx.beginPath();
+          ctx.roundRect(cx - r * 0.9, cy - r * 0.9, r * 1.8, r * 1.8, 6 * dpr);
+          ctx.fill();
+          ctx.stroke();
+          // Half-silvered diagonal
+          ctx.strokeStyle = "#38e8ff";
+          ctx.lineWidth = 3.2 * dpr;
+          ctx.setLineDash([5 * dpr, 3 * dpr]);
+          ctx.beginPath();
+          ctx.moveTo(x1 * 0.85 + cx * 0.15, y1 * 0.85 + cy * 0.15);
+          ctx.lineTo(x2 * 0.85 + cx * 0.15, y2 * 0.85 + cy * 0.15);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else if (t.type === "P") {
+          const deg = PHASE_DEG[t.val & 3];
+          const pCol = ["#f5c542", "#38e8ff", "#ff5c8a", "#42f59b"][t.val & 3];
+          ctx.fillStyle = "rgba(11, 29, 38, 0.9)";
+          ctx.strokeStyle = pCol;
+          ctx.lineWidth = (t.fixed ? 2.2 : 3.2) * dpr;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * 0.92, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = pCol;
+          ctx.font = "bold " + Math.round(12 * dpr) + "px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("+" + deg + "°", cx, cy);
+        } else if (t.type === "D") {
+          const p = sim.detectors[t.label] || 0;
+          const lit = p > 0.01;
+          ctx.fillStyle = lit ? "rgba(66, 245, 155, 0.22)" : "#102835";
+          ctx.strokeStyle = lit ? "#42f59b" : "#3b6578";
+          ctx.lineWidth = 2.6 * dpr;
+          ctx.beginPath();
+          ctx.roundRect(cx - r, cy - r, r * 2, r * 2, 10 * dpr);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold " + Math.round(13 * dpr) + "px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(t.label, cx, cy - r * 0.28);
+          ctx.fillStyle = lit ? "#42f59b" : "#8cb2c4";
+          ctx.font = "bold " + Math.round(10.5 * dpr) + "px sans-serif";
+          ctx.fillText(Math.round(p * 100) + "%", cx, cy + r * 0.36);
+        } else if (t.type === "B") {
+          // Mystery Crate ("the tester that must not be touched")
+          ctx.fillStyle = viewLiveCrate ? "rgba(255, 92, 138, 0.26)" : "rgba(56, 232, 255, 0.12)";
+          ctx.strokeStyle = viewLiveCrate ? "#ff5c8a" : "#8cb2c4";
+          ctx.lineWidth = 2.6 * dpr;
+          if (!viewLiveCrate) ctx.setLineDash([4 * dpr, 3 * dpr]);
+          ctx.beginPath();
+          ctx.roundRect(cx - r, cy - r, r * 2, r * 2, 7 * dpr);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = viewLiveCrate ? "#ffd4e0" : "#cde8f2";
+          ctx.font = "bold " + Math.round(10.5 * dpr) + "px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(viewLiveCrate ? "LIVE" : "EMPTY", cx, cy - r * 0.22);
+          ctx.font = Math.round(9.5 * dpr) + "px sans-serif";
+          ctx.fillText("CRATE", cx, cy + r * 0.32);
+        } else if (t.type === "F") {
+          // Fragile Glass Vase
+          const hit = sim.fragileProb > 1e-6;
+          ctx.fillStyle = hit ? "rgba(255, 107, 107, 0.26)" : "rgba(66, 245, 155, 0.12)";
+          ctx.strokeStyle = hit ? "#ff6b6b" : "#42f59b";
+          ctx.lineWidth = 2.4 * dpr;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * 0.9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = hit ? "#ffd0d0" : "#c7ffe2";
+          ctx.font = "bold " + Math.round(10 * dpr) + "px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("VASE", cx, cy - r * 0.18);
+          ctx.fillText(hit ? "HIT!" : "0%", cx, cy + r * 0.32);
+        }
+        ctx.restore();
+      }
+    }
+  }
+
+  function animLoop() {
+    animPhase = (animPhase + 0.016) % 1;
+    drawTable();
+    requestAnimationFrame(animLoop);
+  }
+
+  // =========================================================================
+  // MODALS & FOCUS TRAP
+  // =========================================================================
+  function getFocusable(el) {
+    return Array.from(el.querySelectorAll("button, textarea, input, [tabindex]:not([tabindex='-1'])"))
+      .filter(n => !n.disabled && n.offsetParent !== null);
+  }
+
+  function openModal(id, triggerEl) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    modalTrigger = triggerEl || document.activeElement;
+    activeModal = el;
+    el.classList.add("open");
+    if (id === "modalLevels") renderLevelsModal();
+    if (id === "modalStats") renderStatsModal();
+    if (id === "modalBackup") {
+      backupArea.value = JSON.stringify(progress, null, 2);
+      backupMsg.textContent = "";
+    }
+    const focusables = getFocusable(el);
+    if (focusables.length > 0) focusables[0].focus();
+  }
+
+  function closeModal() {
+    if (!activeModal) return;
+    activeModal.classList.remove("open");
+    activeModal = null;
+    if (modalTrigger && typeof modalTrigger.focus === "function") {
+      modalTrigger.focus();
+    }
+    modalTrigger = null;
+  }
+
+  function renderLevelsModal() {
+    const grid = document.getElementById("levelGrid");
+    grid.textContent = "";
+    for (const lvl of LEVELS) {
+      const rec = progress.levels[String(lvl.id)] || { stars: 0, best: 0, wins: 0 };
+      const locked = !isLevelUnlocked(lvl.id);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "lvl-btn" + (lvl.id === currentLevelIdx ? " current" : "") + (locked ? " locked" : "");
+      if (locked) {
+        btn.disabled = true;
+        btn.setAttribute("aria-disabled", "true");
+        btn.setAttribute("aria-label", "Level " + (lvl.id + 1) + " " + lvl.name + ", locked. Complete Level " + lvl.id + " to unlock.");
+      }
+      const title = document.createElement("div");
+      title.textContent = (lvl.id + 1) + ". " + lvl.name + (locked ? " 🔒 Locked" : "");
+      const meta = document.createElement("div");
+      meta.className = "lvl-meta";
+      const parSpan = document.createElement("span");
+      parSpan.textContent = "Par " + lvl.par + (rec.best > 0 ? " • Best " + rec.best : "");
+      const starSpan = document.createElement("span");
+      starSpan.className = "stars";
+      starSpan.textContent = "★".repeat(rec.stars) + "☆".repeat(3 - rec.stars);
+      meta.appendChild(parSpan);
+      meta.appendChild(starSpan);
+      btn.appendChild(title);
+      btn.appendChild(meta);
+      btn.addEventListener("click", () => {
+        if (!isLevelUnlocked(lvl.id)) return;
+        closeModal();
+        loadLevel(lvl.id);
+      });
+      grid.appendChild(btn);
+    }
+  }
+
+  function renderStatsModal() {
+    const sg = document.getElementById("statGrid");
+    sg.textContent = "";
+    const tiles = [
+      ["Solved", progress.completed + " / " + LEVELS.length],
+      ["Stars", progress.stars + " / " + (LEVELS.length * 3)],
+      ["Total Turns", String(progress.movesTotal || 0)],
+      ["Streak", String(progress.streak || 0)],
+      ["Best Streak", String(progress.bestStreak || 0)],
+      ["Badges", progress.badges.length + " / " + BADGE_DEFS.length]
+    ];
+    for (const [lbl, val] of tiles) {
+      const d = document.createElement("div");
+      d.className = "stat-tile";
+      const v = document.createElement("div");
+      v.className = "stat-val";
+      v.textContent = val;
+      const l = document.createElement("div");
+      l.className = "stat-lbl";
+      l.textContent = lbl;
+      d.appendChild(v);
+      d.appendChild(l);
+      sg.appendChild(d);
+    }
+
+    const bl = document.getElementById("badgeList");
+    bl.textContent = "";
+    const earnedSet = new Set(progress.badges);
+    for (const b of BADGE_DEFS) {
+      const item = document.createElement("div");
+      item.className = "badge-item" + (earnedSet.has(b.id) ? " earned" : "");
+      const t = document.createElement("div");
+      t.className = "badge-title";
+      t.textContent = (earnedSet.has(b.id) ? "★ " : "○ ") + b.title;
+      const desc = document.createElement("div");
+      desc.className = "badge-desc";
+      desc.textContent = b.desc;
+      item.appendChild(t);
+      item.appendChild(desc);
+      bl.appendChild(item);
+    }
+  }
+
+  // =========================================================================
+  // EVENT WIRING
+  // =========================================================================
+  document.getElementById("btnLevels").addEventListener("click", (e) => openModal("modalLevels", e.currentTarget));
+  document.getElementById("btnStats").addEventListener("click", (e) => openModal("modalStats", e.currentTarget));
+  document.getElementById("btnBackup").addEventListener("click", (e) => openModal("modalBackup", e.currentTarget));
+  btnUndo.addEventListener("click", undoMove);
+  document.getElementById("btnReset").addEventListener("click", resetLevel);
+  const btnHint = document.getElementById("btnHint");
+  function toggleHint() {
+    const open = hintBox.classList.toggle("open");
+    btnHint.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  btnHint.addEventListener("click", toggleHint);
+  btnMute.addEventListener("click", () => {
+    progress.muted = !progress.muted;
+    saveProgress();
+    updateMuteButton();
+  });
+  btnPrevLvl.addEventListener("click", () => {
+    if (currentLevelIdx > 0) loadLevel(currentLevelIdx - 1);
+  });
+  btnNextLvl.addEventListener("click", () => {
+    if (currentLevelIdx < LEVELS.length - 1 && isLevelUnlocked(currentLevelIdx + 1)) loadLevel(currentLevelIdx + 1);
+  });
+  btnNextBanner.addEventListener("click", () => {
+    if (currentLevelIdx < LEVELS.length - 1 && isLevelUnlocked(currentLevelIdx + 1)) loadLevel(currentLevelIdx + 1);
+  });
+  btnWorldEmpty.addEventListener("click", () => {
+    viewLiveCrate = false;
+    updateWorldButtons();
+    evaluateAndRender();
+  });
+  btnWorldLive.addEventListener("click", () => {
+    viewLiveCrate = true;
+    updateWorldButtons();
+    evaluateAndRender();
+  });
+
+  document.querySelectorAll(".modal-close").forEach(btn => {
+    btn.addEventListener("click", closeModal);
+  });
+  document.querySelectorAll(".modal-backdrop").forEach(bd => {
+    bd.addEventListener("click", (e) => {
+      if (e.target === bd) closeModal();
+    });
+  });
+
+  document.getElementById("btnExportCopy").addEventListener("click", () => {
+    backupArea.value = JSON.stringify(progress, null, 2);
+    backupArea.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(backupArea.value).then(() => {
+        backupMsg.textContent = "Copied backup JSON to clipboard.";
+        backupMsg.style.color = "var(--mint)";
+      }).catch(() => {
+        backupMsg.textContent = "Backup JSON ready in text box — press Ctrl+C to copy.";
+        backupMsg.style.color = "var(--gold)";
+      });
+    } else {
+      backupMsg.textContent = "Backup JSON ready in text box — press Ctrl+C to copy.";
+      backupMsg.style.color = "var(--gold)";
+    }
+  });
+
+  document.getElementById("btnImportApply").addEventListener("click", () => {
+    try {
+      const parsed = JSON.parse(backupArea.value);
+      const clean = sanitizeProgress(parsed);
+      if (!clean) {
+        backupMsg.textContent = "Invalid backup format: expected a progress JSON object.";
+        backupMsg.style.color = "var(--danger)";
+        return;
+      }
+      progress = clean;
+      saveProgress();
+      updateMuteButton();
+      backupArea.value = JSON.stringify(progress, null, 2);
+      backupMsg.textContent = "Progress imported and sanitized successfully.";
+      backupMsg.style.color = "var(--mint)";
+      loadLevel(progress.lastLevel, { countPlay: false });
+    } catch (_) {
+      backupMsg.textContent = "Invalid JSON syntax — import rejected.";
+      backupMsg.style.color = "var(--danger)";
+    }
+  });
+
+  document.getElementById("btnResetProgress").addEventListener("click", () => {
+    progress = defaultProgress();
+    saveProgress();
+    updateMuteButton();
+    backupArea.value = JSON.stringify(progress, null, 2);
+    backupMsg.textContent = "All saved progress cleared.";
+    backupMsg.style.color = "var(--gold)";
+    loadLevel(0, { countPlay: false });
+  });
+
+  // Keyboard shortcuts + Modal focus trap
+  document.addEventListener("keydown", (e) => {
+    if (activeModal) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeModal();
+        return;
+      }
+      if (e.key === "Tab") {
+        const focusables = getFocusable(activeModal);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+      return;
+    }
+
+    if (e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT")) return;
+    if ((e.key === "z" || e.key === "Z") && (e.ctrlKey || e.metaKey || !e.altKey)) {
+      e.preventDefault();
+      undoMove();
+    } else if (e.key === "r" || e.key === "R") {
+      e.preventDefault();
+      resetLevel();
+    } else if (e.key === "h" || e.key === "H") {
+      e.preventDefault();
+      toggleHint();
+    }
+  });
+
+  // Boot
+  updateMuteButton();
+  loadLevel(currentLevelIdx);
+  requestAnimationFrame(animLoop);
+})();
+</script>
+</body>
+</html>

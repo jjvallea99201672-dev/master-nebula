@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entangled Twins — Biscuit &amp; Pickle</title>
+<style>
+:root{--bg:#05060f;--cyan:#00e5ff;--gold:#ffc83d;--pur:#b56bff;--dim:#97a3c7;--text:#e8edff;--line:rgba(0,229,255,.28);--panel:rgba(10,14,34,.82)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif}
+body{background:radial-gradient(ellipse at 50% -10%,#1a1440 0%,#0a0c22 45%,#05060f 100%);min-height:100vh}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(1.5px 1.5px at 10% 20%,#fff8,transparent),radial-gradient(1px 1px at 30% 70%,#fff6,transparent),radial-gradient(1.5px 1.5px at 70% 30%,#fff7,transparent),radial-gradient(1px 1px at 85% 80%,#fff6,transparent),radial-gradient(1px 1px at 50% 50%,#fff5,transparent),radial-gradient(1.5px 1.5px at 20% 90%,#fff6,transparent),radial-gradient(1px 1px at 92% 12%,#fff7,transparent);opacity:.7}
+button{font:inherit;cursor:pointer;color:var(--text);background:rgba(14,18,44,.9);border:1px solid var(--line);border-radius:10px;padding:6px 11px;transition:box-shadow .15s,border-color .15s,transform .05s}
+button:hover{border-color:var(--cyan);box-shadow:0 0 12px rgba(0,229,255,.35)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default;box-shadow:none}
+button.primary{border-color:rgba(255,200,61,.6);background:linear-gradient(180deg,rgba(60,44,10,.9),rgba(20,16,30,.9));color:#ffe7a3;font-weight:700}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 18px 6px;position:relative}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand h1{margin:0;font-size:26px;letter-spacing:.04em;background:linear-gradient(90deg,#ffe08a,#fff6d8 40%,#9ff6ff 75%,#e2c6ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px rgba(0,229,255,.45))}
+.brand small{color:var(--dim);font-size:12.5px}
+.htools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;padding:4px 18px 16px;position:relative}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 0 24px rgba(0,229,255,.08),inset 0 0 30px rgba(0,0,0,.35)}
+#stage{padding:10px 12px 12px;position:relative}
+.lvlbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.lvlbar h2{margin:0;font-size:19px;color:#9ff6ff;text-shadow:0 0 10px rgba(0,229,255,.7)}
+.lvlbar h2 b{color:#ffd45e;text-shadow:0 0 10px rgba(255,200,61,.7)}
+.lvlbar .sub{color:var(--dim);font-size:13.5px}
+.hud{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:13px;padding:3px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
+.chip b{color:#ffe08a}
+#boardsWrap{position:relative;display:grid;grid-template-columns:1fr 26px 1fr;gap:6px;align-items:start;justify-items:center}
+.boardCol{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}
+.boardTitle{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:14px;padding:3px 12px;border-radius:999px;border:1.5px solid transparent;cursor:pointer;user-select:none}
+.boardTitle.b0{color:#ffd45e;border-color:rgba(255,200,61,.35)}
+.boardTitle.b1{color:#e6ecff;border-color:rgba(190,200,255,.3)}
+.boardTitle.active.b0{border-color:#ffc83d;box-shadow:0 0 16px rgba(255,200,61,.55)}
+.boardTitle.active.b1{border-color:#cfd8ff;box-shadow:0 0 16px rgba(170,190,255,.5)}
+.boardTitle .mini{width:30px;height:30px}
+.stateTag{font-size:12px;font-weight:700;letter-spacing:.02em;padding:1px 8px;border-radius:999px;background:rgba(0,0,0,.35)}
+.wallGap{align-self:stretch;display:flex;align-items:center;justify-content:center;position:relative}
+.wallGap i{display:block;width:6px;height:92%;border-radius:4px;background:linear-gradient(180deg,rgba(181,107,255,.15),rgba(0,229,255,.55),rgba(255,200,61,.5),rgba(181,107,255,.15));box-shadow:0 0 14px rgba(0,229,255,.45)}
+.wallGap span{position:absolute;top:0;font-size:10px;color:var(--dim);writing-mode:vertical-rl;letter-spacing:.2em;display:none}
+.board{position:relative;display:grid;gap:3px;padding:6px;border-radius:12px;background:rgba(3,5,16,.7);border:1px solid rgba(255,255,255,.06);touch-action:manipulation}
+.cell{width:var(--cs);height:var(--cs);position:relative;border-radius:7px;background:linear-gradient(180deg,#121736,#0c1028);border:1px solid rgba(120,140,220,.12);display:flex;align-items:center;justify-content:center;font-size:calc(var(--cs) * .5);user-select:none}
+.cell.wall{background:linear-gradient(180deg,#2a2550,#191533);border-color:rgba(181,107,255,.28);box-shadow:inset 0 0 8px rgba(0,0,0,.5)}
+.cell.wall:after{content:"";position:absolute;inset:22%;border-radius:3px;border:1px solid rgba(181,107,255,.18)}
+.cell .ic{line-height:1;filter:drop-shadow(0 0 5px rgba(255,255,255,.25));pointer-events:none}
+.cell.gateG{background:radial-gradient(circle,#5a4210,#1d1708);border:2px solid #ffc83d;box-shadow:0 0 12px rgba(255,200,61,.55),inset 0 0 10px rgba(255,200,61,.3)}
+.cell.gateN{background:radial-gradient(circle,#1d2358,#080a22);border:2px solid #7f8dff;box-shadow:0 0 12px rgba(127,141,255,.55),inset 0 0 10px rgba(127,141,255,.3)}
+.cell.meas{border:2px dashed #00e5ff;box-shadow:inset 0 0 12px rgba(0,229,255,.25)}
+.cell.meas .ic{color:#9ff6ff;font-weight:900;text-shadow:0 0 8px #00e5ff}
+.cell.bell{border:2px solid #d59bff;box-shadow:inset 0 0 14px rgba(181,107,255,.35)}
+.cell.bell .ic{color:#e6ccff;font-weight:900;text-shadow:0 0 8px #b56bff}
+.cell.had{border:2px solid #5dffb0;box-shadow:inset 0 0 12px rgba(93,255,176,.25)}
+.cell.had .ic{color:#b8ffd9;font-weight:900;font-family:Georgia,serif;text-shadow:0 0 8px #5dffb0}
+.cell.link{border:2px solid rgba(255,120,220,.7);background:repeating-linear-gradient(45deg,#2a1238 0 5px,#1a0a26 5px 10px)}
+.cell.link .ic{color:#ffb0ea;font-weight:900}
+.cell.link.openL{opacity:.45;border-style:dashed}
+.cell.plate{box-shadow:inset 0 0 0 3px rgba(255,200,61,.35)}
+.cell.plate .ic{color:#ffe08a;font-size:calc(var(--cs) * .42)}
+.cell.plateDown{box-shadow:inset 0 0 0 3px #ffc83d,inset 0 0 14px rgba(255,200,61,.6)}
+.cell.door{background:repeating-linear-gradient(90deg,#4a3a18 0 4px,#2a200c 4px 8px);border:2px solid #c9a45a}
+.cell.door.openD{background:linear-gradient(180deg,#121736,#0c1028);border:2px dashed #c9a45a;opacity:.8}
+.cell.goal .ic{font-size:calc(var(--cs) * .58);filter:drop-shadow(0 0 8px rgba(255,200,61,.8))}
+.cell.goal.done{box-shadow:inset 0 0 18px rgba(93,255,176,.6);border-color:#5dffb0}
+.dog{position:absolute;align-self:center;justify-self:center;width:var(--cs);height:var(--cs);z-index:3;pointer-events:none;transition:transform .16s ease-out;z-index:3}
+.dog svg{width:100%;height:100%;display:block;overflow:visible}
+.dog .bob{animation:bob 2.4s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3%)}}
+.dog .ring{fill:none;stroke-width:3}
+.dog.sel .ringSel{opacity:1}
+.ringSel{opacity:0;fill:none;stroke:#fff;stroke-width:1.5;stroke-dasharray:3 4;animation:spin 6s linear infinite;transform-origin:50px 50px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dog.sup .aura{animation:shimmer 1.4s ease-in-out infinite}
+@keyframes shimmer{0%,100%{opacity:.35}50%{opacity:.9}}
+.dog.sup .ghostN{animation:flick 1.4s steps(2) infinite}
+@keyframes flick{50%{opacity:.15}}
+.snapfx{position:absolute;pointer-events:none;z-index:5;border-radius:50%;border:3px solid #fff;box-shadow:0 0 18px #00e5ff,0 0 30px #ffc83d;animation:snap 1s ease-out forwards}
+@keyframes snap{0%{transform:scale(.3);opacity:1}100%{transform:scale(2.2);opacity:0}}
+#snapLine{position:absolute;inset:0;pointer-events:none;z-index:4;width:100%;height:100%;overflow:visible}
+#snapLine line{stroke:url(#snapGrad);stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 6px #fff);stroke-dasharray:8 6;animation:dash .6s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-28}}
+#explain{margin-top:8px;padding:7px 12px;border-radius:12px;border:1px solid rgba(255,200,61,.35);background:linear-gradient(90deg,rgba(40,28,6,.55),rgba(10,20,44,.7));min-height:58px;font-size:14.5px;line-height:1.4}
+#explain b.t{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#ffd45e;margin-bottom:2px}
+#explain.snap{border-color:#00e5ff;box-shadow:0 0 18px rgba(0,229,255,.35)}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.controls .grp{display:flex;gap:6px;flex-wrap:wrap}
+.dpad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,40px);gap:4px;margin-left:auto}
+.dpad button{padding:0;font-size:18px;font-weight:800}
+.dpad .u{grid-column:2}.dpad .l{grid-column:1}.dpad .d{grid-column:2}.dpad .r{grid-column:3}
+aside{display:flex;flex-direction:column;gap:12px}
+aside .panel{padding:10px 12px}
+aside h3{margin:0 0 6px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#9ff6ff}
+.levels{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.levels button{padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:1px;font-weight:800}
+.levels button .st{font-size:10px;letter-spacing:-1px;color:#ffc83d;min-height:12px}
+.levels button.cur{border-color:#ffc83d;box-shadow:0 0 12px rgba(255,200,61,.5)}
+.levels button.locked{opacity:.38}
+.statgrid{display:grid;grid-template-columns:1fr auto;gap:3px 8px;font-size:13.5px}
+.statgrid span:nth-child(even){color:#ffe08a;font-weight:700;text-align:right}
+.badges{display:flex;flex-direction:column;gap:5px}
+.badge{display:flex;gap:8px;align-items:center;font-size:13px;padding:4px 7px;border-radius:9px;border:1px solid rgba(255,255,255,.08);color:var(--dim)}
+.badge.on{color:var(--text);border-color:rgba(255,200,61,.5);background:rgba(255,200,61,.07);box-shadow:0 0 10px rgba(255,200,61,.15)}
+.badge i{font-style:normal;font-size:18px;width:24px;text-align:center;filter:grayscale(1);opacity:.5}
+.badge.on i{filter:none;opacity:1}
+.badge small{display:block;font-size:11px;color:var(--dim)}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;font-size:12.5px;align-items:center}
+.legend .k{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;background:#121736;border:1px solid rgba(120,140,220,.2)}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.small{font-size:12px;color:var(--dim)}
+#log{max-height:110px;overflow:auto;font-size:12.5px;color:#c9d3f5;line-height:1.45;padding-right:4px}
+#log div{border-bottom:1px dotted rgba(255,255,255,.07)}
+.modal{position:fixed;inset:0;background:rgba(2,3,10,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.on{display:flex}
+.modal .box{max-width:720px;width:100%;max-height:90vh;overflow:auto;background:linear-gradient(180deg,#0e0c28,#070918);border:1px solid rgba(255,200,61,.45);border-radius:18px;padding:18px 22px;box-shadow:0 0 40px rgba(0,229,255,.25)}
+.modal h2{margin:0 0 8px;color:#9ff6ff;text-shadow:0 0 10px rgba(0,229,255,.6)}
+.modal h4{margin:12px 0 4px;color:#ffd45e}
+.modal p,.modal li{line-height:1.5;font-size:14.5px}
+.modal .row{justify-content:flex-end;margin-top:12px}
+.stars{font-size:34px;letter-spacing:6px;color:#ffc83d;text-shadow:0 0 14px rgba(255,200,61,.8);text-align:center}
+.winDogs{display:flex;justify-content:center;gap:10px}
+.winDogs svg{width:110px;height:110px}
+textarea{width:100%;height:90px;background:#06081a;color:#cfe9ff;border:1px solid var(--line);border-radius:8px;font-family:ui-monospace,monospace;font-size:12px}
+.ket{font-family:Georgia,"Times New Roman",serif}
+footer{text-align:center;color:var(--dim);font-size:12px;padding:0 12px 12px}
+@media (max-width:900px){main{grid-template-columns:1fr}#boardsWrap{grid-template-columns:1fr 14px 1fr}}
+@media (max-width:600px){#boardsWrap{grid-template-columns:1fr;gap:10px}.wallGap{display:none}.boardTitle{font-size:12px}header{padding:8px 10px 4px}main{padding:4px 8px 12px}.lvlbar h2{font-size:17px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><h1>Entangled Twins</h1><small>Biscuit &amp; Pickle · a quantum puzzle</small></div>
+  <div class="htools">
+    <button id="btnGuide" title="Quantum Field Guide">📖 Field Guide</button>
+    <button id="btnSound" title="Toggle sound">🔊 Sound</button>
+    <button id="btnData" title="Export, import or reset progress">💾 Stats</button>
+  </div>
+</header>
+<main>
+  <section class="panel" id="stage">
+    <div class="lvlbar">
+      <h2 id="lvlTitle">Level 1</h2><span class="sub" id="lvlSub"></span>
+      <div class="hud">
+        <span class="chip">Moves <b id="hudMoves">0</b></span>
+        <span class="chip">Par <b id="hudPar">0</b></span>
+        <span class="chip">Best <b id="hudBest">—</b></span>
+        <span class="chip">Stars <b id="hudStars">☆☆☆</b></span>
+        <span class="chip">Link <b id="hudLink">entangled |Φ⟩</b></span>
+      </div>
+    </div>
+    <div id="boardsWrap">
+      <div class="boardCol"><div class="boardTitle b0" id="title0" data-t="0" role="button" tabindex="0" aria-label="Select Biscuit"><span class="mini" id="mini0"></span>Biscuit <span class="stateTag ket" id="tag0"></span></div><div class="board" id="board0"></div></div>
+      <div class="wallGap" title="No path connects the two mazes"><i></i></div>
+      <div class="boardCol"><div class="boardTitle b1" id="title1" data-t="1" role="button" tabindex="0" aria-label="Select Pickle"><span class="mini" id="mini1"></span>Pickle <span class="stateTag ket" id="tag1"></span></div><div class="board" id="board1"></div></div>
+      <svg id="snapLine"><defs><linearGradient id="snapGrad" x1="0" x2="1"><stop offset="0" stop-color="#ffc83d"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#00e5ff"/></linearGradient></defs></svg>
+    </div>
+    <div id="explain" role="status" aria-live="polite" aria-atomic="true"><b class="t">What just happened?</b><span id="explainTxt"></span></div>
+    <div class="controls">
+      <div class="grp">
+        <button id="btnSwitch" title="Tab">⇄ Switch twin (Tab)</button>
+        <button id="btnUndo" title="Z">↶ Undo (Z)</button>
+        <button id="btnRestart" title="R">⟳ Restart (R)</button>
+        <button id="btnHint">💡 Hint</button>
+      </div>
+      <div class="dpad" aria-label="Move pad">
+        <button class="u" data-d="U" aria-label="Move up">▲</button>
+        <button class="l" data-d="L" aria-label="Move left">◀</button>
+        <button class="d" data-d="D" aria-label="Move down">▼</button>
+        <button class="r" data-d="R" aria-label="Move right">▶</button>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <div class="panel"><h3>Levels</h3><div class="levels" id="levels"></div><div class="small" id="resumeNote" style="margin-top:6px"></div></div>
+    <div class="panel"><h3>Your stats</h3><div class="statgrid" id="stats"></div></div>
+    <div class="panel"><h3>Badges</h3><div class="badges" id="badges"></div></div>
+    <div class="panel"><h3>Legend</h3><div class="legend">
+      <span class="k" style="border:2px solid #ffc83d;color:#ffc83d">☀</span><span>Gold gate: only a <b>Gold |↑⟩</b> twin can pass</span>
+      <span class="k" style="border:2px solid #7f8dff;color:#aab4ff">🌙</span><span>Night gate: only a <b>Night |↓⟩</b> twin can pass</span>
+      <span class="k" style="border:2px dashed #00e5ff;color:#9ff6ff">M</span><span>Measurement tile: measures an entangled twin</span>
+      <span class="k" style="border:2px solid #d59bff;color:#e6ccff">∞</span><span>Bell Pad: both twins on pads = re-entangle</span>
+      <span class="k" style="border:2px solid #5dffb0;color:#b8ffd9">H</span><span>Hadamard tile: flips that twin's basis</span>
+      <span class="k" style="border:2px solid rgba(255,120,220,.7);color:#ffb0ea">W</span><span>Link wall: only open while the twins are entangled</span>
+      <span class="k" style="color:#ffe08a">◉</span><span>Plate Q / P: hold the matching door open on the other side</span>
+      <span class="k" style="color:#e8c98a">▣</span><span>Door D / d: opens while the other twin stands on its plate</span>
+      <span class="k">🥣</span><span>Treat bowl: get each twin to its bowl</span>
+    </div></div>
+    <div class="panel"><h3>Move log</h3><div id="log"></div></div>
+  </aside>
+</main>
+<footer>Entangled Twins · runs fully offline · progress is saved in this browser only</footer>
+
+<div class="modal" id="winModal" role="dialog" aria-modal="true" aria-labelledby="winTitle"><div class="box" style="text-align:center">
+  <h2 id="winTitle">Level complete!</h2>
+  <div class="winDogs" id="winDogs"></div>
+  <div class="stars" id="winStars"></div>
+  <p id="winText"></p>
+  <p id="winBadge" style="color:#ffe08a"></p>
+  <div class="row" style="justify-content:center"><button id="winReplay">⟳ Replay</button><button class="primary" id="winNext">Next level ▶</button></div>
+</div></div>
+
+<div class="modal" id="guideModal" role="dialog" aria-modal="true" aria-label="Quantum Field Guide"><div class="box">
+  <h2>📖 Quantum Field Guide</h2>
+  <h4>Superposition</h4>
+  <p>Before anyone measures them, Biscuit and Pickle are not secretly Gold or Night. Each one is in a <b>superposition</b>: a blend of possibilities that has no definite answer yet. In the game they shimmer with a gold-and-cyan aura and wear the badge <span class="ket">|Φ⟩</span>.</p>
+  <h4>Entanglement</h4>
+  <p>The twins share one joint state, called a <b>Bell state</b>. Here it is the opposite-twins state <span class="ket">|Φ⟩ = (|↑↓⟩ + |↓↑⟩)/√2</span>. Neither twin has its own separate answer; only the pair does: "we are different".</p>
+  <h4>Measurement and collapse</h4>
+  <p>A state gate or an <b>M</b> tile is a measurement. It asks one twin "Gold or Night?" and nature answers at random, 50/50. The instant one twin gets an answer, the other twin's answer is fixed too, because the pair was linked from the start. <b>No signal travels between them.</b> Scientists have checked this kind of link over long distances; it cannot be used to send a message.</p>
+  <h4>No-signaling</h4>
+  <p>Nobody can choose the outcome of a measurement, and nothing Pickle does on his side changes the odds on Biscuit's side. If it could, you could send messages faster than light. What you <i>can</i> do is use the correlation: look at what one twin became, and you know what the other one is.</p>
+  <h4>Basis (Hadamard tiles)</h4>
+  <p>"Gold or Night?" is one question you can ask, called the Z basis. A Hadamard tile H switches a twin to a different question, the X basis. For this entangled pair, when the two twins are asked <i>different</i> questions, their answers come out the <b>same</b> instead of opposite. (Real labs use exactly this kind of change of question to test entanglement.)</p>
+  <h4>Re-entangling</h4>
+  <p>Once measured, the link is used up. When both twins stand on Bell Pads <b>∞</b> (named after John Bell, who found a way to test entanglement), they are prepared in a fresh entangled superposition.</p>
+  <h4>Controls</h4>
+  <p>Arrow keys or WASD move the selected twin · Tab or click a twin/board to switch · Z undo · R restart · tap a neighbouring tile to step there.</p>
+  <p class="small">Honest note: the link walls, plates and doors are puzzle pieces, not real quantum devices. The superposition, entanglement, measurement, basis and no-signaling rules follow real quantum physics.</p>
+  <div class="row"><button class="primary" id="guideClose">Close</button></div>
+</div></div>
+
+<div class="modal" id="dataModal" role="dialog" aria-modal="true" aria-label="Stats backup"><div class="box">
+  <h2>💾 Stats &amp; progress</h2>
+  <p>Copy this backup to keep your progress, or paste a backup and press Import.</p>
+  <textarea id="dataText" spellcheck="false"></textarea>
+  <div class="row" style="justify-content:flex-start"><button id="dataExport">Export</button><button id="dataImport">Import</button><button id="dataReset" style="border-color:#ff6b8b;color:#ffb3c4">Reset progress</button><span class="small" id="dataMsg"></span></div>
+  <div class="row"><button class="primary" id="dataClose">Close</button></div>
+</div></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="dgGold" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#ffe6a0"/><stop offset=".55" stop-color="#f2b544"/><stop offset="1" stop-color="#c9821d"/></radialGradient>
+  <radialGradient id="dgGoldEar" cx="50%" cy="20%" r="90%"><stop offset="0" stop-color="#d9922a"/><stop offset="1" stop-color="#9a5a12"/></radialGradient>
+  <radialGradient id="dgBlk" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#3d3d48"/><stop offset=".6" stop-color="#1c1c24"/><stop offset="1" stop-color="#08080c"/></radialGradient>
+  <radialGradient id="dgAuraG" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd25a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd25a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="dgAuraN" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#7f8dff" stop-opacity=".8"/><stop offset="1" stop-color="#3a3cff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="dgAuraS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc83d" stop-opacity=".85"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".5"/><stop offset="1" stop-color="#00e5ff" stop-opacity=".85"/></linearGradient>
+</defs></svg>
+
+<script>
+// Entangled Twins - rules engine (shared by the game and the solver)
+(function (root) {
+  const DIRS = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
+  function parseLevel(L) {
+    const boards = [L.a, L.b].map(rows => rows.map(r => r.split('')));
+    const h = boards[0].length, w = boards[0][0].length;
+    const start = [null, null], goal = [null, null], gates = [];
+    for (let t = 0; t < 2; t++) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const c = boards[t][y][x];
+      if (c === (t === 0 ? 'A' : 'B')) { start[t] = [x, y]; boards[t][y][x] = '.'; }
+      if (c === (t === 0 ? '*' : '+')) { goal[t] = [x, y]; boards[t][y][x] = '.'; }
+      if ('GNgn'.includes(c)) {
+        gates.push({ t, x, y, color: c.toUpperCase(), pair: c === c.toUpperCase() ? 0 : 1 });
+      }
+    }
+    for (let t = 0; t < 2; t++) { if (!start[t] || !goal[t]) throw new Error('level ' + L.name + ' missing start/goal on board ' + t); }
+    return { boards, w, h, start, goal, gates, raw: L };
+  }
+  const key = (c, x, y) => c + ',' + x + ',' + y;
+  function initial(P) {
+    return { p: [P.start[0].slice(), P.start[1].slice()], s: ['S', 'S'], E: true, basis: ['Z', 'Z'], pulses: P.raw.pulses || 0, moves: 0, meas: 0, reent: 0 };
+  }
+  function cell(P, t, x, y) { if (x < 0 || y < 0 || x >= P.w || y >= P.h) return '#'; return P.boards[t][y][x]; }
+  function clone(S) { return { p: [S.p[0].slice(), S.p[1].slice()], s: S.s.slice(), E: S.E, basis: S.basis.slice(), pulses: S.pulses, moves: S.moves, meas: S.meas, reent: S.reent }; }
+  const bothOnBell = (P, S) => cell(P, 0, S.p[0][0], S.p[0][1]) === 'R' && cell(P, 1, S.p[1][0], S.p[1][1]) === 'R';
+  // 'D' door on board t is open while the other twin stands on 'Q' or 'P'; 'd' only while other stands on 'P'.
+  function doorOpen(P, S, t, c) {
+    const o = 1 - t, oc = cell(P, o, S.p[o][0], S.p[o][1]);
+    if (c === 'D') return oc === 'Q' || oc === 'P';
+    if (c === 'd') return oc === 'P';
+    return true;
+  }
+  const won = (P, S) => S.p[0][0] === P.goal[0][0] && S.p[0][1] === P.goal[0][1] && S.p[1][0] === P.goal[1][0] && S.p[1][1] === P.goal[1][1];
+  function bellCheck(P, S, wasBoth, ev) {
+    if (!wasBoth && bothOnBell(P, S) && !S.E) {
+      S.E = true; S.s = ['S', 'S']; S.basis = ['Z', 'Z']; S.reent++;
+      ev.push({ type: 'reentangle', how: 'bell' });
+    }
+  }
+  // Measure twin t (outcome decided by nature). Returns two branches.
+  function measure(S, t, why, ev) {
+    const out = [];
+    for (const outcome of ['G', 'N']) {
+      const M = clone(S), e2 = ev.slice(), o = 1 - t;
+      const same = M.basis[0] === M.basis[1];
+      M.s[t] = outcome;
+      M.s[o] = same ? (outcome === 'G' ? 'N' : 'G') : outcome;
+      M.E = false; M.meas++;
+      e2.push({ type: 'measure', t, why, outcome, other: M.s[o], sameBasis: same });
+      out.push({ S: M, ev: e2 });
+    }
+    return out;
+  }
+  function land(P, S, t, x, y, ev, wasBoth) {
+    S.p[t] = [x, y];
+    const c = cell(P, t, x, y);
+    // Hadamard only changes the correlation basis while the twins are entangled;
+    // after collapse the link is used up, so a collapsed twin crossing H changes nothing.
+    if (c === 'H' && S.E) { S.basis[t] = S.basis[t] === 'Z' ? 'X' : 'Z'; ev.push({ type: 'basis', t, basis: S.basis[t] }); }
+    if (c === 'M' && S.E) {
+      const br = measure(S, t, 'tile', ev);
+      for (const b of br) { bellCheck(P, b.S, wasBoth, b.ev); b.S.moves++; }
+      return br;
+    }
+    bellCheck(P, S, wasBoth, ev);
+    S.moves++;
+    return [{ S, ev }];
+  }
+  function apply(P, S, t, dir) {
+    const [dx, dy] = DIRS[dir];
+    const x = S.p[t][0] + dx, y = S.p[t][1] + dy;
+    const c = cell(P, t, x, y);
+    if (c === '#') return [];
+    if (c === 'W' && !S.E) return [];
+    if ((c === 'D' || c === 'd') && !doorOpen(P, S, t, c)) return [];
+    const wasBoth = bothOnBell(P, S);
+    const gate = 'GNgn'.includes(c) ? c.toUpperCase() : null;
+    if (gate) {
+      if (S.s[t] === 'S') {
+        const res = [];
+        for (const b of measure(S, t, 'gate', [])) {
+          if (b.S.s[t] === gate) res.push(...land(P, b.S, t, x, y, b.ev, wasBoth));
+          else { b.ev.push({ type: 'blocked', t, gate }); b.S.moves++; res.push(b); }
+        }
+        return res;
+      }
+      if (S.s[t] !== gate) return [];
+    }
+    return land(P, clone(S), t, x, y, [], wasBoth);
+  }
+  function pulse(S) {
+    if (S.pulses <= 0 || S.E) return [];
+    const N = clone(S); N.pulses--; N.E = true; N.s = ['S', 'S']; N.basis = ['Z', 'Z']; N.reent++; N.moves++;
+    return [{ S: N, ev: [{ type: 'reentangle', how: 'pulse' }] }];
+  }
+  const stateKey = S => JSON.stringify([S.p, S.s, S.E, S.basis, S.pulses]);
+  const ACTIONS = [];
+  for (const t of [0, 1]) for (const d of ['U', 'D', 'L', 'R']) ACTIONS.push([t, d]);
+  root.ET = { parseLevel, initial, apply, pulse, won, stateKey, cell, doorOpen, clone, bothOnBell, ACTIONS, key };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+const LEVELS = [
+ {
+  "name": "First Snap",
+  "sub": "Move the twins and meet your first state gates",
+  "hint": "Pick a twin with Tab or by tapping it. Walk into a Gold ☀️ or Night 🌙 gate: the gate measures that twin. Whatever Biscuit turns out to be, Pickle snaps to the opposite — so take the matching gate on Pickle’s side.",
+  "a": [
+   "#######",
+   "#A....#",
+   "#.....#",
+   "##G#N##",
+   "#.....#",
+   "#..*..#",
+   "#######"
+  ],
+  "b": [
+   "#######",
+   "#B....#",
+   "#.....#",
+   "##N#G##",
+   "#.....#",
+   "#..+..#",
+   "#######"
+  ],
+  "par": 17,
+  "id": 1
+ },
+ {
+  "name": "Across the Wall",
+  "sub": "Correlation with no bridge between the mazes",
+  "hint": "The middle lane holds Measurement tiles M. When Biscuit steps on one, the twins collapse together — even though no path, wire or signal crosses the wall between them.",
+  "a": [
+   "#########",
+   "#A......#",
+   "#.......#",
+   "#..MMM..#",
+   "#.......#",
+   "###G#N###",
+   "#.......#",
+   "#...*...#",
+   "#########"
+  ],
+  "b": [
+   "#########",
+   "#B......#",
+   "#.......#",
+   "#.......#",
+   "#.......#",
+   "###N#G###",
+   "#.......#",
+   "#...+...#",
+   "#########"
+  ],
+  "par": 22,
+  "id": 2
+ },
+ {
+  "name": "Re-Entangle",
+  "sub": "Bell Pads ∞ make a fresh superposition",
+  "hint": "After the first gates the twins are settled opposites, but the second gates are swapped. Stand BOTH twins on the Bell Pads ∞ to re-entangle them, then try the second gates.",
+  "a": [
+   "#######",
+   "#A....#",
+   "##G#N##",
+   "#.....#",
+   "#..R..#",
+   "#.....#",
+   "###W###",
+   "#.....#",
+   "##N#G##",
+   "#..*..#",
+   "#######"
+  ],
+  "b": [
+   "#######",
+   "#B....#",
+   "##N#G##",
+   "#.....#",
+   "#..R..#",
+   "#.....#",
+   "###W###",
+   "#.....#",
+   "##G#N##",
+   "#..+..#",
+   "#######"
+  ],
+  "par": 32,
+  "id": 3
+ },
+ {
+  "name": "Measure Carefully",
+  "sub": "The order you do things in matters",
+  "hint": "Pickle’s plate Q holds Biscuit’s door D open only while Pickle stands on it. Park Pickle on Q first, walk Biscuit through the door, and only then let Biscuit step on the Measurement tile.",
+  "a": [
+   "#######",
+   "#A....#",
+   "#.....#",
+   "###D###",
+   "#.....#",
+   "#..M..#",
+   "#.....#",
+   "##G#N##",
+   "#..*..#",
+   "#######"
+  ],
+  "b": [
+   "#######",
+   "#B....#",
+   "#..Q..#",
+   "#.....#",
+   "#.....#",
+   "#.....#",
+   "#.....#",
+   "##N#G##",
+   "#..+..#",
+   "#######"
+  ],
+  "par": 22,
+  "id": 4
+ },
+ {
+  "name": "Twin Switches",
+  "sub": "Pressure plates and doors on the other side",
+  "hint": "Pickle on plate Q opens Biscuit’s door D. Biscuit on plate P opens Pickle’s door d. Take turns: each twin holds a switch so the other can get through.",
+  "a": [
+   "#######",
+   "#A....#",
+   "#.....#",
+   "###D###",
+   "#.....#",
+   "##G#N##",
+   "#.....#",
+   "#..P..#",
+   "#..*..#",
+   "#######"
+  ],
+  "b": [
+   "#######",
+   "#B....#",
+   "#..Q..#",
+   "#.....#",
+   "##d####",
+   "#.....#",
+   "##N#G##",
+   "#.....#",
+   "#..+..#",
+   "#######"
+  ],
+  "par": 25,
+  "id": 5
+ },
+ {
+  "name": "The Hadamard Flip",
+  "sub": "Changing the question changes the correlation",
+  "hint": "Biscuit’s only lane crosses a Hadamard tile H, which changes Biscuit’s basis. Now the twins are asked different questions, so they snap to the SAME state. Look for matching gates!",
+  "a": [
+   "#######",
+   "#A....#",
+   "#.....#",
+   "###H###",
+   "#.....#",
+   "##G#N##",
+   "#.....#",
+   "#..*..#",
+   "#######"
+  ],
+  "b": [
+   "#######",
+   "#B....#",
+   "#.....#",
+   "#.....#",
+   "#.....#",
+   "##G#N##",
+   "#.....#",
+   "#..+..#",
+   "#######"
+  ],
+  "par": 21,
+  "id": 6
+ },
+ {
+  "name": "The Double Lock",
+  "sub": "Two Bell Pads, plan several steps ahead",
+  "hint": "Three rows of gates, and each new row is swapped. Each row of gates sits behind a link wall W that only lets entangled twins through — so re-entangle on each pair of Bell Pads.",
+  "a": [
+   "#######",
+   "#A....#",
+   "##G#N##",
+   "#..R..#",
+   "###W###",
+   "#.....#",
+   "##N#G##",
+   "#..R..#",
+   "###W###",
+   "#.....#",
+   "##G#N##",
+   "#..*..#",
+   "#######"
+  ],
+  "b": [
+   "#######",
+   "#B....#",
+   "##N#G##",
+   "#..R..#",
+   "###W###",
+   "#.....#",
+   "##G#N##",
+   "#..R..#",
+   "###W###",
+   "#.....#",
+   "##N#G##",
+   "#..+..#",
+   "#######"
+  ],
+  "par": 43,
+  "id": 7
+ },
+ {
+  "name": "No-Signaling Maze",
+  "sub": "You cannot choose the outcome — only use the link",
+  "hint": "Nobody can pick whether a twin becomes Gold or Night — nature decides. And nothing Pickle does can change Biscuit’s odds. Just watch what Biscuit became and send Pickle to the gate that matches the link.",
+  "a": [
+   "#########",
+   "#A......#",
+   "#.......#",
+   "###G#N###",
+   "#.......#",
+   "#.......#",
+   "#...*...#",
+   "#########"
+  ],
+  "b": [
+   "#########",
+   "#B......#",
+   "#.#.#.#.#",
+   "#.#.#.#.#",
+   "###N#G###",
+   "#.......#",
+   "#...+...#",
+   "#########"
+  ],
+  "par": 21,
+  "id": 8
+ },
+ {
+  "name": "Basis Maze",
+  "sub": "One flip on each side",
+  "hint": "Each side has a Hadamard tile. Two flips put both twins back in the same basis, so they are opposites again. Count the flips before you measure!",
+  "a": [
+   "########",
+   "#A.....#",
+   "#......#",
+   "##H#####",
+   "#......#",
+   "##G##N##",
+   "#..R...#",
+   "###W####",
+   "#......#",
+   "##N##G##",
+   "#...*..#",
+   "########"
+  ],
+  "b": [
+   "########",
+   "#B.....#",
+   "#......#",
+   "#......#",
+   "#......#",
+   "##N##G##",
+   "#..R...#",
+   "####H###",
+   "#......#",
+   "##N##G##",
+   "#...+..#",
+   "########"
+  ],
+  "par": 36,
+  "id": 9
+ },
+ {
+  "name": "Twin Finale",
+  "sub": "Switches, links, Bell Pads and gates together",
+  "hint": "Use Pickle’s plate to open Biscuit’s door, get through the first gates, re-entangle on the Bell Pads, cross the link wall, and finish the last gates.",
+  "a": [
+   "########",
+   "#A.....#",
+   "#......#",
+   "###D####",
+   "#......#",
+   "##G##N##",
+   "#..R...#",
+   "###W####",
+   "#......#",
+   "##N##G##",
+   "#...*..#",
+   "########"
+  ],
+  "b": [
+   "########",
+   "#B.....#",
+   "#...Q..#",
+   "#......#",
+   "#......#",
+   "##N##G##",
+   "#..R...#",
+   "###W####",
+   "#......#",
+   "##G##N##",
+   "#...+..#",
+   "########"
+  ],
+  "par": 40,
+  "id": 10
+ }
+];
+
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const KEY = 'entangled_twins_v1';
+  const NAMES = ['Biscuit', 'Pickle'];
+  const PARSED = LEVELS.map(L => ET.parseLevel(L));
+  const BADGES = [
+    { id: 'collapse', icon: '✨', name: 'First Collapse', desc: 'Trigger your first measurement' },
+    { id: 'spooky', icon: '👻', name: 'Spooky Action', desc: 'Watch a twin snap across the wall' },
+    { id: 'bell', icon: '∞', name: 'Bell State Master', desc: 'Re-entangle the twins' },
+    { id: 'basis', icon: 'H', name: 'Basis Bender', desc: 'Use a Hadamard tile' },
+    { id: 'nosignal', icon: '🚫', name: 'No-Signaling Pro', desc: 'Finish Level 8, No-Signaling Maze' },
+    { id: 'genius', icon: '🌟', name: '3-Star Genius', desc: 'Earn 3 stars on every level' }
+  ];
+  const fresh = () => ({ v: 1, levels: {}, completed: 0, stars: 0, measurements: 0, reentangles: 0, basisFlips: 0, movesTotal: 0, streak: 0, bestStreak: 0, badges: [], lastLevel: 0, unlocked: 1, muted: false, plays: 0 });
+  const isPlain = o => !!o && typeof o === 'object' && !Array.isArray(o) && (Object.getPrototypeOf(o) === Object.prototype || Object.getPrototypeOf(o) === null);
+  const clampInt = (v, lo, hi) => { let n = Number(v); if (!Number.isFinite(n)) n = 0; n = Math.max(0, Math.floor(n)); return Math.min(hi, Math.max(lo, n)); };
+  const BADGE_IDS = BADGES.map(b => b.id);
+  // Returns a clean stats object built only from known fields, or null if s is not a plain object.
+  function sanitizeStats(s) {
+    if (!isPlain(s)) return null;
+    const f = fresh();
+    const levels = {};
+    if (isPlain(s.levels)) {
+      for (let i = 0; i < LEVELS.length; i++) {
+        const r = s.levels[i];
+        if (!isPlain(r)) continue;
+        levels[i] = { stars: clampInt(r.stars, 0, 3), best: clampInt(r.best, 0, 1e6), wins: clampInt(r.wins, 0, 1e6) };
+      }
+    }
+    for (const k of ['measurements', 'reentangles', 'basisFlips', 'movesTotal', 'streak', 'bestStreak', 'plays']) f[k] = clampInt(s[k], 0, 1e9);
+    f.levels = levels;
+    f.stars = Object.values(levels).reduce((a, r) => a + r.stars, 0);
+    f.completed = Object.values(levels).filter(r => r.stars > 0).length;
+    f.unlocked = Math.max(1, clampInt(s.unlocked === undefined ? 1 : s.unlocked, 0, LEVELS.length));
+    f.lastLevel = clampInt(s.lastLevel, 0, LEVELS.length - 1);
+    f.muted = s.muted === true;
+    f.badges = Array.isArray(s.badges) ? [...new Set(s.badges.filter(b => typeof b === 'string' && BADGE_IDS.includes(b)))] : [];
+    f.v = 1;
+    return f;
+  }
+  let stats = load();
+  function load() {
+    try { const c = sanitizeStats(JSON.parse(localStorage.getItem(KEY) || 'null')); if (c) return c; } catch (e) {}
+    return fresh();
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(stats)); } catch (e) {} }
+
+  // ---------- audio ----------
+  let AC = null;
+  function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+  function tone(freq, t0, dur, type, vol) {
+    const c = ac(); if (!c || stats.muted) return;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, c.currentTime + t0);
+    g.gain.setValueAtTime(0.0001, c.currentTime + t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, c.currentTime + t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + t0 + dur);
+    o.connect(g); g.connect(c.destination); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + dur + 0.05);
+  }
+  const SFX = {
+    move: () => tone(660, 0, 0.09, 'sine', 0.06),
+    bump: () => tone(160, 0, 0.12, 'square', 0.04),
+    snap: () => { tone(880, 0, 0.5, 'triangle', 0.12); tone(1318.5, 0.06, 0.55, 'sine', 0.1); tone(1760, 0.12, 0.6, 'sine', 0.06); },
+    bell: () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.07, 0.5, 'sine', 0.09)); },
+    basis: () => { tone(740, 0, 0.15, 'triangle', 0.08); tone(988, 0.1, 0.2, 'triangle', 0.08); },
+    win: () => { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, i * 0.11, 0.7, 'triangle', 0.11)); },
+    badge: () => { tone(1568, 0, 0.3, 'sine', 0.1); tone(2093, 0.12, 0.4, 'sine', 0.08); }
+  };
+
+  // ---------- art ----------
+  function dogSVG(t, state, uid) {
+    const gold = t === 0;
+    let body, ring = '', aura = '';
+    if (gold) {
+      body = '<g class="bob"><path d="M24 84 C18 66 26 56 40 55 C56 55 64 66 60 84Z" fill="url(#dgGold)" stroke="#a8681a" stroke-width="2"/>' +
+        '<ellipse cx="41" cy="74" rx="10" ry="9" fill="#fff0c4" opacity=".85"/>' +
+        '<path d="M24 78 C12 80 6 70 9 60 C11 56 16 57 16 61 C15 68 19 72 25 71Z" fill="url(#dgGold)" stroke="#a8681a" stroke-width="1.6"/>' +
+        '<ellipse cx="33" cy="84" rx="7" ry="3.5" fill="#ffd980" stroke="#a8681a" stroke-width="1.5"/><ellipse cx="52" cy="84" rx="7" ry="3.5" fill="#ffd980" stroke="#a8681a" stroke-width="1.5"/>' +
+        '<path d="M23 30 C14 32 12 50 18 58 C21 61 27 58 27 52 L28 34Z" fill="url(#dgGoldEar)" stroke="#8a4f10" stroke-width="1.6"/>' +
+        '<path d="M61 30 C70 32 72 50 66 58 C63 61 57 58 57 52 L56 34Z" fill="url(#dgGoldEar)" stroke="#8a4f10" stroke-width="1.6"/>' +
+        '<ellipse cx="42" cy="40" rx="23" ry="20" fill="url(#dgGold)" stroke="#a8681a" stroke-width="1.8"/>' +
+        '<ellipse cx="42" cy="48" rx="11" ry="7.5" fill="#fff1cc"/>' +
+        '<ellipse cx="33" cy="37" rx="3.2" ry="4" fill="#2a1a08"/><ellipse cx="51" cy="37" rx="3.2" ry="4" fill="#2a1a08"/>' +
+        '<circle cx="34" cy="35.5" r="1.3" fill="#fff"/><circle cx="52" cy="35.5" r="1.3" fill="#fff"/>' +
+        '<ellipse cx="42" cy="45" rx="3.6" ry="2.6" fill="#3a2410"/>' +
+        '<path d="M42 48 v2 M42 50 q-3 3 -6 0 M42 50 q3 3 6 0" stroke="#3a2410" stroke-width="1.4" fill="none" stroke-linecap="round"/>' +
+        '<path d="M28 58 Q42 64 56 58 L57 62 Q42 68 27 62Z" fill="#1f7fd1" stroke="#0d4c86" stroke-width="1"/><circle cx="42" cy="65" r="3" fill="#ffe08a" stroke="#c98a1a" stroke-width="1"/></g>';
+    } else {
+      body = '<g class="bob"><path d="M24 84 C18 66 26 56 40 55 C56 55 64 66 60 84Z" fill="url(#dgBlk)" stroke="#c9d1e8" stroke-width="1.8"/>' +
+        '<ellipse cx="41" cy="74" rx="10" ry="9" fill="#f4f6ff"/>' +
+        '<path d="M60 80 C72 80 78 70 75 60 C73 56 68 57 68 61 C69 68 65 72 59 72Z" fill="url(#dgBlk)" stroke="#c9d1e8" stroke-width="1.6"/>' +
+        '<ellipse cx="33" cy="84" rx="7" ry="3.5" fill="#f4f6ff" stroke="#8d96b5" stroke-width="1.2"/><ellipse cx="52" cy="84" rx="7" ry="3.5" fill="#1c1c24" stroke="#c9d1e8" stroke-width="1.4"/>' +
+        '<path d="M24 26 C14 25 10 36 12 50 C13 57 19 58 22 53 C24 47 25 40 28 33Z" fill="url(#dgBlk)" stroke="#c9d1e8" stroke-width="1.6"/>' +
+        '<path d="M60 26 C70 25 74 36 72 50 C71 57 65 58 62 53 C60 47 59 40 56 33Z" fill="#f4f6ff" stroke="#8d96b5" stroke-width="1.4"/>' +
+        '<ellipse cx="42" cy="40" rx="23" ry="20" fill="url(#dgBlk)" stroke="#c9d1e8" stroke-width="1.8"/>' +
+        '<path d="M42 21 C47 21 49 32 47 44 C46 52 38 52 37 44 C35 32 37 21 42 21Z" fill="#f4f6ff"/>' +
+        '<ellipse cx="42" cy="48" rx="11" ry="7.5" fill="#eef0fa"/>' +
+        '<ellipse cx="33" cy="37" rx="3.2" ry="4" fill="#0a0a10" stroke="#dfe6ff" stroke-width=".8"/><ellipse cx="51" cy="37" rx="3.2" ry="4" fill="#0a0a10" stroke="#dfe6ff" stroke-width=".8"/>' +
+        '<circle cx="34" cy="35.5" r="1.3" fill="#fff"/><circle cx="52" cy="35.5" r="1.3" fill="#fff"/>' +
+        '<ellipse cx="42" cy="45" rx="3.6" ry="2.6" fill="#050508"/>' +
+        '<path d="M42 48 v2 M42 50 q-3 3 -6 0 M42 50 q3 3 6 0" stroke="#2a2a35" stroke-width="1.4" fill="none" stroke-linecap="round"/>' +
+        '<path d="M28 58 Q42 64 56 58 L57 62 Q42 68 27 62Z" fill="#5b2aa8" stroke="#b78cff" stroke-width="1"/><path d="M43 62 a3 3 0 1 0 2 5 a2.3 2.3 0 1 1 -2 -5Z" fill="#e6d4ff"/></g>';
+    }
+    if (state === 'S') {
+      aura = '<circle class="aura" cx="50" cy="52" r="47" fill="url(#dgAuraS)" opacity=".6"/>';
+      ring = '<circle class="ring" cx="50" cy="52" r="45" stroke="#ffc83d" stroke-dasharray="10 7" opacity=".9"/><circle class="ring ghostN" cx="50" cy="52" r="45" stroke="#00e5ff" stroke-dasharray="10 7" stroke-dashoffset="17" opacity=".9"/>';
+    } else if (state === 'G') {
+      aura = '<circle cx="50" cy="52" r="47" fill="url(#dgAuraG)"/>';
+      ring = '<circle class="ring" cx="50" cy="52" r="45" stroke="#ffc83d" style="filter:drop-shadow(0 0 4px #ffc83d)"/>';
+    } else {
+      aura = '<circle cx="50" cy="52" r="47" fill="url(#dgAuraN)"/>';
+      ring = '<circle class="ring" cx="50" cy="52" r="45" stroke="#8f9bff" style="filter:drop-shadow(0 0 4px #7f8dff)"/>';
+    }
+    return '<svg viewBox="0 0 100 100" aria-label="' + NAMES[t] + '">' + aura + ring + '<circle class="ringSel" cx="50" cy="50" r="49"/>' + body + '</svg>';
+  }
+  const ket = s => s === 'S' ? '|Φ⟩' : s === 'G' ? '|↑⟩' : '|↓⟩';
+  const stateName = s => s === 'S' ? 'superposition' : s === 'G' ? 'Gold' : 'Night';
+
+  // ---------- game state ----------
+  let lvl = 0, P = null, S = null, sel = 0, undo = [], log = [], wonFlag = false, restarted = false, hintUsed = false;
+  const dogs = [null, null];
+
+  function starsFor(moves, par) { return moves <= par ? 3 : moves <= Math.ceil(par * 1.35) ? 2 : 1; }
+  const starStr = n => '★★★☆☆☆'.slice(3 - n, 6 - n);
+
+  function loadLevel(i, quiet) {
+    lvl = Math.max(0, Math.min(LEVELS.length - 1, i));
+    P = PARSED[lvl]; S = ET.initial(P); sel = 0; undo = []; log = []; wonFlag = false; restarted = false; hintUsed = false;
+    stats.lastLevel = lvl; save();
+    buildBoards();
+    explain(LEVELS[lvl].hint, false);
+    addLog('Level ' + (lvl + 1) + ' started. Both twins are entangled in superposition |Φ⟩.');
+    render();
+  }
+
+  function cellClass(t, x, y, c) {
+    let k = 'cell';
+    if (c === '#') return k + ' wall';
+    if ('GNgn'.includes(c)) return k + (c.toUpperCase() === 'G' ? ' gateG' : ' gateN');
+    if (c === 'M') return k + ' meas';
+    if (c === 'R') return k + ' bell';
+    if (c === 'H') return k + ' had';
+    if (c === 'W') return k + ' link' + (S.E ? '' : ' openL');
+    if (c === 'Q' || c === 'P') return k + ' plate' + ((S.p[t][0] === x && S.p[t][1] === y) ? ' plateDown' : '');
+    if (c === 'D' || c === 'd') return k + ' door' + (ET.doorOpen(P, S, t, c) ? ' openD' : '');
+    if (P.goal[t][0] === x && P.goal[t][1] === y) return k + ' goal' + ((S.p[t][0] === x && S.p[t][1] === y) ? ' done' : '');
+    return k;
+  }
+  function cellIcon(t, x, y, c) {
+    if ('GNgn'.includes(c)) return c.toUpperCase() === 'G' ? '☀' : '🌙';
+    if (c === 'M') return 'M';
+    if (c === 'R') return '∞';
+    if (c === 'H') return 'H';
+    if (c === 'W') return S.E ? 'W' : '✕';
+    if (c === 'Q' || c === 'P') return '◉' + c;
+    if (c === 'D' || c === 'd') return ET.doorOpen(P, S, t, c) ? '' : '▣';
+    if (P.goal[t][0] === x && P.goal[t][1] === y) return '🥣';
+    return '';
+  }
+  function buildBoards() {
+    for (let t = 0; t < 2; t++) {
+      const b = $('board' + t); b.innerHTML = '';
+      b.style.gridTemplateColumns = 'repeat(' + P.w + ', var(--cs))';
+      for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) {
+        const d = document.createElement('div'); d.dataset.x = x; d.dataset.y = y; d.dataset.t = t;
+        d.addEventListener('click', onCellClick);
+        b.appendChild(d);
+      }
+      const dg = document.createElement('div'); dg.className = 'dog'; dg.id = 'dog' + t;
+      b.appendChild(dg); dogs[t] = dg;
+      $('mini' + t).innerHTML = dogSVG(t, 'S');
+    }
+    sizeCells();
+  }
+  function sizeCells() {
+    const wrap = $('boardsWrap');
+    const avail = (wrap.clientWidth - 40) / 2;
+    const top = $('boardsWrap').getBoundingClientRect().top + window.scrollY;
+    const below = 300; // explainer + controls + footer
+    const hAvail = Math.max(260, window.innerHeight - top - below);
+    const cs = Math.floor(Math.max(18, Math.min(60, (avail - 16) / P.w - 3, (hAvail - 16) / P.h - 3)));
+    document.documentElement.style.setProperty('--cs', cs + 'px');
+  }
+  window.addEventListener('resize', () => { sizeCells(); });
+
+  function onCellClick(e) {
+    const t = +e.currentTarget.dataset.t, x = +e.currentTarget.dataset.x, y = +e.currentTarget.dataset.y;
+    if (sel !== t) { sel = t; SFX.move(); render(); return; }
+    const dx = x - S.p[t][0], dy = y - S.p[t][1];
+    if (Math.abs(dx) + Math.abs(dy) === 1) move(t, dx === 1 ? 'R' : dx === -1 ? 'L' : dy === 1 ? 'D' : 'U');
+  }
+
+  function render() {
+    for (let t = 0; t < 2; t++) {
+      const cells = $('board' + t).children;
+      let i = 0;
+      for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++, i++) {
+        const c = P.boards[t][y][x]; const el = cells[i];
+        el.className = cellClass(t, x, y, c);
+        const ic = cellIcon(t, x, y, c);
+        el.innerHTML = ic ? '<span class="ic">' + ic + '</span>' : '';
+      }
+      const dg = dogs[t];
+      dg.style.width = 'var(--cs)'; dg.style.height = 'var(--cs)';
+      dg.style.left = 'calc(6px + ' + S.p[t][0] + ' * (var(--cs) + 3px))';
+      dg.style.top = 'calc(6px + ' + S.p[t][1] + ' * (var(--cs) + 3px))';
+      dg.style.transform = '';
+      const st = S.s[t];
+      dg.className = 'dog' + (st === 'S' ? ' sup' : '') + (sel === t ? ' sel' : '');
+      if (dg.dataset.st !== st + '' + t) { dg.innerHTML = dogSVG(t, st); dg.dataset.st = st + '' + t; }
+      $('title' + t).classList.toggle('active', sel === t);
+      const bs = S.basis[t] === 'X' ? ' · X basis' : '';
+      $('tag' + t).textContent = ket(st) + ' ' + stateName(st) + bs;
+    }
+    const L = LEVELS[lvl], rec = stats.levels[lvl] || {};
+    $('lvlTitle').innerHTML = 'Level ' + (lvl + 1) + ': <b>' + L.name + '</b>';
+    $('lvlSub').textContent = L.sub || '';
+    $('hudMoves').textContent = S.moves;
+    $('hudPar').textContent = L.par;
+    $('hudBest').textContent = rec.best ? rec.best : '—';
+    $('hudStars').textContent = starStr(starsFor(S.moves, L.par));
+    $('hudLink').textContent = S.E ? 'entangled |Φ⟩' : (S.basis[0] === S.basis[1] ? 'collapsed · opposites' : 'collapsed · same');
+    $('btnUndo').disabled = undo.length === 0;
+    $('btnSound').textContent = stats.muted ? '🔇 Muted' : '🔊 Sound';
+    renderSide();
+  }
+
+  function renderSide() {
+    const lv = $('levels'); lv.innerHTML = '';
+    LEVELS.forEach((L, i) => {
+      const b = document.createElement('button');
+      const rec = stats.levels[i];
+      const locked = i >= stats.unlocked;
+      b.innerHTML = (i + 1) + '<span class="st">' + (rec && rec.stars ? starStr(rec.stars) : locked ? '🔒' : '') + '</span>';
+      b.title = L.name + (rec && rec.best ? ' · best ' + rec.best + ' moves' : '');
+      if (i === lvl) b.classList.add('cur');
+      if (locked) b.classList.add('locked');
+      b.disabled = locked;
+      b.addEventListener('click', () => loadLevel(i));
+      lv.appendChild(b);
+    });
+    const done = Object.values(stats.levels).filter(r => r.stars > 0).length;
+    const sg = $('stats'); sg.innerHTML = '';
+    [['Levels completed', done + ' / ' + LEVELS.length],
+      ['Stars earned', clampInt(stats.stars, 0, 1e9) + ' / ' + LEVELS.length * 3],
+      ['Measurements triggered', clampInt(stats.measurements, 0, 1e9)],
+      ['Re-entanglements', clampInt(stats.reentangles, 0, 1e9)],
+      ['Hadamard flips', clampInt(stats.basisFlips, 0, 1e9)],
+      ['Total moves', clampInt(stats.movesTotal, 0, 1e9)],
+      ['Current streak', clampInt(stats.streak, 0, 1e9)],
+      ['Best streak', clampInt(stats.bestStreak, 0, 1e9)]
+    ].forEach(r => { for (const v of r) { const sp = document.createElement('span'); sp.textContent = String(v); sg.appendChild(sp); } });
+    $('badges').innerHTML = BADGES.map(b => '<div class="badge' + (stats.badges.includes(b.id) ? ' on' : '') + '"><i>' + b.icon + '</i><div>' + b.name + '<small>' + b.desc + '</small></div></div>').join('');
+    $('log').innerHTML = log.slice(-40).map(s => '<div>' + s + '</div>').join('');
+    $('log').scrollTop = $('log').scrollHeight;
+  }
+  function addLog(s) { log.push(s); }
+  function explain(txt, snap) { $('explainTxt').innerHTML = txt; $('explain').classList.toggle('snap', !!snap); }
+
+  function award(id) {
+    if (stats.badges.includes(id)) return null;
+    stats.badges.push(id); SFX.badge();
+    return BADGES.find(b => b.id === id);
+  }
+
+  function describe(ev, outs) {
+    const msgs = [];
+    let snap = false;
+    for (const e of ev) {
+      if (e.type === 'measure') {
+        const o = 1 - e.t;
+        snap = true;
+        stats.measurements++;
+        award('collapse'); award('spooky');
+        const where = e.why === 'gate' ? 'tried the ' + (e.outcome === 'G' || true ? '' : '') : '';
+        msgs.push('<b>' + NAMES[e.t] + '</b> was measured' + (e.why === 'gate' ? ' by a state gate' : ' by a Measurement tile') + ' and became <b>' + stateName(e.outcome) + ' ' + ket(e.outcome) + '</b>. ' +
+          'At the same instant <b>' + NAMES[o] + '</b> snapped to <b>' + stateName(e.other) + ' ' + ket(e.other) + '</b> across the wall. ' +
+          (e.sameBasis ? 'They were asked the same question, so they end up opposite. ' : 'They were asked different questions (one basis was flipped by H), so they end up the same. ') +
+          'No signal travelled between them: they were linked from the start, and nature picked the answer at random.');
+        addLog(NAMES[e.t] + ' measured ' + stateName(e.outcome) + ' → ' + NAMES[o] + ' snapped to ' + stateName(e.other) + '.');
+      } else if (e.type === 'blocked') {
+        msgs.push('The ' + (e.gate === 'G' ? 'Gold ☀' : 'Night 🌙') + ' gate only lets a ' + (e.gate === 'G' ? 'Gold' : 'Night') + ' twin through, so ' + NAMES[e.t] + ' bounced back. Now you know ' + NAMES[e.t] + '\'s state, so head for the other gate.');
+        addLog(NAMES[e.t] + ' bounced off a gate.');
+      } else if (e.type === 'reentangle') {
+        stats.reentangles++; award('bell');
+        msgs.push('<b>Re-entangled!</b> ' + 'Both twins stood on Bell Pads ∞' + ', and the twins share a fresh superposition |Φ⟩ again. The next measurement will be a brand-new random answer.');
+        addLog('Twins re-entangled (' + e.how + ').');
+      } else if (e.type === 'basis') {
+        stats.basisFlips++; award('basis');
+        msgs.push('<b>' + NAMES[e.t] + '</b> crossed a Hadamard tile and is now measured in the <b>' + e.basis + ' basis</b>. ' + (S.basis[0] === S.basis[1] ? 'Both twins now share a basis, so they will come out opposite.' : 'The twins now have different bases, so they will come out the SAME.'));
+        addLog(NAMES[e.t] + ' basis → ' + e.basis + '.');
+      }
+    }
+    return { msgs, snap };
+  }
+
+  function move(t, dir) {
+    if (wonFlag) return;
+    const outs = ET.apply(P, S, t, dir);
+    if (!outs.length) { SFX.bump(); return; }
+    undo.push(snapshot());
+    const pick = outs.length === 1 ? outs[0] : outs[rand() < 0.5 ? 0 : 1];
+    sel = t;
+    finish(pick, t);
+  }
+  function rand() { try { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; } catch (e) { return Math.random(); } }
+
+  function finish(pick, t) {
+    const before = S;
+    S = pick.S;
+    stats.movesTotal++;
+    const d = describe(pick.ev);
+    const measured = pick.ev.find(e => e.type === 'measure');
+    const re = pick.ev.find(e => e.type === 'reentangle');
+    const bs = pick.ev.find(e => e.type === 'basis');
+    if (measured) SFX.snap(); else if (re) SFX.bell(); else if (bs) SFX.basis(); else if (pick.ev.some(e => e.type === 'blocked')) SFX.bump(); else SFX.move();
+    if (!d.msgs.length) {
+      const c = ET.cell(P, t, S.p[t][0], S.p[t][1]);
+      if (c === 'Q' || c === 'P') explain('<b>' + NAMES[t] + '</b> is standing on plate ' + c + '. The matching door on ' + NAMES[1 - t] + '\'s side stays open while ' + NAMES[t] + ' waits here.', false);
+      else if (pick.ev.some(e => e.type === 'gatepass')) explain('<b>' + NAMES[t] + '</b> passed through the gate.', false);
+    } else explain(d.msgs.join('<br>'), d.snap);
+    render();
+    if (measured) snapFX(measured.t);
+    if (ET.won(P, S)) onWin(); else save();
+  }
+
+  function snapFX(t) {
+    const wrap = $('boardsWrap'), wr = wrap.getBoundingClientRect();
+    const pts = [0, 1].map(i => { const r = dogs[i].getBoundingClientRect(); return [r.left + r.width / 2 - wr.left, r.top + r.height / 2 - wr.top, r.width]; });
+    const svg = $('snapLine');
+    svg.querySelectorAll('line').forEach(l => l.remove());
+    const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    ln.setAttribute('x1', pts[0][0]); ln.setAttribute('y1', pts[0][1]); ln.setAttribute('x2', pts[1][0]); ln.setAttribute('y2', pts[1][1]);
+    svg.appendChild(ln);
+    for (const p of pts) { const f = document.createElement('div'); f.className = 'snapfx'; f.style.left = (p[0] - p[2] / 2) + 'px'; f.style.top = (p[1] - p[2] / 2) + 'px'; f.style.width = p[2] + 'px'; f.style.height = p[2] + 'px'; wrap.appendChild(f); setTimeout(() => f.remove(), 1100); }
+    setTimeout(() => ln.remove(), 1600);
+  }
+
+  function onWin() {
+    wonFlag = true;
+    const L = LEVELS[lvl], stars = starsFor(S.moves, L.par);
+    const rec = stats.levels[lvl] || { stars: 0, best: 0, wins: 0 };
+    const newBadges = [];
+    rec.stars = Math.max(rec.stars || 0, stars);
+    rec.best = rec.best ? Math.min(rec.best, S.moves) : S.moves;
+    rec.wins = (rec.wins || 0) + 1;
+    stats.levels[lvl] = rec;
+    stats.unlocked = Math.max(stats.unlocked, Math.min(LEVELS.length, lvl + 2));
+    if (!restarted) { stats.streak++; stats.bestStreak = Math.max(stats.bestStreak, stats.streak); }
+    stats.stars = Object.values(stats.levels).reduce((a, r) => a + (r.stars || 0), 0);
+    stats.completed = Object.values(stats.levels).filter(r => r.stars > 0).length;
+    if (lvl === 7) { const b = award('nosignal'); if (b) newBadges.push(b); }
+    if (LEVELS.every((x, i) => stats.levels[i] && stats.levels[i].stars === 3)) { const b = award('genius'); if (b) newBadges.push(b); }
+    save();
+    SFX.win();
+    addLog('Level ' + (lvl + 1) + ' complete in ' + S.moves + ' moves (' + stars + ' stars).');
+    $('winTitle').textContent = 'Level ' + (lvl + 1) + ' complete! Both twins got their treats 🥣';
+    $('winDogs').innerHTML = dogSVG(0, S.s[0]) + dogSVG(1, S.s[1]);
+    $('winStars').textContent = starStr(stars);
+    $('winText').innerHTML = 'Moves: <b>' + S.moves + '</b> · Par: <b>' + L.par + '</b> · Best: <b>' + rec.best + '</b><br>' +
+      (stars === 3 ? 'Perfect! You matched par or better.' : stars === 2 ? 'Great! Finish in ' + L.par + ' moves or fewer for 3 stars.' : 'You did it! Try again to use fewer moves.');
+    const fresh = BADGES.filter(b => stats.badges.includes(b.id)).length;
+    $('winBadge').textContent = newBadges.length ? 'New badge: ' + newBadges.map(b => b.icon + ' ' + b.name).join(', ') : '';
+    $('winNext').style.display = lvl < LEVELS.length - 1 ? '' : 'none';
+    $('winModal').classList.add('on');
+    render();
+  }
+
+  // Snapshot everything a move can change, so undo rolls back stats, badges,
+  // level records, streaks and unlocks too (no farming via measure -> undo -> repeat).
+  function snapshot() {
+    return { S: ET.clone(S), sel, stats: JSON.parse(JSON.stringify(stats)), wonFlag, logLen: log.length };
+  }
+  function undoMove() {
+    if (!undo.length) return;
+    const u = undo.pop(); S = u.S; sel = u.sel;
+    const plays = stats.plays;
+    stats = u.stats; stats.plays = plays; // keep the session counter
+    wonFlag = false; $('winModal').classList.remove('on');
+    log.length = Math.min(log.length, u.logLen);
+    save();
+    addLog('Undo.'); explain('Move undone.', false); render();
+  }
+  function restart() {
+    if (S.moves > 0 && !wonFlag) { stats.streak = 0; }
+    const i = lvl; loadLevel(i); restarted = true; save(); render();
+  }
+
+  // ---------- events ----------
+  document.addEventListener('keydown', e => {
+    if (document.querySelector('.modal.on')) { if (e.key === 'Escape') document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')); return; }
+    const k = e.key;
+    const map = { ArrowUp: 'U', ArrowDown: 'D', ArrowLeft: 'L', ArrowRight: 'R', w: 'U', s: 'D', a: 'L', d: 'R', W: 'U', S: 'D', A: 'L', D: 'R' };
+    if (map[k]) { e.preventDefault(); move(sel, map[k]); }
+    else if (k === 'Tab') { e.preventDefault(); sel = 1 - sel; SFX.move(); render(); }
+    else if (k === 'z' || k === 'Z') undoMove();
+    else if (k === 'r' || k === 'R') restart();
+  });
+  document.querySelectorAll('.dpad button').forEach(b => b.addEventListener('click', () => move(sel, b.dataset.d)));
+  $('title0').addEventListener('click', () => { sel = 0; render(); });
+  $('title1').addEventListener('click', () => { sel = 1; render(); });
+  // Keyboard activation for clickable non-<button> controls (role="button").
+  const keyActivate = (el, fn) => el.addEventListener('keydown', e => {
+    if (e.target !== el) return;
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); e.stopPropagation(); fn(); }
+  });
+  keyActivate($('title0'), () => { sel = 0; render(); });
+  keyActivate($('title1'), () => { sel = 1; render(); });
+  document.querySelectorAll('[role="button"]:not(button)').forEach(el => { if (!el.hasAttribute('tabindex')) el.tabIndex = 0; });
+  $('btnSwitch').addEventListener('click', () => { sel = 1 - sel; render(); });
+  $('btnUndo').addEventListener('click', undoMove);
+  $('btnRestart').addEventListener('click', restart);
+  $('btnHint').addEventListener('click', () => { hintUsed = true; explain('💡 ' + LEVELS[lvl].hint, false); });
+  $('btnSound').addEventListener('click', () => { stats.muted = !stats.muted; save(); render(); if (!stats.muted) SFX.move(); });
+  $('btnGuide').addEventListener('click', () => $('guideModal').classList.add('on'));
+  $('guideClose').addEventListener('click', () => $('guideModal').classList.remove('on'));
+  $('winReplay').addEventListener('click', () => { $('winModal').classList.remove('on'); loadLevel(lvl); });
+  $('winNext').addEventListener('click', () => { $('winModal').classList.remove('on'); loadLevel(lvl + 1); });
+  $('btnData').addEventListener('click', () => { $('dataText').value = JSON.stringify(stats, null, 1); $('dataMsg').textContent = ''; $('dataModal').classList.add('on'); });
+  $('dataClose').addEventListener('click', () => $('dataModal').classList.remove('on'));
+  $('dataExport').addEventListener('click', () => { $('dataText').value = JSON.stringify(stats, null, 1); $('dataText').select(); $('dataMsg').textContent = 'Backup shown above. Copy it somewhere safe.'; });
+  $('dataImport').addEventListener('click', () => {
+    try { const s = JSON.parse($('dataText').value); if (!isPlain(s) || !isPlain(s.levels)) throw new Error('bad'); const plays = stats.plays; stats = sanitizeStats(s); stats.plays = plays; save(); $('dataMsg').textContent = 'Imported!'; loadLevel(Math.min(stats.lastLevel || 0, stats.unlocked - 1)); }
+    catch (e) { $('dataMsg').textContent = 'That does not look like an Entangled Twins backup.'; }
+  });
+  let resetArmed = false;
+  $('dataReset').addEventListener('click', () => {
+    if (!resetArmed) { resetArmed = true; $('dataMsg').textContent = 'Press Reset progress again to erase all stars, stats and badges.'; setTimeout(() => { resetArmed = false; }, 5000); return; }
+    resetArmed = false; stats = fresh(); save(); $('dataText').value = JSON.stringify(stats, null, 1); $('dataMsg').textContent = 'Progress reset.'; loadLevel(0);
+  });
+  document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('on'); }));
+
+  // debug/test hook
+  window.ET_GAME = { state: () => S, level: () => lvl, sel: () => sel, stats: () => stats, move, loadLevel, parsed: () => P, undo: undoMove };
+
+  stats.plays = (stats.plays || 0) + 1; save();
+  const start = Math.min(stats.lastLevel || 0, Math.max(0, stats.unlocked - 1));
+  loadLevel(start);
+  if (stats.plays > 1 && start > 0) $('resumeNote').textContent = 'Welcome back! Resumed at level ' + (start + 1) + '.';
+})();
+
+</script>
+</body>
+</html>
