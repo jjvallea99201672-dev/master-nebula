@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Starlight Joust — Biscuit &amp; Pickle</title>
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; background:#05060f; overflow:hidden; font-family:"Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color:#e8f0ff; }
+  #wrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at center, #0b0d1f 0%, #05060f 72%); }
+  canvas#game { display:block; width:1280px; height:800px; background:#05060f; touch-action:none; box-shadow:0 0 70px rgba(80,120,255,.25); }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="game" width="1280" height="800" aria-label="Starlight Joust game"></canvas></div>
+<script>
+(function () {
+"use strict";
+
+/* ======================= Constants ======================= */
+var W = 1280, H = 800;
+var SAVE_KEY = "starlight_joust_v1";
+var TAU = Math.PI * 2;
+var canvas = document.getElementById("game");
+var ctx = canvas.getContext("2d");
+
+var GRAV = 1150;
+var FLAP_VY = -420;
+var MAX_FALL = 640;
+var AIR_ACCEL = 760, GROUND_ACCEL = 1500;
+var AIR_DRAG = 0.55, GROUND_DRAG = 3.2;
+var MAX_VX = 330, RUN_MAX = 290;
+var TIE_BAND = 9;
+var LAVA_Y = 742;
+var GAP_L = 380, GAP_R = 900;
+
+/* Floating crystal ledges. Bottom ledges leave a plasma gap in the middle. */
+var PLATFORMS = [
+  { x: 0,    y: 690, w: 380, h: 26, hue: "gold" },
+  { x: 900,  y: 690, w: 380, h: 26, hue: "gold" },
+  { x: 60,   y: 520, w: 300, h: 20, hue: "cyan" },
+  { x: 920,  y: 520, w: 300, h: 20, hue: "cyan" },
+  { x: 440,  y: 440, w: 400, h: 20, hue: "gold" },
+  { x: 0,    y: 330, w: 250, h: 20, hue: "gold" },
+  { x: 1030, y: 330, w: 250, h: 20, hue: "gold" },
+  { x: 330,  y: 240, w: 230, h: 20, hue: "cyan" },
+  { x: 720,  y: 240, w: 230, h: 20, hue: "cyan" },
+  { x: 520,  y: 130, w: 240, h: 18, hue: "gold" }
+];
+
+var TIERS = {
+  scout:  { name: "Scout",       score: 500,  speed: 170, flapGap: 0.62, react: 0.55, body: "#ff6bd6", wing: "#ff9be6", glow: "#ff4fd0", mount: "bat" },
+  knight: { name: "Knight",      score: 750,  speed: 230, flapGap: 0.46, react: 0.75, body: "#ff8a4c", wing: "#ffc08a", glow: "#ff7a3c", mount: "drake" },
+  void:   { name: "Void Lancer", score: 1500, speed: 290, flapGap: 0.34, react: 0.95, body: "#b48cff", wing: "#e0d0ff", glow: "#9a6cff", mount: "wraith" }
+};
+
+/* ======================= Save ======================= */
+var save = { highScore: 0, bestWave: 0, enemiesJousted: 0, eggsCollected: 0, versusWins: 0, muted: false, touch: false };
+function loadSave() {
+  try {
+    var raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      var o = JSON.parse(raw);
+      if (o && typeof o === "object") {
+        save.highScore = Math.max(0, o.highScore | 0);
+        save.bestWave = Math.max(0, o.bestWave | 0);
+        save.enemiesJousted = Math.max(0, o.enemiesJousted | 0);
+        save.eggsCollected = Math.max(0, o.eggsCollected | 0);
+        save.versusWins = Math.max(0, o.versusWins | 0);
+        save.muted = !!o.muted;
+        save.touch = !!o.touch;
+      }
+    }
+  } catch (e) { /* storage unavailable */ }
+}
+function writeSave() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* ignore */ }
+}
+loadSave();
+
+/* ======================= Utilities ======================= */
+function rand(a, b) { return a + Math.random() * (b - a); }
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function wrapX(x) { if (x < -40) return x + W + 80; if (x > W + 40) return x - W - 80; return x; }
+function dxWrap(a, b) { var d = b - a; if (d > W / 2) d -= W; if (d < -W / 2) d += W; return d; }
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+}
+
+/* ======================= Audio (procedural Web Audio) ======================= */
+var Audio = {
+  ac: null, master: null, muted: save.muted,
+  init: function () {
+    if (this.ac) { if (this.ac.state === "suspended") this.ac.resume(); return; }
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ac = new AC();
+      this.master = this.ac.createGain();
+      this.master.gain.value = this.muted ? 0 : 0.5;
+      this.master.connect(this.ac.destination);
+    } catch (e) { this.ac = null; }
+  },
+  setMuted: function (m) {
+    this.muted = m; save.muted = m; writeSave();
+    if (this.master) this.master.gain.value = m ? 0 : 0.5;
+  },
+  tone: function (type, f0, f1, dur, vol, delay) {
+    if (!this.ac || this.muted) return;
+    var t = this.ac.currentTime + (delay || 0);
+    var o = this.ac.createOscillator(), g = this.ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.master);
+    o.start(t); o.stop(t + dur + 0.02);
+  },
+  noise: function (dur, vol, freq) {
+    if (!this.ac || this.muted) return;
+    var t = this.ac.currentTime;
+    var n = Math.floor(this.ac.sampleRate * dur);
+    var buf = this.ac.createBuffer(1, n, this.ac.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var src = this.ac.createBufferSource(); src.buffer = buf;
+    var f = this.ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq;
+    var g = this.ac.createGain(); g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(this.master);
+    src.start(t);
+  },
+  flap: function (who) { this.tone("triangle", who === "pickle" ? 520 : 420, 180, 0.09, 0.18); this.noise(0.07, 0.08, 1800); },
+  clang: function () { this.tone("square", 1400, 700, 0.12, 0.16); this.tone("triangle", 2100, 1500, 0.18, 0.1, 0.01); this.noise(0.1, 0.12, 4000); },
+  joust: function () { this.tone("sawtooth", 700, 140, 0.3, 0.2); this.clang(); },
+  bounce: function () { this.tone("sine", 300, 520, 0.12, 0.16); },
+  egg: function () { var s = this; [880, 1175, 1568].forEach(function (f, i) { s.tone("sine", f, f * 1.01, 0.14, 0.18, i * 0.06); }); },
+  hatch: function () { this.tone("square", 200, 600, 0.25, 0.12); },
+  die: function () { this.tone("sawtooth", 420, 60, 0.6, 0.22); this.noise(0.4, 0.15, 600); },
+  tentacle: function () { this.tone("sawtooth", 90, 220, 0.5, 0.18); },
+  fanfare: function () { var s = this; [523, 659, 784, 1047].forEach(function (f, i) { s.tone("triangle", f, f, 0.22, 0.2, i * 0.11); }); },
+  land: function () { this.noise(0.05, 0.06, 900); }
+};
+
+/* ======================= Input ======================= */
+var keys = {};
+var flapQueue = { biscuit: false, pickle: false };
+var touchHeld = { bL: false, bR: false, pL: false, pR: false };
+
+function modeOf() { return G.mode; }
+
+window.addEventListener("keydown", function (e) {
+  var c = e.code;
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].indexOf(c) >= 0) e.preventDefault();
+  Audio.init();
+  if (e.repeat) { keys[c] = true; return; }
+  keys[c] = true;
+
+  if (c === "KeyM") { toggleMute(); return; }
+  if (c === "KeyT") { toggleTouch(); return; }
+
+  if (G.phase === "menu") {
+    if (c === "Digit1" || c === "Numpad1") startGame("solo");
+    else if (c === "Digit2" || c === "Numpad2") startGame("coop");
+    else if (c === "Digit3" || c === "Numpad3") startGame("versus");
+    else if (c === "Enter" || c === "Space") startGame("solo");
+    return;
+  }
+  if (c === "Escape") { G.phase = "menu"; G.paused = false; return; }
+  if (G.phase === "gameover" || G.phase === "matchover") {
+    if (c === "Enter" || c === "Space") startGame(G.mode);
+    return;
+  }
+  if (c === "KeyP") { togglePause(); return; }
+  if (G.paused) return;
+
+  if (G.mode === "solo") {
+    if (c === "Space" || c === "ArrowUp" || c === "KeyW") flapQueue.biscuit = true;
+  } else {
+    if (c === "Space" || c === "ArrowUp") flapQueue.biscuit = true;
+    if (c === "KeyW" || c === "ShiftLeft" || c === "ShiftRight") flapQueue.pickle = true;
+  }
+});
+window.addEventListener("keyup", function (e) { keys[e.code] = false; });
+window.addEventListener("blur", function () { keys = {}; });
+
+function toggleMute() { Audio.setMuted(!Audio.muted); G.muted = Audio.muted; }
+function toggleTouch() { G.touch = !G.touch; save.touch = G.touch; writeSave(); }
+function togglePause() {
+  if (G.phase === "menu" || G.phase === "gameover" || G.phase === "matchover") return;
+  G.paused = !G.paused;
+}
+
+/* ======================= State ======================= */
+var G = {
+  phase: "menu", mode: "solo", paused: false, manual: false,
+  time: 0, wave: 0, waveKind: "normal", waveTimer: 0, banner: "", bannerSub: "", bannerT: 0,
+  players: [], enemies: [], eggs: [], particles: [], floats: [], sparks: [],
+  tentacle: null, tentacleCd: 3,
+  teamScore: 0, eggChain: 0, eggWaveTotal: 0, eggWaveCollected: 0, eggWaveHatched: 0,
+  versusTarget: 5, matchWinner: null, roundFreeze: 0,
+  shake: 0, muted: save.muted, touch: save.touch,
+  stats: { jousts: 0, eggs: 0 }
+};
+
+function makeRider(kind, id) {
+  return {
+    kind: kind, id: id, x: 0, y: 0, vx: 0, vy: 0, face: 1,
+    onGround: false, groundPlat: -1, alive: true, state: "fly",
+    wing: 0, wingSpeed: 6, runPhase: 0, flapCd: 0,
+    invuln: 0, respawn: 0, lives: 3, score: 0, rounds: 0,
+    tier: null, aiT: 0, aiDir: 0, aiFlap: 0, targetY: 300,
+    spawnT: 0, hatchFrom: null, bounceCd: 0
+  };
+}
+
+function spawnPointsFor(mode) {
+  if (mode === "versus") return [{ x: 170, y: 660 }, { x: 1110, y: 660 }];
+  return [{ x: 150, y: 660 }, { x: 1130, y: 660 }];
+}
+
+function startGame(mode) {
+  G.mode = mode || "solo";
+  G.phase = "play";
+  G.paused = false;
+  G.wave = 0;
+  G.teamScore = 0;
+  G.enemies = []; G.eggs = []; G.particles = []; G.floats = []; G.sparks = [];
+  G.tentacle = null; G.tentacleCd = 4;
+  G.matchWinner = null; G.roundFreeze = 0;
+  G.stats = { jousts: 0, eggs: 0 };
+  var sp = spawnPointsFor(G.mode);
+  var b = makeRider("player", "biscuit");
+  b.x = sp[0].x; b.y = sp[0].y; b.face = 1; b.invuln = 2.2; b.onGround = true;
+  G.players = [b];
+  if (G.mode !== "solo") {
+    var p = makeRider("player", "pickle");
+    p.x = sp[1].x; p.y = sp[1].y; p.face = -1; p.invuln = 2.2; p.onGround = true;
+    G.players.push(p);
+  }
+  if (G.mode === "versus") {
+    G.players.forEach(function (p) { p.lives = 0; });
+    banner("VERSUS DUEL", "First to " + G.versusTarget + " jousts wins", 2.2);
+    G.waveTimer = 1.2;
+    G.waveKind = "versus";
+  } else {
+    nextWave();
+  }
+  Audio.fanfare();
+}
+
+function banner(t, s, dur) { G.banner = t; G.bannerSub = s || ""; G.bannerT = dur || 2; }
+
+/* ======================= Waves ======================= */
+function wavePlan(w) {
+  if (w % 4 === 0) return { kind: "egg", eggs: 5 + Math.min(5, Math.floor(w / 4)) };
+  var list = [];
+  var n = Math.min(8, 2 + w);
+  for (var i = 0; i < n; i++) {
+    if (w === 1) list.push("scout");
+    else if (w === 2) list.push(i < n - 1 ? "scout" : "knight");
+    else if (w === 3) list.push(i % 2 ? "knight" : "scout");
+    else if (w < 7) list.push(i % 3 === 2 ? "void" : "knight");
+    else list.push(i % 3 === 0 ? "knight" : "void");
+  }
+  return { kind: "normal", list: list };
+}
+
+var ENEMY_SPAWNS = [
+  { x: 640, y: 410 }, { x: 200, y: 490 }, { x: 1080, y: 490 },
+  { x: 120, y: 300 }, { x: 1160, y: 300 }, { x: 440, y: 210 },
+  { x: 840, y: 210 }, { x: 640, y: 100 }
+];
+
+function spawnEnemy(tier, x, y, hatched) {
+  var e = makeRider("enemy", tier);
+  e.tier = tier;
+  e.x = x; e.y = y;
+  e.face = Math.random() < 0.5 ? -1 : 1;
+  e.spawnT = hatched ? 0.4 : 1.1;
+  e.state = "spawn";
+  e.invuln = e.spawnT;
+  e.aiFlap = rand(0.1, 0.5);
+  G.enemies.push(e);
+  return e;
+}
+
+function nextWave() {
+  G.wave++;
+  var plan = wavePlan(G.wave);
+  G.waveKind = plan.kind;
+  G.eggs = [];
+  G.eggChain = 0;
+  if (plan.kind === "egg") {
+    G.eggWaveTotal = plan.eggs; G.eggWaveCollected = 0; G.eggWaveHatched = 0;
+    var spots = [PLATFORMS[2], PLATFORMS[3], PLATFORMS[4], PLATFORMS[5], PLATFORMS[6], PLATFORMS[7], PLATFORMS[8], PLATFORMS[9], PLATFORMS[0], PLATFORMS[1]];
+    for (var i = 0; i < plan.eggs; i++) {
+      var pl = spots[i % spots.length];
+      var egg = makeEgg(pl.x + pl.w * (0.25 + 0.5 * ((i * 0.37) % 1)), pl.y - 14, i % 3 === 2 ? "void" : (i % 2 ? "knight" : "scout"));
+      egg.vy = 0; egg.vx = 0; egg.onGround = true;
+      egg.hatch = 7 + (i % 3) * 1.5;
+      G.eggs.push(egg);
+    }
+    banner("WAVE " + G.wave + "  ·  EGG WAVE", "Gather the star-eggs before they hatch!", 2.6);
+  } else {
+    plan.list.forEach(function (tier, i) {
+      var s = ENEMY_SPAWNS[i % ENEMY_SPAWNS.length];
+      spawnEnemy(tier, s.x + (i >= ENEMY_SPAWNS.length ? 40 : 0), s.y, false);
+    });
+    banner("WAVE " + G.wave, plan.list.length + " riders incoming", 2.2);
+  }
+  G.waveTimer = 1.0;
+  if (G.wave > 1) Audio.fanfare();
+}
+
+function makeEgg(x, y, tier) {
+  return { x: x, y: y, vx: 0, vy: 0, tier: tier, hatch: 9, onGround: false, age: 0, dead: false, spin: 0, value: 250, pickupDelay: 0 };
+}
+
+/* ======================= Physics ======================= */
+function feetOf(r) { return r.y + 24; }
+
+function controlFor(p) {
+  var left = false, right = false;
+  if (G.mode === "solo" && p.id === "biscuit") {
+    left = keys.ArrowLeft || keys.KeyA || touchHeld.bL;
+    right = keys.ArrowRight || keys.KeyD || touchHeld.bR;
+  } else if (p.id === "biscuit") {
+    left = keys.ArrowLeft || touchHeld.bL;
+    right = keys.ArrowRight || touchHeld.bR;
+  } else {
+    left = keys.KeyA || touchHeld.pL;
+    right = keys.KeyD || touchHeld.pR;
+  }
+  return { left: !!left, right: !!right };
+}
+
+function flap(r) {
+  if (!r.alive) return;
+  r.vy = Math.max(FLAP_VY, r.vy * 0.35 + FLAP_VY);
+  if (r.onGround) { r.y -= 2; }
+  r.onGround = false;
+  r.wing = 1;
+  r.wingSpeed = 16;
+  if (r.kind === "player") Audio.flap(r.id);
+  for (var i = 0; i < 3; i++) {
+    G.particles.push({ x: r.x - r.face * 14 + rand(-6, 6), y: r.y + rand(0, 10), vx: -r.face * rand(20, 70), vy: rand(20, 80), life: 0.35, max: 0.35, color: r.kind === "player" ? (r.id === "biscuit" ? "#ffd166" : "#38f2ff") : TIERS[r.tier].wing, size: rand(1.5, 3) });
+  }
+}
+
+function integrateRider(r, dt, dir) {
+  var accel = r.onGround ? GROUND_ACCEL : AIR_ACCEL;
+  if (dir < 0) { r.vx -= accel * dt; r.face = -1; }
+  else if (dir > 0) { r.vx += accel * dt; r.face = 1; }
+  else {
+    var drag = r.onGround ? GROUND_DRAG : AIR_DRAG;
+    r.vx -= r.vx * Math.min(1, drag * dt);
+    if (Math.abs(r.vx) < 4) r.vx = 0;
+  }
+  var mx = r.onGround ? RUN_MAX : MAX_VX;
+  r.vx = clamp(r.vx, -mx, mx);
+
+  if (!r.onGround) {
+    r.vy += GRAV * dt;
+    if (r.vy > MAX_FALL) r.vy = MAX_FALL;
+  } else {
+    r.vy = 0;
+  }
+
+  var prevFeet = feetOf(r);
+  r.x += r.vx * dt;
+  r.y += r.vy * dt;
+  r.x = wrapX(r.x);
+
+  // landing on ledges (one-way from above)
+  if (r.onGround) {
+    var pl = PLATFORMS[r.groundPlat];
+    if (!pl || !overlapsPlatX(r, pl)) { r.onGround = false; r.groundPlat = -1; }
+    else r.y = pl.y - 24;
+  }
+  if (!r.onGround && r.vy >= 0) {
+    var feet = feetOf(r);
+    for (var i = 0; i < PLATFORMS.length; i++) {
+      var p = PLATFORMS[i];
+      if (prevFeet <= p.y + 6 && feet >= p.y && overlapsPlatX(r, p)) {
+        r.y = p.y - 24;
+        r.vy = 0;
+        r.onGround = true;
+        r.groundPlat = i;
+        if (r.kind === "player") Audio.land();
+        break;
+      }
+    }
+  }
+  // ceiling
+  if (r.y < 70) { r.y = 70; if (r.vy < 0) r.vy = 0; }
+
+  r.wing = Math.max(0, r.wing - dt * 3.2);
+  if (r.onGround) r.runPhase += Math.abs(r.vx) * dt * 0.06;
+  r.invuln = Math.max(0, r.invuln - dt);
+  r.bounceCd = Math.max(0, r.bounceCd - dt);
+}
+
+function overlapsPlatX(r, p) {
+  var half = 16;
+  // account for wrap: compare directly
+  return r.x + half > p.x && r.x - half < p.x + p.w;
+}
+
+/* ======================= Enemy AI ======================= */
+function nearestTarget(e) {
+  var best = null, bd = 1e9;
+  G.players.forEach(function (p) {
+    if (!p.alive) return;
+    var d = Math.abs(dxWrap(e.x, p.x)) + Math.abs(p.y - e.y) * 0.6;
+    if (d < bd) { bd = d; best = p; }
+  });
+  return best;
+}
+
+function updateEnemy(e, dt) {
+  if (e.state === "spawn") {
+    e.spawnT -= dt;
+    e.wing = 0.5 + 0.5 * Math.sin(G.time * 10);
+    if (e.spawnT <= 0) { e.state = "fly"; e.invuln = 0; }
+    return;
+  }
+  var T = TIERS[e.tier];
+  var tgt = nearestTarget(e);
+  var dir = 0;
+  e.aiT -= dt;
+  if (tgt) {
+    var dx = dxWrap(e.x, tgt.x);
+    if (e.aiT <= 0) {
+      e.aiT = rand(0.25, 0.6) * (1.2 - T.react * 0.4);
+      // steer toward target, sometimes feint
+      e.aiDir = Math.abs(dx) < 18 ? (Math.random() < 0.3 ? -e.face : 0) : (dx > 0 ? 1 : -1);
+      if (Math.random() > T.react + 0.15) e.aiDir = -e.aiDir;
+    }
+    dir = e.aiDir;
+    // want to be above the target to win the joust
+    var wantY = tgt.y - (e.tier === "scout" ? 34 : (e.tier === "knight" ? 50 : 64));
+    // if target is far horizontally, cruise at a comfortable height
+    if (Math.abs(dx) > 420) wantY = Math.min(wantY + 60, 400);
+    e.targetY = clamp(wantY, 90, 650);
+  } else {
+    dir = e.face;
+    e.targetY = 300;
+  }
+  e.aiFlap -= dt;
+  var flapNow = false;
+  if (!e.onGround) {
+    if (e.y > e.targetY + 8 && e.aiFlap <= 0 && e.vy > -170) { flapNow = true; e.aiFlap = T.flapGap * 0.55 * rand(0.8, 1.15); }
+  } else {
+    // run along ledge toward target, hop off sometimes
+    if (e.aiFlap <= 0 && (e.y > e.targetY + 30 || Math.random() < 0.3)) { flapNow = true; e.aiFlap = T.flapGap; }
+  }
+  if (flapNow) flap(e);
+  // tier speed cap
+  integrateRider(e, dt, dir);
+  var cap = T.speed;
+  e.vx = clamp(e.vx, -cap, cap);
+
+  // lava danger: enemies flap up if low over the gap
+  if (e.y > LAVA_Y - 110 && e.x > GAP_L - 20 && e.x < GAP_R + 20 && e.vy > -100) flap(e);
+  if (feetOf(e) >= LAVA_Y + 4 && e.x > GAP_L && e.x < GAP_R) {
+    // enemy sinks into plasma
+    burst(e.x, LAVA_Y, "#ff7a3c", 16);
+    removeEnemy(e);
+  }
+}
+
+function removeEnemy(e) {
+  var i = G.enemies.indexOf(e);
+  if (i >= 0) G.enemies.splice(i, 1);
+}
+
+/* ======================= Combat ======================= */
+function riderBox(r) { return { l: r.x - 22, r: r.x + 22, t: r.y - 30, b: r.y + 24 }; }
+function overlaps(a, b) {
+  // with horizontal wrap
+  var d = Math.abs(dxWrap(a.x, b.x));
+  if (d > 42) return false;
+  var A = riderBox(a), B = riderBox(b);
+  return A.t < B.b && A.b > B.t;
+}
+
+function bounceApart(a, b) {
+  var d = dxWrap(a.x, b.x);
+  var s = d >= 0 ? 1 : -1;
+  a.vx = -s * 260; b.vx = s * 260;
+  a.vy = Math.min(a.vy, -80); b.vy = Math.min(b.vy, -80);
+  a.onGround = b.onGround = false;
+  a.bounceCd = b.bounceCd = 0.25;
+  sparks((a.x + dxWrap(a.x, b.x) / 2 + W) % W, (a.y + b.y) / 2);
+  Audio.clang();
+}
+
+function sparks(x, y) {
+  for (var i = 0; i < 14; i++) {
+    var a = rand(0, TAU), sp = rand(80, 320);
+    G.sparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.2, 0.45), max: 0.45 });
+  }
+}
+function burst(x, y, color, n) {
+  for (var i = 0; i < n; i++) {
+    var a = rand(0, TAU), sp = rand(40, 260);
+    G.particles.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.3, 0.8), max: 0.8, color: color, size: rand(2, 4.5) });
+  }
+}
+function floatText(x, y, text, color) { G.floats.push({ x: x, y: y, text: text, color: color, life: 1.1 }); }
+
+function defeatEnemy(e, by) {
+  var T = TIERS[e.tier];
+  removeEnemy(e);
+  burst(e.x, e.y, T.glow, 22);
+  var egg = makeEgg(e.x, e.y, e.tier);
+  egg.vy = -160; egg.vx = e.vx * 0.3 + rand(-40, 40);
+  egg.pickupDelay = 0.6;
+  egg.hatch = Math.max(5, 9 - G.wave * 0.3);
+  G.eggs.push(egg);
+  if (by) {
+    by.score += T.score;
+    G.teamScore += T.score;
+  }
+  G.stats.jousts++;
+  save.enemiesJousted++;
+  floatText(e.x, e.y - 30, "+" + T.score, T.wing);
+  Audio.joust();
+  G.shake = 0.25;
+  checkRecords();
+}
+
+function killPlayer(p, cause) {
+  if (!p.alive || p.invuln > 0) return;
+  p.alive = false;
+  p.respawn = 1.8;
+  burst(p.x, p.y, p.id === "biscuit" ? "#ffd166" : "#38f2ff", 26);
+  Audio.die();
+  G.shake = 0.4;
+  floatText(p.x, p.y - 30, cause === "lava" ? "PLASMA!" : (cause === "tentacle" ? "SOLAR FLARE!" : "UNSEATED!"), "#ff8a6c");
+  if (G.mode !== "versus") p.lives--;
+  else if (cause !== "joust" && G.roundFreeze <= 0 && G.phase === "play") {
+    var other = G.players[0] === p ? G.players[1] : G.players[0];
+    if (other) {
+      other.rounds++;
+      floatText(other.x, other.y - 40, (other.id === "biscuit" ? "BISCUIT" : "PICKLE") + " TAKES THE ROUND!", other.id === "biscuit" ? "#ffd166" : "#38f2ff");
+      G.roundFreeze = 1.6;
+      if (other.rounds >= G.versusTarget) {
+        G.matchWinner = other.id;
+        save.versusWins++;
+        writeSave();
+        G.phase = "matchover";
+        Audio.fanfare();
+      }
+    }
+  }
+}
+
+function respawnPlayer(p) {
+  var sp = spawnPointsFor(G.mode);
+  var s = p.id === "biscuit" ? sp[0] : sp[1];
+  p.x = s.x; p.y = s.y - 2; p.vx = 0; p.vy = 0;
+  p.alive = true; p.onGround = true; p.invuln = 2.5;
+  p.face = p.id === "biscuit" ? 1 : -1;
+}
+
+function collectEgg(egg, p) {
+  egg.dead = true;
+  G.eggChain++;
+  var val = egg.value * Math.min(4, G.eggChain);
+  p.score += val;
+  G.teamScore += val;
+  G.stats.eggs++;
+  save.eggsCollected++;
+  if (G.waveKind === "egg") G.eggWaveCollected++;
+  burst(egg.x, egg.y, "#fff3b0", 14);
+  floatText(egg.x, egg.y - 20, "+" + val + (G.eggChain > 1 ? " x" + Math.min(4, G.eggChain) : ""), "#ffe28a");
+  Audio.egg();
+  checkRecords();
+}
+
+function checkRecords() {
+  if (G.mode !== "versus") {
+    if (G.teamScore > save.highScore) save.highScore = G.teamScore;
+    if (G.wave > save.bestWave) save.bestWave = G.wave;
+  }
+  writeSave();
+}
+
+/* ======================= Eggs ======================= */
+function updateEgg(egg, dt) {
+  egg.age += dt;
+  egg.hatch -= dt;
+  egg.pickupDelay = Math.max(0, (egg.pickupDelay || 0) - dt);
+  if (!egg.onGround) {
+    egg.vy += GRAV * 0.8 * dt;
+    if (egg.vy > 520) egg.vy = 520;
+  }
+  var prevFeet = egg.y + 12;
+  egg.x += egg.vx * dt;
+  egg.y += egg.vy * dt;
+  egg.x = wrapX(egg.x);
+  egg.spin += egg.vx * dt * 0.02;
+  if (egg.onGround) {
+    egg.vx *= Math.max(0, 1 - 2.5 * dt);
+  }
+  if (!egg.onGround && egg.vy >= 0) {
+    var feet = egg.y + 12;
+    for (var i = 0; i < PLATFORMS.length; i++) {
+      var p = PLATFORMS[i];
+      if (prevFeet <= p.y + 6 && feet >= p.y && egg.x + 8 > p.x && egg.x - 8 < p.x + p.w) {
+        egg.y = p.y - 12;
+        if (egg.vy > 160) { egg.vy = -egg.vy * 0.42; egg.onGround = false; }
+        else { egg.vy = 0; egg.onGround = true; }
+        break;
+      }
+    }
+  }
+  if (egg.y > LAVA_Y + 10) {
+    if (egg.x > GAP_L && egg.x < GAP_R) { egg.dead = true; burst(egg.x, LAVA_Y, "#ff9a4c", 10); if (G.waveKind === "egg") G.eggWaveHatched++; return; }
+  }
+  if (egg.y > H + 40) { egg.dead = true; return; }
+
+  // collection
+  for (var j = 0; j < G.players.length; j++) {
+    var pl = G.players[j];
+    if (!pl.alive) continue;
+    if (egg.pickupDelay <= 0 && Math.abs(dxWrap(pl.x, egg.x)) < 34 && Math.abs(pl.y - egg.y) < 38) { collectEgg(egg, pl); return; }
+  }
+
+  if (egg.hatch <= 0) {
+    egg.dead = true;
+    var tier = egg.tier === "scout" ? "knight" : "void";
+    if (G.waveKind === "egg") { tier = egg.tier; G.eggWaveHatched++; }
+    var e = spawnEnemy(tier, egg.x, Math.min(egg.y - 10, 660), true);
+    e.vy = -200;
+    burst(egg.x, egg.y, TIERS[tier].glow, 12);
+    Audio.hatch();
+    floatText(egg.x, egg.y - 20, "HATCHED!", TIERS[tier].wing);
+  }
+}
+
+/* ======================= Tentacle ======================= */
+function updateTentacle(dt) {
+  G.tentacleCd -= dt;
+  if (!G.tentacle && G.tentacleCd <= 0) {
+    // find a rider hovering low over the plasma gap
+    var cands = G.players.concat(G.enemies).filter(function (r) {
+      return r.alive && r.state !== "spawn" && !r.onGround && r.x > GAP_L && r.x < GAP_R && feetOf(r) > LAVA_Y - 120 && feetOf(r) < LAVA_Y + 10 && (r.kind !== "player" || r.invuln <= 0);
+    });
+    if (cands.length) {
+      var t = cands[Math.floor(Math.random() * cands.length)];
+      G.tentacle = { target: t, x: t.x, y: LAVA_Y + 60, phase: "rise", timer: 0, reach: 0 };
+      Audio.tentacle();
+    } else {
+      G.tentacleCd = 0.6;
+    }
+  }
+  var T = G.tentacle;
+  if (!T) return;
+  T.timer += dt;
+  if (T.phase === "rise") {
+    T.reach = Math.min(1, T.timer / 0.7);
+    if (T.target && T.target.alive) T.x += dxWrap(T.x, T.target.x) * Math.min(1, dt * 3);
+    if (T.timer > 0.7) { T.phase = "grab"; T.timer = 0; }
+  } else if (T.phase === "grab") {
+    var tipY = LAVA_Y + 50 - T.reach * 160;
+    var r = T.target;
+    if (r && r.alive && Math.abs(dxWrap(T.x, r.x)) < 30 && Math.abs((r.y + 10) - tipY) < 100) {
+      if (r.kind === "player") killPlayer(r, "tentacle");
+      else { burst(r.x, r.y, TIERS[r.tier].glow, 16); removeEnemy(r); }
+      T.phase = "sink"; T.timer = 0;
+    }
+    if (T.timer > 1.1) { T.phase = "sink"; T.timer = 0; }
+  } else {
+    T.reach = Math.max(0, 1 - T.timer / 0.6);
+    if (T.reach <= 0) { G.tentacle = null; G.tentacleCd = rand(2.5, 5); }
+  }
+}
+
+/* ======================= Update ======================= */
+function update(dt) {
+  dt = Math.min(dt, 1 / 30);
+  G.time += dt;
+  if (G.phase === "menu" || G.paused) { updateParticles(dt); return; }
+  if (G.phase === "gameover" || G.phase === "matchover") { updateParticles(dt); return; }
+
+  G.bannerT = Math.max(0, G.bannerT - dt);
+  G.shake = Math.max(0, G.shake - dt);
+
+  // players
+  G.players.forEach(function (p) {
+    if (!p.alive) {
+      p.respawn -= dt;
+      if (p.respawn <= 0) {
+        if (G.mode === "versus" || p.lives > 0) respawnPlayer(p);
+      }
+      return;
+    }
+    var c = controlFor(p);
+    var dir = (c.left ? -1 : 0) + (c.right ? 1 : 0);
+    var q = p.id === "biscuit" ? flapQueue.biscuit : flapQueue.pickle;
+    if (q) { flap(p); }
+    integrateRider(p, dt, dir);
+
+    // lava
+    if (feetOf(p) >= LAVA_Y + 2 && ((p.x > GAP_L && p.x < GAP_R) || p.y > H - 10)) {
+      var wasInv = p.invuln > 0;
+      killPlayer(p, "lava");
+      if (wasInv) { respawnPlayer(p); }
+    }
+  });
+  flapQueue.biscuit = false; flapQueue.pickle = false;
+
+  if (G.mode === "versus") {
+    updateVersus(dt);
+  } else {
+    G.enemies.forEach(function (e) { updateEnemy(e, dt); });
+    for (var i = G.eggs.length - 1; i >= 0; i--) {
+      updateEgg(G.eggs[i], dt);
+      if (G.eggs[i].dead) G.eggs.splice(i, 1);
+    }
+    combatWaves();
+    updateTentacle(dt);
+    checkWaveEnd(dt);
+  }
+  updateParticles(dt);
+}
+
+function combatWaves() {
+  // player vs enemy
+  G.players.forEach(function (p) {
+    if (!p.alive) return;
+    G.enemies.slice().forEach(function (e) {
+      if (e.state === "spawn" || G.enemies.indexOf(e) < 0) return;
+      if (!overlaps(p, e)) return;
+      if (p.bounceCd > 0) return;
+      var diff = e.y - p.y; // positive => player higher
+      if (Math.abs(diff) <= TIE_BAND) { bounceApart(p, e); return; }
+      if (diff > 0) defeatEnemy(e, p);
+      else if (p.invuln <= 0) { killPlayer(p, "joust"); bounceApart(p, e); }
+      else bounceApart(p, e);
+    });
+  });
+  // enemy vs enemy: ignore (pass through) to keep waves readable
+  // co-op teammates bounce harmlessly
+  if (G.players.length === 2) {
+    var a = G.players[0], b = G.players[1];
+    if (a.alive && b.alive && a.bounceCd <= 0 && overlaps(a, b)) bounceApart(a, b);
+  }
+}
+
+function updateVersus(dt) {
+  if (G.roundFreeze > 0) {
+    G.roundFreeze -= dt;
+    if (G.roundFreeze <= 0) {
+      G.players.forEach(function (p) { if (!p.alive) respawnPlayer(p); else { p.invuln = 1.2; } });
+    }
+    return;
+  }
+  var a = G.players[0], b = G.players[1];
+  if (a.alive && b.alive && a.bounceCd <= 0 && overlaps(a, b)) {
+    var diff = b.y - a.y; // positive => a higher
+    if (Math.abs(diff) <= TIE_BAND || a.invuln > 0 || b.invuln > 0) { bounceApart(a, b); }
+    else {
+      var winner = diff > 0 ? a : b;
+      var loser = diff > 0 ? b : a;
+      winner.rounds++;
+      winner.score += 1000;
+      killPlayer(loser, "joust");
+      Audio.joust();
+      sparks((a.x + b.x) / 2, (a.y + b.y) / 2);
+      floatText(winner.x, winner.y - 40, (winner.id === "biscuit" ? "BISCUIT" : "PICKLE") + " WINS THE JOUST!", winner.id === "biscuit" ? "#ffd166" : "#38f2ff");
+      G.roundFreeze = 1.6;
+      if (winner.rounds >= G.versusTarget) {
+        G.matchWinner = winner.id;
+        save.versusWins++;
+        writeSave();
+        G.phase = "matchover";
+        Audio.fanfare();
+      }
+    }
+  }
+  updateTentacle(dt);
+  // versus: falling in lava costs the round to the other rider
+  G.players.forEach(function (p) {
+    if (!p.alive && !p.versusCounted) {
+      p.versusCounted = true;
+    }
+  });
+}
+
+function checkWaveEnd(dt) {
+  if (G.waveTimer > 0) { G.waveTimer -= dt; return; }
+  var alivePlayers = G.players.filter(function (p) { return p.lives > 0 || p.alive; });
+  if (alivePlayers.length === 0) {
+    G.phase = "gameover";
+    checkRecords();
+    return;
+  }
+  if (G.enemies.length === 0 && G.eggs.length === 0) {
+    if (G.waveKind === "egg" && G.eggWaveCollected >= G.eggWaveTotal) {
+      var bonus = 3000;
+      G.teamScore += bonus;
+      floatText(W / 2, 360, "PERFECT EGG WAVE +" + bonus, "#ffe28a");
+    }
+    G.players.forEach(function (p) { if (!p.alive && p.lives > 0) respawnPlayer(p); });
+    checkRecords();
+    nextWave();
+  }
+}
+
+function updateParticles(dt) {
+  for (var i = G.particles.length - 1; i >= 0; i--) {
+    var p = G.particles[i];
+    p.life -= dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vy += 60 * dt;
+    if (p.life <= 0) G.particles.splice(i, 1);
+  }
+  for (var j = G.sparks.length - 1; j >= 0; j--) {
+    var s = G.sparks[j];
+    s.life -= dt;
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    s.vx *= 0.92; s.vy *= 0.92;
+    if (s.life <= 0) G.sparks.splice(j, 1);
+  }
+  for (var k = G.floats.length - 1; k >= 0; k--) {
+    var f = G.floats[k];
+    f.life -= dt; f.y -= 34 * dt;
+    if (f.life <= 0) G.floats.splice(k, 1);
+  }
+}
+
+/* ======================= Rendering ======================= */
+var stars = [];
+(function () {
+  for (var i = 0; i < 160; i++) stars.push({ x: Math.random() * W, y: Math.random() * H, z: Math.random(), s: Math.random() * 1.6 + 0.4, tw: Math.random() * TAU });
+})();
+
+function drawBackground() {
+  var g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#05060f");
+  g.addColorStop(0.55, "#0b0d1f");
+  g.addColorStop(1, "#120a22");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // nebula clouds
+  var clouds = [
+    { x: 260, y: 220, r: 320, c: "rgba(90,40,160,0.16)" },
+    { x: 980, y: 300, r: 360, c: "rgba(20,120,170,0.14)" },
+    { x: 640, y: 560, r: 300, c: "rgba(160,50,120,0.10)" }
+  ];
+  clouds.forEach(function (c, i) {
+    var ox = Math.sin(G.time * 0.05 + i) * 30;
+    var rg = ctx.createRadialGradient(c.x + ox, c.y, 10, c.x + ox, c.y, c.r);
+    rg.addColorStop(0, c.c);
+    rg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, W, H);
+  });
+
+  stars.forEach(function (s) {
+    var x = (s.x - G.time * (4 + s.z * 14)) % W; if (x < 0) x += W;
+    var a = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(G.time * (1 + s.z * 2) + s.tw));
+    ctx.globalAlpha = a * (0.4 + s.z * 0.6);
+    ctx.fillStyle = s.z > 0.8 ? "#bfefff" : "#ffffff";
+    ctx.beginPath(); ctx.arc(x, s.y, s.s * (0.6 + s.z * 0.6), 0, TAU); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+}
+
+function drawPlatforms() {
+  PLATFORMS.forEach(function (p, idx) {
+    var col = p.hue === "gold" ? "#ffd166" : "#38f2ff";
+    var pulse = 0.65 + 0.35 * Math.sin(G.time * 2 + idx);
+    ctx.save();
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 16 * pulse;
+    var g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+    g.addColorStop(0, p.hue === "gold" ? "rgba(255,225,150,0.95)" : "rgba(170,250,255,0.95)");
+    g.addColorStop(0.35, p.hue === "gold" ? "rgba(200,140,40,0.85)" : "rgba(30,140,180,0.85)");
+    g.addColorStop(1, "rgba(20,24,60,0.9)");
+    ctx.fillStyle = g;
+    // crystal ledge with faceted underside
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p.x + p.w, p.y);
+    ctx.lineTo(p.x + p.w - 10, p.y + p.h * 0.6);
+    for (var fx = p.x + p.w - 10; fx > p.x + 10; fx -= 28) {
+      ctx.lineTo(fx - 14, p.y + p.h + 6);
+      ctx.lineTo(fx - 28, p.y + p.h * 0.6);
+    }
+    ctx.lineTo(p.x + 10, p.y + p.h * 0.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(p.x, p.y + 1); ctx.lineTo(p.x + p.w, p.y + 1); ctx.stroke();
+    // facet lines
+    ctx.strokeStyle = "rgba(255,255,255,0.18)";
+    ctx.lineWidth = 1;
+    for (var lx = p.x + 24; lx < p.x + p.w - 10; lx += 36) {
+      ctx.beginPath(); ctx.moveTo(lx, p.y + 3); ctx.lineTo(lx - 8, p.y + p.h); ctx.stroke();
+    }
+    ctx.restore();
+  });
+}
+
+function drawLava() {
+  var top = LAVA_Y;
+  ctx.save();
+  // glow above
+  var glow = ctx.createLinearGradient(0, top - 70, 0, top + 10);
+  glow.addColorStop(0, "rgba(255,90,40,0)");
+  glow.addColorStop(1, "rgba(255,110,50,0.28)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(GAP_L - 60, top - 70, GAP_R - GAP_L + 120, 80);
+
+  var g = ctx.createLinearGradient(0, top, 0, H);
+  g.addColorStop(0, "#ffb347");
+  g.addColorStop(0.25, "#ff5a2c");
+  g.addColorStop(1, "#5a0f2a");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(GAP_L - 30, H);
+  ctx.lineTo(GAP_L - 30, top + 8);
+  for (var x = GAP_L - 30; x <= GAP_R + 30; x += 8) {
+    var y = top + Math.sin(x * 0.03 + G.time * 2.2) * 4 + Math.sin(x * 0.071 - G.time * 3.1) * 2.5;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(GAP_R + 30, H);
+  ctx.closePath();
+  ctx.fill();
+
+  // plasma bubbles
+  ctx.fillStyle = "rgba(255,230,150,0.55)";
+  for (var i = 0; i < 9; i++) {
+    var bx = GAP_L + ((i * 67 + G.time * 12) % (GAP_R - GAP_L));
+    var by = top + 14 + ((i * 13 + G.time * 20) % 40);
+    var br = 2 + (i % 3);
+    ctx.beginPath(); ctx.arc(bx, by, br, 0, TAU); ctx.fill();
+  }
+  // bright rim
+  ctx.strokeStyle = "rgba(255,220,140,0.9)";
+  ctx.shadowColor = "#ff8a3c"; ctx.shadowBlur = 18;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (var x2 = GAP_L - 30; x2 <= GAP_R + 30; x2 += 8) {
+    var y2 = top + Math.sin(x2 * 0.03 + G.time * 2.2) * 4 + Math.sin(x2 * 0.071 - G.time * 3.1) * 2.5;
+    if (x2 === GAP_L - 30) ctx.moveTo(x2, y2); else ctx.lineTo(x2, y2);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // side cliffs under bottom ledges
+  ctx.fillStyle = "#0a0c1c";
+}
+
+function drawTentacle() {
+  var T = G.tentacle;
+  if (!T) return;
+  var tipY = LAVA_Y + 50 - T.reach * 160;
+  ctx.save();
+  ctx.strokeStyle = "#ff9a3c";
+  ctx.shadowColor = "#ff5a2c"; ctx.shadowBlur = 20;
+  ctx.lineWidth = 14;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(T.x, LAVA_Y + 40);
+  ctx.quadraticCurveTo(T.x + Math.sin(G.time * 6) * 30, (LAVA_Y + tipY) / 2, T.x, tipY);
+  ctx.stroke();
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = "#ffe08a";
+  ctx.stroke();
+  // claw
+  ctx.fillStyle = "#ffd166";
+  ctx.beginPath(); ctx.arc(T.x, tipY, 11, 0, TAU); ctx.fill();
+  ctx.strokeStyle = "#ff7a3c"; ctx.lineWidth = 4;
+  var open = T.phase === "grab" ? 0.9 : 0.5;
+  ctx.beginPath(); ctx.moveTo(T.x - 6, tipY - 4); ctx.quadraticCurveTo(T.x - 22, tipY - 20, T.x - 10 - open * 8, tipY - 34); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(T.x + 6, tipY - 4); ctx.quadraticCurveTo(T.x + 22, tipY - 20, T.x + 10 + open * 8, tipY - 34); ctx.stroke();
+  ctx.restore();
+}
+
+/* ---- mounts & riders ---- */
+function drawWing(side, flapAmt, color, glow, style) {
+  // side: -1 back wing
+  ctx.save();
+  var ang = -0.9 + flapAmt * 1.6;
+  ctx.rotate(side * 0.0);
+  ctx.scale(1, 1);
+  ctx.translate(-6, -4);
+  ctx.rotate(-ang * 0.6);
+  ctx.shadowColor = glow; ctx.shadowBlur = 14;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  if (style === "owl") {
+    ctx.quadraticCurveTo(-26, -30 - flapAmt * 10, -50, -10 - flapAmt * 26);
+    ctx.quadraticCurveTo(-40, 4, -30, 2);
+    ctx.quadraticCurveTo(-22, 12, -12, 6);
+    ctx.quadraticCurveTo(-6, 10, 0, 4);
+  } else {
+    ctx.quadraticCurveTo(-20, -36 - flapAmt * 12, -54, -18 - flapAmt * 30);
+    ctx.lineTo(-44, -6 - flapAmt * 20);
+    ctx.lineTo(-36, -8 - flapAmt * 14);
+    ctx.lineTo(-28, 2 - flapAmt * 8);
+    ctx.lineTo(-18, 0);
+    ctx.lineTo(-10, 6);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(255,255,255,0.45)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawMount(r, kind) {
+  var flapAmt = r.wing;
+  if (r.onGround) flapAmt = 0.15 + 0.05 * Math.sin(G.time * 4);
+  else flapAmt = Math.max(flapAmt, 0.25 + 0.2 * Math.sin(G.time * 8));
+  var body, wing, glow, belly;
+  if (kind === "griffin") { body = "#f2b43c"; wing = "#ffd166"; glow = "#ffb52e"; belly = "#ffe6a8"; }
+  else if (kind === "owl") { body = "#3aa8d8"; wing = "#38f2ff"; glow = "#38f2ff"; belly = "#bff6ff"; }
+  else if (kind === "bat") { body = "#8a2a78"; wing = "#ff6bd6"; glow = "#ff4fd0"; belly = "#d88ac8"; }
+  else if (kind === "drake") { body = "#a8432a"; wing = "#ff8a4c"; glow = "#ff7a3c"; belly = "#ffc0a0"; }
+  else { body = "#3a2a6a"; wing = "#b48cff"; glow = "#9a6cff"; belly = "#8a78c8"; }
+
+  // back wing
+  ctx.save(); ctx.globalAlpha = 0.55; ctx.translate(-4, -2);
+  drawWing(-1, flapAmt, wing, glow, kind === "owl" ? "owl" : "griffin");
+  ctx.restore();
+
+  // tail
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.moveTo(-16, 2);
+  ctx.quadraticCurveTo(-34, -2 + Math.sin(G.time * 5) * 3, -40, 8);
+  ctx.quadraticCurveTo(-28, 8, -14, 10);
+  ctx.closePath(); ctx.fill();
+
+  // legs
+  ctx.strokeStyle = kind === "owl" ? "#ffd166" : "#ffcf6a";
+  ctx.lineWidth = 3;
+  var run = r.onGround ? Math.sin(r.runPhase) * 5 : 0;
+  ctx.beginPath(); ctx.moveTo(-6, 10); ctx.lineTo(-8 + run, r.onGround ? 23 : 18); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(6, 10); ctx.lineTo(6 - run, r.onGround ? 23 : 18); ctx.stroke();
+
+  // body
+  ctx.save();
+  ctx.shadowColor = glow; ctx.shadowBlur = 16;
+  ctx.fillStyle = body;
+  ctx.beginPath(); ctx.ellipse(0, 2, 22, 13, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = belly;
+  ctx.beginPath(); ctx.ellipse(2, 7, 14, 6, 0, 0, TAU); ctx.fill();
+
+  // neck + head
+  ctx.fillStyle = body;
+  ctx.beginPath(); ctx.ellipse(18, -6, 8, 10, -0.4, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(24, -14, 8, 0, TAU); ctx.fill();
+  if (kind === "owl") {
+    // ear tufts
+    ctx.beginPath(); ctx.moveTo(19, -19); ctx.lineTo(20, -28); ctx.lineTo(24, -20); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(26, -20); ctx.lineTo(30, -28); ctx.lineTo(30, -18); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#fff6c8";
+    ctx.beginPath(); ctx.arc(26, -14, 3.2, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#10102a";
+    ctx.beginPath(); ctx.arc(27, -14, 1.6, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#ffd166";
+    ctx.beginPath(); ctx.moveTo(30, -12); ctx.lineTo(36, -10); ctx.lineTo(30, -8); ctx.closePath(); ctx.fill();
+  } else if (kind === "griffin") {
+    // crest
+    ctx.fillStyle = "#fff1b8";
+    ctx.beginPath(); ctx.moveTo(20, -20); ctx.lineTo(16, -28); ctx.lineTo(24, -21); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#1a1030";
+    ctx.beginPath(); ctx.arc(26, -15, 1.7, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#ffd166";
+    ctx.beginPath(); ctx.moveTo(30, -14); ctx.lineTo(38, -11); ctx.lineTo(30, -8); ctx.closePath(); ctx.fill();
+  } else {
+    ctx.fillStyle = "#ff3b5c";
+    ctx.shadowColor = "#ff3b5c"; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(26, -15, 2, 0, TAU); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#ffe0f0";
+    ctx.beginPath(); ctx.moveTo(30, -13); ctx.lineTo(37, -10); ctx.lineTo(30, -8); ctx.closePath(); ctx.fill();
+  }
+
+  // front wing
+  drawWing(1, flapAmt, wing, glow, kind === "owl" ? "owl" : "griffin");
+}
+
+function drawDogRider(id, r) {
+  var biscuit = id === "biscuit";
+  ctx.save();
+  ctx.translate(0, -18);
+  ctx.scale(1.28, 1.28);
+  // tail
+  ctx.strokeStyle = biscuit ? "#e0a040" : "#e8f6fb";
+  ctx.lineWidth = 3; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-8, 0); ctx.quadraticCurveTo(-16, -4 + Math.sin(G.time * 9) * 3, -14, -10); ctx.stroke();
+  // body
+  ctx.fillStyle = biscuit ? "#e8a93a" : "#f4fbff";
+  ctx.shadowColor = biscuit ? "#ffd166" : "#38f2ff"; ctx.shadowBlur = 10;
+  ctx.beginPath(); ctx.ellipse(-1, -2, 10, 7, 0, 0, TAU); ctx.fill();
+  ctx.shadowBlur = 0;
+  if (!biscuit) {
+    // black patches
+    ctx.fillStyle = "#1b1b24";
+    ctx.beginPath(); ctx.ellipse(-5, -4, 4.5, 3.5, 0.3, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(3, 1, 3, 2.2, -0.2, 0, TAU); ctx.fill();
+  }
+  // head
+  ctx.fillStyle = biscuit ? "#ffd27a" : "#fbfdff";
+  ctx.beginPath(); ctx.arc(7, -8, 6.5, 0, TAU); ctx.fill();
+  if (!biscuit) {
+    ctx.fillStyle = "#1b1b24";
+    ctx.beginPath(); ctx.ellipse(5, -10, 3, 3.6, 0.4, 0, TAU); ctx.fill();
+  }
+  // ears
+  if (biscuit) {
+    ctx.fillStyle = "#c8862a";
+    ctx.beginPath(); ctx.ellipse(3.5, -8, 2.6, 6, 0.35, 0, TAU); ctx.fill();
+  } else {
+    ctx.fillStyle = "#20202a";
+    ctx.beginPath(); ctx.moveTo(3, -12); ctx.lineTo(5, -19); ctx.lineTo(8, -13); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#f4fbff";
+    ctx.beginPath(); ctx.moveTo(8, -13); ctx.lineTo(12, -18); ctx.lineTo(12, -11); ctx.closePath(); ctx.fill();
+  }
+  // eye + nose
+  ctx.fillStyle = "#1a1030";
+  ctx.beginPath(); ctx.arc(9.5, -9, 1.3, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(13, -6.5, 1.5, 0, TAU); ctx.fill();
+  // scarf
+  ctx.fillStyle = biscuit ? "#38f2ff" : "#ffd166";
+  ctx.fillRect(1, -3, 8, 2.5);
+  ctx.beginPath(); ctx.moveTo(1, -2); ctx.lineTo(-4, 3 + Math.sin(G.time * 10) * 2); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+  // lance
+  ctx.strokeStyle = biscuit ? "#fff1b8" : "#d8fbff";
+  ctx.shadowColor = biscuit ? "#ffd166" : "#38f2ff"; ctx.shadowBlur = 8;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(6, -2); ctx.lineTo(34, -8); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.restore();
+}
+
+function drawEnemyRider(e) {
+  var T = TIERS[e.tier];
+  ctx.save();
+  ctx.translate(0, -16);
+  ctx.fillStyle = "#1a1230";
+  ctx.beginPath(); ctx.ellipse(-1, -2, 9, 7, 0, 0, TAU); ctx.fill();
+  // helmet
+  ctx.fillStyle = T.body;
+  ctx.shadowColor = T.glow; ctx.shadowBlur = 10;
+  ctx.beginPath(); ctx.arc(5, -8, 6.5, Math.PI, 0); ctx.lineTo(11.5, -5); ctx.lineTo(-1.5, -5); ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#0a0618";
+  ctx.fillRect(2, -9, 9, 2.5);
+  // plume
+  ctx.strokeStyle = T.wing; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(4, -14); ctx.quadraticCurveTo(-4, -22, -12, -16 + Math.sin(G.time * 8) * 2); ctx.stroke();
+  // lance
+  ctx.strokeStyle = T.wing;
+  ctx.shadowColor = T.glow; ctx.shadowBlur = 8;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(6, -2); ctx.lineTo(32, -7); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.restore();
+}
+
+function drawRider(r) {
+  if (!r.alive) return;
+  ctx.save();
+  var sx = r.x, sy = r.y;
+  if (G.shake > 0) { sx += rand(-3, 3) * G.shake * 2; sy += rand(-3, 3) * G.shake * 2; }
+  ctx.translate(sx, sy);
+  if (r.invuln > 0 && r.state !== "spawn") ctx.globalAlpha = 0.55 + 0.45 * Math.sin(G.time * 18);
+  if (r.state === "spawn") {
+    // materializing beam
+    ctx.globalAlpha = 0.5 + 0.5 * Math.sin(G.time * 20);
+    ctx.strokeStyle = r.kind === "enemy" ? TIERS[r.tier].wing : "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, -60); ctx.lineTo(0, 30); ctx.stroke();
+  }
+  if (r.face < 0) ctx.scale(-1, 1);
+  var tilt = clamp(r.vy / 1800, -0.25, 0.3);
+  ctx.rotate(tilt);
+  if (r.kind === "player") {
+    drawMount(r, r.id === "biscuit" ? "griffin" : "owl");
+    drawDogRider(r.id, r);
+  } else {
+    drawMount(r, TIERS[r.tier].mount);
+    drawEnemyRider(r);
+  }
+  ctx.restore();
+
+  if (r.kind === "player" && r.invuln > 0 && G.phase === "play") {
+    ctx.strokeStyle = "rgba(255,255,255,0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(r.x, r.y - 4, 40, 0, TAU); ctx.stroke();
+  }
+  // name tag
+  if (r.kind === "player" && G.mode !== "solo" && r.y > 118) {
+    ctx.font = "bold 12px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = r.id === "biscuit" ? "#ffd166" : "#38f2ff";
+    ctx.fillText(r.id === "biscuit" ? "BISCUIT" : "PICKLE", r.x, r.y - 52);
+  }
+}
+
+function drawEgg(egg) {
+  var wob = egg.hatch < 3 ? Math.sin(G.time * 25) * 2 : 0;
+  ctx.save();
+  ctx.translate(egg.x + wob, egg.y);
+  ctx.rotate(egg.spin);
+  var pulse = 0.6 + 0.4 * Math.sin(G.time * 5 + egg.x);
+  ctx.shadowColor = "#ffe28a"; ctx.shadowBlur = 18 * pulse;
+  var g = ctx.createRadialGradient(-3, -4, 2, 0, 0, 14);
+  g.addColorStop(0, "#fffbe6");
+  g.addColorStop(0.6, "#ffd166");
+  g.addColorStop(1, "#c98a1e");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(0, -13);
+  ctx.bezierCurveTo(9, -12, 11, 2, 8, 8);
+  ctx.bezierCurveTo(5, 13, -5, 13, -8, 8);
+  ctx.bezierCurveTo(-11, 2, -9, -12, 0, -13);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  // star glint
+  ctx.fillStyle = "rgba(255,255,255,0.9)";
+  ctx.beginPath(); ctx.arc(-3, -5, 1.8, 0, TAU); ctx.fill();
+  if (egg.hatch < 3) {
+    ctx.strokeStyle = "#7a4a10"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-2, -8); ctx.lineTo(1, -3); ctx.lineTo(-2, 1); ctx.lineTo(2, 5); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawParticles() {
+  G.particles.forEach(function (p) {
+    ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, TAU); ctx.fill();
+  });
+  G.sparks.forEach(function (s) {
+    ctx.globalAlpha = clamp(s.life / s.max, 0, 1);
+    ctx.strokeStyle = "#fff6c0";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 0.03, s.y - s.vy * 0.03); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+  ctx.textAlign = "center";
+  ctx.font = "bold 18px Segoe UI, sans-serif";
+  G.floats.forEach(function (f) {
+    ctx.globalAlpha = clamp(f.life, 0, 1);
+    ctx.fillStyle = f.color;
+    ctx.shadowColor = f.color; ctx.shadowBlur = 10;
+    ctx.fillText(f.text, f.x, f.y);
+    ctx.shadowBlur = 0;
+  });
+  ctx.globalAlpha = 1;
+}
+
+/* ======================= HUD & UI ======================= */
+var uiButtons = [];
+function addBtn(id, x, y, w, h) { uiButtons.push({ id: id, x: x, y: y, w: w, h: h }); }
+
+function drawHUD() {
+  ctx.save();
+  ctx.fillStyle = "rgba(5,6,15,0.55)";
+  ctx.fillRect(0, 0, W, 56);
+  ctx.strokeStyle = "rgba(56,242,255,0.35)";
+  ctx.beginPath(); ctx.moveTo(0, 56); ctx.lineTo(W, 56); ctx.stroke();
+
+  ctx.textAlign = "left";
+  ctx.font = "bold 22px Segoe UI, sans-serif";
+  var b = G.players[0];
+  ctx.fillStyle = "#ffd166";
+  ctx.shadowColor = "#ffd166"; ctx.shadowBlur = 8;
+  if (G.mode === "versus") ctx.fillText("BISCUIT  " + (b ? b.rounds : 0), 24, 36);
+  else ctx.fillText("BISCUIT  " + (b ? b.score : 0), 24, 36);
+  ctx.shadowBlur = 0;
+  if (G.mode !== "versus" && b) {
+    for (var i = 0; i < b.lives; i++) drawLifeIcon(236 + i * 22, 30, "#ffd166");
+  }
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#e8f0ff";
+  ctx.font = "bold 20px Segoe UI, sans-serif";
+  if (G.mode === "versus") ctx.fillText("VERSUS DUEL  ·  FIRST TO " + G.versusTarget, W / 2, 26);
+  else ctx.fillText("WAVE " + G.wave + (G.waveKind === "egg" ? "  ·  EGG WAVE" : ""), W / 2, 26);
+  ctx.font = "13px Segoe UI, sans-serif";
+  ctx.fillStyle = "#9fb3d9";
+  ctx.fillText("HIGH " + save.highScore + "   BEST WAVE " + save.bestWave, W / 2, 46);
+
+  var p = G.players[1];
+  ctx.textAlign = "right";
+  ctx.font = "bold 22px Segoe UI, sans-serif";
+  if (p) {
+    ctx.fillStyle = "#38f2ff";
+    ctx.shadowColor = "#38f2ff"; ctx.shadowBlur = 8;
+    if (G.mode === "versus") ctx.fillText(p.rounds + "  PICKLE", W - 250, 36);
+    else ctx.fillText(p.score + "  PICKLE", W - 250, 36);
+    ctx.shadowBlur = 0;
+    if (G.mode !== "versus") {
+      for (var j = 0; j < p.lives; j++) drawLifeIcon(W - 236 + j * 22, 30, "#38f2ff");
+    }
+  } else {
+    ctx.fillStyle = "#c8d6f5";
+    ctx.font = "bold 18px Segoe UI, sans-serif";
+    ctx.fillText("TEAM " + G.teamScore, W - 250, 36);
+  }
+
+  // buttons
+  drawSmallButton("pause", W - 222, 12, 64, 32, G.paused ? "PLAY" : "PAUSE");
+  drawSmallButton("mute", W - 150, 12, 64, 32, Audio.muted ? "MUTED" : "SOUND");
+  drawSmallButton("touch", W - 78, 12, 64, 32, G.touch ? "TOUCH" : "KEYS");
+  ctx.restore();
+}
+function drawLifeIcon(x, y, col) {
+  ctx.save();
+  ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 6;
+  ctx.beginPath(); ctx.ellipse(x, y, 8, 5, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 7, y - 4, 3.5, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function drawSmallButton(id, x, y, w, h, label) {
+  addBtn(id, x, y, w, h);
+  ctx.fillStyle = "rgba(20,26,60,0.85)";
+  ctx.strokeStyle = "rgba(56,242,255,0.6)";
+  ctx.lineWidth = 1.5;
+  roundRect(x, y, w, h, 8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#dff8ff";
+  ctx.font = "bold 12px Segoe UI, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(label, x + w / 2, y + 21);
+}
+
+function drawBanner() {
+  if (G.bannerT <= 0 || G.phase === "menu") return;
+  var a = clamp(G.bannerT, 0, 1);
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.textAlign = "center";
+  ctx.font = "bold 46px Segoe UI, sans-serif";
+  ctx.fillStyle = "#ffd166";
+  ctx.shadowColor = "#ffb52e"; ctx.shadowBlur = 20;
+  ctx.fillText(G.banner, W / 2, 330);
+  ctx.font = "22px Segoe UI, sans-serif";
+  ctx.fillStyle = "#bff6ff";
+  ctx.shadowColor = "#38f2ff";
+  ctx.fillText(G.bannerSub, W / 2, 366);
+  ctx.restore();
+}
+
+function drawMenu() {
+  ctx.save();
+  ctx.fillStyle = "rgba(5,6,15,0.45)";
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = "center";
+  ctx.font = "bold 84px Segoe UI, sans-serif";
+  ctx.fillStyle = "#ffd166";
+  ctx.shadowColor = "#ffb52e"; ctx.shadowBlur = 30;
+  ctx.fillText("STARLIGHT JOUST", W / 2, 170);
+  ctx.shadowBlur = 0;
+  ctx.font = "24px Segoe UI, sans-serif";
+  ctx.fillStyle = "#38f2ff";
+  ctx.shadowColor = "#38f2ff"; ctx.shadowBlur = 12;
+  ctx.fillText("Biscuit & Pickle  ·  Master Nebula Arcade", W / 2, 212);
+  ctx.shadowBlur = 0;
+
+  // showcase riders
+  var demoB = makeRider("player", "biscuit"); demoB.x = 250; demoB.y = 330; demoB.wing = 0.5 + 0.5 * Math.sin(G.time * 6); demoB.face = 1;
+  var demoP = makeRider("player", "pickle"); demoP.x = 1030; demoP.y = 330; demoP.wing = 0.5 + 0.5 * Math.sin(G.time * 6 + 1); demoP.face = -1;
+  ctx.save(); ctx.translate(0, Math.sin(G.time * 2) * 8); drawRider(demoB); ctx.restore();
+  ctx.save(); ctx.translate(0, Math.sin(G.time * 2 + 1) * 8); drawRider(demoP); ctx.restore();
+
+  menuButton("solo", 390, 270, 500, 74, "1 PLAYER  ·  BISCUIT", "Arrows / A D steer    Space / Up / W flap     ·  press 1", "#ffd166");
+  menuButton("coop", 390, 362, 500, 74, "2 PLAYER CO-OP  ·  BISCUIT + PICKLE", "Biscuit: Arrows + Space     Pickle: A D + W / Shift     ·  press 2", "#38f2ff");
+  menuButton("versus", 390, 454, 500, 74, "2 PLAYER VERSUS DUEL", "Head-to-head jousting  ·  first to " + G.versusTarget + "     ·  press 3", "#ff7ad9");
+
+  ctx.font = "18px Segoe UI, sans-serif";
+  ctx.fillStyle = "#c8d6f5";
+  ctx.fillText("The higher rider wins the joust. Equal height? Both bounce apart in a shower of sparks.", W / 2, 580);
+  ctx.fillText("Defeated riders drop star-eggs — collect them before they hatch into faster riders!", W / 2, 608);
+  ctx.font = "16px Segoe UI, sans-serif";
+  ctx.fillStyle = "#9fb3d9";
+  ctx.fillText("P pause    M mute    T touch controls    Esc menu", W / 2, 646);
+
+  ctx.font = "bold 18px Segoe UI, sans-serif";
+  ctx.fillStyle = "#ffe28a";
+  ctx.fillText("HIGH SCORE " + save.highScore + "     BEST WAVE " + save.bestWave + "     JOUSTS " + save.enemiesJousted + "     EGGS " + save.eggsCollected + "     DUEL WINS " + save.versusWins, W / 2, 700);
+
+  drawSmallButton("mute", W - 150, 12, 64, 32, Audio.muted ? "MUTED" : "SOUND");
+  drawSmallButton("touch", W - 78, 12, 64, 32, G.touch ? "TOUCH" : "KEYS");
+  ctx.restore();
+}
+function menuButton(id, x, y, w, h, title, sub, col) {
+  addBtn(id, x, y, w, h);
+  ctx.fillStyle = "rgba(12,16,40,0.85)";
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 2;
+  ctx.shadowColor = col; ctx.shadowBlur = 14;
+  roundRect(x, y, w, h, 14); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = col;
+  ctx.font = "bold 26px Segoe UI, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(title, x + w / 2, y + 34);
+  ctx.fillStyle = "#c8d6f5";
+  ctx.font = "15px Segoe UI, sans-serif";
+  ctx.fillText(sub, x + w / 2, y + 58);
+}
+
+function drawOverlay(title, sub, col) {
+  ctx.save();
+  ctx.fillStyle = "rgba(5,6,15,0.6)";
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = "center";
+  ctx.font = "bold 64px Segoe UI, sans-serif";
+  ctx.fillStyle = col;
+  ctx.shadowColor = col; ctx.shadowBlur = 24;
+  ctx.fillText(title, W / 2, 340);
+  ctx.shadowBlur = 0;
+  ctx.font = "24px Segoe UI, sans-serif";
+  ctx.fillStyle = "#e8f0ff";
+  ctx.fillText(sub, W / 2, 390);
+  ctx.font = "18px Segoe UI, sans-serif";
+  ctx.fillStyle = "#9fb3d9";
+  ctx.fillText("Enter / Space to play again    ·    Esc for menu", W / 2, 440);
+  ctx.restore();
+}
+
+/* touch controls */
+var touchButtons = [];
+function drawTouch() {
+  if (!G.touch || G.phase === "menu") return;
+  touchButtons = [];
+  function pad(id, x, y, label, col) {
+    touchButtons.push({ id: id, x: x, y: y, r: 46 });
+    ctx.save();
+    ctx.globalAlpha = 0.75;
+    ctx.fillStyle = "rgba(12,16,40,0.8)";
+    ctx.strokeStyle = col; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, 46, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = col;
+    ctx.font = "bold 22px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(label, x, y + 8);
+    ctx.restore();
+  }
+  pad("bL", 80, 720, "◀", "#ffd166");
+  pad("bR", 190, 720, "▶", "#ffd166");
+  pad("bF", W - 130, 720, "FLAP", "#ffd166");
+  if (G.mode !== "solo") {
+    pad("pL", 320, 720, "◀", "#38f2ff");
+    pad("pR", 430, 720, "▶", "#38f2ff");
+    pad("pF", W - 250, 720, "FLAP", "#38f2ff");
+  }
+}
+
+function render() {
+  uiButtons = [];
+  drawBackground();
+  drawPlatforms();
+  drawLava();
+  drawTentacle();
+  G.eggs.forEach(drawEgg);
+  G.enemies.forEach(drawRider);
+  G.players.forEach(drawRider);
+  drawParticles();
+
+  if (G.phase === "menu") { drawMenu(); drawTouch(); return; }
+  drawHUD();
+  drawBanner();
+  drawTouch();
+  if (G.paused) drawOverlay("PAUSED", "Press P to resume", "#38f2ff");
+  if (G.phase === "gameover") drawOverlay("GAME OVER", "Score " + G.teamScore + "   ·   Wave " + G.wave, "#ffd166");
+  if (G.phase === "matchover") drawOverlay((G.matchWinner === "biscuit" ? "BISCUIT" : "PICKLE") + " WINS!", "Biscuit " + G.players[0].rounds + "  —  " + G.players[1].rounds + " Pickle", G.matchWinner === "biscuit" ? "#ffd166" : "#38f2ff");
+}
+
+/* ======================= Pointer / touch ======================= */
+function canvasPos(ev) {
+  var rect = canvas.getBoundingClientRect();
+  var cx = (ev.clientX - rect.left) * (W / rect.width);
+  var cy = (ev.clientY - rect.top) * (H / rect.height);
+  return { x: cx, y: cy };
+}
+function hitUI(pt) {
+  for (var i = uiButtons.length - 1; i >= 0; i--) {
+    var b = uiButtons[i];
+    if (pt.x >= b.x && pt.x <= b.x + b.w && pt.y >= b.y && pt.y <= b.y + b.h) return b.id;
+  }
+  return null;
+}
+function onDown(ev) {
+  Audio.init();
+  var pt = canvasPos(ev);
+  var id = hitUI(pt);
+  if (id === "mute") { toggleMute(); return; }
+  if (id === "touch") { toggleTouch(); return; }
+  if (id === "pause") { togglePause(); return; }
+  if (id === "solo" || id === "coop" || id === "versus") { startGame(id); return; }
+  if (G.phase === "gameover" || G.phase === "matchover") { startGame(G.mode); return; }
+  for (var i = 0; i < touchButtons.length; i++) {
+    var t = touchButtons[i];
+    if (Math.hypot(pt.x - t.x, pt.y - t.y) <= t.r + 6) {
+      if (t.id === "bF") flapQueue.biscuit = true;
+      else if (t.id === "pF") flapQueue.pickle = true;
+      else touchHeld[t.id] = true;
+      touchPointers[ev.pointerId] = t.id;
+      return;
+    }
+  }
+}
+var touchPointers = {};
+function onUp(ev) {
+  var id = touchPointers[ev.pointerId];
+  if (id && touchHeld[id] !== undefined) touchHeld[id] = false;
+  delete touchPointers[ev.pointerId];
+}
+canvas.addEventListener("pointerdown", onDown);
+window.addEventListener("pointerup", onUp);
+window.addEventListener("pointercancel", onUp);
+
+/* ======================= Loop & fit ======================= */
+var last = performance.now();
+function frame(now) {
+  var dt = (now - last) / 1000;
+  last = now;
+  if (!G.manual) { update(dt); render(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function fit() {
+  var s = Math.min(window.innerWidth / W, window.innerHeight / H);
+  canvas.style.width = (W * s) + "px";
+  canvas.style.height = (H * s) + "px";
+}
+window.addEventListener("resize", fit);
+fit();
+render();
+
+/* ======================= Debug / test API ======================= */
+window.StarlightJoust = {
+  state: G,
+  save: save,
+  platforms: PLATFORMS,
+  key: SAVE_KEY,
+  start: function (mode) { startGame(mode); },
+  setManual: function (m) { G.manual = !!m; },
+  step: function (dt, n) { n = n || 1; for (var i = 0; i < n; i++) update(dt); render(); },
+  render: render,
+  flap: function (id) { flapQueue[id || "biscuit"] = true; },
+  keys: keys,
+  spawnEnemy: function (tier, x, y) { var e = spawnEnemy(tier, x, y, true); e.state = "fly"; e.invuln = 0; return e; },
+  spawnEgg: function (x, y, tier) { var e = makeEgg(x, y, tier || "scout"); G.eggs.push(e); return e; },
+  place: function (who, x, y, vx, vy) {
+    var r = null;
+    if (who === "biscuit") r = G.players[0];
+    else if (who === "pickle") r = G.players[1];
+    else r = G.enemies[who | 0];
+    if (!r) return null;
+    r.x = x; r.y = y; r.vx = vx || 0; r.vy = vy || 0; r.onGround = false; r.groundPlat = -1;
+    return r;
+  },
+  nextWave: nextWave,
+  wavePlan: wavePlan,
+  pause: togglePause,
+  mute: toggleMute,
+  touch: toggleTouch,
+  buttons: function () { return uiButtons; },
+  touchButtons: function () { return touchButtons; },
+  audioReady: function () { return !!Audio.ac; }
+};
+})();
+</script>
+</body>
+</html>
