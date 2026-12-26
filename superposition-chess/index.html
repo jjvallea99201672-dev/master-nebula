@@ -397,6 +397,45 @@ body.learn #miniCards{display:none!important}
 @media (max-width:760px){body.learnEnd #actions{display:none} body.learnEnd #app{padding-bottom:16px}}
 
 </style>
+
+<style id="onlineRoomStyles">
+#orPanel{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:12px;border:1px solid rgba(0,229,255,.38);border-radius:14px;background:linear-gradient(145deg,rgba(0,229,255,.10),rgba(12,14,40,.72) 55%,rgba(255,200,61,.08));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.06);font-size:13px}
+#orPanel[hidden],#orPanel [hidden]{display:none!important}
+#orPanel h3{margin:0;color:var(--gold);font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+#orPanel p{margin:0;color:var(--dim);line-height:1.4;font-size:12px}
+#orPanel .orRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#orPanel .orStack{display:flex;flex-direction:column;gap:8px}
+#orPanel .btn{padding:6px 10px;font-size:12px}
+#orPanel input,#orPanel textarea{font:inherit;font-size:12px;background:rgba(5,8,24,.88);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 8px;min-width:0}
+#orPanel input{flex:1;width:90px}
+#orJoinCode{text-transform:uppercase;letter-spacing:.06em}
+#orPanel textarea{width:100%;min-height:54px;resize:vertical;overflow-wrap:anywhere;font-family:ui-monospace,monospace;font-size:11px}
+#orCode{font-size:23px;font-weight:800;letter-spacing:.12em;color:var(--gold);text-shadow:0 0 12px rgba(255,200,61,.35);margin-right:auto}
+#orStatus,#orTopStatus{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;padding:5px 11px;border:1px solid rgba(255,200,61,.45);background:rgba(255,200,61,.09);color:#ffe7a8;font-size:12px;font-weight:700;line-height:1.3}
+#orStatus{align-self:flex-start}
+#orStatus.ok,#orTopStatus.ok{border-color:rgba(0,229,255,.55);background:rgba(0,229,255,.10);color:#aefaff;box-shadow:0 0 12px rgba(0,229,255,.12)}
+#orTopStatus[hidden]{display:none}
+#orMsg{color:#ffcf8a!important}#orMsg:empty,#orSyncMsg:empty{display:none}
+#orFallback{border-top:1px solid rgba(0,229,255,.2);padding-top:8px}
+#orFallback summary{font-size:12px;letter-spacing:.02em}
+#orFallback .orStack{margin-top:8px}
+#orYou{color:var(--text);font-size:12px}
+#orSwapLabel{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:12px;cursor:pointer}
+#orSwapLabel input{flex:none;width:auto;accent-color:var(--cyan)}
+body.roommode #undoBtn,body.roommode #watchBtn{opacity:.4}
+body.roommode .learnBtn,body.roommode .learnBtnHead{display:none}
+body.roommode #winRematch{display:inline-block}
+body.roommode #winNew{display:none}
+@media (min-width:761px){
+ body.roommode aside{flex:0 0 340px;width:340px;max-width:340px}
+}
+#orPanel #orCode{font-size:21px;white-space:nowrap}
+#orPanel .orRoomLine{flex-wrap:nowrap;justify-content:space-between}
+#orPanel .orSyncButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#orPanel .orSyncButtons .btn{padding:6px 5px;line-height:1.25}
+#orStatus{border-radius:12px}
+</style>
+
 </head>
 <body>
 <canvas id="stars"></canvas>
@@ -405,7 +444,7 @@ body.learn #miniCards{display:none!important}
  <button class="btn" id="infoToggle" aria-expanded="false">☰ Game info, pieces &amp; rules</button>
  <div id="main">
   <div id="boardCol">
-   <div id="turnBar"><span id="turn"></span><span id="warn"></span></div>
+   <div id="turnBar"><span id="turn"></span><span id="orTopStatus" hidden></span><span id="warn"></span></div>
    <div id="seatBar" aria-label="Players and styles">
     <span class="sbWho" id="sbWho">Who's playing?</span>
     <label class="sbSel" id="sbLwrap"><span id="sbLlbl">You (Light)</span><select id="seatL" aria-label="Light player"></select></label>
@@ -463,6 +502,7 @@ body.learn #miniCards{display:none!important}
      <select id="mode" aria-label="Game mode">
       <option value="ai">vs Another Intelligence (you are Light)</option>
       <option value="two">2 players · same device</option>
+      <option value="room">Online Room (2 Devices)</option>
      </select>
      <button class="btn gold" id="newBtn">New Game</button>
      <button class="btn" id="undoBtn">Undo</button>
@@ -485,6 +525,40 @@ body.learn #miniCards{display:none!important}
       <div class="nrow"><button class="btn gold" id="netRematch" hidden>Rematch</button><span id="netRematchNote" style="color:var(--gold)"></span><button class="btn" id="netLeave">Leave online</button></div>
      </div>
     </div>
+
+    <section id="orPanel" hidden aria-label="Online Room (2 Devices)">
+     <h3>Online Room · 2 Devices</h3>
+     <div id="orStatus" role="status" aria-live="polite">Create a room or join a friend</div>
+     <div id="orLobby" class="orStack">
+      <p>Play on two devices. The host starts as White (Light), and the guest starts as Black (Void).</p>
+      <div class="orRow"><button class="btn gold" id="orCreate">Create Room</button></div>
+      <div class="orRow"><input type="text" id="orJoinCode" maxlength="300" placeholder="Room code or invite link" aria-label="Online room code" autocomplete="off" spellcheck="false"><button class="btn" id="orJoin">Join Room</button></div>
+      <div class="orRow"><button class="btn" id="orOffline">Start Copy/Paste Game</button><button class="btn" id="orCancel">Close</button></div>
+     </div>
+     <div id="orLive" class="orStack" hidden>
+      <div class="orRow orRoomLine"><span id="orCode"></span><button class="btn gold" id="orCopyInvite">Copy Invite Link</button></div>
+      <input type="text" id="orInvite" readonly aria-label="Invite link" hidden>
+      <div id="orYou"></div>
+      <div class="orRow" id="orGameControls">
+       <button class="btn" id="orResign">Resign</button>
+       <button class="btn gold" id="orRematch" hidden>Rematch</button>
+       <label id="orSwapLabel" hidden><input type="checkbox" id="orSwap">Swap sides on rematch</label>
+      </div>
+      <p id="orRematchNote"></p>
+      <div class="orRow"><button class="btn" id="orReconnect" hidden>Reconnect</button><button class="btn" id="orUseManual" hidden>Use Copy/Paste Mode</button><button class="btn" id="orLeave">Leave Room</button></div>
+     </div>
+     <p id="orMsg" role="status"></p>
+     <details id="orFallback">
+      <summary>Copy/Paste Sync · no connection needed</summary>
+      <div class="orStack">
+       <p>Copy your sync code and send it to your opponent in any chat. Paste their code here to update your board. Each code includes the whole game.</p>
+       <div class="orRow orSyncButtons"><button class="btn gold" id="orCopySync">Copy Move / Sync Code</button><button class="btn" id="orPasteSync">Paste Opponent Code</button></div>
+       <textarea id="orSyncText" aria-label="Move or sync code" placeholder="Paste your opponent's sync code here" spellcheck="false"></textarea>
+       <div class="orRow"><button class="btn" id="orApplySync">Apply Pasted Code</button></div>
+       <p id="orSyncMsg" role="status"></p>
+      </div>
+     </details>
+    </section>
     <div id="sndPanel" aria-label="Sound settings">
      <div class="srow"><button class="btn" id="sndBtn" aria-pressed="true">Sound: On</button><button class="btn" id="musBtn" aria-pressed="true">Music: On</button></div>
      <label>Effects <input type="range" id="sfxVol" min="0" max="100" aria-label="Effects volume"></label>
@@ -785,6 +859,7 @@ function glyphSVG(t,s){return '<g class="gl" style="filter:drop-shadow(0 0 6px '
 const X=c=>20+c*100+50,Y=r=>20+r*100+50;
 
 /* ===================== UI STATE ===================== */
+const ROOM={selected:false,s:null,saved:null};
 let state=newState(),mode='ai',busy=false,thinking=false,sel=null,history=[],logItems=[],fast=false;
 const AI_SIDE='V';
 const $=id=>document.getElementById(id);
@@ -2626,6 +2701,1120 @@ window.SC={
  is3d:()=>!!(window.View3D&&View3D.ready),
  fx3d:()=>window.View3D?{ready:View3D.ready,lowfx:View3D.lowfx,bloom:!!(View3D.composer&&!View3D.lowfx),fps:Math.round(View3D.fps),instances:View3D.inst.size,failed:!!View3D.failed}:null
 };
+
+/* ===================== Online Room (2 Devices) ===================== */
+(()=>{
+const PREFIX='master-nebula-sc-room-v1-';
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const STORE='scOnlineRoomV1';
+const enc=new TextEncoder(),dec=new TextDecoder();
+const clone=x=>structuredClone(x);
+const uid=()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);return Array.from(a,x=>x.toString(16).padStart(2,'0')).join('');};
+const color=s=>s==='L'?'White':'Black';
+const colorLong=s=>s==='L'?'White (Light)':'Black (Void)';
+const active=()=>ROOM&&ROOM.s&&ROOM.s.alive?ROOM.s:null;
+const alive=s=>!!s&&s.alive&&ROOM.s===s;
+const mySide=s=>s.role==='host'?s.model.hostSide:opp(s.model.hostSide);
+const shownSide=s=>s.role==='host'?s.viewHost:opp(s.viewHost);
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+let recording=null;
+
+const baseRoll=roll;
+roll=function(n){
+ if(recording){
+  if(recording.replay){
+   if(recording.i>=recording.values.length)throw new Error('The sync code is missing a dice result.');
+   const v=recording.values[recording.i++];
+   if(!Number.isInteger(v)||v<0||v>=n)throw new Error('The sync code has an invalid dice result.');
+   return v;
+  }
+  const v=baseRoll(n);recording.values.push(v);return v;
+ }
+ return baseRoll(n);
+};
+
+function initialModel(){return {st:newState(),hostSide:'L',round:0};}
+function transition(m,e,record=false){
+ if(!e||typeof e!=='object')throw new Error('Invalid game event.');
+ const st=m.st;
+ if(e.k==='m'){
+  const a=cleanAction(e.a);if(!a)throw new Error('Invalid move.');
+  if(st.winner||e.s!==st.turn)throw new Error('Move is out of turn.');
+  const err=validate(st,a);if(err)throw new Error('Invalid move: '+err+'.');
+  if(!record&&(!Array.isArray(e.r)||e.r.length>64))throw new Error('Invalid dice results.');
+  recording=record?{replay:false,values:[]}:{replay:true,values:e.r,i:0};
+  let result;
+  try{
+   result=apply(st,a);
+   if(record)e.r=recording.values.slice();
+   else if(recording.i!==e.r.length)throw new Error('Invalid dice results.');
+  }finally{recording=null;}
+  return {ev:result.ev,text:result.text,mover:e.s};
+ }
+ if(e.k==='x'){
+  if(st.winner||!['L','V'].includes(e.s))throw new Error('Invalid resignation.');
+  st.winner=opp(e.s);st.reason='resign';
+  return {ev:[],text:SIDE[e.s]+' resigned.',mover:e.s};
+ }
+ if(e.k==='n'){
+  if(!st.winner||!['L','V'].includes(e.s)||![0,1].includes(e.w))throw new Error('Invalid rematch.');
+  if(e.w)m.hostSide=opp(m.hostSide);
+  m.st=newState();m.round++;
+  return {ev:[],text:'Rematch'+(e.w?' — players swapped sides.':'.'),mover:e.s};
+ }
+ throw new Error('Unknown game event.');
+}
+function extendModel(m,list){
+ if(!Array.isArray(list)||list.length>5000)throw new Error('Invalid game history.');
+ const next=clone(m);
+ for(const e of list)transition(next,e,false);
+ return next;
+}
+function prefix(a,b){if(a.length>b.length)return false;for(let i=0;i<a.length;i++)if(!same(a[i],b[i]))return false;return true;}
+
+function normalize(v){
+ let t=String(v||'').trim();
+ try{if(/[?&]room=/.test(t)){const u=new URL(t,location.href);t=u.searchParams.get('room')||'';}}catch(e){}
+ t=t.toUpperCase().replace(/[\s-]/g,'');
+ return /^[A-Z]{3}[0-9]{3}$/.test(t)?t.slice(0,3)+'-'+t.slice(3):null;
+}
+function makeCode(){
+ const abc='ABCDEFGHJKLMNPQRSTUVWXYZ',a=new Uint32Array(4);crypto.getRandomValues(a);
+ // NEB is the default prefix; alternate prefixes are used only after a collision.
+ return 'NEB-'+String(a[3]%1000).padStart(3,'0');
+}
+function alternateCode(){
+ const abc='ABCDEFGHJKLMNPQRSTUVWXYZ',a=new Uint32Array(4);crypto.getRandomValues(a);
+ return [a[0],a[1],a[2]].map(x=>abc[x%abc.length]).join('')+'-'+String(a[3]%1000).padStart(3,'0');
+}
+function invite(s){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('room',s.code);return u.toString();}
+function setURL(code){try{const u=new URL(location.href);u.searchParams.delete('join');if(code)u.searchParams.set('room',code);else u.searchParams.delete('room');window.history.replaceState(null,'',u.toString());}catch(e){}}
+function save(s=active()){
+ if(!s)return;
+ try{sessionStorage.setItem(STORE,JSON.stringify({role:s.role,code:s.code,gid:s.gid,me:s.me,other:s.other,events:s.events,offline:s.offline,manual:s.manual}));}catch(e){}
+}
+function clearSave(){try{sessionStorage.removeItem(STORE);}catch(e){}}
+function note(s,t){if(s&&!alive(s))return;$('orMsg').textContent=t||'';}
+function syncNote(t){$('orSyncMsg').textContent=t||'';}
+
+async function copyText(t,fallback){
+ try{await navigator.clipboard.writeText(t);return true;}catch(e){}
+ try{
+  const el=fallback||$('orSyncText');
+  el.hidden=false;el.value=t;el.focus();el.select();
+  if(document.execCommand('copy'))return true;
+ }catch(e){}
+ return false;
+}
+
+/* ---- checksum and compressed manual codes ---- */
+function checksum(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16).padStart(8,'0');}
+function b64(bytes){let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function unb64(t){t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s=atob(t);return Uint8Array.from(s,c=>c.charCodeAt(0));}
+async function streamBytes(bytes,stream){
+ const w=stream.writable.getWriter();
+ const writing=w.write(bytes).then(()=>w.close());
+ writing.catch(()=>{});
+ const reader=stream.readable.getReader(),parts=[];let n=0;
+ try{
+  while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>1000000){await reader.cancel();throw new Error('Sync code is too large.');}parts.push(value);}
+  await writing;
+ }catch(e){throw e;}
+ const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length;}return out;
+}
+async function encode(s){
+ const raw=JSON.stringify({v:1,room:s.code,gid:s.gid,events:s.events});
+ let bytes=enc.encode(raw),kind='SC0';
+ if(typeof CompressionStream!=='undefined'){
+  try{bytes=await streamBytes(bytes,new CompressionStream('deflate-raw'));kind='SC1';}catch(e){bytes=enc.encode(raw);kind='SC0';}
+ }
+ return kind+'.'+checksum(raw)+'.'+b64(bytes);
+}
+async function decode(t){
+ t=String(t||'').replace(/\s+/g,'');
+ if(!t||t.length>1000000)throw new Error('Paste a valid sync code.');
+ const parts=t.split('.');
+ if(parts.length!==3||!['SC0','SC1'].includes(parts[0]))throw new Error('That is not a Superposition Chess sync code.');
+ let raw;
+ try{
+  let bytes=unb64(parts[2]);
+  if(parts[0]==='SC1')bytes=await streamBytes(bytes,new DecompressionStream('deflate-raw'));
+  raw=dec.decode(bytes);
+ }catch(e){throw new Error('The sync code is incomplete or damaged.');}
+ if(checksum(raw)!==parts[1])throw new Error('The sync code is incomplete or damaged.');
+ let d;try{d=JSON.parse(raw);}catch(e){throw new Error('The sync code is incomplete or damaged.');}
+ if(!d||d.v!==1||normalize(d.room)!==d.room||typeof d.gid!=='string'||!/^[a-f0-9]{24}$/.test(d.gid)||!Array.isArray(d.events)||d.events.length>5000)throw new Error('Invalid sync code.');
+ extendModel(initialModel(),d.events);
+ return d;
+}
+
+/* ---- MQTT 3.1.1 over secure WebSocket: automatic relay if WebRTC is unavailable ---- */
+function mqttConnect(s,url){
+ const M={url,ws:null,ready:false,buf:new Uint8Array(0),retry:null,last:0};
+ const topic='master-nebula/superposition-chess/rooms/v1/'+s.code;
+ const cat=(...arr)=>{const n=arr.reduce((a,b)=>a+b.length,0),o=new Uint8Array(n);let p=0;for(const a of arr){o.set(a,p);p+=a.length;}return o;};
+ const str=t=>{const b=enc.encode(t);return cat(Uint8Array.of(b.length>>8,b.length&255),b);};
+ function packet(type,body=new Uint8Array(0)){
+  const len=[];let n=body.length;
+  do{let d=n%128;n=Math.floor(n/128);if(n>0)d|=128;len.push(d);}while(n>0);
+  return cat(Uint8Array.of(type,...len),body);
+ }
+ function raw(bytes){try{if(M.ws&&M.ws.readyState===1){M.ws.send(bytes);return true;}}catch(e){}return false;}
+ M.publish=obj=>M.ready&&raw(packet(0x30,cat(str(topic),enc.encode(JSON.stringify(obj)))));
+ M.ping=()=>{if(M.ready)raw(Uint8Array.of(0xc0,0));};
+ M.close=()=>{clearTimeout(M.retry);M.closed=true;try{raw(Uint8Array.of(0xe0,0));M.ws&&M.ws.close();}catch(e){}M.ready=false;};
+ function parse(){
+  while(M.buf.length>=2){
+   let n=0,mul=1,p=1,done=false;
+   for(;p<M.buf.length&&p<=4;p++){const d=M.buf[p];n+=(d&127)*mul;mul*=128;if(!(d&128)){p++;done=true;break;}}
+   if(!done){if(p>4)throw new Error('Bad MQTT packet');return;}
+   if(M.buf.length<p+n)return;
+   const type=M.buf[0],body=M.buf.slice(p,p+n);M.buf=M.buf.slice(p+n);
+   const kind=type>>4;
+   if(kind===2){
+    if(body[1]!==0)throw new Error('MQTT connection refused');
+    raw(packet(0x82,cat(Uint8Array.of(0,1),str(topic),Uint8Array.of(0))));
+   }else if(kind===9){
+    if(body[2]===128)throw new Error('MQTT subscription refused');
+    M.ready=true;transportReady(s);
+   }else if(kind===3){
+    const l=(body[0]<<8)|body[1];let off=2+l;
+    if((type>>1)&3)off+=2;
+    try{receive(s,JSON.parse(dec.decode(body.slice(off))),'relay');}catch(e){console.warn('Ignored invalid room message.');}
+   }
+  }
+ }
+ function open(){
+  if(!alive(s)||M.closed)return;
+  let ws;try{ws=new WebSocket(url,'mqtt');}catch(e){retry();return;}
+  M.ws=ws;ws.binaryType='arraybuffer';M.buf=new Uint8Array(0);
+  const timeout=setTimeout(()=>{if(M.ws===ws&&!M.ready)try{ws.close();}catch(e){}},15000);
+  ws.onopen=()=>{
+   if(!alive(s)||M.closed){ws.close();return;}
+   raw(packet(0x10,cat(str('MQTT'),Uint8Array.of(4,2,0,40),str('sc'+uid()))));
+  };
+  ws.onmessage=e=>{
+   if(!alive(s)||M.ws!==ws)return;
+   try{M.buf=cat(M.buf,new Uint8Array(e.data));parse();}catch(err){try{ws.close();}catch(_){}}
+  };
+  ws.onerror=()=>{};
+  ws.onclose=()=>{clearTimeout(timeout);if(M.ws!==ws)return;M.ready=false;retry();};
+ }
+ function retry(){clearTimeout(M.retry);if(alive(s)&&!M.closed)M.retry=setTimeout(open,3000);}
+ M.restart=()=>{if(!M.ready){try{M.ws&&M.ws.close();}catch(e){}clearTimeout(M.retry);open();}};
+ open();return M;
+}
+
+/* ---- transport ---- */
+function peerOpen(s){try{return !!(s.conn&&s.conn.open&&s.peerReady);}catch(e){return false;}}
+function send(s,d,opts={}){
+ if(!alive(s)||s.offline)return false;
+ const env={p:'scroom1',room:s.code,from:s.me,to:opts.to!==undefined?opts.to:(s.other||null),role:s.role,mid:uid(),d};
+ let sent=false;
+ const usePeer=!opts.relayOnly;
+ if(usePeer&&(peerOpen(s)||opts.peerHandshake)){
+  try{const c=opts.conn||s.conn;if(c&&c.open){c.send(env);sent=true;}}catch(e){}
+ }
+ if(!sent||opts.all||opts.relayOnly){
+  for(const m of s.mqtt){if(m.publish(env))sent=true;}
+ }
+ return sent;
+}
+function full(s){return {t:'sync',gid:s.gid,events:s.events,offer:s.offer};}
+function sendFull(s,all=false){if(s.gid)send(s,full(s),{all});}
+function hello(s){
+ if(!alive(s)||s.offline)return;
+ if(s.role==='guest'){
+  send(s,{t:'hello',gid:s.gid,events:s.gid?s.events:[]},{all:true,to:s.other||null,peerHandshake:true});
+ }else if(s.other&&s.gid){sendFull(s,true);}
+}
+function transportReady(s){
+ if(!alive(s))return;
+ if(s.role==='host'){
+  if(s.checking)send(s,{t:'probe'},{all:true,to:null,relayOnly:true});
+  else if(s.other)sendFull(s,true);
+ }else hello(s);
+ checkCreated(s);
+ ui();
+}
+function checkCreated(s){
+ if(!alive(s)||s.role!=='host'||s.ready||s.offline)return;
+ const relay=s.mqtt.some(m=>m.ready);
+ const peer=!!(s.peer&&s.peer.open);
+ if(!relay&&!peer)return;
+ if(s.checking)return;
+ s.ready=true;clearTimeout(s.createTimer);
+ note(s,'');save(s);ui();
+}
+
+function startPeer(s){
+ if(!alive(s)||s.offline||!window.Peer)return;
+ try{if(s.peer)s.peer.destroy();}catch(e){}
+ let p;
+ try{
+  const opts=peerOpts();
+  p=s.role==='host'?new Peer(PREFIX+s.code,opts):new Peer(opts);
+ }catch(e){return;}
+ s.peer=p;s.conn=null;s.peerReady=false;
+ const current=()=>alive(s)&&s.peer===p;
+ p.on('open',()=>{
+  if(!current())return;
+  if(s.role==='host'){transportReady(s);}
+  else connectPeer(s);
+ });
+ p.on('connection',c=>{
+  if(!current()||s.role!=='host'){try{c.close();}catch(e){}return;}
+  attach(s,c);
+ });
+ p.on('disconnected',()=>{
+  if(!current())return;
+  setTimeout(()=>{if(current()&&!p.destroyed&&p.disconnected){try{p.reconnect();}catch(e){}}},1500);
+ });
+ p.on('error',e=>{
+  if(!current())return;
+  if(e&&e.type==='unavailable-id'&&s.role==='host'){
+   if(s.creating&&!s.ready){collision(s);return;}
+   if(!s.restored&&!s.other&&s.events.length===0){
+    s.creating=true;collision(s);return;
+   }
+   // A previous host connection may still be registered briefly after a reload.
+   s.peerError=true;
+  }
+  ui();
+ });
+}
+function connectPeer(s){
+ if(!alive(s)||s.role!=='guest'||!s.peer||!s.peer.open||s.peer.disconnected)return;
+ if(s.conn&&s.conn.open)return;
+ if(s.connecting&&Date.now()-s.connecting<7000)return;
+ s.connecting=Date.now();
+ try{
+  const c=s.peer.connect(PREFIX+s.code,{reliable:true,metadata:{room:s.code,id:s.me}});
+  attach(s,c);
+ }catch(e){s.connecting=0;}
+}
+function attach(s,c){
+ c.on('open',()=>{
+  if(!alive(s)){try{c.close();}catch(e){}return;}
+  if(s.role==='guest'){
+   if(s.conn&&s.conn!==c&&s.conn.open){try{c.close();}catch(e){}return;}
+   s.conn=c;s.connecting=0;
+   try{c.send({p:'scroom1',room:s.code,from:s.me,to:s.other||null,role:'guest',mid:uid(),d:{t:'hello',gid:s.gid,events:s.gid?s.events:[]}});}catch(e){}
+  }
+ });
+ c.on('data',env=>{if(alive(s))receive(s,env,'peer',c);});
+ const lost=()=>{
+  if(!alive(s)||s.conn!==c)return;
+  s.conn=null;s.peerReady=false;s.connecting=0;
+  // Keep the game alive through the relay while WebRTC reconnects.
+  if(s.connected){send(s,{t:'ping'},{all:true});}
+  ui();
+ };
+ c.on('close',lost);c.on('error',lost);
+}
+
+function markConnected(s){
+ const was=s.connected;
+ s.connected=true;s.lastSeen=Date.now();s.everConnected=true;
+ if(!s.offline)s.manual=false;
+ if(!was){
+  s.msg='';note(s,'');
+  netToast('Connected: you are '+colorLong(mySide(s)));
+  status('Connected. You are '+colorLong(mySide(s))+'.');
+  save(s);uiRefresh();render();
+ }
+}
+function disconnected(s,text){
+ if(!alive(s))return;
+ const was=s.connected;
+ s.connected=false;s.peerReady=false;
+ if(was){sel=null;status(text||'Opponent disconnected. Waiting to reconnect…');}
+ render();ui();
+}
+
+/* ---- merge and display events ---- */
+function merge(s,list,base=0,gid=s.gid){
+ if(!alive(s))return false;
+ if(!gid||typeof gid!=='string')return false;
+ if(!s.gid){
+  if(s.role!=='guest'||base!==0)return false;
+  s.gid=gid;
+ }
+ if(gid!==s.gid)return false;
+ if(!Array.isArray(list)||!Number.isInteger(base)||base<0||base+list.length>5000)return false;
+ if(base>s.events.length){send(s,{t:'need'},{all:true});return false;}
+ const overlap=Math.min(list.length,s.events.length-base);
+ for(let i=0;i<overlap;i++){
+  if(!same(list[i],s.events[base+i])){
+   note(s,'The two game histories differ. Use a sync code from the original game.');
+   return false;
+  }
+ }
+ const extra=list.slice(overlap);
+ if(extra.length){
+  let next;
+  try{next=extendModel(s.model,extra);}catch(e){note(s,e.message);return false;}
+  s.model=next;s.events.push(...clone(extra));
+  note(s,'');
+  s.pending=null;s.offer=null;s.resignArm=0;
+  save(s);pump(s);
+ }
+ return true;
+}
+
+function resetVisual(st,logs){
+ state=clone(st);history=[];logItems=[];$('log').innerHTML='';
+ if(logs)for(const x of logs)addLog(x.text,x.cls);
+ sel=null;lastWarn=false;
+ for(const el of pieceEls.values())el.remove();pieceEls.clear();prevPos.clear();$('fxLayer').innerHTML='';
+ $('dice').style.display='none';
+ if(window.View3D&&View3D.ready)View3D.clear();
+ $('winOv').classList.remove('on');$('promoOv').classList.remove('on');
+}
+
+async function pump(s){
+ if(s.pumping||!alive(s))return;
+ s.pumping=true;
+ try{
+  while(alive(s)&&s.applied<s.events.length){
+   const e=s.events[s.applied];
+   const animate=!s.restoring&&(s.events.length-s.applied<=2);
+   busy=true;sel=null;
+   $('promoOv').classList.remove('on');
+   const view={st:state,hostSide:s.viewHost,round:s.viewRound};
+   const result=transition(view,clone(e),false);
+   s.applied++;
+   if(e.k==='n'){
+    s.viewHost=view.hostSide;s.viewRound=view.round;
+    resetVisual(view.st,[]);persResetGame();addLog(result.text,'sys');
+    if(!s.restoring)sfx('newgame');
+    status('Rematch! You are '+colorLong(shownSide(s))+'. White (Light) moves first.');
+    orient(true);uiRefresh();render();
+    continue;
+   }
+   state=view.st;
+   addLog(result.text,e.k==='x'?'sys':result.mover);
+   if(!s.restoring){
+    if(e.k==='m')playActionSounds(result.ev,result.mover,result.mover!==shownSide(s));
+   }
+   render();
+   if(animate&&e.k==='m'){
+    try{await playEvents(result.ev,result.mover);}catch(err){console.error(err);$('dice').style.display='none';}
+    if(!alive(s))return;
+   }
+   for(const ev of result.ev)if(ev.type==='collapse')addLog('  ↳ Measured: the '+SIDE[ev.s]+' '+TYPES[ev.t].name+' was really on '+sqName(ev.copies[ev.real][0],ev.copies[ev.real][1])+(ev.cause==='entanglement'?' (entanglement)':ev.cause==='observer'?' (seen by Observer)':''),'sys');
+   if(state.winner){
+    showWin();
+    if(s.restoring)$('winOv').classList.remove('on');
+   }
+  }
+ }catch(err){
+  console.error(err);note(s,'Could not display this game: '+err.message);
+ }finally{
+  if(alive(s)){
+   s.pumping=false;s.restoring=false;busy=false;
+   render();ui();
+   if(s.role==='host'&&s.queued.length){const q=s.queued.splice(0);for(const item of q)hostRequest(s,item);}
+  }
+ }
+}
+
+function canPlay(s=active()){
+ return !!s&&!!s.gid&&(s.role==='host'||s.initialized)&&!s.model.st.winner&&!busy&&!s.pumping&&!s.pending&&s.applied===s.events.length&&(s.connected||s.manual)&&state.turn===shownSide(s);
+}
+function commit(s,e){
+ // Validate and record randomness on a copy before changing the displayed board.
+ let recorded=clone(e);
+ const next=clone(s.model);
+ if(recorded.k==='m')transition(next,recorded,true);
+ else transition(next,recorded,false);
+ const base=s.events.length;
+ note(s,'');
+ s.model=next;s.events.push(recorded);
+ s.pending=null;s.offer=null;s.resignArm=0;
+ save(s);
+ if(!s.offline){
+  s.unacked=true;s.sentAt=Date.now();
+  send(s,{t:'events',gid:s.gid,base,events:[recorded]},{all:s.manual});
+ }
+ pump(s);
+ return true;
+}
+function request(s,q){
+ if(!alive(s))return false;
+ q={...q,gid:s.gid,n:s.events.length,round:s.model.round,rid:uid()};
+ if(s.role==='host')return hostRequest(s,q,'host');
+ if(s.manual&&!s.connected)return hostRequest(s,q,'guest');
+ if(!s.connected){status('Not connected to your opponent.');return false;}
+ if(s.pending)return false;
+ s.pending={q,at:Date.now()};sel=null;
+ if(!send(s,{t:'request',q})){s.pending=null;status('Not connected to your opponent.');render();return false;}
+ render();return true;
+}
+function hostRequest(s,q,sender='guest'){
+ if(!alive(s)||!q||q.gid!==s.gid)return false;
+ const side=sender==='host'?s.model.hostSide:opp(s.model.hostSide);
+ if(sender==='guest'&&q.rid&&s.processed&&s.processed.has(q.rid)){
+  sendFull(s);return true;
+ }
+ const reject=why=>{
+  if(sender==='guest'&&s.role==='host')send(s,{t:'reject',why,...{sync:full(s)}},{all:true});
+  else {s.pending=null;status('Not allowed: '+why+'.');note(s,why);render();}
+  return false;
+ };
+ if(q.n!==s.events.length)return reject('The board has changed. It has been synchronized.');
+ if(q.type==='move'){
+  if(s.role==='host'&&(busy||s.pumping)){
+   if(sender==='guest'){s.queued=[q];return true;}
+   return reject('Please wait for the animation.');
+  }
+  if(s.model.st.winner)return reject('The game is over.');
+  if(s.model.st.turn!==side)return reject('It is not your turn.');
+  const a=cleanAction(q.a);if(!a)return reject('Invalid move.');
+  const err=validate(s.model.st,a);if(err)return reject(err);
+  if(q.rid){(s.processed||(s.processed=new Set())).add(q.rid);}
+  return commit(s,{k:'m',s:side,a});
+ }
+ if(q.type==='resign'){
+  if(s.model.st.winner)return reject('The game is over.');
+  if(q.rid){(s.processed||(s.processed=new Set())).add(q.rid);}
+  return commit(s,{k:'x',s:side});
+ }
+ if(q.type==='rematch'){
+  if(!s.model.st.winner)return reject('The game is not over.');
+  if(s.manual&&!s.connected)return commit(s,{k:'n',s:side,w:q.swap?1:0});
+  if(q.rid){(s.processed||(s.processed=new Set())).add(q.rid);}
+  if(s.offer&&s.offer.by!==sender){
+   return commit(s,{k:'n',s:side,w:s.offer.swap?1:0});
+  }
+  s.offer={by:sender,swap:!!q.swap};
+  send(s,{t:'offer',gid:s.gid,n:s.events.length,offer:s.offer},{all:true});
+  ui();return true;
+ }
+ return reject('Unknown request.');
+}
+
+function receive(s,env,via,c){
+ if(!alive(s)||s.offline||!env||env.p!=='scroom1'||env.room!==s.code||typeof env.from!=='string'||env.from===s.me)return;
+ if(env.to&&env.to!==s.me)return;
+ const d=env.d;if(!d||typeof d!=='object')return;
+ if(typeof env.mid!=='string')return;
+ if(s.seen.has(env.mid)){
+  if(via==='peer'&&c&&c.open&&s.other===env.from){s.conn=c;s.peerReady=true;ui();}
+  return;
+ }
+ s.seen.add(env.mid);
+ if(s.seen.size>1500){const first=s.seen.values().next().value;s.seen.delete(first);}
+
+ if(d.t==='probe'){
+  if(s.role==='host'&&!s.checking)send(s,{t:'occupied'},{to:env.from,all:true,relayOnly:true});
+  return;
+ }
+ if(d.t==='occupied'){
+  if(s.role==='host'&&s.creating)collision(s);
+  return;
+ }
+
+ if(s.role==='host'&&d.t==='hello'){
+  if(env.role!=='guest'||s.checking)return;
+  if(s.other&&s.other!==env.from&&s.connected){
+   const reply={p:'scroom1',room:s.code,from:s.me,to:env.from,role:'host',mid:uid(),d:{t:'full'}};
+   if(via==='peer'&&c&&c.open){try{c.send(reply);setTimeout(()=>{try{c.close();}catch(e){}},400);}catch(e){}}
+   else for(const m of s.mqtt)m.publish(reply);
+   return;
+  }
+  if(d.gid&&d.gid!==s.gid){
+   // A stale guest from an earlier room using the same code.
+   if(s.other===env.from)return;
+   return;
+  }
+  if(s.other!==env.from){s.other=env.from;s.conn=null;s.peerReady=false;}
+  if(via==='peer'&&c){
+   if(s.conn&&s.conn!==c){const old=s.conn;s.conn=c;try{old.close();}catch(e){}}
+   s.conn=c;s.peerReady=true;
+  }
+  if(d.gid===s.gid&&Array.isArray(d.events)&&d.events.length>s.events.length)merge(s,d.events,0,d.gid);
+  markConnected(s);save(s);
+  send(s,{...full(s),t:'welcome'},{all:!peerOpen(s)});
+  ui();return;
+ }
+
+ if(s.role==='guest'&&d.t==='full'){
+  note(s,'This room already has two players.');
+  s.rejected=true;ui();return;
+ }
+ if(s.role==='guest'&&d.t==='welcome'){
+  if(env.role!=='host'||typeof d.gid!=='string')return;
+  if(s.other&&s.other!==env.from&&s.connected)return;
+  if(s.gid&&s.gid!==d.gid){note(s,'This room code now belongs to a different game.');return;}
+  s.other=env.from;s.rejected=false;
+  if(via==='peer'&&c){s.conn=c;s.peerReady=true;}
+  if(!merge(s,d.events,0,d.gid))return;
+  s.initialized=true;
+  s.offer=d.offer||null;
+  markConnected(s);
+  if(s.events.length>d.events.length)sendFull(s,true);
+  send(s,{t:'ack',gid:s.gid,n:s.events.length});
+  save(s);uiRefresh();render();return;
+ }
+
+ if(!s.other||env.from!==s.other)return;
+ if(d.t==='bye'){
+  if(s.role==='host'){
+   // Free the seat when the guest deliberately leaves.
+   s.other=null;s.pending=null;
+   const old=s.conn;s.conn=null;try{old&&old.close();}catch(e){}
+  }
+  disconnected(s,'Your opponent left the room.');save(s);return;
+ }
+ if(d.gid&&s.gid&&d.gid!==s.gid)return;
+
+ if(via==='peer'&&c){s.conn=c;s.peerReady=true;}
+ if(!s.connected){
+  if(s.role==='guest'&&!s.initialized)return;
+  markConnected(s);
+ }
+ s.lastSeen=Date.now();
+
+ if(d.t==='events'){
+  const ok=merge(s,d.events,d.base,d.gid);
+  if(ok)send(s,{t:'ack',gid:s.gid,n:s.events.length});
+  else send(s,{t:'need'},{all:true});
+ }else if(d.t==='sync'){
+  if(merge(s,d.events,0,d.gid)){
+   if(d.events.length===s.events.length)s.offer=d.offer||null;
+   if(s.events.length>d.events.length)sendFull(s,true);
+   send(s,{t:'ack',gid:s.gid,n:s.events.length});
+  }
+ }else if(d.t==='request'){
+  if(s.role==='host')hostRequest(s,d.q,'guest');
+ }else if(d.t==='reject'){
+  if(s.role==='guest'){
+   s.pending=null;
+   if(d.sync)merge(s,d.sync.events,0,d.sync.gid);
+   note(s,d.why||'Move not accepted.');render();
+  }
+ }else if(d.t==='offer'){
+  if(d.n===s.events.length){s.offer=d.offer||null;ui();}
+ }else if(d.t==='ack'){
+  if(d.n>=s.events.length)s.unacked=false;
+  else if(s.role==='host')sendFull(s);
+ }else if(d.t==='need'){
+  sendFull(s,true);
+ }else if(d.t==='ping'){
+  send(s,{t:'pong',gid:s.gid,n:s.events.length});
+  if(Number.isInteger(d.n)&&d.n!==s.events.length)sendFull(s,true);
+ }else if(d.t==='pong'){
+  if(Number.isInteger(d.n)&&d.n!==s.events.length)sendFull(s,true);
+ }
+ ui();
+}
+
+/* ---- session lifecycle ---- */
+function openLobby(){
+ if(ROOM.selected){ui();return true;}
+ if(busy||thinking){
+  $('mode').value=mode==='watch'?'ai':mode;
+  status('Please wait for the current move to finish, then choose Online Room.');
+  return false;
+ }
+ if(NET.on)leaveOnline();
+ if(watch.on)exitWatch(true);
+ if(typeof LEARN!=='undefined'&&LEARN.on)learnExit();
+ ROOM.saved={state:clone(state),mode:mode==='watch'?'ai':mode,history:history.slice(),log:clone(logItems)};
+ ROOM.selected=true;
+ NET.lobbyOpen=false;netUI();
+ mode='room';$('mode').value='room';
+ document.body.classList.add('roommode');
+ $('watchBtn').disabled=true;
+ sel=null;$('winOv').classList.remove('on');$('promoOv').classList.remove('on');
+ status('Create an Online Room or join your opponent with a room code.');
+ setTimeout(()=>{if(window.View3D&&View3D.ready)View3D.resize();},0);
+ if(innerWidth<=760){document.querySelector('aside').classList.remove('collapsed');}
+ render();uiRefresh();ui();return true;
+}
+function stop(s,notify=true){
+ if(!s)return;
+ if(notify&&!s.offline)send(s,{t:'bye'},{all:true});
+ s.alive=false;
+ clearInterval(s.timer);clearTimeout(s.createTimer);clearTimeout(s.checkTimer);
+ const conns=s.mqtt.slice(),p=s.peer,c=s.conn;
+ // Give the goodbye message a moment to leave before closing sockets.
+ setTimeout(()=>{for(const m of conns)m.close();try{c&&c.close();}catch(e){}try{p&&p.destroy();}catch(e){}},notify?150:0);
+}
+function begin(role,code,opts={}){
+ if(!openLobby())return null;
+ if(ROOM.s)stop(ROOM.s);
+ const sv=opts.saved;
+ const s={
+  alive:true,role,code,gid:sv?sv.gid:(role==='host'?uid():null),
+  me:sv&&sv.me?sv.me:uid(),other:sv?sv.other:null,
+  events:[],applied:0,model:initialModel(),viewHost:'L',viewRound:0,
+  offline:!!opts.offline,manual:!!opts.offline,connected:false,initialized:role==='host',
+  pending:null,peer:null,conn:null,peerReady:false,mqtt:[],seen:new Set(),
+  offer:null,queued:[],pumping:false,restoring:false,lastSeen:0,pingAt:0,
+  ready:false,creating:!!opts.creating,checking:!!opts.creating,attempt:opts.attempt||0,
+  started:Date.now(),unacked:false,resignArm:0,restored:!!sv
+ };
+ ROOM.s=s;mode='room';$('mode').value='room';
+ busy=false;resetVisual(newState(),[]);persResetGame();
+ $('orSwap').checked=false;$('orSyncText').value='';$('orInvite').hidden=true;
+ note(s,'');syncNote('');
+ if(sv&&Array.isArray(sv.events)){
+  try{
+   s.model=extendModel(initialModel(),sv.events);s.events=clone(sv.events);
+   s.initialized=!!s.gid;s.restoring=s.events.length>0;
+   s.manual=!!sv.manual;
+  }catch(e){s.events=[];s.model=initialModel();}
+ }
+ if(s.offline){s.ready=true;$('orFallback').open=true;}
+ setURL(code);save(s);
+ orient(true);render();uiRefresh();ui();
+ if(s.events.length)pump(s);
+ if(!s.offline){
+  startNetwork(s);
+  s.timer=setInterval(()=>tick(s),1000);
+ }
+ return s;
+}
+function startNetwork(s){
+ for(const url of BROKERS)s.mqtt.push(mqttConnect(s,url));
+ startPeer(s);
+ if(s.creating){
+  s.checkTimer=setTimeout(()=>{
+   if(!alive(s))return;
+   s.checking=false;checkCreated(s);
+  },900);
+  s.createTimer=setTimeout(()=>{
+   if(!alive(s)||s.ready)return;
+   s.checking=false;s.ready=true;s.creating=false;
+   note(s,'Live connection is taking longer than expected. You can use Copy/Paste Sync below.');
+   $('orFallback').open=true;ui();
+  },8000);
+ }
+}
+function collision(s){
+ if(!alive(s)||!s.creating)return;
+ const attempt=s.attempt+1;
+ stop(s,false);ROOM.s=null;
+ if(attempt>=6){note(null,'Could not create a unique room. Please try again.');ui();return;}
+ begin('host',alternateCode(),{creating:true,attempt});
+}
+function create(){
+ if(busy||thinking){note(null,'Please wait for the current move to finish.');return;}
+ begin('host',makeCode(),{creating:true});
+}
+function join(value){
+ const code=normalize(value);
+ if(!code){note(null,'Enter a room code such as NEB-482, or paste the invite link.');return;}
+ begin('guest',code);
+}
+function leave(restore=true){
+ const s=ROOM.s;
+ if(s)stop(s);
+ ROOM.s=null;clearSave();setURL(null);
+ const was=ROOM.selected;ROOM.selected=false;
+ document.body.classList.remove('roommode');
+ $('watchBtn').disabled=false;
+ busy=false;
+ const saved=ROOM.saved;ROOM.saved=null;
+ if(was){
+  mode=saved&&['ai','two'].includes(saved.mode)?saved.mode:'ai';
+  $('mode').value=mode;
+  if(restore&&saved){
+   resetVisual(saved.state,saved.log);history=saved.history;
+   status('Left the online room. Your previous game is restored.');
+  }else resetVisual(newState(),[]);
+  persResetGame();
+ }
+ orient(true);render();uiRefresh();ui();
+ setTimeout(()=>{if(window.View3D&&View3D.ready)View3D.resize();},0);
+ if(restore&&was)maybeAI();
+}
+
+function tick(s){
+ if(!alive(s))return;
+ const now=Date.now();
+ if(s.ready&&s.creating&&now-s.started>1000)s.creating=false;
+ if(s.connected&&now-s.lastSeen>20000)disconnected(s,'Connection lost. Reconnecting…');
+ if(now-s.pingAt>=4000){
+  s.pingAt=now;
+  for(const m of s.mqtt)m.ping();
+  if(s.connected)send(s,{t:'ping',gid:s.gid,n:s.events.length});
+  else if(s.role==='guest'&&!s.rejected)hello(s);
+  else if(s.role==='host'&&s.other)sendFull(s,true);
+ }
+ if(s.role==='guest'&&!s.connected&&!s.rejected&&now-s.started<12000&&now-(s.fastHello||0)>1500){
+  s.fastHello=now;hello(s);
+ }
+ if(s.role==='guest'&&!peerOpen(s)&&!s.rejected&&now-(s.peerTry||0)>8000){
+  s.peerTry=now;
+  if(!s.peer||s.peer.destroyed)startPeer(s);else connectPeer(s);
+ }
+ if(s.role==='host'&&s.peerError&&now-(s.peerTry||0)>5000){
+  s.peerTry=now;s.peerError=false;startPeer(s);
+ }
+ if(s.pending&&now-s.pending.at>1800){
+  s.pending.at=now;
+  send(s,{t:'request',q:s.pending.q},{all:true});
+ }
+ if(s.unacked&&now-s.sentAt>1800){
+  s.sentAt=now;sendFull(s,true);
+ }
+ if(!s.connected&&!s.manual&&now-s.started>10000&&!s.warned){
+  s.warned=true;
+  if(s.role==='guest')note(s,'Still looking for the host. Check the room code, or use Copy/Paste Sync below.');
+  $('orFallback').open=true;
+ }
+ if(s.resignArm&&now-s.resignArm>4000){s.resignArm=0;ui();}
+ ui();
+}
+function reconnect(s){
+ if(!s||s.offline)return;
+ s.rejected=false;note(s,'Reconnecting…');
+ for(const m of s.mqtt)if(!m.ready)m.restart();
+ if(!s.peer||s.peer.destroyed)startPeer(s);
+ else{
+  if(s.peer.disconnected){try{s.peer.reconnect();}catch(e){}}
+  if(s.role==='guest'){s.connecting=0;connectPeer(s);}
+ }
+ hello(s);
+}
+
+// Keep the existing board orientation, as in the original online mode.
+function orient(){}
+
+/* ---- UI ---- */
+function ui(){
+ if(!ROOM)return;
+ const s=active(),panel=$('orPanel');if(!panel)return;
+ panel.hidden=!ROOM.selected;
+ $('orLobby').hidden=!!s;$('orLive').hidden=!s;
+ const top=$('orTopStatus');top.hidden=!ROOM.selected;
+ let text='Create a room or join a friend',ok=false;
+ if(s){
+  const side=shownSide(s),turn=state.turn;
+  let detail;
+  if(state.winner)detail=SIDE[state.winner]+' wins!';
+  else if(busy||s.pumping)detail='Syncing move…';
+  else if(s.pending)detail='Sending your move…';
+  else if(turn===side)detail='Your Turn ('+color(side)+')';
+  else detail='Waiting for '+color(turn)+'...';
+  if(s.connected){text='Connected · '+detail;ok=true;}
+  else if(s.manual)text='Copy/Paste · '+detail;
+  else if(s.role==='host')text=s.everConnected?'Disconnected · Waiting for opponent…':s.ready?'Waiting for opponent · Share your room code':'Creating room…';
+  else text=s.everConnected?'Disconnected · Reconnecting…':'Connecting to '+s.code+'…';
+
+  $('orCode').textContent=s.code;
+  $('orCopyInvite').hidden=s.offline;
+  $('orYou').textContent='You are '+colorLong(mySide(s))+(s.connected?(peerOpen(s)?' · Direct connection':' · Relay connection'):'')+(s.offline?' · Offline copy/paste game':'');
+  $('orResign').disabled=!s.gid||!s.initialized||!!s.model.st.winner||busy||!!s.pending||!(s.connected||s.manual);
+  $('orResign').textContent=s.resignArm?'Confirm resign':'Resign';
+  const ended=!!s.model.st.winner&&!busy;
+  $('orRematch').hidden=!ended;$('orSwapLabel').hidden=!ended;
+  const mine=s.offer&&s.offer.by===s.role;
+  $('orRematch').textContent=s.offer&&!mine?'Accept Rematch':mine?'Rematch Offered…':'Rematch';
+  $('orRematch').disabled=!!mine||!!s.pending||!(s.connected||s.manual);
+  $('orSwap').disabled=!!s.offer;
+  if(s.offer&&!mine)$('orSwap').checked=!!s.offer.swap;
+  $('orRematchNote').textContent=s.offer?(mine?'Waiting for your opponent to accept.':'Your opponent wants a rematch'+(s.offer.swap?' with sides swapped.':'.')):'';
+  $('orReconnect').hidden=s.offline||s.connected;
+  $('orUseManual').hidden=s.offline||s.connected||s.manual;
+ }
+ $('orStatus').textContent=text;$('orStatus').className=ok?'ok':'';
+ top.textContent=text;top.className=ok?'ok':'';
+ $('orCopySync').disabled=!!s&&(!s.gid||!s.initialized);
+}
+function enableManual(s){
+ if(!s)return;
+ if(!s.gid){
+  // A guest who has not reached the host can still paste the host's sync code.
+  $('orFallback').open=true;syncNote('Paste the host’s sync code to begin playing by copy/paste.');return;
+ }
+ s.manual=true;s.pending=null;
+ $('orFallback').open=true;
+ note(s,'Copy/Paste Mode is on. Send a sync code to your opponent after each move.');
+ save(s);render();
+}
+function rematch(){
+ const s=active();if(!s)return;
+ $('winOv').classList.remove('on');
+ request(s,{type:'rematch',swap:$('orSwap').checked});
+}
+
+/* ---- integrate with existing game without changing its other modes ---- */
+const baseHuman=humanTurn;
+humanTurn=function(){if(ROOM.selected)return canPlay();return baseHuman();};
+
+const baseRender=render;
+render=function(){
+ const r=baseRender();
+ if(ROOM.selected){
+  $('undoBtn').disabled=true;
+  const s=active();
+  if(!humanTurn()){
+   $('actHint').textContent=!s?'Create or join an Online Room':state.winner?'Game over — choose Rematch or Leave Room.':busy?'Syncing move…':state.turn!==shownSide(s)?'Waiting for your opponent…':s.pending?'Sending your move…':'Waiting for connection…';
+  }
+  orient(false);ui();
+ }
+ return r;
+};
+const baseClick=clickSquare;
+clickSquare=function(r,c){
+ if(ROOM.selected&&!canPlay()){
+  const s=active();
+  if(s&&!state.winner)status(!s.connected&&!s.manual?'Not connected to your opponent.':state.turn!==shownSide(s)?"It's your opponent's turn.":'Please wait…');
+  return;
+ }
+ return baseClick(r,c);
+};
+const baseAct=act;
+act=async function(a,fromAI,fromNet){
+ if(!ROOM.selected)return baseAct(a,fromAI,fromNet);
+ const s=active();
+ if(!canPlay(s))return false;
+ const clean=cleanAction(a),err=clean?validate(state,clean):'invalid action';
+ if(err){status('Not allowed: '+err+'.');return false;}
+ try{persRecordHuman(clean);}catch(e){console.error(e);}
+ return request(s,{type:'move',a:clean});
+};
+const basePromo=askPromo;
+askPromo=function(side){
+ if(!ROOM.selected)return basePromo(side);
+ const s=active(),n=s?s.events.length:0;
+ return basePromo(side).then(t=>{
+  // The caller immediately submits the promotion. Guard against a changed game.
+  if(!alive(s)||s.events.length!==n){ROOM.blockPromo=true;setTimeout(()=>ROOM.blockPromo=false,0);}
+  return t;
+ });
+};
+const roomAct=act;
+act=async function(a,fromAI,fromNet){
+ if(ROOM.selected&&ROOM.blockPromo){ROOM.blockPromo=false;return false;}
+ return roomAct(a,fromAI,fromNet);
+};
+
+const baseSfx=sfx;
+let suppressWinSound=false;
+sfx=function(name,opts){
+ if(suppressWinSound&&(name==='win'||name==='lose'))return;
+ return baseSfx(name,opts);
+};
+const baseWin=showWin;
+showWin=function(){
+ const s=active();
+ let r;
+ suppressWinSound=!!s;
+ try{r=baseWin();}finally{suppressWinSound=false;}
+ if(s){
+  const w=state.winner;
+  if(state.reason==='resign'){
+   $('winText').textContent=SIDE[opp(w)]+' resigned.';
+   if(logItems.length&&logItems[logItems.length-1].cls==='sys'){
+    logItems[logItems.length-1].text=SIDE[w]+' wins (resignation)';rebuildLog();
+   }
+  }
+  if(!s.restoring)sfx(w===shownSide(s)?'win':'lose');
+  ui();
+ }
+ return r;
+};
+
+const winSync=document.createElement('button');
+winSync.className='btn';winSync.id='orWinSync';winSync.textContent='Copy/Paste Sync';
+winSync.style.display='none';winSync.style.marginTop='8px';
+$('winClose').parentElement.appendChild(winSync);
+winSync.onclick=()=>{
+ $('winOv').classList.remove('on');
+ $('orFallback').open=true;
+ document.querySelector('aside').classList.remove('collapsed');
+ $('orFallback').scrollIntoView({block:'nearest'});
+};
+const roomWin=showWin;
+showWin=function(){
+ const r=roomWin();
+ winSync.style.display=active()?'inline-block':'none';
+ return r;
+};
+
+const baseNew=newGame;
+newGame=function(){
+ if(ROOM.selected){
+  const s=active();
+  if(s&&s.model.st.winner)rematch();
+  else status(s?'Use Resign or Leave Room to end this online game.':'Create or join an Online Room first.');
+  return;
+ }
+ return baseNew();
+};
+$('newBtn').onclick=newGame;$('winNew').onclick=newGame;
+
+const baseUndo=undo;
+undo=function(){if(ROOM.selected)return;return baseUndo();};
+$('undoBtn').onclick=undo;
+
+const baseWatch=startWatch;
+startWatch=function(){if(ROOM.selected){status('Leave the Online Room before starting Watch mode.');return;}return baseWatch();};
+const baseLearn=learnStart;
+learnStart=function(){if(ROOM.selected){status('Leave the Online Room before starting the lesson.');return;}return baseLearn();};
+if(window.SC_learn)SC_learn.start=learnStart;
+
+const baseCtx=uiCtx;
+uiCtx=function(){return ROOM.selected&&active()?'room':baseCtx();};
+const baseSeat=persSeatProfile;
+persSeatProfile=function(side){
+ if(ROOM.selected){const s=active();return s&&side===shownSide(s)?profileById(SEATS[side]):null;}
+ return baseSeat(side);
+};
+const baseRecord=persRecordHuman;
+persRecordHuman=function(a){if(ROOM.selected&&!canPlay())return;return baseRecord(a);};
+const baseSeatRefresh=seatRefresh;
+seatRefresh=function(){
+ if(!ROOM.selected)return baseSeatRefresh();
+ const s=active(),side=s?shownSide(s):'L';
+ $('sbWho').textContent="Who's playing?";
+ $('sbLlbl').textContent='You ('+SIDE[side]+')';
+ setSel($('seatL'),'profile',SEATS[side]?'p:'+SEATS[side]:'');
+ $('sbVwrap').hidden=true;$('sbMsg').textContent='';$('sbNew').hidden=true;
+};
+const baseAssign=assignSeat;
+assignSeat=function(which,id){
+ if(ROOM.selected){const s=active();if(s)SEATS[shownSide(s)]=id;return;}
+ return baseAssign(which,id);
+};
+const baseSeatChange=seatChange;
+seatChange=function(which){
+ if(!ROOM.selected)return baseSeatChange(which);
+ const s=active();if(!s)return;
+ const v=$('seatL').value;
+ if(v==='__new'){
+  UI.sel=null;UI.newTarget=which;seatRefresh();$('sbNew').hidden=false;$('sbNewName').value='';$('sbNewName').focus();return;
+ }
+ UI.newTarget=null;SEATS[shownSide(s)]=v.startsWith('p:')?v.slice(2):null;
+ seatsSave();uiRefresh();
+};
+$('seatL').onchange=()=>seatChange('L');
+$('seatV').onchange=()=>seatChange('V');
+
+const baseMode=$('mode').onchange;
+$('mode').onchange=function(e){
+ const target=e.target.value;
+ if(target==='room'){
+  if(!openLobby())$('mode').value=mode;
+  return;
+ }
+ if(ROOM.selected){
+  if(busy){
+   // Allow leaving even during an animation; stop the room first.
+  }
+  leave(false);
+  mode=target;$('mode').value=target;
+  newGame();return;
+ }
+ return baseMode.call(this,e);
+};
+const baseOnline=$('onlineBtn').onclick;
+$('onlineBtn').onclick=function(e){
+ if(ROOM.selected)leave(true);
+ return baseOnline.call(this,e);
+};
+const baseWinRematch=$('winRematch').onclick;
+$('winRematch').onclick=function(e){if(ROOM.selected){rematch();return;}return baseWinRematch.call(this,e);};
+
+$('orCreate').onclick=create;
+$('orJoin').onclick=()=>join($('orJoinCode').value);
+$('orJoinCode').onkeydown=e=>{if(e.key==='Enter')join($('orJoinCode').value);};
+$('orCancel').onclick=()=>leave(true);
+$('orLeave').onclick=()=>leave(true);
+$('orOffline').onclick=()=>begin('host',makeCode(),{offline:true});
+$('orReconnect').onclick=()=>reconnect(active());
+$('orUseManual').onclick=()=>enableManual(active());
+$('orRematch').onclick=rematch;
+$('orResign').onclick=()=>{
+ const s=active();if(!s||s.model.st.winner)return;
+ if(!s.resignArm){s.resignArm=Date.now();ui();return;}
+ s.resignArm=0;request(s,{type:'resign'});ui();
+};
+$('orCopyInvite').onclick=async()=>{
+ const s=active();if(!s)return;
+ const link=invite(s),ok=await copyText(link,$('orInvite'));
+ $('orCopyInvite').textContent=ok?'Copied!':'Copy Invite Link';
+ if(!ok){$('orInvite').hidden=false;$('orInvite').value=link;$('orInvite').select();note(s,'Copy the invite link shown below.');}
+ netToast(ok?'Invite link copied':'Copy the invite link');
+ setTimeout(()=>$('orCopyInvite').textContent='Copy Invite Link',1800);
+};
+$('orCopySync').onclick=async()=>{
+ let s=active();
+ if(!s){s=begin('host',makeCode(),{offline:true});if(!s)return;}
+ if(!s.gid||!s.initialized){syncNote('Wait for the host, or paste the host’s sync code first.');return;}
+ try{
+  const code=await encode(s);if(!alive(s))return;
+  $('orFallback').open=true;$('orSyncText').value=code;
+  const ok=await copyText(code,$('orSyncText'));
+  syncNote(ok?'Sync code copied. Send it to your opponent.':'Select and copy the sync code below.');
+ }catch(e){syncNote('Could not create a sync code: '+e.message);}
+};
+async function importCode(t){
+ try{
+  const d=await decode(t);
+  let s=active();
+  if(!s){
+   if(busy||thinking)throw new Error('Please wait for the current move to finish.');
+   s=begin('guest',d.room,{offline:true});
+   if(!s)return false;
+  }
+  if(s.code!==d.room||(s.gid&&s.gid!==d.gid))throw new Error('This sync code belongs to a different room or game.');
+  if(s.gid){
+   if(prefix(d.events,s.events)){
+    syncNote(d.events.length===s.events.length?'Already in sync.':'This sync code is older than your current game. Your board was not changed.');
+    return false;
+   }
+   if(!prefix(s.events,d.events))throw new Error('This sync code conflicts with your current game. Your board was not changed.');
+  }
+  if(!s.connected)s.manual=true;
+  if(!merge(s,d.events,0,d.gid))throw new Error('Could not apply this sync code.');
+  s.initialized=true;s.pending=null;
+  if(s.connected&&!s.offline)sendFull(s,true);
+  save(s);$('orSyncText').value='';
+  syncNote('Sync code applied. The board is up to date.');
+  uiRefresh();render();return true;
+ }catch(e){$('orFallback').open=true;syncNote(e.message||'Could not apply this sync code.');return false;}
+}
+$('orApplySync').onclick=()=>importCode($('orSyncText').value);
+$('orPasteSync').onclick=async()=>{
+ const current=$('orSyncText').value.trim();
+ let clip='';
+ try{clip=await navigator.clipboard.readText();}catch(e){}
+ if(clip&&/^SC[01]\./.test(clip.trim())){
+  $('orSyncText').value=clip.trim();await importCode(clip);
+ }else if(current){await importCode(current);}
+ else{syncNote('Paste your opponent’s code into the text box, then press Apply Pasted Code.');$('orSyncText').focus();}
+};
+
+addEventListener('pagehide',()=>{const s=active();if(s)save(s);});
+addEventListener('online',()=>{const s=active();if(s&&!s.offline)reconnect(s);});
+document.addEventListener('visibilitychange',()=>{const s=active();if(!document.hidden&&s&&!s.offline)hello(s);});
+
+window.SC_room={
+ info:()=>{const s=active();return s?{role:s.role,code:s.code,gid:s.gid,side:shownSide(s),connected:s.connected,manual:s.manual,offline:s.offline,transport:s.connected?(peerOpen(s)?'webrtc':'relay'):null,events:s.events.length,applied:s.applied,pending:!!s.pending,ready:s.ready,round:s.viewRound,canPlay:canPlay(s)}:{selected:ROOM.selected};},
+ encode:async()=>{const s=active();return s?encode(s):null;},
+ importCode,
+ log:()=>clone(logItems)
+};
+if(window.SC){SC.newGame=newGame;}
+
+setTimeout(()=>{
+ let code=null,saved=null;
+ try{code=new URL(location.href).searchParams.get('room');saved=JSON.parse(sessionStorage.getItem(STORE)||'null');}catch(e){}
+ if(!code)return;
+ code=normalize(code);
+ if(!openLobby())return;
+ if(!code){note(null,'The invite link has an invalid room code.');return;}
+ if(saved&&saved.code===code&&['host','guest'].includes(saved.role)){
+  begin(saved.role,code,{saved,offline:!!saved.offline});
+ }else join(code);
+},350);
+})();
 </script>
 <script src="./js/peerjs.min.js"></script>
 <script src="./js/audio.js"></script>
