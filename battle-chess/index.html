@@ -84,6 +84,43 @@ body.battling #skip{display:inline-block}
 #colorPanel .cwarn{margin:8px 0;padding:6px 10px;border-radius:8px;border:1px solid var(--gold);color:var(--gold);background:rgba(40,28,0,.6)}
 #colorPanel .crow{display:flex;gap:10px;justify-content:flex-end;margin-top:10px}
 @media (max-width:600px){#colorPanel{bottom:86px;padding:12px}#colorPanel .sw{width:38px;height:38px}}
+
+/* Online Room + profile */
+#orPanel{position:fixed;right:10px;top:56px;z-index:30;width:min(330px,calc(100vw - 20px));max-height:calc(100vh - 190px);overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid rgba(0,229,255,.38);border-radius:14px;background:linear-gradient(145deg,rgba(0,229,255,.10),rgba(12,14,40,.9) 55%,rgba(255,200,61,.08));backdrop-filter:blur(12px);box-shadow:0 8px 28px rgba(0,0,0,.35);font-size:13px}
+#orPanel[hidden],#orPanel [hidden],#profDlg[hidden]{display:none!important}
+#orPanel h3{margin:0;color:var(--gold);font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+#orPanel p{margin:0;color:var(--dim);line-height:1.4;font-size:12px}
+#orPanel .orHead{display:flex;justify-content:space-between;align-items:center}
+#orPanel .orMin{padding:2px 10px}
+#orPanel .orRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#orPanel .orStack{display:flex;flex-direction:column;gap:8px}
+#orPanel .btn{padding:6px 10px;font-size:12px}
+#orPanel input,#orPanel textarea{font:inherit;font-size:12px;background:rgba(5,8,24,.88);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 8px;min-width:0;user-select:text;-webkit-user-select:text}
+#orPanel input{flex:1;width:90px}
+#orJoinCode{text-transform:uppercase;letter-spacing:.06em}
+#orPanel textarea{width:100%;min-height:54px;resize:vertical;overflow-wrap:anywhere;font-family:ui-monospace,monospace;font-size:11px}
+#orCode{font-size:21px;font-weight:800;letter-spacing:.12em;color:var(--gold);text-shadow:0 0 12px rgba(255,200,61,.35);margin-right:auto;white-space:nowrap}
+#orStatus{display:inline-flex;align-self:flex-start;align-items:center;border-radius:12px;padding:5px 11px;border:1px solid rgba(255,200,61,.45);background:rgba(255,200,61,.09);color:#ffe7a8;font-size:12px;font-weight:700;line-height:1.3}
+#orStatus.ok{border-color:rgba(0,229,255,.55);background:rgba(0,229,255,.10);color:#aefaff}
+#orMsg{color:#ffcf8a!important}#orMsg:empty,#orSyncMsg:empty{display:none}
+#orFallback{border-top:1px solid rgba(0,229,255,.2);padding-top:8px}
+#orFallback summary{font-size:12px;cursor:pointer}
+#orFallback .orStack{margin-top:8px}
+#orYou{color:var(--text);font-size:12px}
+#orSwapLabel{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:12px;cursor:pointer}
+#orSwapLabel input{flex:none;width:auto;accent-color:var(--cyan)}
+body.roommode #bUndo{opacity:.4}
+body.battling #orPanel{opacity:0;pointer-events:none}
+#bProfile .pfGlyph{color:var(--gold);margin-right:5px}
+#pfName{width:100%;font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:rgba(5,8,24,.88);color:var(--text);user-select:text;-webkit-user-select:text}
+.pfChars button span{color:var(--gold);margin-right:4px}
+.pfTable{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.pfTable th,.pfTable td{padding:4px 3px;text-align:center;border-bottom:1px solid rgba(0,229,255,.15)}
+.pfTable td:first-child,.pfTable th:first-child{text-align:left;color:var(--dim)}
+.pfTable th{color:var(--gold);font-weight:600}
+.pfNote{font-size:11px!important}
+#pfMsg{min-height:1em;color:var(--gold)!important;font-size:12px}
+@media (max-width:600px){#orPanel{top:auto;bottom:150px;max-height:50vh}}
 </style>
 </head>
 <body>
@@ -1625,6 +1662,958 @@ window.NebulaBattle = { colors: () => ({ G: JSON.parse(JSON.stringify(G.colors))
   skip: skipBattle,
   pieces: () => ({ set: G.pieces, cosmicLoaded: !!COSMIC, sample: piecesG.children[0] && piecesG.children[0].userData.cosmic })
 };
+/* ===================== Battle Chess: Online Room (2 Devices) + Remember Character & Player Stats ===================== */
+const ROOM = { selected: false, s: null, saved: null, blockPromo: false };
+(() => {
+const PREFIX_CODE = 'BAT';
+const STORE = 'bcOnlineRoomV1';
+const PROTO = 'bcroom1';
+const enc = new TextEncoder(), dec = new TextDecoder();
+const clone = x => JSON.parse(JSON.stringify(x));
+const uid = () => { const a = new Uint8Array(12); crypto.getRandomValues(a); return Array.from(a, x => x.toString(16).padStart(2, '0')).join(''); };
+const opp = c => c ^ 1;
+const colorName = c => c ? 'Eclipse (Black)' : 'Starlight (White)';
+const shortColor = c => c ? 'Black' : 'White';
+const active = () => ROOM.s && ROOM.s.alive ? ROOM.s : null;
+const alive = s => !!s && s.alive && ROOM.s === s;
+const mySide = s => s.role === 'host' ? s.model.hostSide : opp(s.model.hostSide);
+const shownSide = s => s.role === 'host' ? s.viewHost : opp(s.viewHost);
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/* ---------------- profile & stats (localStorage) ---------------- */
+const PROF_KEY = 'nebulaBattleChess.profile.v1';
+const CHARS = [
+  { id: 'knight', name: 'Knight', glyph: '\u265E\uFE0E' }, { id: 'mage', name: 'Mage', glyph: '\u265D\uFE0E' },
+  { id: 'golem', name: 'Golem', glyph: '\u265C\uFE0E' }, { id: 'sorceress', name: 'Sorceress', glyph: '\u265B\uFE0E' },
+  { id: 'king', name: 'King', glyph: '\u265A\uFE0E' }, { id: 'sentinel', name: 'Sentinel', glyph: '\u265F\uFE0E' }
+];
+const CATS = ['ai', 'local', 'online'];
+function newRec() { return { games: 0, wins: 0, losses: 0, draws: 0, streak: 0, best: 0, captures: 0 }; }
+function newProfile() { const o = { v: 1, name: 'Player', character: 'knight', faction: 'starlight', stats: { all: newRec() } }; for (const c of CATS) o.stats[c] = newRec(); return o; }
+function cleanRec(r) { const o = newRec(); if (r && typeof r === 'object') for (const k of Object.keys(o)) { const v = Math.floor(+r[k]); o[k] = Number.isFinite(v) && v > 0 ? v : 0; } if (o.streak > o.best) o.best = o.streak; return o; }
+function cleanName(n) { return String(n || '').replace(/[<>]/g, '').trim().slice(0, 18); }
+let PROF = newProfile();
+function profLoad() {
+  try {
+    const d = JSON.parse(localStorage.getItem(PROF_KEY) || 'null'); if (!d || typeof d !== 'object') return;
+    PROF.name = cleanName(d.name) || 'Player';
+    if (CHARS.some(c => c.id === d.character)) PROF.character = d.character;
+    if (d.faction === 'eclipse' || d.faction === 'starlight') PROF.faction = d.faction;
+    if (d.stats) { PROF.stats.all = cleanRec(d.stats.all); for (const c of CATS) PROF.stats[c] = cleanRec(d.stats[c]); }
+  } catch (e) {}
+}
+function profSave() { try { localStorage.setItem(PROF_KEY, JSON.stringify(PROF)); } catch (e) {} }
+profLoad();
+const charOf = id => CHARS.find(c => c.id === id) || CHARS[0];
+
+let TRK = { cat: null, side: 0, counted: false, last: null };
+function trackNewGame() {
+  if (ROOM.selected) { const s = active(); TRK = { cat: 'online', side: s ? shownSide(s) : 0, counted: false, last: null }; return; }
+  if (G.mode === 'cpu') TRK = { cat: 'ai', side: G.human, counted: false, last: null };
+  else TRK = { cat: 'local', side: PROF.faction === 'eclipse' ? 1 : 0, counted: false, last: null };
+}
+function statsCapture(mover) {
+  if (!TRK.cat || mover !== TRK.side) return;
+  PROF.stats.all.captures++; PROF.stats[TRK.cat].captures++; profSave(); paintProfile();
+}
+function applyResult(rec, res, dir) {
+  if (dir > 0) {
+    rec.games++;
+    if (res === 'w') { rec.wins++; rec.streak++; if (rec.streak > rec.best) rec.best = rec.streak; }
+    else { if (res === 'l') rec.losses++; else rec.draws++; rec.streak = 0; }
+  } else {
+    rec.games = Math.max(0, rec.games - 1);
+    if (res === 'w') rec.wins = Math.max(0, rec.wins - 1); else if (res === 'l') rec.losses = Math.max(0, rec.losses - 1); else rec.draws = Math.max(0, rec.draws - 1);
+  }
+}
+function statsGameOver(result) {
+  if (TRK.counted || !TRK.cat) return;
+  let res;
+  if (result === '1/2-1/2' || !result) res = 'd';
+  else res = (result === '1-0') === (TRK.side === 0) ? 'w' : 'l';
+  const prev = { all: clone(PROF.stats.all), cat: clone(PROF.stats[TRK.cat]) };
+  applyResult(PROF.stats.all, res, 1); applyResult(PROF.stats[TRK.cat], res, 1);
+  TRK.counted = true; TRK.last = { res, prev, cat: TRK.cat };
+  profSave(); paintProfile();
+}
+function statsUndoEnd() {
+  if (!TRK.counted || !TRK.last) return;
+  PROF.stats.all = TRK.last.prev.all; PROF.stats[TRK.last.cat] = TRK.last.prev.cat;
+  TRK.counted = false; TRK.last = null; profSave(); paintProfile();
+}
+
+/* ---------------- profile UI ---------------- */
+function buildProfileUI() {
+  const row = document.querySelector('.hud.bottom .row');
+  const b = document.createElement('button'); b.className = 'btn'; b.id = 'bProfile'; b.type = 'button';
+  row.appendChild(b);
+  const ov = document.createElement('div'); ov.className = 'overlay'; ov.id = 'profDlg'; ov.hidden = true;
+  ov.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="Character and player stats">' +
+    '<h3>Character &amp; Player Stats</h3>' +
+    '<div class="field"><span class="t">Player name</span><input id="pfName" maxlength="18" autocomplete="off" spellcheck="false"></div>' +
+    '<div class="field"><span class="t">Character</span><div class="seg pfChars" id="pfChars"></div></div>' +
+    '<div class="field"><span class="t">Faction in 2-player local games</span><div class="seg" id="pfFaction"><button data-v="starlight">Starlight (White)</button><button data-v="eclipse">Eclipse (Black)</button></div></div>' +
+    '<div id="pfStats"></div>' +
+    '<p class="pfNote">Saved on this device. In 1-player and Online Room games your stats follow the side you command.</p>' +
+    '<div class="row" style="margin-top:12px"><button class="btn" id="pfReset">Reset Stats</button><button class="btn gold" id="pfClose">Close</button></div>' +
+    '<p id="pfMsg" role="status"></p></div>';
+  document.body.appendChild(ov);
+  const box = ov.querySelector('#pfChars');
+  for (const c of CHARS) { const x = document.createElement('button'); x.dataset.v = c.id; x.innerHTML = '<span>' + c.glyph + '</span>' + c.name; box.appendChild(x); }
+  box.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; PROF.character = t.dataset.v; profSave(); paintProfile(); });
+  ov.querySelector('#pfFaction').addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; PROF.faction = t.dataset.v; profSave(); if (!ROOM.selected && G.mode === 'two' && !TRK.counted) TRK.side = PROF.faction === 'eclipse' ? 1 : 0; paintProfile(); });
+  const nm = ov.querySelector('#pfName');
+  nm.addEventListener('input', () => { PROF.name = cleanName(nm.value) || 'Player'; profSave(); paintProfile(true); });
+  let arm = 0;
+  ov.querySelector('#pfReset').onclick = () => {
+    const rb = ov.querySelector('#pfReset');
+    if (!arm || Date.now() - arm > 5000) { arm = Date.now(); rb.textContent = 'Confirm Reset Stats'; ov.querySelector('#pfMsg').textContent = 'Press again to erase all saved stats. Your name and character stay.'; return; }
+    arm = 0; rb.textContent = 'Reset Stats';
+    const keep = { name: PROF.name, character: PROF.character, faction: PROF.faction };
+    PROF = Object.assign(newProfile(), keep); TRK.counted = true; TRK.last = null; profSave(); paintProfile();
+    ov.querySelector('#pfMsg').textContent = 'Stats reset.';
+  };
+  ov.querySelector('#pfClose').onclick = () => { ov.hidden = true; };
+  ov.addEventListener('click', e => { if (e.target === ov) ov.hidden = true; });
+  b.onclick = () => { ov.hidden = false; ov.querySelector('#pfMsg').textContent = ''; ov.querySelector('#pfReset').textContent = 'Reset Stats'; arm = 0; paintProfile(); };
+  paintProfile();
+}
+function paintProfile(typing) {
+  const b = $('bProfile'); if (!b) return;
+  const ch = charOf(PROF.character), a = PROF.stats.all;
+  b.innerHTML = '<span class="pfGlyph">' + ch.glyph + '</span>' + esc(PROF.name) + ' · ' + a.wins + 'W';
+  b.title = 'Character & Player Stats';
+  const ov = $('profDlg'); if (!ov) return;
+  if (!typing) ov.querySelector('#pfName').value = PROF.name;
+  for (const x of ov.querySelectorAll('#pfChars button')) x.classList.toggle('on', x.dataset.v === PROF.character);
+  for (const x of ov.querySelectorAll('#pfFaction button')) x.classList.toggle('on', x.dataset.v === PROF.faction);
+  const rows = [['Overall', a], ['vs Another Intelligence', PROF.stats.ai], ['2 players, one device', PROF.stats.local], ['Online Room', PROF.stats.online]];
+  let h = '<table class="pfTable"><thead><tr><th></th><th>Played</th><th>W</th><th>L</th><th>D</th><th>Streak</th><th>Best</th><th>Captures</th></tr></thead><tbody>';
+  for (const [n, r] of rows) h += '<tr><td>' + n + '</td><td>' + r.games + '</td><td>' + r.wins + '</td><td>' + r.losses + '</td><td>' + r.draws + '</td><td>' + r.streak + '</td><td>' + r.best + '</td><td>' + r.captures + '</td></tr>';
+  ov.querySelector('#pfStats').innerHTML = h + '</tbody></table>';
+}
+function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+/* ---------------- room model ---------------- */
+function initialModel() { return { pos: new C.Position(), hist: [], hostSide: 0, round: 0, over: null }; }
+function modelOver(m) { const st = m.pos.status(); return st.over ? st : null; }
+function transition(m, e) {
+  if (!e || typeof e !== 'object') throw new Error('Invalid game event.');
+  if (e.k === 'm') {
+    if (m.over) throw new Error('The game is over.');
+    if (e.s !== m.pos.turn || (e.s !== 0 && e.s !== 1)) throw new Error('Move is out of turn.');
+    if (typeof e.u !== 'string' || !/^[a-h][1-8][a-h][1-8][nbrq]?$/.test(e.u)) throw new Error('Invalid move.');
+    const mv = m.pos.moveFromUCI(e.u); if (!mv) throw new Error('Illegal move ' + e.u + '.');
+    m.pos.make(mv); m.hist.push(e.u);
+    m.over = modelOver(m);
+    return;
+  }
+  if (e.k === 'x') {
+    if (m.over || (e.s !== 0 && e.s !== 1)) throw new Error('Invalid resignation.');
+    m.over = { over: true, reason: 'resign', result: e.s === 0 ? '0-1' : '1-0', by: e.s };
+    return;
+  }
+  if (e.k === 'n') {
+    if (!m.over || (e.s !== 0 && e.s !== 1) || ![0, 1].includes(e.w)) throw new Error('Invalid rematch.');
+    if (e.w) m.hostSide = opp(m.hostSide);
+    m.pos = new C.Position(); m.hist = []; m.over = null; m.round++;
+    return;
+  }
+  throw new Error('Unknown game event.');
+}
+function cloneModel(m) { const n = { pos: new C.Position(), hist: [], hostSide: m.hostSide, round: m.round, over: null }; for (const u of m.hist) { n.pos.make(n.pos.moveFromUCI(u)); n.hist.push(u); } n.over = m.over ? clone(m.over) : null; return n; }
+function extendModel(m, list) {
+  if (!Array.isArray(list) || list.length > 5000) throw new Error('Invalid game history.');
+  const next = cloneModel(m);
+  for (const e of list) transition(next, e);
+  return next;
+}
+function prefix(a, b) { if (a.length > b.length) return false; for (let i = 0; i < a.length; i++) if (!same(a[i], b[i])) return false; return true; }
+
+function normalize(v) {
+  let t = String(v || '').trim();
+  try { if (/[?&]room=/.test(t)) { const u = new URL(t, location.href); t = u.searchParams.get('room') || ''; } } catch (e) {}
+  t = t.toUpperCase().replace(/[\s-]/g, '');
+  return /^[A-Z]{3}[0-9]{3}$/.test(t) ? t.slice(0, 3) + '-' + t.slice(3) : null;
+}
+function makeCode() { const a = new Uint32Array(1); crypto.getRandomValues(a); return PREFIX_CODE + '-' + String(a[0] % 1000).padStart(3, '0'); }
+function alternateCode() { const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ', a = new Uint32Array(4); crypto.getRandomValues(a); return [a[0], a[1], a[2]].map(x => abc[x % abc.length]).join('') + '-' + String(a[3] % 1000).padStart(3, '0'); }
+function invite(s) { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('room', s.code); return u.toString(); }
+function setURL(code) { try { const u = new URL(location.href); u.searchParams.delete('join'); if (code) u.searchParams.set('room', code); else u.searchParams.delete('room'); window.history.replaceState(null, '', u.toString()); } catch (e) {} }
+function saveRoom(s = active()) {
+  if (!s) return;
+  try { sessionStorage.setItem(STORE, JSON.stringify({ role: s.role, code: s.code, gid: s.gid, me: s.me, other: s.other, events: s.events, offline: s.offline, manual: s.manual })); } catch (e) {}
+}
+function clearSave() { try { sessionStorage.removeItem(STORE); } catch (e) {} }
+function note(s, t) { if (s && !alive(s)) return; const el = $('orMsg'); if (el) el.textContent = t || ''; }
+function syncNote(t) { const el = $('orSyncMsg'); if (el) el.textContent = t || ''; }
+async function copyText(t, fallback) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+  try { const el = fallback; el.hidden = false; el.value = t; el.focus(); el.select(); if (document.execCommand('copy')) return true; } catch (e) {}
+  return false;
+}
+
+/* ---- sync codes ---- */
+function checksum(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(8, '0'); }
+function b64(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function unb64(t) { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; const s = atob(t); return Uint8Array.from(s, c => c.charCodeAt(0)); }
+async function streamBytes(bytes, stream) {
+  const w = stream.writable.getWriter();
+  const writing = w.write(bytes).then(() => w.close()); writing.catch(() => {});
+  const reader = stream.readable.getReader(), parts = []; let n = 0;
+  while (true) { const { done, value } = await reader.read(); if (done) break; n += value.length; if (n > 1000000) { await reader.cancel(); throw new Error('Sync code is too large.'); } parts.push(value); }
+  await writing;
+  const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
+}
+async function encode(s) {
+  const raw = JSON.stringify({ v: 1, room: s.code, gid: s.gid, events: s.events });
+  let bytes = enc.encode(raw), kind = 'BC0';
+  if (typeof CompressionStream !== 'undefined') { try { bytes = await streamBytes(bytes, new CompressionStream('deflate-raw')); kind = 'BC1'; } catch (e) { bytes = enc.encode(raw); kind = 'BC0'; } }
+  return kind + '.' + checksum(raw) + '.' + b64(bytes);
+}
+async function decode(t) {
+  t = String(t || '').replace(/\s+/g, '');
+  if (!t || t.length > 1000000) throw new Error('Paste a valid sync code.');
+  const parts = t.split('.');
+  if (parts.length !== 3 || !['BC0', 'BC1'].includes(parts[0])) throw new Error('That is not a Battle Chess sync code.');
+  let raw;
+  try { let bytes = unb64(parts[2]); if (parts[0] === 'BC1') bytes = await streamBytes(bytes, new DecompressionStream('deflate-raw')); raw = dec.decode(bytes); }
+  catch (e) { throw new Error('The sync code is incomplete or damaged.'); }
+  if (checksum(raw) !== parts[1]) throw new Error('The sync code is incomplete or damaged.');
+  let d; try { d = JSON.parse(raw); } catch (e) { throw new Error('The sync code is incomplete or damaged.'); }
+  if (!d || d.v !== 1 || normalize(d.room) !== d.room || typeof d.gid !== 'string' || !/^[a-f0-9]{24}$/.test(d.gid) || !Array.isArray(d.events) || d.events.length > 5000) throw new Error('Invalid sync code.');
+  extendModel(initialModel(), d.events);
+  return d;
+}
+
+/* ---- HTTPS relay on port 443 (ntfy pub/sub over SSE + fetch) ---- */
+const RELAY = 'https://ntfy.hostux.net/';
+function relayTopic(code) { return 'mn-bc-v1-' + String(code).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function httpsRelay(s) {
+  const M = { ready: false, es: null, retry: null, closed: false, watch: null, ids: new Set(), queue: [], busy: false, fails: 0, lastId: null };
+  const base = RELAY + relayTopic(s.code);
+  function deliver(text) { if (!alive(s) || M.closed || typeof text !== 'string') return; try { deliverText(text); } catch (e) { console.warn('Ignored invalid room message.'); } }
+  function handle(obj) {
+    if (!alive(s) || M.closed || !obj || obj.event !== 'message') return;
+    if (typeof obj.id === 'string') {
+      M.lastId = obj.id;
+      if (M.ids.has(obj.id)) return;
+      M.ids.add(obj.id);
+      if (M.ids.size > 3000) { const first = M.ids.values().next().value; M.ids.delete(first); }
+    }
+    const att = obj.attachment && typeof obj.attachment.url === 'string' ? obj.attachment.url : null;
+    if (att) { if (!att.startsWith(RELAY + 'file/')) return; fetch(att, { cache: 'no-store' }).then(r => r.ok ? r.text() : null).then(t => { if (t) deliver(t); }).catch(() => {}); return; }
+    deliver(obj.message);
+  }
+  function deliverText(text) {
+    let obj; try { obj = JSON.parse(text); } catch (e) { console.warn('Ignored invalid room message.'); return; }
+    if (Array.isArray(obj)) { for (const one of obj) receive(s, one, 'relay'); return; }
+    receive(s, obj, 'relay');
+  }
+  function setReady(on) { if (M.ready === on) return; M.ready = on; if (on) { M.fails = 0; transportReady(s); pumpOut(); } }
+  function open() {
+    if (!alive(s) || M.closed) return;
+    clearTimeout(M.retry);
+    try { if (M.es) M.es.close(); } catch (e) {}
+    // First subscription looks back 30 s; reconnects resume after the last event id seen.
+    const since = M.lastId ? M.lastId : '30s';
+    let es;
+    try { es = new EventSource(base + '/sse?since=' + encodeURIComponent(since)); } catch (e) { retry(); return; }
+    M.es = es;
+    es.onopen = () => { if (M.es === es && !M.closed) setReady(true); };
+    es.onmessage = e => { if (M.es !== es || M.closed) return; let obj; try { obj = JSON.parse(e.data); } catch (err) { return; } handle(obj); };
+    es.onerror = () => { if (M.es !== es || M.closed) return; if (es.readyState === 2) { setReady(false); retry(); } };
+  }
+  function retry() { clearTimeout(M.retry); if (alive(s) && !M.closed) M.retry = setTimeout(open, 3000); }
+  async function pumpOut() {
+    if (M.busy || M.closed) return;
+    M.busy = true;
+    try {
+      while (M.queue.length && !M.closed) {
+        const batch = M.queue.slice(0, 12);
+        const body = batch.length === 1 ? batch[0].body : '[' + batch.map(x => x.body).join(',') + ']';
+        let ok = false, wait = 0;
+        try { const r = await fetch(base, { method: 'POST', body, cache: 'no-store' }); ok = r.ok; if (r.status === 429) wait = 4000; } catch (e) { ok = false; }
+        if (ok) { M.queue.splice(0, batch.length); M.fails = 0; continue; }
+        for (const x of batch) x.tries = (x.tries || 0) + 1;
+        const item = batch[0];
+        if (item.tries >= 6 || Date.now() - item.at > 30000) { M.queue.shift(); continue; }
+        M.fails++;
+        await new Promise(res => setTimeout(res, wait || Math.min(800 * item.tries, 4000)));
+      }
+    } finally { M.busy = false; }
+  }
+  M.publish = obj => {
+    if (M.closed || !alive(s)) return false;
+    M.queue.push({ body: JSON.stringify(obj), at: Date.now(), tries: 0 });
+    if (M.queue.length > 60) M.queue.splice(0, M.queue.length - 60);
+    pumpOut();
+    return true;
+  };
+  Object.defineProperty(M, 'isReady', { get: () => M.ready });
+  M.close = () => { M.closed = true; M.ready = false; M.queue.length = 0; clearTimeout(M.retry); clearInterval(M.watch); try { M.es && M.es.close(); } catch (e) {} };
+  M.restart = () => { if (!M.closed && (!M.ready || !M.es || M.es.readyState === 2)) open(); pumpOut(); };
+  M.watch = setInterval(() => { if (!M.closed && alive(s) && (!M.es || M.es.readyState === 2)) open(); }, 5000);
+  open();
+  return M;
+}
+
+/* ---- transport ---- */
+function send(s, d, opts = {}) {
+  if (!alive(s) || s.offline) return false;
+  const env = { p: PROTO, room: s.code, from: s.me, to: opts.to !== undefined ? opts.to : (s.other || null), role: s.role, mid: uid(), d };
+  let sent = false;
+  for (const m of s.mqtt) { if (m.publish(env)) sent = true; }
+  return sent;
+}
+function full(s) { return { t: 'sync', gid: s.gid, events: s.events, offer: s.offer }; }
+function sendFull(s) { if (s.gid) send(s, full(s)); }
+function hello(s) {
+  if (!alive(s) || s.offline) return;
+  if (s.role === 'guest') send(s, { t: 'hello', gid: s.gid, events: s.gid ? s.events : [] }, { to: s.other || null });
+  else if (s.other && s.gid) sendFull(s);
+}
+function transportReady(s) {
+  if (!alive(s)) return;
+  if (s.role === 'host') { if (s.checking) send(s, { t: 'probe' }, { to: null }); else if (s.other) sendFull(s); }
+  else hello(s);
+  checkCreated(s);
+  ui();
+}
+function checkCreated(s) {
+  if (!alive(s) || s.role !== 'host' || s.ready || s.offline) return;
+  if (!s.mqtt.some(m => m.isReady)) return;
+  if (s.checking) return;
+  s.ready = true; clearTimeout(s.createTimer);
+  note(s, ''); saveRoom(s); ui();
+}
+function markConnected(s) {
+  const was = s.connected;
+  s.connected = true; s.lastSeen = Date.now(); s.everConnected = true;
+  if (!s.offline) s.manual = false;
+  if (!was) { note(s, ''); saveRoom(s); renderAll(); }
+}
+function disconnected(s, text) {
+  if (!alive(s)) return;
+  s.connected = false;
+  if (text) note(s, text);
+  renderAll();
+}
+
+/* ---- merge and display events ---- */
+function merge(s, list, base = 0, gid = s.gid) {
+  if (!alive(s)) return false;
+  if (!gid || typeof gid !== 'string') return false;
+  if (!s.gid) { if (s.role !== 'guest' || base !== 0) return false; s.gid = gid; }
+  if (gid !== s.gid) return false;
+  if (!Array.isArray(list) || !Number.isInteger(base) || base < 0 || base + list.length > 5000) return false;
+  if (base > s.events.length) { send(s, { t: 'need' }); return false; }
+  const overlap = Math.min(list.length, s.events.length - base);
+  for (let i = 0; i < overlap; i++) {
+    if (!same(list[i], s.events[base + i])) { note(s, 'The two game histories differ. Use a sync code from the original game.'); return false; }
+  }
+  const extra = list.slice(overlap);
+  if (extra.length) {
+    let next;
+    try { next = extendModel(s.model, extra); } catch (e) { note(s, e.message); return false; }
+    s.model = next; s.events.push(...clone(extra));
+    note(s, '');
+    s.pending = null; s.resignArm = 0;
+    saveRoom(s); pump(s);
+  }
+  return true;
+}
+
+function resetBoard() {
+  pos = new C.Position(); history = []; sans = []; over = null; overShown = false; selected = -1;
+  $('overDlg').hidden = true; $('promoDlg').hidden = true;
+  syncPieces();
+}
+function rebuildInstant(s) {
+  resetBoard();
+  const m = initialModel();
+  for (const e of s.events) transition(m, e);
+  s.viewHost = m.hostSide; s.viewRound = m.round;
+  for (const u of m.hist) { const mv = pos.moveFromUCI(u); sans.push(pos.san(mv)); pos.make(mv); history.push(mv); }
+  s.applied = s.events.length;
+  refreshState();
+  if (m.over && m.over.reason === 'resign') over = clone(m.over);
+  renderAll();
+}
+
+async function pump(s) {
+  if (s.pumping || !alive(s)) return;
+  s.pumping = true;
+  try {
+    if (s.restoring) {
+      await waitIdle(); if (!alive(s)) return;
+      rebuildInstant(s); s.restoring = false;
+      trackNewGame();
+      if (over) { overShown = true; TRK.counted = true; }
+      viewSide = shownSide(s); setCamera(viewSide, false);
+    }
+    while (alive(s) && s.applied < s.events.length) {
+      const e = s.events[s.applied];
+      await waitIdle();
+      if (!alive(s)) return;
+      if (e.k === 'n') {
+        s.applied++;
+        const m = initialModel();
+        for (let i = 0; i < s.applied; i++) transition(m, s.events[i]);
+        s.viewHost = m.hostSide; s.viewRound = m.round;
+        thinkId++; resetBoard();
+        viewSide = shownSide(s); setCamera(viewSide, true);
+        refreshState(); trackNewGame();
+        note(s, 'Rematch' + (e.w ? ' — players swapped sides.' : '.') + ' You are ' + colorName(shownSide(s)) + '.');
+        continue;
+      }
+      if (e.k === 'm') {
+        const mv = pos.moveFromUCI(e.u);
+        s.applied++;
+        if (!mv) { note(s, 'Could not display move ' + e.u + '.'); continue; }
+        selected = -1;
+        await baseDoMove(mv);
+        try { if (C.mFlags(mv) & C.F_CAP) statsCapture(e.s); if (over) statsGameOver(over.result); } catch (err) { console.error(err); }
+        continue;
+      }
+      if (e.k === 'x') {
+        s.applied++;
+        over = { over: true, reason: 'resign', result: e.s === 0 ? '0-1' : '1-0', by: e.s };
+        selected = -1; renderAll();
+        statsGameOver(over.result);
+        showRoomOver();
+        continue;
+      }
+      s.applied++;
+    }
+  } catch (err) { console.error(err); note(s, 'Could not display this game: ' + err.message); }
+  finally {
+    if (alive(s)) {
+      s.pumping = false;
+      renderAll();
+      if (s.role === 'host' && s.queued.length) { const q = s.queued.splice(0); for (const item of q) hostRequest(s, item); }
+    }
+  }
+}
+
+function canPlay(s = active()) {
+  return !!s && !!s.gid && (s.role === 'host' || s.initialized) && !s.model.over && !busy && !s.pumping && !s.pending && s.applied === s.events.length && (s.connected || s.manual) && pos.turn === shownSide(s) && !over;
+}
+function commit(s, e) {
+  const next = cloneModel(s.model);
+  try { transition(next, e); } catch (err) { note(s, err.message || 'Move not accepted.'); renderAll(); return false; }
+  const base = s.events.length;
+  note(s, '');
+  s.model = next; s.events.push(clone(e));
+  s.pending = null; s.offer = null; s.resignArm = 0;
+  saveRoom(s);
+  if (!s.offline) { s.unacked = true; s.sentAt = Date.now(); send(s, { t: 'events', gid: s.gid, base, events: [e] }); }
+  pump(s);
+  return true;
+}
+function request(s, q) {
+  if (!alive(s)) return false;
+  q = { ...q, gid: s.gid, n: s.events.length, rid: uid() };
+  if (s.role === 'host') return hostRequest(s, q, 'host');
+  if (s.manual && !s.connected) return hostRequest(s, q, 'guest');
+  if (!s.connected) { note(s, 'Not connected to your opponent.'); return false; }
+  if (s.pending) return false;
+  s.pending = { q, at: Date.now() }; selected = -1;
+  if (!send(s, { t: 'request', q })) { s.pending = null; note(s, 'Not connected to your opponent.'); renderAll(); return false; }
+  renderAll(); return true;
+}
+function hostRequest(s, q, sender = 'guest') {
+  if (!alive(s) || !q || q.gid !== s.gid) return false;
+  const side = sender === 'host' ? s.model.hostSide : opp(s.model.hostSide);
+  if (sender === 'guest' && q.rid && s.processed && s.processed.has(q.rid)) { sendFull(s); return true; }
+  const reject = why => {
+    if (sender === 'guest') send(s, { t: 'reject', why, sync: full(s) });
+    else { s.pending = null; note(s, 'Not allowed: ' + why + '.'); renderAll(); }
+    return false;
+  };
+  if (q.n !== s.events.length) return reject('The board has changed. It has been synchronized.');
+  if (q.type === 'move') {
+    if (busy || s.pumping || s.applied !== s.events.length) { if (sender === 'guest') { s.queued = [q]; return true; } return reject('Please wait for the animation.'); }
+    if (s.model.over) return reject('The game is over.');
+    if (s.model.pos.turn !== side) return reject('It is not your turn.');
+    if (typeof q.u !== 'string' || !s.model.pos.moveFromUCI(q.u)) return reject('Illegal move.');
+    if (q.rid) { (s.processed || (s.processed = new Set())).add(q.rid); }
+    return commit(s, { k: 'm', s: side, u: q.u });
+  }
+  if (q.type === 'resign') {
+    if (s.model.over) return reject('The game is over.');
+    if (q.rid) { (s.processed || (s.processed = new Set())).add(q.rid); }
+    return commit(s, { k: 'x', s: side });
+  }
+  if (q.type === 'rematch') {
+    if (!s.model.over) return reject('The game is not over.');
+    if (s.manual && !s.connected) return commit(s, { k: 'n', s: side, w: q.swap ? 1 : 0 });
+    if (q.rid) { (s.processed || (s.processed = new Set())).add(q.rid); }
+    if (s.offer && s.offer.by !== sender) return commit(s, { k: 'n', s: side, w: s.offer.swap ? 1 : 0 });
+    s.offer = { by: sender, swap: !!q.swap };
+    send(s, { t: 'offer', gid: s.gid, n: s.events.length, offer: s.offer });
+    ui(); return true;
+  }
+  return reject('Unknown request.');
+}
+
+function receive(s, env, via) {
+  if (!alive(s) || s.offline || !env || env.p !== PROTO || env.room !== s.code || typeof env.from !== 'string' || env.from === s.me) return;
+  if (env.to && env.to !== s.me) return;
+  const d = env.d; if (!d || typeof d !== 'object') return;
+  if (typeof env.mid !== 'string') return;
+  if (s.seen.has(env.mid)) return;
+  s.seen.add(env.mid);
+  if (s.seen.size > 1500) { const first = s.seen.values().next().value; s.seen.delete(first); }
+
+  if (d.t === 'probe') { if (s.role === 'host' && !s.checking) send(s, { t: 'occupied' }, { to: env.from }); return; }
+  if (d.t === 'occupied') { if (s.role === 'host' && s.creating) collision(s); return; }
+
+  if (s.role === 'host' && d.t === 'hello') {
+    if (env.role !== 'guest' || s.checking) return;
+    if (s.other && s.other !== env.from && (s.connected || Date.now() - s.lastSeen < 25000)) {
+      const now = Date.now();
+      if (!s.fullAt || now - s.fullAt > 5000) { s.fullAt = now; s.mqtt.forEach(m => m.publish({ p: PROTO, room: s.code, from: s.me, to: env.from, role: 'host', mid: uid(), d: { t: 'full' } })); }
+      return;
+    }
+    if (d.gid && d.gid !== s.gid) return;
+    if (s.other !== env.from) { s.other = env.from; }
+    if (d.gid === s.gid && Array.isArray(d.events) && d.events.length > s.events.length) merge(s, d.events, 0, d.gid);
+    markConnected(s); saveRoom(s);
+    // Throttle hello -> welcome replies so repeated hellos cannot flood the relay.
+    const now = Date.now();
+    if (s.welcomeTo !== env.from || !s.welcomeAt || now - s.welcomeAt > 2500) {
+      s.welcomeAt = now; s.welcomeTo = env.from;
+      send(s, { ...full(s), t: 'welcome' });
+    }
+    ui(); return;
+  }
+  if (s.role === 'guest' && d.t === 'full') { note(s, 'This room already has two players.'); s.rejected = true; ui(); return; }
+  if (s.role === 'guest' && d.t === 'welcome') {
+    if (env.role !== 'host' || typeof d.gid !== 'string') return;
+    if (s.other && s.other !== env.from && s.connected) return;
+    if (s.gid && s.gid !== d.gid) { note(s, 'This room code now belongs to a different game.'); return; }
+    s.other = env.from; s.rejected = false;
+    if (!merge(s, d.events, 0, d.gid)) return;
+    s.initialized = true;
+    s.offer = d.offer || null;
+    markConnected(s);
+    if (s.events.length > d.events.length) sendFull(s);
+    send(s, { t: 'ack', gid: s.gid, n: s.events.length });
+    saveRoom(s); renderAll(); return;
+  }
+
+  if (!s.other || env.from !== s.other) return;
+  if (d.t === 'bye') {
+    if (s.role === 'host') { s.other = null; s.pending = null; }
+    disconnected(s, 'Your opponent left the room.'); saveRoom(s); return;
+  }
+  if (d.gid && s.gid && d.gid !== s.gid) return;
+  if (!s.connected) { if (s.role === 'guest' && !s.initialized) return; markConnected(s); }
+  s.lastSeen = Date.now();
+
+  if (d.t === 'events') {
+    const ok = merge(s, d.events, d.base, d.gid);
+    if (ok) send(s, { t: 'ack', gid: s.gid, n: s.events.length }); else send(s, { t: 'need' });
+  } else if (d.t === 'sync') {
+    if (merge(s, d.events, 0, d.gid)) {
+      if (d.events.length === s.events.length) s.offer = d.offer || null;
+      if (s.events.length > d.events.length) sendFull(s);
+      send(s, { t: 'ack', gid: s.gid, n: s.events.length });
+    }
+  } else if (d.t === 'request') {
+    if (s.role === 'host') hostRequest(s, d.q, 'guest');
+  } else if (d.t === 'reject') {
+    if (s.role === 'guest') { s.pending = null; if (d.sync) merge(s, d.sync.events, 0, d.sync.gid); note(s, d.why || 'Move not accepted.'); renderAll(); }
+  } else if (d.t === 'offer') {
+    if (d.n === s.events.length) { s.offer = d.offer || null; ui(); }
+  } else if (d.t === 'ack') {
+    // Never reply to an ack (a sync reply would cause an ack/sync loop and hit the relay rate limit).
+    if (Number.isInteger(d.n) && d.n >= s.events.length) s.unacked = false;
+  } else if (d.t === 'need') {
+    sendFull(s);
+  } else if (d.t === 'ping') {
+    if (Number.isInteger(d.n) && d.n !== s.events.length && !s.pumping) sendFull(s);
+  }
+  ui();
+}
+
+/* ---- lifecycle ---- */
+function snapshotLocal() {
+  if (ROOM.saved) return;
+  ROOM.saved = { moves: history.map(C.toUCI), viewSide, stored: (() => { try { return localStorage.getItem(KEY); } catch (e) { return null; } })() };
+}
+function openLobby() {
+  if (ROOM.selected) { ui(); return true; }
+  snapshotLocal();
+  ROOM.selected = true;
+  thinkId++; thinking = false;
+  document.body.classList.add('roommode');
+  $('newDlg').hidden = true; $('promoDlg').hidden = true;
+  selected = -1;
+  renderAll(); ui();
+  return true;
+}
+function stop(s, notify = true) {
+  if (!s) return;
+  if (notify && !s.offline) send(s, { t: 'bye' });
+  s.alive = false;
+  clearInterval(s.timer); clearTimeout(s.createTimer); clearTimeout(s.checkTimer);
+  const conns = s.mqtt.slice();
+  setTimeout(() => { for (const m of conns) m.close(); }, notify ? 400 : 0);
+}
+function begin(role, code, opts = {}) {
+  if (!openLobby()) return null;
+  if (ROOM.s) stop(ROOM.s);
+  const sv = opts.saved;
+  const s = {
+    alive: true, role, code, gid: sv ? sv.gid : (role === 'host' ? uid() : null),
+    me: sv && sv.me ? sv.me : uid(), other: sv ? sv.other : null,
+    events: [], applied: 0, model: initialModel(), viewHost: 0, viewRound: 0,
+    offline: !!opts.offline, manual: !!opts.offline, connected: false, initialized: role === 'host',
+    pending: null, mqtt: [], seen: new Set(),
+    offer: null, queued: [], pumping: false, restoring: false, lastSeen: 0, pingAt: 0,
+    ready: false, creating: !!opts.creating, checking: !!opts.creating, attempt: opts.attempt || 0,
+    started: Date.now(), unacked: false, resignArm: 0, restored: !!sv
+  };
+  ROOM.s = s;
+  thinkId++; thinking = false;
+  $('orSwap').checked = false; $('orSyncText').value = ''; $('orInvite').hidden = true;
+  note(s, ''); syncNote('');
+  if (sv && Array.isArray(sv.events)) {
+    try { s.model = extendModel(initialModel(), sv.events); s.events = clone(sv.events); s.initialized = !!s.gid; s.manual = !!sv.manual; }
+    catch (e) { s.events = []; s.model = initialModel(); }
+  }
+  s.restoring = true;
+  if (s.offline) { s.ready = true; $('orFallback').open = true; }
+  setURL(code); saveRoom(s);
+  resetBoard(); refreshState();
+  viewSide = role === 'host' ? 0 : 1; setCamera(viewSide, false);
+  trackNewGame();
+  renderAll(); ui();
+  if (!s.offline) { startNetwork(s); s.timer = setInterval(() => tick(s), 1000); }
+  pump(s);
+  return s;
+}
+function startNetwork(s) {
+  s.mqtt.push(httpsRelay(s));
+  if (s.creating) {
+    s.checkTimer = setTimeout(() => { if (!alive(s)) return; s.checking = false; checkCreated(s); }, 1200);
+    s.createTimer = setTimeout(() => {
+      if (!alive(s) || s.ready) return;
+      s.checking = false; s.ready = true; s.creating = false;
+      note(s, 'Live connection is taking longer than expected. You can use Copy/Paste Sync below.');
+      $('orFallback').open = true; ui();
+    }, 9000);
+  }
+}
+function collision(s) {
+  if (!alive(s) || !s.creating) return;
+  const attempt = s.attempt + 1;
+  stop(s, false); ROOM.s = null;
+  if (attempt >= 6) { note(null, 'Could not create a unique room. Please try again.'); ui(); return; }
+  begin('host', alternateCode(), { creating: true, attempt });
+}
+async function create() {
+  if (busy) { note(null, 'Please wait for the current move to finish.'); return; }
+  await waitIdle();
+  begin('host', makeCode(), { creating: true });
+}
+async function join(value) {
+  const code = normalize(value);
+  if (!code) { note(null, 'Enter a room code such as BAT-482, or paste the invite link.'); return; }
+  await waitIdle();
+  begin('guest', code);
+}
+function leave(restore = true) {
+  const s = ROOM.s;
+  if (s) stop(s);
+  ROOM.s = null; clearSave(); setURL(null);
+  const was = ROOM.selected; ROOM.selected = false;
+  document.body.classList.remove('roommode');
+  $('orPanel').hidden = true;
+  thinkId++; thinking = false;
+  const saved = ROOM.saved; ROOM.saved = null;
+  if (was && restore && saved) {
+    resetBoard();
+    for (const u of saved.moves) { const m = pos.moveFromUCI(u); if (!m) break; sans.push(pos.san(m)); pos.make(m); history.push(m); }
+    viewSide = saved.viewSide; setCamera(viewSide, false);
+    refreshState();
+    try { if (saved.stored !== null) localStorage.setItem(KEY, saved.stored); else localStorage.removeItem(KEY); } catch (e) {}
+  }
+  trackNewGame();
+  if (over) { overShown = true; TRK.counted = true; }
+  renderAll();
+  if (restore && was) maybeCpu();
+}
+
+function tick(s) {
+  if (!alive(s)) return;
+  const now = Date.now();
+  if (s.ready && s.creating && now - s.started > 1300) s.creating = false;
+  if (s.connected && now - s.lastSeen > 25000) disconnected(s, 'Connection lost. Reconnecting…');
+  if (now - s.pingAt >= 9000) {
+    s.pingAt = now;
+    if (s.connected) send(s, { t: 'ping', gid: s.gid, n: s.events.length });
+    else if (s.role === 'guest' && !s.rejected) hello(s);
+    else if (s.role === 'host' && s.other) sendFull(s);
+  }
+  if (s.role === 'guest' && !s.connected && !s.rejected && now - s.started < 12000 && now - (s.fastHello || 0) > 2000) { s.fastHello = now; hello(s); }
+  if (s.pending && now - s.pending.at > 2500) { s.pending.at = now; send(s, { t: 'request', q: s.pending.q }); }
+  if (s.unacked && now - s.sentAt > 3000) { s.sentAt = now; sendFull(s); }
+  if (!s.connected && !s.manual && now - s.started > 12000 && !s.warned) {
+    s.warned = true;
+    if (s.role === 'guest') note(s, 'Still looking for the host. Check the room code, or use Copy/Paste Sync below.');
+    $('orFallback').open = true;
+  }
+  if (s.resignArm && now - s.resignArm > 4000) { s.resignArm = 0; ui(); }
+  ui();
+}
+function reconnect(s) {
+  if (!s || s.offline) return;
+  s.rejected = false; note(s, 'Reconnecting…');
+  for (const m of s.mqtt) m.restart();
+  hello(s);
+}
+
+/* ---- UI ---- */
+function ui() {
+  const s = active(), panel = $('orPanel'); if (!panel) return;
+  if (!ROOM.selected) { panel.hidden = true; return; }
+  panel.hidden = false;
+  $('orLobby').hidden = !!s; $('orLive').hidden = !s;
+  let text = 'Create a room or join a friend', ok = false;
+  if (s) {
+    const side = shownSide(s), turn = pos.turn;
+    let detail;
+    if (over || s.model.over) detail = 'Game over';
+    else if (busy || s.pumping) detail = 'Syncing move…';
+    else if (s.pending) detail = 'Sending your move…';
+    else if (turn === side) detail = 'Your Turn (' + shortColor(side) + ')';
+    else detail = 'Waiting for ' + shortColor(turn) + '…';
+    if (s.connected) { text = 'Connected · ' + detail; ok = true; }
+    else if (s.manual) text = 'Copy/Paste · ' + detail;
+    else if (s.role === 'host') text = s.everConnected ? 'Disconnected · Waiting for opponent…' : s.ready ? 'Waiting for opponent · Share your room code' : 'Creating room…';
+    else text = s.everConnected ? 'Disconnected · Reconnecting…' : 'Connecting to ' + s.code + '…';
+    $('orCode').textContent = s.code;
+    $('orCopyInvite').hidden = s.offline;
+    $('orYou').textContent = 'You are ' + colorName(mySide(s)) + (s.connected ? ' · Relay connection' : '') + (s.offline ? ' · Offline copy/paste game' : '');
+    $('orResign').disabled = !s.gid || !s.initialized || !!s.model.over || !!over || busy || !!s.pending || !(s.connected || s.manual);
+    $('orResign').textContent = s.resignArm ? 'Confirm resign' : 'Resign';
+    const ended = (!!s.model.over || !!over) && !busy;
+    $('orRematch').hidden = !ended; $('orSwapLabel').hidden = !ended;
+    const mine = s.offer && s.offer.by === s.role;
+    $('orRematch').textContent = s.offer && !mine ? 'Accept Rematch' : mine ? 'Rematch Offered…' : 'Rematch';
+    $('orRematch').disabled = !!mine || !!s.pending || !(s.connected || s.manual);
+    $('orSwap').disabled = !!s.offer;
+    if (s.offer && !mine) $('orSwap').checked = !!s.offer.swap;
+    $('orRematchNote').textContent = s.offer ? (mine ? 'Waiting for your opponent to accept.' : 'Your opponent wants a rematch' + (s.offer.swap ? ' with sides swapped.' : '.')) : '';
+    $('orReconnect').hidden = s.offline || s.connected;
+    $('orUseManual').hidden = s.offline || s.connected || s.manual;
+  }
+  $('orStatus').textContent = text; $('orStatus').className = ok ? 'ok' : '';
+  $('orCopySync').disabled = !!s && (!s.gid || !s.initialized);
+}
+function enableManual(s) {
+  if (!s) return;
+  if (!s.gid) { $('orFallback').open = true; syncNote('Paste the host’s sync code to begin playing by copy/paste.'); return; }
+  s.manual = true; s.pending = null;
+  $('orFallback').open = true;
+  note(s, 'Copy/Paste Mode is on. Send a sync code to your opponent after each move.');
+  saveRoom(s); renderAll();
+}
+function rematch() { const s = active(); if (!s) return; $('overDlg').hidden = true; request(s, { type: 'rematch', swap: $('orSwap').checked }); }
+
+function showRoomOver() {
+  if (!over) return;
+  overShown = true;
+  const s = active();
+  $('overTitle').textContent = over.reason === 'resign' ? 'Resignation' : over.reason === 'checkmate' ? 'Checkmate' : 'Draw';
+  let msg;
+  if (over.reason === 'resign') msg = colorName(over.by) + ' resigned. ' + (over.result === '1-0' ? 'Starlight (White)' : 'Eclipse (Black)') + ' wins.';
+  else msg = overText();
+  if (s && over.result !== '1/2-1/2') msg += ((over.result === '1-0') === (shownSide(s) === 0)) ? ' You win!' : ' Your opponent wins.';
+  $('overMsg').textContent = msg;
+  $('overDlg').hidden = false;
+}
+
+/* ---- integrate with the existing game ---- */
+const baseDoMove = doMove;
+const baseSave = save;
+save = function () { if (ROOM.selected) return; return baseSave(); };
+const baseMaybeCpu = maybeCpu;
+maybeCpu = function () { if (ROOM.selected) return; return baseMaybeCpu(); };
+
+doMove = async function (m) {
+  if (ROOM.selected) {
+    const s = active();
+    if (!canPlay(s)) return;
+    return request(s, { type: 'move', u: C.toUCI(m) });
+  }
+  const mover = pos.turn, fl = C.mFlags(m);
+  const captured = !!(fl & C.F_CAP);
+  const r = await baseDoMove(m);
+  try { if (captured) statsCapture(mover); if (over) statsGameOver(over.result); } catch (e) { console.error(e); }
+  return r;
+};
+const baseHuman = humanCanMove;
+humanCanMove = function () { if (ROOM.selected) return canPlay(); return baseHuman(); };
+const baseLabel = playerLabel;
+playerLabel = function (c) {
+  if (ROOM.selected) { const s = active(); const nm = SIDE[c] + (c ? ' · Black' : ' · White'); if (!s) return 'Online Room · ' + nm; return (c === shownSide(s) ? 'You · ' : 'Opponent · ') + nm; }
+  return baseLabel(c);
+};
+const baseStatus = renderStatus;
+renderStatus = function () {
+  baseStatus();
+  if (!ROOM.selected) return;
+  const el = $('status'), s = active();
+  if (over && over.reason === 'resign') { el.className = 'over'; el.textContent = colorName(over.by) + ' resigned. ' + (over.result === '1-0' ? 'Starlight (White)' : 'Eclipse (Black)') + ' wins.'; return; }
+  if (over) return;
+  if (!s) { el.textContent = 'Online Room: create a room or join with a code'; return; }
+  const side = shownSide(s);
+  if (!s.connected && !s.manual) { el.textContent = s.role === 'host' && !s.everConnected ? 'Waiting for your opponent to join ' + s.code : 'Connecting to the Online Room…'; return; }
+  if (s.pending) { el.textContent = 'Sending your move…'; return; }
+  el.textContent = (pos.inCheck() ? 'Check! ' : '') + (pos.turn === side ? 'Your move (' + SIDE[pos.turn] + ')' : 'Opponent’s move (' + SIDE[pos.turn] + ')');
+};
+const baseButtons = renderButtons;
+renderButtons = function () { baseButtons(); if (ROOM.selected) $('bUndo').disabled = true; ui(); };
+const baseGameOver = gameOver;
+gameOver = async function () {
+  if (!ROOM.selected) return baseGameOver();
+  if (overShown) return;
+  await baseGameOver();
+  if (over) showRoomOver();
+};
+const baseUndo = undo;
+undo = async function () {
+  if (ROOM.selected) return;
+  const wasOver = !!over;
+  const r = await baseUndo();
+  if (wasOver && !over) statsUndoEnd();
+  return r;
+};
+$('bUndo').onclick = undo;
+const baseNewGame = newGame;
+newGame = async function (o) {
+  if (ROOM.selected) leave(true);
+  await baseNewGame(o);
+  trackNewGame();
+};
+
+function buildRoomUI() {
+  const seg = $('segMode');
+  const b = document.createElement('button'); b.dataset.v = 'room'; b.textContent = 'Online Room (2 Devices)'; b.id = 'segRoom';
+  seg.appendChild(b);
+  b.addEventListener('click', () => { $('newDlg').hidden = true; openLobby(); });
+  const row = document.querySelector('.hud.bottom .row');
+  const rb = document.createElement('button'); rb.className = 'btn gold'; rb.id = 'bRoom'; rb.textContent = 'Online Room';
+  row.insertBefore(rb, $('bUndo'));
+  rb.onclick = () => { if (ROOM.selected) { $('orPanel').hidden = false; return; } openLobby(); };
+
+  const p = document.createElement('section'); p.id = 'orPanel'; p.hidden = true; p.setAttribute('aria-label', 'Online Room (2 Devices)');
+  p.innerHTML = '<div class="orHead"><h3>Online Room · 2 Devices</h3><button class="btn orMin" id="orMin" aria-label="Hide panel">–</button></div>' +
+    '<div id="orStatus" role="status" aria-live="polite">Create a room or join a friend</div>' +
+    '<div id="orLobby" class="orStack"><p>Play on two devices. The host starts as Starlight (White), and the guest starts as Eclipse (Black).</p>' +
+    '<div class="orRow"><button class="btn gold" id="orCreate">Create Room</button></div>' +
+    '<div class="orRow"><input type="text" id="orJoinCode" maxlength="300" placeholder="Room code or invite link" aria-label="Online room code" autocomplete="off" spellcheck="false"><button class="btn" id="orJoin">Join Room</button></div>' +
+    '<div class="orRow"><button class="btn" id="orOffline">Start Copy/Paste Game</button><button class="btn" id="orCancel">Close</button></div></div>' +
+    '<div id="orLive" class="orStack" hidden><div class="orRow orRoomLine"><span id="orCode"></span><button class="btn gold" id="orCopyInvite">Copy Invite Link</button></div>' +
+    '<input type="text" id="orInvite" readonly aria-label="Invite link" hidden><div id="orYou"></div>' +
+    '<div class="orRow" id="orGameControls"><button class="btn" id="orResign">Resign</button><button class="btn gold" id="orRematch" hidden>Rematch</button><label id="orSwapLabel" hidden><input type="checkbox" id="orSwap">Swap sides on rematch</label></div>' +
+    '<p id="orRematchNote"></p>' +
+    '<div class="orRow"><button class="btn" id="orReconnect" hidden>Reconnect</button><button class="btn" id="orUseManual" hidden>Use Copy/Paste Mode</button><button class="btn" id="orLeave">Leave Room</button></div></div>' +
+    '<p id="orMsg" role="status"></p>' +
+    '<details id="orFallback"><summary>Copy/Paste Sync · no connection needed</summary><div class="orStack">' +
+    '<p>Copy your sync code and send it to your opponent in any chat. Paste their code here to update your board. Each code includes the whole game.</p>' +
+    '<div class="orRow orSyncButtons"><button class="btn gold" id="orCopySync">Copy Move / Sync Code</button><button class="btn" id="orPasteSync">Paste Opponent Code</button></div>' +
+    '<textarea id="orSyncText" aria-label="Move or sync code" placeholder="Paste your opponent\'s sync code here" spellcheck="false"></textarea>' +
+    '<div class="orRow"><button class="btn" id="orApplySync">Apply Pasted Code</button></div><p id="orSyncMsg" role="status"></p></div></details>';
+  document.body.appendChild(p);
+
+  $('orCreate').onclick = create;
+  $('orJoin').onclick = () => join($('orJoinCode').value);
+  $('orJoinCode').onkeydown = e => { if (e.key === 'Enter') join($('orJoinCode').value); };
+  $('orCancel').onclick = () => leave(true);
+  $('orLeave').onclick = () => leave(true);
+  $('orMin').onclick = () => { p.hidden = true; };
+  $('orOffline').onclick = () => begin('host', makeCode(), { offline: true });
+  $('orReconnect').onclick = () => reconnect(active());
+  $('orUseManual').onclick = () => enableManual(active());
+  $('orRematch').onclick = rematch;
+  $('orResign').onclick = () => { const s = active(); if (!s || s.model.over) return; if (!s.resignArm) { s.resignArm = Date.now(); ui(); return; } s.resignArm = 0; request(s, { type: 'resign' }); ui(); };
+  $('orCopyInvite').onclick = async () => {
+    const s = active(); if (!s) return;
+    const link = invite(s), ok = await copyText(link, $('orInvite'));
+    $('orCopyInvite').textContent = ok ? 'Copied!' : 'Copy Invite Link';
+    if (!ok) { $('orInvite').hidden = false; $('orInvite').value = link; $('orInvite').select(); note(s, 'Copy the invite link shown below.'); }
+    setTimeout(() => $('orCopyInvite').textContent = 'Copy Invite Link', 1800);
+  };
+  $('orCopySync').onclick = async () => {
+    let s = active();
+    if (!s) { s = begin('host', makeCode(), { offline: true }); if (!s) return; }
+    if (!s.gid || !s.initialized) { syncNote('Wait for the host, or paste the host’s sync code first.'); return; }
+    try { const code = await encode(s); if (!alive(s)) return; $('orFallback').open = true; $('orSyncText').value = code; const ok = await copyText(code, $('orSyncText')); syncNote(ok ? 'Sync code copied. Send it to your opponent.' : 'Select and copy the sync code below.'); }
+    catch (e) { syncNote('Could not create a sync code: ' + e.message); }
+  };
+  $('orApplySync').onclick = () => importCode($('orSyncText').value);
+  $('orPasteSync').onclick = async () => {
+    const current = $('orSyncText').value.trim(); let clip = '';
+    try { clip = await navigator.clipboard.readText(); } catch (e) {}
+    if (clip && /^BC[01]\./.test(clip.trim())) { $('orSyncText').value = clip.trim(); await importCode(clip); }
+    else if (current) await importCode(current);
+    else { syncNote('Paste your opponent’s code into the text box, then press Apply Pasted Code.'); $('orSyncText').focus(); }
+  };
+}
+async function importCode(t) {
+  try {
+    const d = await decode(t);
+    let s = active();
+    if (!s) { if (busy) throw new Error('Please wait for the current move to finish.'); s = begin('guest', d.room, { offline: true }); if (!s) return false; }
+    if (s.code !== d.room || (s.gid && s.gid !== d.gid)) throw new Error('This sync code belongs to a different room or game.');
+    if (s.gid) {
+      if (prefix(d.events, s.events)) { syncNote(d.events.length === s.events.length ? 'Already in sync.' : 'This sync code is older than your current game. Your board was not changed.'); return false; }
+      if (!prefix(s.events, d.events)) throw new Error('This sync code conflicts with your current game. Your board was not changed.');
+    }
+    if (!s.connected) s.manual = true;
+    if (!merge(s, d.events, 0, d.gid)) throw new Error('Could not apply this sync code.');
+    s.initialized = true; s.pending = null;
+    if (s.connected && !s.offline) sendFull(s);
+    saveRoom(s); $('orSyncText').value = '';
+    syncNote('Sync code applied. The board is up to date.');
+    renderAll(); return true;
+  } catch (e) { $('orFallback').open = true; syncNote(e.message || 'Could not apply this sync code.'); return false; }
+}
+
+addEventListener('pagehide', () => { const s = active(); if (s) saveRoom(s); });
+addEventListener('online', () => { const s = active(); if (s && !s.offline) reconnect(s); });
+document.addEventListener('visibilitychange', () => { const s = active(); if (!document.hidden && s && !s.offline) hello(s); });
+
+window.BC_room = {
+  info: () => { const s = active(); return s ? { role: s.role, code: s.code, gid: s.gid, side: shownSide(s), connected: s.connected, manual: s.manual, offline: s.offline, events: s.events.map(e => e.k === 'm' ? e.u : e.k), applied: s.applied, pending: !!s.pending, ready: s.ready, round: s.viewRound, canPlay: canPlay(s), over: over && over.reason } : { selected: ROOM.selected }; },
+  encode: async () => { const s = active(); return s ? encode(s) : null; },
+  importCode,
+  profile: () => clone(PROF),
+  track: () => clone(TRK)
+};
+
+buildRoomUI();
+buildProfileUI();
+trackNewGame();
+if (over) TRK.counted = true;
+renderAll();
+
+setTimeout(() => {
+  let code = null, saved = null;
+  try { code = new URL(location.href).searchParams.get('room'); saved = JSON.parse(sessionStorage.getItem(STORE) || 'null'); } catch (e) {}
+  if (!code) return;
+  code = normalize(code);
+  if (!openLobby()) return;
+  if (!code) { note(null, 'The invite link has an invalid room code.'); return; }
+  if (saved && saved.code === code && ['host', 'guest'].includes(saved.role)) begin(saved.role, code, { saved, offline: !!saved.offline });
+  else join(code);
+}, 400);
+})();
 </script>
 </body>
 </html>
