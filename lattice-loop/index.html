@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Lattice Loop — Biscuit &amp; Pickle's Arcade</title>
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; background:#03040c; overflow:hidden; font-family:"Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color:#e8f0ff; }
+  #topbar { position:fixed; top:0; left:0; right:0; height:38px; display:flex; align-items:center; gap:8px; padding:0 10px; background:rgba(6,8,24,.92); border-bottom:1px solid rgba(120,90,255,.35); z-index:5; box-sizing:border-box; }
+  #topbar a, #topbar button { font:600 13px "Segoe UI", system-ui, sans-serif; color:#e8f0ff; background:rgba(40,30,90,.7); border:1px solid rgba(140,110,255,.55); border-radius:8px; padding:4px 10px; text-decoration:none; cursor:pointer; }
+  #topbar .title { margin-left:auto; color:#ffc83d; font-weight:800; letter-spacing:.5px; text-shadow:0 0 10px rgba(255,200,61,.5); }
+  #wrap { position:fixed; inset:38px 0 0 0; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at center, #0a0d24 0%, #03040c 70%); }
+  canvas#game { display:block; touch-action:none; box-shadow:0 0 60px rgba(90,60,200,.25); }
+</style>
+</head>
+<body>
+<nav id="topbar" aria-label="Site navigation">
+  <a href="../arcade/">← Arcade Lobby</a>
+  <a href="../">Master Nebula Home</a>
+  <button type="button" id="btnMode">Mode: vs Another Intelligence</button>
+  <button type="button" id="btnMute">🔊 Sound</button>
+  <button type="button" id="btnRematch">Rematch</button>
+  <span class="title">Lattice Loop</span>
+</nav>
+<div id="wrap"><canvas id="game" width="1280" height="760" aria-label="Lattice Loop game"></canvas></div>
+<script>
+(function () {
+"use strict";
+var W = 1280, H = 760, TAU = Math.PI * 2;
+var SAVE_KEY = "lattice_loop_v1";
+var canvas = document.getElementById("game"), ctx = canvas.getContext("2d");
+var save = { wins: 0, losses: 0, draws: 0, localGames: 0, loopsClosed: 0, bestScore: 0, muted: false, mode: "ai" };
+function loadSave() { try { var o = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (o && typeof o === "object") { ["wins","losses","draws","localGames","loopsClosed","bestScore"].forEach(function (k) { if (typeof o[k] === "number" && isFinite(o[k])) save[k] = Math.max(0, o[k] | 0); }); save.muted = !!o.muted; save.mode = o.mode === "local" ? "local" : "ai"; } } catch (e) {} }
+function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+loadSave();
+
+var AC = null, master = null;
+function audio() { if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { AC = new C(); master = AC.createGain(); master.gain.value = save.muted ? 0 : 0.45; master.connect(AC.destination); } catch (e) { return null; } } if (AC.state === "suspended") { try { AC.resume(); } catch (e) {} } return AC; }
+function tone(f, dur, type, vol, slide) { var ac = audio(); if (!ac) return; var o = ac.createOscillator(), g = ac.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, ac.currentTime); if (slide) o.frequency.exponentialRampToValueAtTime(slide, ac.currentTime + dur); g.gain.setValueAtTime(0.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(vol || 0.2, ac.currentTime + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur); o.connect(g); g.connect(master); o.start(); o.stop(ac.currentTime + dur + 0.05); }
+
+var N = 9;                  // 9x9 cells on a torus
+var CELL = 62;
+var BX = 90, BY = 110;
+var board, owner, turn, mode = save.mode, state = "menu", passes = 0, scores = [0, 0], lastLoop = [], lastPlaced = null, message = "", msgT = 0, aiTimer = 0, time = 0, winner = -2, pulses = [];
+var PCOL = ["#00e5ff", "#ffc83d"];
+function pname(i) { if (mode === "ai") return i === 0 ? "You (cyan)" : "Another Intelligence (gold)"; return i === 0 ? "Biscuit (cyan)" : "Pickle (gold)"; }
+function say(m, t) { message = m; msgT = t || 2.5; }
+function idx(x, y) { return ((y % N) + N) % N * N + ((x % N) + N) % N; }
+function xy(i) { return [i % N, Math.floor(i / N)]; }
+
+function newGame() {
+  board = new Array(N * N).fill(-1);   // node owner
+  owner = new Array(N * N).fill(-1);   // claimed territory
+  turn = 0; passes = 0; scores = [0, 0]; lastLoop = []; lastPlaced = null; state = "playing"; winner = -2; pulses = [];
+  say(pname(0) + " starts. Place a node on an empty crossing.", 3);
+}
+
+// neighbours: 4-connected with wrap
+function nbrs(i) { var p = xy(i), x = p[0], y = p[1]; return [idx(x + 1, y), idx(x - 1, y), idx(x, y + 1), idx(x, y - 1)]; }
+
+// Find a cycle of player pl through cell start (the newly placed node). Returns list of cells or null.
+function findCycle(start, pl) {
+  var parent = {}, seen = {};
+  var ns = nbrs(start).filter(function (n) { return board[n] === pl; });
+  // BFS from each neighbour, avoiding start; if two paths meet, or a path reaches another neighbour... simpler: DFS for path from a neighbour back to start without revisiting
+  var best = null;
+  function dfs(cur, prev, path, visited) {
+    var nb = nbrs(cur);
+    for (var k = 0; k < nb.length; k++) {
+      var n = nb[k];
+      if (n === start && path.length >= 3 && n !== prev) { var cyc = path.slice(); if (!best || cyc.length < best.length) best = cyc; continue; }
+      if (board[n] !== pl || visited[n] || n === start) continue;
+      visited[n] = true; path.push(n);
+      dfs(n, cur, path, visited);
+      path.pop(); visited[n] = false;
+      if (best && best.length <= 4) return;
+    }
+  }
+  for (var k = 0; k < ns.length; k++) {
+    var visited = {}; visited[ns[k]] = true; visited[start] = true;
+    dfs(ns[k], start, [start, ns[k]], visited);
+    if (best) break;
+  }
+  return best;
+}
+
+// Territory on the dual: the squares (faces) between lattice points.
+// Two neighbouring faces are connected unless the edge between them joins two consecutive loop points.
+// A contractible loop splits the faces into 2+ groups; the smallest group is the enclosed territory.
+function enclosedBy(cycle) {
+  var edges = {};
+  for (var k = 0; k < cycle.length; k++) {
+    var a = cycle[k], b = cycle[(k + 1) % cycle.length];
+    edges[Math.min(a, b) + "-" + Math.max(a, b)] = true;
+    // wrapped neighbours are not adjacent in index difference, still key by ids
+  }
+  function faceNbrs(f) {
+    var p = xy(f), x = p[0], y = p[1];
+    // faces share ids with points: face (x,y) has top-left vertex (x,y)
+    var out = [];
+    // right neighbour face (x+1,y): shared edge between vertices (x+1,y) and (x+1,y+1)
+    out.push([idx(x + 1, y), idx(x + 1, y), idx(x + 1, y + 1)]);
+    out.push([idx(x - 1, y), idx(x, y), idx(x, y + 1)]);
+    out.push([idx(x, y + 1), idx(x, y + 1), idx(x + 1, y + 1)]);
+    out.push([idx(x, y - 1), idx(x, y), idx(x + 1, y)]);
+    return out;
+  }
+  var comp = new Array(N * N).fill(-1), comps = [];
+  for (var i = 0; i < N * N; i++) {
+    if (comp[i] >= 0) continue;
+    var id = comps.length, stack = [i], cells = []; comp[i] = id;
+    while (stack.length) {
+      var c = stack.pop(); cells.push(c);
+      var nb = faceNbrs(c);
+      for (var k = 0; k < 4; k++) {
+        var key = Math.min(nb[k][1], nb[k][2]) + "-" + Math.max(nb[k][1], nb[k][2]);
+        if (!edges[key] && comp[nb[k][0]] < 0) { comp[nb[k][0]] = id; stack.push(nb[k][0]); }
+      }
+    }
+    comps.push(cells);
+  }
+  if (comps.length < 2) return null;
+  comps.sort(function (a, b) { return a.length - b.length; });
+  return comps[0];
+}
+function vertexInside(v, faces) {
+  // a lattice point is inside if all four faces around it are enclosed
+  var p = xy(v), x = p[0], y = p[1];
+  var fs = [idx(x, y), idx(x - 1, y), idx(x, y - 1), idx(x - 1, y - 1)];
+  for (var k = 0; k < 4; k++) if (faces.indexOf(fs[k]) < 0) return false;
+  return true;
+}
+
+function place(i) {
+  if (state !== "playing" || board[i] !== -1 || owner[i] !== -1) { tone(120, 0.12, "square", 0.08); return false; }
+  var pl = turn;
+  board[i] = pl; lastPlaced = i; passes = 0;
+  tone(pl === 0 ? 520 : 392, 0.12, "triangle", 0.18);
+  var cyc = findCycle(i, pl);
+  var gained = 0, collapsed = 0;
+  lastLoop = [];
+  if (cyc) {
+    var inside = enclosedBy(cyc);
+    if (inside) {
+      lastLoop = cyc;
+      save.loopsClosed++;
+      inside.forEach(function (c) {
+        if (owner[c] !== pl) { owner[c] = pl; gained++; }
+      });
+      for (var v = 0; v < N * N; v++) {
+        if (board[v] !== -1 && board[v] !== pl && vertexInside(v, inside)) { board[v] = -1; collapsed++; burstNode(v); }
+      }
+      // opponent nodes on... only inside collapse
+      pulses.push({ cells: cyc, t: 0, color: PCOL[pl] });
+      tone(660, 0.2, "sine", 0.2); setTimeout(function () { tone(880, 0.25, "sine", 0.18); }, 140); setTimeout(function () { tone(1320, 0.3, "sine", 0.14); }, 280);
+      say(pname(pl) + " closed a resonant loop! +" + gained + " territory" + (collapsed ? ", collapsed " + collapsed + " opponent node" + (collapsed > 1 ? "s" : "") : ""), 3);
+    } else {
+      say("That loop winds around the torus, so it encloses nothing.", 2.5);
+    }
+  }
+  scores = [0, 0];
+  for (var c = 0; c < N * N; c++) { if (owner[c] >= 0) scores[owner[c]]++; }
+  scores[pl] += collapsed * 0; 
+  writeSave();
+  var empty = 0; for (var c = 0; c < N * N; c++) if (board[c] === -1 && owner[c] === -1) empty++;
+  turn = 1 - turn;
+  if (empty === 0) { endGame(); return true; }
+  if (mode === "ai" && turn === 1) aiTimer = 0.7;
+  return true;
+}
+function endGame() {
+  state = "over";
+  if (scores[0] > scores[1]) winner = 0; else if (scores[1] > scores[0]) winner = 1; else winner = -1;
+  if (mode === "ai") { if (winner === 0) save.wins++; else if (winner === 1) save.losses++; else save.draws++; save.bestScore = Math.max(save.bestScore, scores[0]); }
+  else save.localGames++;
+  writeSave();
+}
+
+// Another Intelligence: evaluate each legal cell by immediate gain, opponent threat block, and adjacency
+function aiMove() {
+  var best = -1, bestScore = -1e9;
+  for (var i = 0; i < N * N; i++) {
+    if (board[i] !== -1 || owner[i] !== -1) continue;
+    var s = Math.random() * 0.8;
+    board[i] = 1;
+    var cyc = findCycle(i, 1); var inside = cyc ? enclosedBy(cyc) : null;
+    if (inside) s += 20 + inside.length * 3;
+    board[i] = -1;
+    board[i] = 0;
+    var cyc2 = findCycle(i, 0); var inside2 = cyc2 ? enclosedBy(cyc2) : null;
+    if (inside2) s += 12 + inside2.length * 2;
+    board[i] = -1;
+    var nb = nbrs(i), mine = 0, theirs = 0;
+    for (var k = 0; k < 4; k++) { if (board[nb[k]] === 1) mine++; if (board[nb[k]] === 0) theirs++; }
+    s += mine * 1.5 + theirs * 0.6;
+    if (s > bestScore) { bestScore = s; best = i; }
+  }
+  if (best >= 0) place(best);
+}
+
+function update(dt) {
+  time += dt; msgT -= dt;
+  for (var i = pulses.length - 1; i >= 0; i--) { pulses[i].t += dt; if (pulses[i].t > 1.2) pulses.splice(i, 1); }
+  if (state === "playing" && mode === "ai" && turn === 1) { aiTimer -= dt; if (aiTimer <= 0) aiMove(); }
+}
+
+function cellCenter(i) { var p = xy(i); return [BX + p[0] * CELL, BY + p[1] * CELL]; }
+function faceCenter(i) { var p = xy(i); return [BX + p[0] * CELL + CELL / 2, BY + p[1] * CELL + CELL / 2]; }
+function burstNode(v) { pulses.push({ cells: [v], t: 0, color: "#ff5c8a" }); }
+function draw() {
+  var bg = ctx.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, 800); bg.addColorStop(0, "#0c1030"); bg.addColorStop(1, "#03040c");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  // board panel
+  ctx.save();
+  ctx.fillStyle = "rgba(8,12,36,.85)"; roundRect(BX - 18, BY - 18, N * CELL + 36, N * CELL + 36, 18); ctx.fill();
+  ctx.strokeStyle = "#7a5cff"; ctx.lineWidth = 2; ctx.shadowColor = "#7a5cff"; ctx.shadowBlur = 16; ctx.stroke(); ctx.shadowBlur = 0;
+  // territory
+  for (var i = 0; i < N * N; i++) if (owner[i] >= 0) {
+    var p = xy(i);
+    ctx.fillStyle = owner[i] === 0 ? "rgba(0,229,255,.24)" : "rgba(255,200,61,.24)";
+    ctx.fillRect(BX + p[0] * CELL + 2, BY + p[1] * CELL + 2, CELL - 4, CELL - 4);
+  }
+  // grid lines with wrap arrows on edges
+  ctx.strokeStyle = "rgba(140,170,255,.35)"; ctx.lineWidth = 1.5;
+  for (var k = 0; k <= N; k++) {
+    ctx.beginPath(); ctx.moveTo(BX + k * CELL, BY); ctx.lineTo(BX + k * CELL, BY + N * CELL); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(BX, BY + k * CELL); ctx.lineTo(BX + N * CELL, BY + k * CELL); ctx.stroke();
+  }
+  // wrap indicators
+  ctx.fillStyle = "rgba(127,240,255,.8)"; ctx.font = "bold 18px Segoe UI, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (var k = 0; k < N; k++) {
+    var c = BY + k * CELL + CELL / 2, cx = BX + k * CELL + CELL / 2;
+    ctx.fillText("◂", BX - 34, c); ctx.fillText("▸", BX + N * CELL + 34, c);
+    ctx.fillText("▴", cx, BY - 32); ctx.fillText("▾", cx, BY + N * CELL + 32);
+  }
+  // last loop highlight
+  if (lastLoop.length) {
+    ctx.save(); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4; ctx.shadowColor = "#fff"; ctx.shadowBlur = 18; ctx.globalAlpha = 0.8;
+    // draw connections between consecutive cycle cells (including wrap as glow on both)
+    for (var k = 0; k < lastLoop.length; k++) {
+      var a = cellCenter(lastLoop[k]), b = cellCenter(lastLoop[(k + 1) % lastLoop.length]);
+      if (Math.abs(a[0] - b[0]) <= CELL && Math.abs(a[1] - b[1]) <= CELL) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+  for (var q = 0; q < pulses.length; q++) { var pu = pulses[q]; ctx.save(); ctx.globalAlpha = 1 - pu.t / 1.2; ctx.strokeStyle = pu.color; ctx.lineWidth = 3; pu.cells.forEach(function (c) { var cc = cellCenter(c); ctx.beginPath(); ctx.arc(cc[0], cc[1], 18 + pu.t * 30, 0, TAU); ctx.stroke(); }); ctx.restore(); }
+  // nodes
+  for (var i = 0; i < N * N; i++) {
+    var cc = cellCenter(i);
+    if (board[i] >= 0) {
+      var col = PCOL[board[i]];
+      ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = i === lastPlaced ? 28 : 14;
+      ctx.beginPath(); ctx.arc(cc[0], cc[1], 18, 0, TAU);
+      var g = ctx.createRadialGradient(cc[0] - 6, cc[1] - 6, 2, cc[0], cc[1], 20); g.addColorStop(0, "#ffffff"); g.addColorStop(0.35, col); g.addColorStop(1, board[i] === 0 ? "#006a80" : "#8a6410");
+      ctx.fillStyle = g; ctx.fill();
+      if (i === lastPlaced) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke(); }
+      ctx.restore();
+    } else if (owner[i] === -1) {
+      ctx.fillStyle = "rgba(160,180,255,.25)"; ctx.beginPath(); ctx.arc(cc[0], cc[1], 3, 0, TAU); ctx.fill();
+    }
+  }
+  // hover
+  if (hover >= 0 && state === "playing" && !(mode === "ai" && turn === 1) && board[hover] === -1 && owner[hover] === -1) {
+    var hc = cellCenter(hover); ctx.save(); ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(hc[0], hc[1], 18, 0, TAU); ctx.fillStyle = PCOL[turn]; ctx.fill(); ctx.restore();
+  }
+  ctx.restore();
+
+  // side panel
+  var sx = BX + N * CELL + 70;
+  ctx.save();
+  ctx.textBaseline = "middle";
+  for (var pI = 0; pI < 2; pI++) {
+    var y = 120 + pI * 120;
+    ctx.fillStyle = turn === pI && state === "playing" ? "rgba(40,30,90,.95)" : "rgba(10,12,34,.85)";
+    roundRect(sx, y, 440, 100, 14); ctx.fill();
+    ctx.strokeStyle = PCOL[pI]; ctx.lineWidth = turn === pI && state === "playing" ? 3 : 1.5; ctx.stroke();
+    ctx.fillStyle = PCOL[pI]; ctx.font = "bold 22px Segoe UI, sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(pname(pI), sx + 20, y + 32);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 40px Segoe UI, sans-serif";
+    ctx.fillText(String(scores[pI]), sx + 20, y + 72);
+    ctx.font = "16px Segoe UI, sans-serif"; ctx.fillStyle = "#c8d0ff"; ctx.fillText("territory cells", sx + 80, y + 76);
+  }
+  ctx.fillStyle = "rgba(10,12,34,.85)"; roundRect(sx, 370, 440, 250, 14); ctx.fill();
+  ctx.strokeStyle = "rgba(140,110,255,.5)"; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = "#e8f0ff"; ctx.font = "16px Segoe UI, sans-serif"; ctx.textAlign = "left";
+  var lines = ["How to play", "• Take turns placing a node on an empty crossing.", "• The grid wraps: left↔right and top↔bottom.", "• Close a loop of your own nodes to claim the", "   cells enclosed inside it.", "• Opponent nodes caught inside your loop collapse.", "• Loops that wind around the torus enclose nothing.", "• Most territory when the lattice fills wins."];
+  for (var l = 0; l < lines.length; l++) { ctx.fillStyle = l === 0 ? "#ffc83d" : "#d8e0ff"; ctx.font = l === 0 ? "bold 18px Segoe UI, sans-serif" : "15px Segoe UI, sans-serif"; ctx.fillText(lines[l], sx + 18, 398 + l * 27); }
+  ctx.fillStyle = "#9fb0ff"; ctx.font = "15px Segoe UI, sans-serif";
+  ctx.fillText("vs Another Intelligence: wins " + save.wins + " · losses " + save.losses + " · draws " + save.draws, sx + 4, 650);
+  if (msgT > 0) { ctx.textAlign = "center"; ctx.fillStyle = "#ffe9a8"; ctx.font = "bold 18px Segoe UI, sans-serif"; ctx.fillText(message, BX + N * CELL / 2, 70); }
+  ctx.restore();
+
+  if (state === "menu") overlay("Lattice Loop", ["A strategy game on a glowing toroidal lattice — the edges wrap around.", "Place nodes, close resonant loops, and claim the territory inside.", "Catch your opponent's nodes inside your loop to collapse their chain.", "", "Press Enter or tap to start"], "#7ff0ff");
+  if (state === "over") {
+    var t = winner === -1 ? "It's a draw!" : pname(winner) + " wins!";
+    overlay(t, ["Territory  " + scores[0] + " : " + scores[1], "Press Enter, tap, or click Rematch to play again"], "#ffc83d");
+  }
+}
+var hover = -1;
+function overlay(title, lines, color) {
+  ctx.save(); ctx.fillStyle = "rgba(3,4,12,.72)"; ctx.fillRect(0, 0, W, H);
+  var pw = 860, ph = 110 + lines.length * 38, px = (W - pw) / 2, py = (H - ph) / 2;
+  ctx.fillStyle = "rgba(12,14,40,.96)"; roundRect(px, py, pw, ph, 20); ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.shadowColor = color; ctx.shadowBlur = 24; ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = color; ctx.font = "bold 46px Segoe UI, sans-serif"; ctx.fillText(title, W / 2, py + 64);
+  ctx.fillStyle = "#e8f0ff"; ctx.font = "22px Segoe UI, sans-serif";
+  for (var i = 0; i < lines.length; i++) ctx.fillText(lines[i], W / 2, py + 114 + i * 38);
+  ctx.restore();
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+function canvasPos(ev) { var r = canvas.getBoundingClientRect(); return { x: (ev.clientX - r.left) * W / r.width, y: (ev.clientY - r.top) * H / r.height }; }
+function cellAt(p) { var x = Math.round((p.x - BX) / CELL), y = Math.round((p.y - BY) / CELL); if (x < 0 || y < 0 || x >= N || y >= N) return -1; if (Math.abs(p.x - (BX + x * CELL)) > CELL * 0.45 || Math.abs(p.y - (BY + y * CELL)) > CELL * 0.45) return -1; return y * N + x; }
+canvas.addEventListener("pointermove", function (ev) { hover = cellAt(canvasPos(ev)); });
+canvas.addEventListener("pointerdown", function (ev) {
+  ev.preventDefault(); audio();
+  if (state === "menu") { newGame(); return; }
+  if (state === "over") { newGame(); return; }
+  if (mode === "ai" && turn === 1) return;
+  var c = cellAt(canvasPos(ev));
+  if (c >= 0) place(c);
+});
+window.addEventListener("keydown", function (e) { audio(); if (e.key === "Enter" && (state === "menu" || state === "over")) newGame(); if (e.key === "m" || e.key === "M") toggleMute(); });
+
+function syncButtons() { document.getElementById("btnMode").textContent = mode === "ai" ? "Mode: vs Another Intelligence" : "Mode: 2 Players (local)"; document.getElementById("btnMute").textContent = save.muted ? "🔇 Muted" : "🔊 Sound"; }
+function toggleMute() { save.muted = !save.muted; if (master) master.gain.value = save.muted ? 0 : 0.45; writeSave(); syncButtons(); }
+document.getElementById("btnMute").addEventListener("click", toggleMute);
+document.getElementById("btnRematch").addEventListener("click", function () { audio(); newGame(); });
+document.getElementById("btnMode").addEventListener("click", function () { mode = mode === "ai" ? "local" : "ai"; save.mode = mode; writeSave(); syncButtons(); newGame(); state = "playing"; });
+syncButtons();
+board = new Array(N * N).fill(-1); owner = new Array(N * N).fill(-1); scores = [0, 0]; turn = 0;
+
+function resize() { var s = Math.min(window.innerWidth / W, (window.innerHeight - 38) / H); canvas.style.width = Math.floor(W * s) + "px"; canvas.style.height = Math.floor(H * s) + "px"; }
+window.addEventListener("resize", resize); resize();
+var last = performance.now();
+function loop(now) { var dt = Math.min(0.05, (now - last) / 1000); last = now; update(dt); draw(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+window.__lattice = { newGame: function () { newGame(); }, place: place, get board() { return board; }, get owner() { return owner; }, get scores() { return scores; }, get state() { return state; }, get turn() { return turn; }, setMode: function (m) { mode = m; newGame(); }, findCycle: findCycle, N: N, BX: BX, BY: BY, CELL: CELL, save: function () { return save; } };
+})();
+</script>
+</body>
+</html>

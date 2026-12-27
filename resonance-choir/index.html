@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Resonance Choir — Biscuit &amp; Pickle's Arcade</title>
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; background:#03040c; overflow:hidden; font-family:"Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color:#e8f0ff; }
+  #topbar { position:fixed; top:0; left:0; right:0; height:38px; display:flex; align-items:center; gap:8px; padding:0 10px; background:rgba(6,8,24,.92); border-bottom:1px solid rgba(120,90,255,.35); z-index:5; box-sizing:border-box; }
+  #topbar a, #topbar button { font:600 13px "Segoe UI", system-ui, sans-serif; color:#e8f0ff; background:rgba(40,30,90,.7); border:1px solid rgba(140,110,255,.55); border-radius:8px; padding:4px 10px; text-decoration:none; cursor:pointer; }
+  #topbar a:hover, #topbar button:hover { border-color:#00e5ff; box-shadow:0 0 10px rgba(0,229,255,.4); }
+  #topbar .title { margin-left:auto; color:#ffc83d; font-weight:800; letter-spacing:.5px; text-shadow:0 0 10px rgba(255,200,61,.5); }
+  #wrap { position:fixed; inset:38px 0 0 0; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at center, #0a0d24 0%, #03040c 70%); }
+  canvas#game { display:block; touch-action:none; box-shadow:0 0 60px rgba(90,60,200,.25); }
+</style>
+</head>
+<body>
+<nav id="topbar" aria-label="Site navigation">
+  <a href="../arcade/">← Arcade Lobby</a>
+  <a href="../">Master Nebula Home</a>
+  <button type="button" id="btnMute" aria-pressed="false">🔊 Sound</button>
+  <button type="button" id="btnMic" aria-pressed="false">🎤 Mic: Off</button>
+  <span class="title">Resonance Choir</span>
+</nav>
+<div id="wrap"><canvas id="game" width="1280" height="760" aria-label="Resonance Choir game"></canvas></div>
+<script>
+(function () {
+"use strict";
+var W = 1280, H = 760;
+var TAU = Math.PI * 2;
+var SAVE_KEY = "resonance_choir_v1";
+var canvas = document.getElementById("game");
+var ctx = canvas.getContext("2d");
+
+// One octave of notes, C4..C5, keys A S D F G H J K
+var NOTES = [
+  { name: "C4", key: "A", f: 261.63, hue: 190 },
+  { name: "D4", key: "S", f: 293.66, hue: 215 },
+  { name: "E4", key: "D", f: 329.63, hue: 245 },
+  { name: "F4", key: "F", f: 349.23, hue: 275 },
+  { name: "G4", key: "G", f: 392.00, hue: 305 },
+  { name: "A4", key: "H", f: 440.00, hue: 335 },
+  { name: "B4", key: "J", f: 493.88, hue: 20 },
+  { name: "C5", key: "K", f: 523.25, hue: 45 }
+];
+
+var save = { highScore: 0, bestWave: 0, crystalsShattered: 0, bestCombo: 0, gamesPlayed: 0, muted: false };
+function loadSave() {
+  try {
+    var o = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+    if (o && typeof o === "object") {
+      save.highScore = Math.max(0, o.highScore | 0);
+      save.bestWave = Math.max(0, o.bestWave | 0);
+      save.crystalsShattered = Math.max(0, o.crystalsShattered | 0);
+      save.bestCombo = Math.max(0, o.bestCombo | 0);
+      save.gamesPlayed = Math.max(0, o.gamesPlayed | 0);
+      save.muted = !!o.muted;
+    }
+  } catch (e) {}
+}
+function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+loadSave();
+
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function rand(a, b) { return a + Math.random() * (b - a); }
+
+// ---------------- audio ----------------
+var AC = null, master = null;
+function audio() {
+  if (!AC) {
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    try { AC = new C(); master = AC.createGain(); master.gain.value = save.muted ? 0 : 0.5; master.connect(AC.destination); } catch (e) { return null; }
+  }
+  if (AC.state === "suspended") { try { AC.resume(); } catch (e) {} }
+  return AC;
+}
+function tone(freq, dur, type, vol, slide) {
+  var ac = audio(); if (!ac) return;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(freq, ac.currentTime);
+  if (slide) o.frequency.exponentialRampToValueAtTime(slide, ac.currentTime + dur);
+  g.gain.setValueAtTime(0.0001, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(vol || 0.25, ac.currentTime + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+  o.connect(g); g.connect(master);
+  o.start(); o.stop(ac.currentTime + dur + 0.05);
+}
+function noiseBurst(dur, vol) {
+  var ac = audio(); if (!ac) return;
+  var n = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  var s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
+  f.type = "highpass"; f.frequency.value = 1800;
+  s.buffer = buf; g.gain.value = vol || 0.3;
+  s.connect(f); f.connect(g); g.connect(master); s.start();
+}
+function shatterSound(note, combo) {
+  var f = NOTES[note].f;
+  tone(f * 2, 0.35, "triangle", 0.22);
+  tone(f * 3, 0.25, "sine", 0.12);
+  tone(f * 4 * (1 + Math.min(combo, 8) * 0.0), 0.18, "sine", 0.08);
+  noiseBurst(0.18, 0.18);
+}
+
+// ---------------- microphone pitch detection ----------------
+var mic = { on: false, stream: null, analyser: null, buf: null, freq: 0, clarity: 0, note: -1, cents: 0, level: 0, status: "Mic off", stableNote: -1, stableCount: 0, lastTrigger: -1, lastTriggerTime: 0 };
+function autoCorrelate(buf, sampleRate) {
+  var SIZE = buf.length;
+  var rms = 0;
+  for (var i = 0; i < SIZE; i++) rms += buf[i] * buf[i];
+  rms = Math.sqrt(rms / SIZE);
+  if (rms < 0.012) return { freq: -1, clarity: 0, rms: rms };
+  var r1 = 0, r2 = SIZE - 1, thres = 0.2;
+  for (var i = 0; i < SIZE / 2; i++) if (Math.abs(buf[i]) < thres) { r1 = i; break; }
+  for (var i = 1; i < SIZE / 2; i++) if (Math.abs(buf[SIZE - i]) < thres) { r2 = SIZE - i; break; }
+  buf = buf.slice(r1, r2); SIZE = buf.length;
+  var c = new Array(SIZE).fill(0);
+  for (var i = 0; i < SIZE; i++) for (var j = 0; j < SIZE - i; j++) c[i] = c[i] + buf[j] * buf[j + i];
+  var d = 0; while (d < SIZE - 1 && c[d] > c[d + 1]) d++;
+  var maxval = -1, maxpos = -1;
+  for (var i = d; i < SIZE; i++) { if (c[i] > maxval) { maxval = c[i]; maxpos = i; } }
+  var T0 = maxpos;
+  if (T0 <= 0) return { freq: -1, clarity: 0, rms: rms };
+  var x1 = c[T0 - 1] || c[T0], x2 = c[T0], x3 = c[T0 + 1] || c[T0];
+  var a = (x1 + x3 - 2 * x2) / 2, b = (x3 - x1) / 2;
+  if (a) T0 = T0 - b / (2 * a);
+  return { freq: sampleRate / T0, clarity: maxval / (c[0] || 1), rms: rms };
+}
+function nearestNote(freq) {
+  // fold into the playable octave so any octave of singing works
+  var best = -1, bestC = 1e9, bestFold = freq;
+  for (var oct = -3; oct <= 3; oct++) {
+    var f = freq * Math.pow(2, oct);
+    for (var i = 0; i < NOTES.length; i++) {
+      var cents = 1200 * Math.log2(f / NOTES[i].f);
+      if (Math.abs(cents) < Math.abs(bestC)) { bestC = cents; best = i; bestFold = f; }
+    }
+  }
+  return { idx: best, cents: bestC, folded: bestFold };
+}
+function startMic() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { mic.status = "Mic not supported — use keys or tap"; return; }
+  var ac = audio(); if (!ac) { mic.status = "Audio not supported"; return; }
+  mic.status = "Asking for microphone…";
+  navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } }).then(function (stream) {
+    mic.stream = stream;
+    var src = ac.createMediaStreamSource(stream);
+    mic.analyser = ac.createAnalyser();
+    mic.analyser.fftSize = 2048;
+    src.connect(mic.analyser);
+    mic.buf = new Float32Array(mic.analyser.fftSize);
+    mic.on = true; mic.status = "Mic on — sing or hum!";
+    syncButtons();
+  }).catch(function () {
+    mic.on = false; mic.status = "Mic blocked — use keys A–K or tap the piano";
+    syncButtons();
+  });
+}
+function stopMic() {
+  if (mic.stream) { mic.stream.getTracks().forEach(function (t) { t.stop(); }); }
+  mic.stream = null; mic.analyser = null; mic.on = false; mic.freq = 0; mic.note = -1; mic.status = "Mic off";
+  syncButtons();
+}
+function pollMic(now) {
+  if (!mic.on || !mic.analyser) return;
+  mic.analyser.getFloatTimeDomainData(mic.buf);
+  var r = autoCorrelate(mic.buf, AC.sampleRate);
+  mic.level = r.rms;
+  if (r.freq > 70 && r.freq < 1600 && r.clarity > 0.86) {
+    var n = nearestNote(r.freq);
+    mic.freq = r.freq; mic.clarity = r.clarity;
+    if (Math.abs(n.cents) < 45) {
+      if (n.idx === mic.stableNote) mic.stableCount++; else { mic.stableNote = n.idx; mic.stableCount = 1; }
+      mic.note = n.idx; mic.cents = n.cents;
+      // trigger once per sustained note; re-trigger allowed after 450 ms
+      if (mic.stableCount === 3 || (mic.stableCount > 3 && mic.lastTrigger === n.idx && now - mic.lastTriggerTime > 450 && mic.stableCount % 12 === 0)) {
+        if (!(mic.lastTrigger === n.idx && now - mic.lastTriggerTime < 450)) {
+          mic.lastTrigger = n.idx; mic.lastTriggerTime = now;
+          playNote(n.idx, "mic");
+        }
+      }
+    } else { mic.note = -1; mic.stableCount = 0; }
+  } else { mic.freq = 0; mic.note = -1; mic.stableCount = 0; mic.stableNote = -1; }
+}
+
+// ---------------- game state ----------------
+var state = "menu"; // menu | playing | paused | over
+var ship = { x: W / 2, y: 560, flash: 0 };
+var crystals = [], particles = [], beams = [], stars = [];
+var score = 0, combo = 0, mult = 1, lives = 3, wave = 1, spawned = 0, toSpawn = 0, spawnTimer = 0, waveBanner = 0, shake = 0;
+var keyGlow = [0, 0, 0, 0, 0, 0, 0, 0];
+var lastNoteSource = "";
+for (var i = 0; i < 160; i++) stars.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + 0.3, s: Math.random() * 30 + 8 });
+
+var PIANO_Y = 640, PIANO_H = 104, KEY_W = 118, KEY_GAP = 8;
+function keyRect(i) {
+  var total = NOTES.length * KEY_W + (NOTES.length - 1) * KEY_GAP;
+  var x0 = (W - total) / 2;
+  return { x: x0 + i * (KEY_W + KEY_GAP), y: PIANO_Y, w: KEY_W, h: PIANO_H };
+}
+
+function startGame() {
+  state = "playing"; score = 0; combo = 0; mult = 1; lives = 3; wave = 1;
+  crystals = []; particles = []; beams = [];
+  save.gamesPlayed++; writeSave();
+  beginWave();
+}
+function beginWave() {
+  spawned = 0; toSpawn = 5 + wave * 2; spawnTimer = 0.6; waveBanner = 2.2;
+}
+function waveSpeed() { return 42 + wave * 9; }
+function spawnCrystal() {
+  var lanes = 6, lane = Math.floor(Math.random() * lanes);
+  var x = 170 + lane * ((W - 340) / (lanes - 1)) + rand(-30, 30);
+  var note = Math.floor(Math.random() * NOTES.length);
+  crystals.push({ x: x, y: -50, note: note, r: 34, rot: rand(0, TAU), wob: rand(0, TAU), hp: wave >= 5 && Math.random() < 0.25 ? 2 : 1 });
+  spawned++;
+}
+
+function playNote(idx, source) {
+  audio();
+  keyGlow[idx] = 1;
+  tone(NOTES[idx].f, 0.28, "sine", 0.18);
+  lastNoteSource = source;
+  if (state !== "playing") return;
+  // target: lowest (closest to ship) crystal with this note that is on screen
+  var target = null;
+  for (var i = 0; i < crystals.length; i++) {
+    var c = crystals[i];
+    if (c.note === idx && c.y > -20 && (!target || c.y > target.y)) target = c;
+  }
+  if (target) {
+    beams.push({ x: target.x, y: target.y, note: idx, t: 0 });
+    target.hp--;
+    if (target.hp <= 0) shatter(target);
+    else { burst(target.x, target.y, NOTES[idx].hue, 10); tone(NOTES[idx].f * 1.5, 0.15, "square", 0.08); }
+  } else {
+    combo = 0; mult = 1;
+    tone(110, 0.18, "sawtooth", 0.08);
+  }
+}
+function shatter(c) {
+  var k = crystals.indexOf(c); if (k >= 0) crystals.splice(k, 1);
+  combo++; mult = 1 + Math.floor(combo / 4);
+  var pts = 100 * mult;
+  score += pts;
+  save.crystalsShattered++;
+  if (combo > save.bestCombo) save.bestCombo = combo;
+  burst(c.x, c.y, NOTES[c.note].hue, 34);
+  shatterSound(c.note, combo);
+  floaters.push({ x: c.x, y: c.y, text: "+" + pts + (mult > 1 ? " x" + mult : ""), t: 0, hue: NOTES[c.note].hue });
+  writeSave();
+}
+var floaters = [];
+function burst(x, y, hue, n) {
+  for (var i = 0; i < n; i++) {
+    var a = rand(0, TAU), s = rand(60, 320);
+    particles.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.4, 1.0), t: 0, hue: hue + rand(-20, 20), size: rand(2, 7), rot: rand(0, TAU) });
+  }
+}
+
+function update(dt, now) {
+  for (var i = 0; i < stars.length; i++) { stars[i].y += stars[i].s * dt; if (stars[i].y > H) { stars[i].y = 0; stars[i].x = Math.random() * W; } }
+  for (var i = 0; i < 8; i++) keyGlow[i] = Math.max(0, keyGlow[i] - dt * 3);
+  for (var i = particles.length - 1; i >= 0; i--) { var p = particles[i]; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; p.vx *= 0.98; if (p.t > p.life) particles.splice(i, 1); }
+  for (var i = beams.length - 1; i >= 0; i--) { beams[i].t += dt; if (beams[i].t > 0.25) beams.splice(i, 1); }
+  for (var i = floaters.length - 1; i >= 0; i--) { floaters[i].t += dt; floaters[i].y -= 40 * dt; if (floaters[i].t > 1) floaters.splice(i, 1); }
+  ship.flash = Math.max(0, ship.flash - dt);
+  shake = Math.max(0, shake - dt * 20);
+  pollMic(now);
+  if (state !== "playing") return;
+  waveBanner = Math.max(0, waveBanner - dt);
+  if (spawned < toSpawn) {
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) { spawnCrystal(); spawnTimer = Math.max(0.55, 1.7 - wave * 0.1); }
+  }
+  var dangerY = ship.y - 30;
+  for (var i = crystals.length - 1; i >= 0; i--) {
+    var c = crystals[i];
+    c.y += waveSpeed() * dt; c.rot += dt * 0.8; c.wob += dt * 2;
+    if (c.y + c.r >= dangerY) {
+      crystals.splice(i, 1);
+      lives--; combo = 0; mult = 1; ship.flash = 0.6; shake = 12;
+      burst(c.x, c.y, 0, 20); noiseBurst(0.4, 0.35); tone(90, 0.4, "sawtooth", 0.2, 40);
+      if (lives <= 0) { endGame(); return; }
+    }
+  }
+  if (spawned >= toSpawn && crystals.length === 0) {
+    wave++; score += 250; waveBanner = 2.2; beginWaveKeepWave();
+    tone(523, 0.2, "triangle", 0.2); setTimeout(function () { tone(659, 0.2, "triangle", 0.2); }, 150); setTimeout(function () { tone(784, 0.3, "triangle", 0.2); }, 300);
+  }
+}
+function beginWaveKeepWave() { spawned = 0; toSpawn = 5 + wave * 2; spawnTimer = 1.4; }
+function endGame() {
+  state = "over";
+  if (score > save.highScore) save.highScore = score;
+  if (wave > save.bestWave) save.bestWave = wave;
+  writeSave();
+}
+
+// ---------------- drawing ----------------
+function drawCrystal(c) {
+  var n = NOTES[c.note];
+  var col = "hsl(" + n.hue + ",95%,65%)";
+  ctx.save();
+  ctx.translate(c.x + Math.sin(c.wob) * 4, c.y);
+  ctx.rotate(c.rot * 0.3);
+  ctx.shadowColor = col; ctx.shadowBlur = 26;
+  var r = c.r;
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 1.25); ctx.lineTo(r * 0.8, -r * 0.3); ctx.lineTo(r * 0.55, r); ctx.lineTo(-r * 0.55, r); ctx.lineTo(-r * 0.8, -r * 0.3); ctx.closePath();
+  var g = ctx.createLinearGradient(0, -r, 0, r);
+  g.addColorStop(0, "hsla(" + n.hue + ",100%,85%,.95)");
+  g.addColorStop(1, "hsla(" + n.hue + ",90%,40%,.85)");
+  ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.beginPath(); ctx.moveTo(0, -r * 1.25); ctx.lineTo(0, r); ctx.moveTo(-r * 0.8, -r * 0.3); ctx.lineTo(r * 0.8, -r * 0.3); ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.stroke();
+  ctx.rotate(-c.rot * 0.3);
+  ctx.fillStyle = "#05060f"; ctx.font = "bold 20px Segoe UI, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(n.name.replace(/\d/, ""), 0, 2);
+  if (c.hp > 1) { ctx.fillStyle = "#fff"; ctx.font = "bold 12px Segoe UI, sans-serif"; ctx.fillText("x2", 0, -r * 0.75); }
+  ctx.restore();
+}
+function drawShip() {
+  ctx.save();
+  ctx.translate(ship.x, ship.y);
+  var fl = ship.flash > 0 && Math.floor(ship.flash * 20) % 2 === 0;
+  ctx.shadowColor = fl ? "#ff4060" : "#00e5ff"; ctx.shadowBlur = 30;
+  ctx.beginPath(); ctx.moveTo(0, -46); ctx.quadraticCurveTo(34, -6, 40, 26); ctx.lineTo(-40, 26); ctx.quadraticCurveTo(-34, -6, 0, -46);
+  var g = ctx.createLinearGradient(0, -46, 0, 26); g.addColorStop(0, "#e8fbff"); g.addColorStop(1, fl ? "#ff4060" : "#2a6cff");
+  ctx.fillStyle = g; ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.beginPath(); ctx.ellipse(0, -12, 12, 16, 0, 0, TAU); ctx.fillStyle = "#0b1030"; ctx.fill();
+  ctx.strokeStyle = "#7ff0ff"; ctx.lineWidth = 2; ctx.stroke();
+  // choir halo
+  ctx.beginPath(); ctx.ellipse(0, -50, 26, 7, 0, 0, TAU); ctx.strokeStyle = "rgba(255,200,61,.9)"; ctx.lineWidth = 3; ctx.shadowColor = "#ffc83d"; ctx.shadowBlur = 14; ctx.stroke();
+  ctx.shadowBlur = 0;
+  var flame = 14 + Math.random() * 12;
+  ctx.beginPath(); ctx.moveTo(-14, 26); ctx.lineTo(0, 26 + flame); ctx.lineTo(14, 26); ctx.fillStyle = "rgba(255,160,60,.85)"; ctx.fill();
+  ctx.restore();
+  // danger line
+  ctx.save(); ctx.setLineDash([10, 12]); ctx.strokeStyle = "rgba(255,80,120,.35)"; ctx.beginPath(); ctx.moveTo(0, ship.y - 30); ctx.lineTo(W, ship.y - 30); ctx.stroke(); ctx.restore();
+}
+function drawPiano() {
+  for (var i = 0; i < NOTES.length; i++) {
+    var r = keyRect(i), n = NOTES[i], gl = keyGlow[i];
+    var active = mic.note === i;
+    ctx.save();
+    ctx.shadowColor = "hsl(" + n.hue + ",95%,65%)"; ctx.shadowBlur = 8 + gl * 30 + (active ? 20 : 0);
+    var g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+    if (gl > 0 || active) { g.addColorStop(0, "hsl(" + n.hue + ",95%,75%)"); g.addColorStop(1, "hsl(" + n.hue + ",90%,50%)"); }
+    else { g.addColorStop(0, "#f4f6ff"); g.addColorStop(1, "#b9c2e6"); }
+    ctx.fillStyle = g;
+    roundRect(r.x, r.y + gl * 4, r.w, r.h - gl * 4, 12); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "hsl(" + n.hue + ",90%,55%)"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "#0a0c20"; ctx.textAlign = "center";
+    ctx.font = "bold 30px Segoe UI, sans-serif"; ctx.fillText(n.name.replace(/\d/, ""), r.x + r.w / 2, r.y + 46);
+    ctx.font = "bold 18px Segoe UI, sans-serif"; ctx.fillStyle = "#30345a"; ctx.fillText("[" + n.key + "]", r.x + r.w / 2, r.y + 78);
+    ctx.restore();
+  }
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+function drawPitchMeter() {
+  var x = 24, y = 70, w = 300, h = 96;
+  ctx.save();
+  ctx.fillStyle = "rgba(8,10,30,.75)"; roundRect(x, y, w, h, 12); ctx.fill();
+  ctx.strokeStyle = "rgba(120,90,255,.6)"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = "#9fb0ff"; ctx.font = "bold 14px Segoe UI, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText("LIVE PITCH METER", x + 12, y + 20);
+  // note slots
+  var sx = x + 12, sw = (w - 24) / 8;
+  for (var i = 0; i < 8; i++) {
+    var on = mic.note === i;
+    ctx.fillStyle = on ? "hsl(" + NOTES[i].hue + ",95%,65%)" : "rgba(60,66,120,.6)";
+    roundRect(sx + i * sw + 2, y + 32, sw - 4, 26, 5); ctx.fill();
+    ctx.fillStyle = on ? "#05060f" : "#c8d0ff"; ctx.font = "bold 13px Segoe UI, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(NOTES[i].name.replace(/\d/, ""), sx + i * sw + sw / 2, y + 50);
+  }
+  // cents needle
+  ctx.strokeStyle = "rgba(200,210,255,.5)"; ctx.beginPath(); ctx.moveTo(x + 12, y + 76); ctx.lineTo(x + w - 12, y + 76); ctx.stroke();
+  ctx.strokeStyle = "#7dffb0"; ctx.beginPath(); ctx.moveTo(x + w / 2, y + 68); ctx.lineTo(x + w / 2, y + 84); ctx.stroke();
+  if (mic.on && mic.freq > 0) {
+    var nx = x + w / 2 + clamp(mic.cents, -50, 50) / 50 * (w / 2 - 16);
+    ctx.fillStyle = "#ffc83d"; ctx.beginPath(); ctx.moveTo(nx, y + 66); ctx.lineTo(nx - 6, y + 58); ctx.lineTo(nx + 6, y + 58); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = "#c8d0ff"; ctx.font = "12px Segoe UI, sans-serif"; ctx.textAlign = "left";
+  var txt = mic.status + (mic.on && mic.freq > 0 ? "  " + mic.freq.toFixed(1) + " Hz" : "");
+  ctx.fillText(txt, x + 12, y + 92 - 2 + 2);
+  ctx.restore();
+}
+
+function drawHUD() {
+  ctx.save();
+  ctx.textBaseline = "alphabetic";
+  ctx.font = "bold 26px Segoe UI, sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = "#ffc83d"; ctx.shadowColor = "#ffc83d"; ctx.shadowBlur = 10;
+  ctx.fillText("Score " + score, 24, 44);
+  ctx.shadowBlur = 0;
+  ctx.textAlign = "center"; ctx.fillStyle = "#7ff0ff"; ctx.font = "bold 24px Segoe UI, sans-serif";
+  ctx.fillText("Wave " + wave, W / 2, 42);
+  ctx.textAlign = "right"; ctx.fillStyle = "#ff8fc7";
+  var hearts = ""; for (var i = 0; i < 3; i++) hearts += i < lives ? "♥ " : "♡ ";
+  ctx.fillText(hearts, W - 24, 44);
+  // combo
+  ctx.textAlign = "right"; ctx.fillStyle = mult > 1 ? "#ffc83d" : "#c8d0ff"; ctx.font = "bold 22px Segoe UI, sans-serif";
+  ctx.fillText("Combo " + combo + "   ×" + mult, W - 24, 90);
+  ctx.font = "14px Segoe UI, sans-serif"; ctx.fillStyle = "#9fb0ff";
+  ctx.fillText("Best " + save.highScore, W - 24, 114);
+  ctx.restore();
+  drawPitchMeter();
+}
+
+function drawOverlayPanel(lines, title, color) {
+  ctx.save();
+  ctx.fillStyle = "rgba(3,4,12,.72)"; ctx.fillRect(0, 0, W, H);
+  var pw = 760, ph = 80 + lines.length * 36, px = (W - pw) / 2, py = (H - ph) / 2 - 40;
+  ctx.fillStyle = "rgba(12,14,40,.95)"; roundRect(px, py, pw, ph, 20); ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.shadowColor = color; ctx.shadowBlur = 24; ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.textAlign = "center"; ctx.fillStyle = color; ctx.font = "bold 46px Segoe UI, sans-serif";
+  ctx.fillText(title, W / 2, py + 62);
+  ctx.font = "22px Segoe UI, sans-serif"; ctx.fillStyle = "#e8f0ff";
+  for (var i = 0; i < lines.length; i++) ctx.fillText(lines[i], W / 2, py + 108 + i * 36);
+  ctx.restore();
+}
+
+function draw() {
+  ctx.save();
+  if (shake > 0) ctx.translate(rand(-shake, shake), rand(-shake, shake));
+  var bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#070a22"); bg.addColorStop(0.6, "#0b0830"); bg.addColorStop(1, "#03040c");
+  ctx.fillStyle = bg; ctx.fillRect(-20, -20, W + 40, H + 40);
+  for (var i = 0; i < stars.length; i++) { var s = stars[i]; ctx.globalAlpha = 0.4 + s.r / 3; ctx.fillStyle = "#dfe8ff"; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  // nebula glow
+  var ng = ctx.createRadialGradient(W * 0.7, 200, 20, W * 0.7, 200, 420); ng.addColorStop(0, "rgba(150,60,255,.16)"); ng.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = ng; ctx.fillRect(0, 0, W, H);
+
+  for (var i = 0; i < beams.length; i++) {
+    var b = beams[i];
+    ctx.save(); ctx.globalAlpha = 1 - b.t / 0.25; ctx.strokeStyle = "hsl(" + NOTES[b.note].hue + ",100%,75%)"; ctx.lineWidth = 6; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 20;
+    ctx.beginPath(); ctx.moveTo(ship.x, ship.y - 46); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore();
+  }
+  for (var i = 0; i < crystals.length; i++) drawCrystal(crystals[i]);
+  for (var i = 0; i < particles.length; i++) {
+    var p = particles[i];
+    ctx.save(); ctx.globalAlpha = 1 - p.t / p.life; ctx.translate(p.x, p.y); ctx.rotate(p.rot + p.t * 5);
+    ctx.fillStyle = "hsl(" + p.hue + ",100%,70%)"; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10;
+    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 1.6); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  for (var i = 0; i < floaters.length; i++) { var f = floaters[i]; ctx.save(); ctx.globalAlpha = 1 - f.t; ctx.fillStyle = "hsl(" + f.hue + ",100%,80%)"; ctx.font = "bold 24px Segoe UI, sans-serif"; ctx.textAlign = "center"; ctx.fillText(f.text, f.x, f.y - 40); ctx.restore(); }
+  drawShip();
+  drawPiano();
+  drawHUD();
+  if (state === "playing" && waveBanner > 0) {
+    ctx.save(); ctx.globalAlpha = Math.min(1, waveBanner); ctx.textAlign = "center"; ctx.font = "bold 60px Segoe UI, sans-serif";
+    ctx.fillStyle = "#ffc83d"; ctx.shadowColor = "#ffc83d"; ctx.shadowBlur = 30; ctx.fillText("Wave " + wave, W / 2, 300); ctx.restore();
+  }
+  if (state === "menu") {
+    drawOverlayPanel([
+      "Glowing crystal barriers drift toward your ship.",
+      "Sing, hum, or play the matching note to shatter each crystal.",
+      "Play notes with keys A S D F G H J K, tap the piano, or turn on the mic.",
+      "Any octave works — the pitch meter folds your voice into one octave.",
+      "Build combos for a bigger multiplier. Three misses and the choir falls silent.",
+      "",
+      "Press Enter, tap, or click to start"
+    ], "Resonance Choir", "#7ff0ff");
+  } else if (state === "over") {
+    drawOverlayPanel(["Score " + score + "    Best " + save.highScore, "Reached wave " + wave + "    Best combo " + save.bestCombo, "", "Press Enter, tap, or click to sing again"], "The Choir Falls Silent", "#ff8fc7");
+  } else if (state === "paused") {
+    drawOverlayPanel(["Press P to resume"], "Paused", "#ffc83d");
+  }
+  ctx.restore();
+}
+
+// ---------------- input ----------------
+function keyToNote(k) {
+  k = k.toUpperCase();
+  for (var i = 0; i < NOTES.length; i++) if (NOTES[i].key === k) return i;
+  return -1;
+}
+window.addEventListener("keydown", function (e) {
+  if (e.repeat) return;
+  audio();
+  if (e.key === "Enter" || (e.key === " " && state !== "playing")) { if (state === "menu" || state === "over") { startGame(); e.preventDefault(); return; } }
+  if (e.key === "p" || e.key === "P") { if (state === "playing") state = "paused"; else if (state === "paused") state = "playing"; return; }
+  if (e.key === "m" || e.key === "M") { toggleMute(); return; }
+  var n = keyToNote(e.key.length === 1 ? e.key : "");
+  if (n >= 0) { playNote(n, "key"); e.preventDefault(); }
+});
+function canvasPos(ev) {
+  var r = canvas.getBoundingClientRect();
+  return { x: (ev.clientX - r.left) * W / r.width, y: (ev.clientY - r.top) * H / r.height };
+}
+canvas.addEventListener("pointerdown", function (ev) {
+  ev.preventDefault(); audio();
+  var p = canvasPos(ev);
+  for (var i = 0; i < NOTES.length; i++) {
+    var r = keyRect(i);
+    if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y - 6 && p.y <= r.y + r.h + 6) { playNote(i, "tap"); return; }
+  }
+  if (state === "menu" || state === "over") startGame();
+});
+
+function toggleMute() { save.muted = !save.muted; if (master) master.gain.value = save.muted ? 0 : 0.5; writeSave(); syncButtons(); }
+function syncButtons() {
+  var m = document.getElementById("btnMute"), b = document.getElementById("btnMic");
+  m.textContent = save.muted ? "🔇 Muted" : "🔊 Sound"; m.setAttribute("aria-pressed", String(save.muted));
+  b.textContent = mic.on ? "🎤 Mic: On" : "🎤 Mic: Off"; b.setAttribute("aria-pressed", String(mic.on));
+}
+document.getElementById("btnMute").addEventListener("click", function () { audio(); toggleMute(); });
+document.getElementById("btnMic").addEventListener("click", function () { if (mic.on) stopMic(); else startMic(); });
+syncButtons();
+
+function resize() {
+  var availW = window.innerWidth, availH = window.innerHeight - 38;
+  var s = Math.min(availW / W, availH / H);
+  canvas.style.width = Math.floor(W * s) + "px";
+  canvas.style.height = Math.floor(H * s) + "px";
+}
+window.addEventListener("resize", resize); resize();
+
+var last = performance.now();
+function loop(now) {
+  var dt = Math.min(0.05, (now - last) / 1000); last = now;
+  update(dt, now / 1000);
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// test hooks
+window.__choir = {
+  get state() { return state; }, get score() { return score; }, get crystals() { return crystals; }, get lives() { return lives; }, get wave() { return wave; },
+  start: startGame, playNote: playNote, nearestNote: nearestNote, autoCorrelate: autoCorrelate, save: function () { return save; }
+};
+})();
+</script>
+</body>
+</html>

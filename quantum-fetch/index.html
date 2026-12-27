@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Biscuit &amp; Pickle: Quantum Fetch — Biscuit &amp; Pickle's Arcade</title>
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; background:#03040c; overflow:hidden; font-family:"Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color:#e8f0ff; }
+  #topbar { position:fixed; top:0; left:0; right:0; height:38px; display:flex; align-items:center; gap:8px; padding:0 10px; background:rgba(6,8,24,.92); border-bottom:1px solid rgba(120,90,255,.35); z-index:6; box-sizing:border-box; }
+  #topbar a, #topbar button { font:600 13px "Segoe UI", system-ui, sans-serif; color:#e8f0ff; background:rgba(40,30,90,.7); border:1px solid rgba(140,110,255,.55); border-radius:8px; padding:4px 10px; text-decoration:none; cursor:pointer; }
+  #topbar .title { margin-left:auto; color:#ffc83d; font-weight:800; letter-spacing:.5px; text-shadow:0 0 10px rgba(255,200,61,.5); }
+  #wrap { position:fixed; inset:38px 0 0 0; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at center, #0a0d24 0%, #03040c 70%); }
+  canvas#game { display:block; touch-action:none; box-shadow:0 0 60px rgba(90,60,200,.25); }
+  #touch { position:fixed; left:0; right:0; bottom:6px; display:none; justify-content:space-between; padding:0 8px; z-index:7; pointer-events:none; }
+  #touch .pad { display:flex; gap:6px; pointer-events:auto; }
+  #touch button { width:58px; height:52px; font:700 18px system-ui, sans-serif; color:#fff; border-radius:12px; border:2px solid rgba(255,255,255,.4); background:rgba(30,24,70,.75); touch-action:none; }
+  #touch .b button { border-color:#ffc83d; } #touch .p button { border-color:#b78cff; }
+  @media (pointer: coarse) { #touch { display:flex; } }
+</style>
+</head>
+<body>
+<nav id="topbar" aria-label="Site navigation">
+  <a href="../arcade/">← Arcade Lobby</a>
+  <a href="../">Master Nebula Home</a>
+  <button type="button" id="btnMode">Mode: Co-op (2 players)</button>
+  <button type="button" id="btnMute">🔊 Sound</button>
+  <button type="button" id="btnRestart">Restart Level</button>
+  <span class="title">Biscuit &amp; Pickle: Quantum Fetch</span>
+</nav>
+<div id="wrap"><canvas id="game" width="1280" height="720" aria-label="Quantum Fetch game"></canvas></div>
+<div id="touch" aria-label="Touch controls">
+  <div class="pad b"><button data-d="b" data-k="l">◀</button><button data-d="b" data-k="r">▶</button><button data-d="b" data-k="j">⤒</button><button data-d="b" data-k="g">⇅</button><button data-d="b" data-k="p">◈</button></div>
+  <div class="pad p"><button data-d="p" data-k="l">◀</button><button data-d="p" data-k="r">▶</button><button data-d="p" data-k="j">⤒</button><button data-d="p" data-k="g">⇅</button><button data-d="p" data-k="p">◈</button></div>
+</div>
+<script>
+(function () {
+"use strict";
+var W = 1280, H = 720, TAU = Math.PI * 2, TS = 40;
+var SAVE_KEY = "quantum_fetch_v1";
+var canvas = document.getElementById("game"), ctx = canvas.getContext("2d");
+var save = { levelsCleared: 0, treatsCollected: 0, bestLevel: 0, clearedMask: 0, muted: false, mode: "coop" };
+function loadSave() { try { var o = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (o && typeof o === "object") {
+  save.levelsCleared = Math.max(0, o.levelsCleared | 0); save.treatsCollected = Math.max(0, o.treatsCollected | 0); save.bestLevel = Math.max(0, o.bestLevel | 0);
+  save.clearedMask = Math.max(0, o.clearedMask | 0); save.muted = !!o.muted; save.mode = o.mode === "solo" ? "solo" : "coop"; } } catch (e) {} }
+function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+loadSave();
+
+var AC = null, master = null;
+function audio() { if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { AC = new C(); master = AC.createGain(); master.gain.value = save.muted ? 0 : 0.45; master.connect(AC.destination); } catch (e) { return null; } } if (AC.state === "suspended") { try { AC.resume(); } catch (e) {} } return AC; }
+function tone(f, dur, type, vol, slide) { var ac = audio(); if (!ac) return; var o = ac.createOscillator(), g = ac.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, ac.currentTime); if (slide) o.frequency.exponentialRampToValueAtTime(slide, ac.currentTime + dur); g.gain.setValueAtTime(0.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(vol || 0.2, ac.currentTime + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur); o.connect(g); g.connect(master); o.start(); o.stop(ac.currentTime + dur + 0.05); }
+
+// Legend: # solid, Q quantum wall (pass only while phased), ^ spikes, T treat, E portal,
+// B Biscuit start, P Pickle start, G gravity orb, F phase crystal. 32 x 16 tiles.
+var LEVELS = [
+  ["################################",
+   "#..............................#",
+   "#..............................#",
+   "#..............................#",
+   "#..............................#",
+   "#..............................#",
+   "#..............................#",
+   "#..............................#",
+   "#..............T...............#",
+   "#......T.....#####......T......#",
+   "#.....###..............###.....#",
+   "#..............................#",
+   "#...........................E..#",
+   "#..B.......P...................#",
+   "#..............................#",
+   "################################"],
+  ["################################",
+   "#..........Q...................#",
+   "#..........Q...................#",
+   "#..........Q...................#",
+   "#..........Q...................#",
+   "#..........Q...................#",
+   "#..........Q...................#",
+   "#..........Q...................#",
+   "#..........Q...................#",
+   "#..........Q..........T........#",
+   "#....T.....Q........#####......#",
+   "#..#####...Q...................#",
+   "#..........Q................E..#",
+   "#..B....P..Q...................#",
+   "#..........Q...................#",
+   "################################"],
+  ["################################",
+   "#..............................#",
+   "#...T..........................#",
+   "#..####........................#",
+   "#..............................#",
+   "#..............................#",
+   "#..............................#",
+   "#..............................#",
+   "#...............T..............#",
+   "#.............#####............#",
+   "#..............................#",
+   "#..............................#",
+   "#...........................E..#",
+   "#..B.....P.G...................#",
+   "#..............................#",
+   "################################"],
+  ["################################",
+   "#....................Q.........#",
+   "#....................Q.........#",
+   "#....................Q.........#",
+   "#....................Q.........#",
+   "#....................Q.........#",
+   "#....................Q.........#",
+   "#....................Q.........#",
+   "#....................Q.........#",
+   "#....................Q.........#",
+   "#.......T............Q....T....#",
+   "#.....#####..........Q..#####..#",
+   "#....................Q......E..#",
+   "#..B....P....G.......Q.........#",
+   "#....................Q.........#",
+   "################################"],
+  ["################################",
+   "#..........Q...................#",
+   "#..........Q...................#",
+   "#..........Q...................#",
+   "#..........Q...................#",
+   "#..........Q...................#",
+   "#..........Q...................#",
+   "#..........Q...................#",
+   "#..........Q...................#",
+   "#..........Q...................#",
+   "#..........Q.........T.........#",
+   "#...T......Q.......#####.......#",
+   "#.#####....Q................E..#",
+   "#..B..P....Q....^^^^...........#",
+   "#..........Q...................#",
+   "################################"],
+  ["################################",
+   "#..............Q...............#",
+   "#..T...........Q............T..#",
+   "#.####.........Q..........####.#",
+   "#..............Q...............#",
+   "#..............Q...............#",
+   "#..............Q...............#",
+   "#..............Q...............#",
+   "#..............Q...............#",
+   "#..............Q...............#",
+   "#..............Q.......T.......#",
+   "#..............Q.....#####.....#",
+   "#..............Q............E..#",
+   "#..B...P....G..Q....^^^........#",
+   "#..............Q...............#",
+   "################################"]
+];
+// validate level sizes
+for (var L = 0; L < LEVELS.length; L++) { if (LEVELS[L].length !== 16) console.warn("level rows", L); for (var r = 0; r < LEVELS[L].length; r++) if (LEVELS[L][r].length !== 32) console.warn("level width", L, r, LEVELS[L][r].length); }
+
+var level = 0, grid = [], treats = [], orbs = [], portal = null, dogs = [], particles = [], state = "menu";
+var mode = save.mode, soloWho = 0, message = "", msgT = 0, time = 0, levelTreats = 0, clearTimer = 0;
+var keys = {};
+var touch = { b: {}, p: {} };
+
+function say(m, t) { message = m; msgT = t || 2.5; }
+
+function loadLevel(n) {
+  level = n; grid = []; treats = []; orbs = []; particles = [];
+  var src = LEVELS[n];
+  dogs = [];
+  for (var y = 0; y < 16; y++) {
+    var row = [];
+    for (var x = 0; x < 32; x++) {
+      var ch = src[y][x];
+      if (ch === "B") { dogs[0] = makeDog(0, x, y); ch = "."; }
+      else if (ch === "P") { dogs[1] = makeDog(1, x, y); ch = "."; }
+      else if (ch === "T") { treats.push({ x: x * TS + TS / 2, y: y * TS + TS / 2, got: false, ph: Math.random() * TAU }); ch = "."; }
+      else if (ch === "E") { portal = { x: x * TS + TS / 2, y: y * TS + TS / 2 }; ch = "."; }
+      else if (ch === "G" || ch === "F") { orbs.push({ x: x * TS + TS / 2, y: y * TS + TS / 2, kind: ch, cool: 0 }); ch = "."; }
+      row.push(ch);
+    }
+    grid.push(row);
+  }
+  levelTreats = 0; clearTimer = 0;
+  say("Level " + (n + 1) + " of " + LEVELS.length + " — " + HINTS[n], 5);
+}
+var HINTS = [
+  "Collect every golden treat, then bring both dogs to the portal.",
+  "Quantum wall! Press Phase (F or /): the OTHER dog can slip through.",
+  "Touch the gravity orb to flip both dogs onto the ceiling.",
+  "Flip gravity together, then phase through the quantum wall.",
+  "Watch the spikes. Phase lets your partner cross the quantum wall.",
+  "Ceiling treats, a quantum wall and spikes — use every trick!"
+];
+function makeDog(i, x, y) {
+  return { i: i, x: x * TS + 6, y: y * TS + 4, w: 28, h: 34, vx: 0, vy: 0, g: 1, grounded: false, phase: 0, face: 1, anim: 0, sx: x * TS + 6, sy: y * TS + 4, coyote: 0, jumpBuf: 0 };
+}
+
+function tile(tx, ty) { if (tx < 0 || ty < 0 || tx >= 32 || ty >= 16) return "#"; return grid[ty][tx]; }
+function solidFor(d, tx, ty) { var c = tile(tx, ty); if (c === "#") return true; if (c === "Q") return d.phase <= 0; return false; }
+function rectHits(d, nx, ny) {
+  var x0 = Math.floor(nx / TS), x1 = Math.floor((nx + d.w - 1) / TS), y0 = Math.floor(ny / TS), y1 = Math.floor((ny + d.h - 1) / TS);
+  for (var ty = y0; ty <= y1; ty++) for (var tx = x0; tx <= x1; tx++) if (solidFor(d, tx, ty)) return true;
+  return false;
+}
+function spikesAt(d) {
+  var x0 = Math.floor((d.x + 4) / TS), x1 = Math.floor((d.x + d.w - 5) / TS), y0 = Math.floor((d.y + 4) / TS), y1 = Math.floor((d.y + d.h - 3) / TS);
+  for (var ty = y0; ty <= y1; ty++) for (var tx = x0; tx <= x1; tx++) if (tile(tx, ty) === "^") return true;
+  return false;
+}
+
+function inputFor(i) {
+  var left, right, jump, grav, phase;
+  if (mode === "coop" || true) {
+    if (i === 0) { left = keys.a; right = keys.d; jump = keys.w; grav = keys.s; phase = keys.f; }
+    else { left = keys.arrowleft; right = keys.arrowright; jump = keys.arrowup; grav = keys.arrowdown; phase = keys["/"] || keys.shift; }
+  }
+  var t = i === 0 ? touch.b : touch.p;
+  if (mode === "solo") {
+    // solo: both key sets drive the selected dog; the other follows by entanglement only for jumps/phase/gravity
+    var any = { left: keys.a || keys.arrowleft, right: keys.d || keys.arrowright, jump: keys.w || keys.arrowup, grav: keys.s || keys.arrowdown, phase: keys.f || keys["/"] };
+    if (i === soloWho) { left = left || any.left; right = right || any.right; jump = jump || any.jump; grav = grav || any.grav; phase = phase || any.phase; }
+    else { left = false; right = false; jump = false; grav = false; phase = false; }
+    var tb = touch.b, tp = touch.p;
+    if (i === soloWho) { left = left || tb.l || tp.l; right = right || tb.r || tp.r; jump = jump || tb.j || tp.j; grav = grav || tb.g || tp.g; phase = phase || tb.p || tp.p; }
+  } else { left = left || t.l; right = right || t.r; jump = jump || t.j; grav = grav || t.g; phase = phase || t.p; }
+  return { left: !!left, right: !!right, jump: !!jump, grav: !!grav, phase: !!phase };
+}
+var prevIn = [{}, {}];
+
+function jumpDog(d, mirror) {
+  if (d.grounded || d.coyote > 0) {
+    d.vy = -860 * d.g; d.grounded = false; d.coyote = 0;
+    tone(mirror ? 520 : 420, 0.12, "triangle", 0.12, mirror ? 700 : 620);
+    return true;
+  }
+  return false;
+}
+function flipGravity(d) {
+  for (var k = 0; k < 2; k++) { dogs[k].g *= -1; dogs[k].grounded = false; dogs[k].vy = 0; }
+  tone(300, 0.3, "sine", 0.18, 900); tone(900, 0.3, "sine", 0.1, 300);
+  say("Gravity flipped for both dogs!", 1.6);
+  burst((d.x + d.w / 2), d.y + d.h / 2, "#7ff0ff", 18);
+}
+function phaseOther(d) {
+  var o = dogs[1 - d.i];
+  o.phase = 4.0;
+  tone(700, 0.25, "sine", 0.15, 1400);
+  say((o.i === 0 ? "Biscuit" : "Pickle") + " is phased — quantum walls are passable for 4 s!", 2);
+  burst(o.x + o.w / 2, o.y + o.h / 2, "#d0a0ff", 18);
+}
+
+function moveDog(d, dt, inp, prev) {
+  var speed = 230;
+  var target = (inp.right ? speed : 0) - (inp.left ? speed : 0);
+  d.vx += (target - d.vx) * Math.min(1, dt * 14);
+  if (target !== 0) d.face = target > 0 ? 1 : -1;
+  if (inp.jump && !prev.jump) d.jumpBuf = 0.12;
+  d.jumpBuf -= dt;
+  if (d.jumpBuf > 0 && jumpDog(d, false)) {
+    d.jumpBuf = 0;
+    var o = dogs[1 - d.i];
+    if (o.grounded || o.coyote > 0) jumpDog(o, true); // entangled mirror jump
+  }
+  if (inp.grav && !prev.grav) flipGravity(d);
+  if (inp.phase && !prev.phase) phaseOther(d);
+
+  d.vy += 1400 * d.g * dt;
+  if (d.vy * d.g > 900) d.vy = 900 * d.g;
+  // horizontal
+  var nx = d.x + d.vx * dt;
+  if (!rectHits(d, nx, d.y)) d.x = nx;
+  else { var step = Math.sign(d.vx) * 1; while (step !== 0 && !rectHits(d, d.x + step, d.y) && Math.abs(d.x + step - nx) > 1) d.x += step; d.vx = 0; }
+  // vertical
+  var ny = d.y + d.vy * dt;
+  d.grounded = false;
+  if (!rectHits(d, d.x, ny)) d.y = ny;
+  else {
+    var st = Math.sign(d.vy) * 1;
+    if (st !== 0) while (!rectHits(d, d.x, d.y + st) && Math.abs(d.y + st - ny) > 1) d.y += st;
+    if (Math.sign(d.vy) === d.g) d.grounded = true;
+    d.vy = 0;
+  }
+  if (d.grounded) d.coyote = 0.1; else d.coyote -= dt;
+  d.phase = Math.max(0, d.phase - dt);
+  d.anim += dt * (Math.abs(d.vx) > 10 ? 12 : 3);
+}
+
+function dogCenter(d) { return { x: d.x + d.w / 2, y: d.y + d.h / 2 }; }
+function respawn() {
+  for (var k = 0; k < 2; k++) { var d = dogs[k]; d.x = d.sx; d.y = d.sy; d.vx = d.vy = 0; d.g = 1; d.phase = 0; }
+  say("Ouch! Spikes — back to the start of the level.", 2);
+  tone(160, 0.35, "sawtooth", 0.18, 60);
+}
+function burst(x, y, color, n) { for (var i = 0; i < n; i++) { var a = Math.random() * TAU, s = 40 + Math.random() * 200; particles.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: 0.5 + Math.random() * 0.5, color: color }); } }
+
+function update(dt) {
+  time += dt; msgT -= dt;
+  for (var i = particles.length - 1; i >= 0; i--) { var p = particles[i]; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.t > p.life) particles.splice(i, 1); }
+  if (state === "clear") {
+    clearTimer -= dt;
+    if (clearTimer <= 0) { if (level + 1 < LEVELS.length) { loadLevel(level + 1); state = "playing"; } else state = "won"; }
+    return;
+  }
+  if (state !== "playing") return;
+  for (var i = 0; i < 2; i++) {
+    var inp = inputFor(i);
+    moveDog(dogs[i], dt, inp, prevIn[i]);
+    prevIn[i] = inp;
+  }
+  // leash: soft pull if stretched very far
+  var a = dogCenter(dogs[0]), b = dogCenter(dogs[1]), dist = Math.hypot(b.x - a.x, b.y - a.y);
+  if (dist > 520) { var pull = (dist - 520) * 3; for (var i = 0; i < 2; i++) { var from = i === 0 ? a : b, to = i === 0 ? b : a; dogs[i].x += (to.x - from.x) / dist * pull * dt; } }
+  if (spikesAt(dogs[0]) || spikesAt(dogs[1])) { respawn(); return; }
+  for (var t = 0; t < treats.length; t++) {
+    var tr = treats[t]; if (tr.got) continue;
+    for (var i = 0; i < 2; i++) { var c = dogCenter(dogs[i]); if (Math.hypot(c.x - tr.x, c.y - tr.y) < 30) { tr.got = true; levelTreats++; save.treatsCollected++; writeSave(); burst(tr.x, tr.y, "#ffc83d", 16); tone(880, 0.12, "triangle", 0.18); setTimeout(function () { tone(1320, 0.16, "triangle", 0.14); }, 90); } }
+  }
+  for (var o = 0; o < orbs.length; o++) {
+    var ob = orbs[o]; ob.cool -= dt;
+    for (var i = 0; i < 2 && ob.cool <= 0; i++) { var c = dogCenter(dogs[i]); if (Math.hypot(c.x - ob.x, c.y - ob.y) < 58) { ob.cool = 1.0; flipGravity(dogs[i]); } }
+  }
+  var all = treats.every(function (t) { return t.got; });
+  if (all && portal) {
+    var inP = dogs.map(function (d) { var c = dogCenter(d); return Math.hypot(c.x - portal.x, c.y - portal.y * 1) < 46 || (Math.abs(c.x - portal.x) < 30 && Math.abs(c.y - portal.y) < 50); });
+    if (inP[0] && inP[1]) {
+      state = "clear"; clearTimer = 2.2;
+      if (!(save.clearedMask & (1 << level))) { save.clearedMask |= (1 << level); save.levelsCleared++; }
+      save.bestLevel = Math.max(save.bestLevel, level + 1); writeSave();
+      tone(523, 0.2, "triangle", 0.2); setTimeout(function () { tone(659, 0.2, "triangle", 0.2); }, 150); setTimeout(function () { tone(784, 0.2, "triangle", 0.2); }, 300); setTimeout(function () { tone(1046, 0.4, "triangle", 0.2); }, 450);
+      burst(portal.x, portal.y, "#7dffb0", 40);
+    }
+  }
+}
+
+// ---------------- draw ----------------
+function drawDog(d) {
+  var gold = d.i === 0;
+  ctx.save();
+  var cx = d.x + d.w / 2, cy = d.y + d.h / 2;
+  ctx.translate(cx, cy);
+  if (d.g < 0) ctx.scale(1, -1);
+  ctx.scale(d.face, 1);
+  if (d.phase > 0) { ctx.globalAlpha = 0.55 + 0.25 * Math.sin(time * 14); ctx.shadowColor = "#d0a0ff"; ctx.shadowBlur = 24; }
+  var body = gold ? "#f2b544" : "#1b1730", edge = gold ? "#a8681a" : "#c9d1e8", belly = gold ? "#fff0c4" : "#f4f6ff";
+  var bob = Math.sin(d.anim) * (Math.abs(d.vx) > 10 ? 2 : 0.6);
+  // tail
+  ctx.strokeStyle = edge; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-12, 2 + bob); ctx.quadraticCurveTo(-22, -4 + Math.sin(time * 8) * 4, -18, -12); ctx.lineWidth = 5; ctx.strokeStyle = body; ctx.stroke();
+  // legs
+  var lp = Math.sin(d.anim) * 3;
+  ctx.fillStyle = body;
+  ctx.fillRect(-10, 10, 6, 7 + lp * 0.5); ctx.fillRect(4, 10, 6, 7 - lp * 0.5);
+  // body
+  ctx.beginPath(); ctx.ellipse(-1, 4 + bob, 15, 10, 0, 0, TAU); ctx.fillStyle = body; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(-1, 7 + bob, 8, 5, 0, 0, TAU); ctx.fillStyle = belly; ctx.fill();
+  // head
+  ctx.beginPath(); ctx.arc(9, -7 + bob, 11, 0, TAU); ctx.fillStyle = body; ctx.fill(); ctx.stroke();
+  if (!gold) { ctx.beginPath(); ctx.moveTo(9, -18 + bob); ctx.quadraticCurveTo(12, -8 + bob, 9, 2 + bob); ctx.quadraticCurveTo(6, -8 + bob, 9, -18 + bob); ctx.fillStyle = "#f4f6ff"; ctx.fill(); }
+  // ears
+  ctx.beginPath(); ctx.ellipse(1, -12 + bob, 4, 8, 0.4, 0, TAU); ctx.fillStyle = gold ? "#c9821d" : "#1b1730"; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(16, -13 + bob, 4, 8, -0.3, 0, TAU); ctx.fillStyle = gold ? "#c9821d" : "#f4f6ff"; ctx.fill(); ctx.stroke();
+  // eye + nose
+  ctx.beginPath(); ctx.arc(12, -8 + bob, 2, 0, TAU); ctx.fillStyle = "#0a0a10"; ctx.fill();
+  ctx.beginPath(); ctx.arc(19, -4 + bob, 2.2, 0, TAU); ctx.fillStyle = gold ? "#3a2410" : "#050508"; ctx.fill();
+  // collar
+  ctx.fillStyle = gold ? "#1f7fd1" : "#7a3fd1"; ctx.fillRect(2, 1 + bob, 12, 3.5);
+  ctx.restore();
+  if (d.phase > 0) { ctx.save(); ctx.strokeStyle = "rgba(208,160,255,.9)"; ctx.setLineDash([4, 4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 26, 0, TAU); ctx.stroke(); ctx.restore(); }
+}
+function drawLeash() {
+  var a = dogCenter(dogs[0]), b = dogCenter(dogs[1]);
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(a.x, a.y);
+  var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + 30 + Math.sin(time * 3) * 6;
+  ctx.quadraticCurveTo(mx, my, b.x, b.y);
+  var g = ctx.createLinearGradient(a.x, a.y, b.x, b.y); g.addColorStop(0, "#ffc83d"); g.addColorStop(0.5, "#ffffff"); g.addColorStop(1, "#b78cff");
+  ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.shadowColor = "#d0a0ff"; ctx.shadowBlur = 14; ctx.globalAlpha = 0.85; ctx.stroke();
+  // sparkles along leash
+  for (var k = 0; k < 6; k++) { var t = ((time * 0.25 + k / 6) % 1); var x = (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * mx + t * t * b.x, y = (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * my + t * t * b.y; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 2.2, 0, TAU); ctx.fill(); }
+  ctx.restore();
+}
+function drawLevel() {
+  var bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#070a22"); bg.addColorStop(1, "#120a30");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "rgba(220,230,255,.6)";
+  for (var i = 0; i < 90; i++) ctx.fillRect((i * 173) % W, (i * 97) % H, 1.6, 1.6);
+  for (var y = 0; y < 16; y++) for (var x = 0; x < 32; x++) {
+    var c = grid[y][x], px = x * TS, py = y * TS;
+    if (c === "#") {
+      var edge = (y > 0 && grid[y - 1][x] !== "#");
+      ctx.fillStyle = edge ? "#2c3f8f" : "#1a2150"; ctx.fillRect(px, py, TS, TS);
+      ctx.strokeStyle = "rgba(120,160,255,.35)"; ctx.strokeRect(px + 0.5, py + 0.5, TS - 1, TS - 1);
+      if (edge) { ctx.fillStyle = "rgba(0,229,255,.55)"; ctx.fillRect(px, py, TS, 3); }
+    } else if (c === "Q") {
+      ctx.save(); ctx.globalAlpha = 0.55 + 0.2 * Math.sin(time * 4 + y); ctx.fillStyle = "#8a5cff"; ctx.shadowColor = "#b78cff"; ctx.shadowBlur = 16;
+      ctx.fillRect(px + 8, py, TS - 16, TS); ctx.strokeStyle = "#e6d4ff"; ctx.setLineDash([5, 5]); ctx.strokeRect(px + 8, py, TS - 16, TS); ctx.restore();
+    } else if (c === "^") {
+      ctx.fillStyle = "#ff5c8a"; ctx.shadowColor = "#ff5c8a"; ctx.shadowBlur = 10;
+      for (var s = 0; s < 4; s++) { ctx.beginPath(); ctx.moveTo(px + s * 10, py + TS); ctx.lineTo(px + s * 10 + 5, py + TS - 18); ctx.lineTo(px + s * 10 + 10, py + TS); ctx.fill(); }
+      ctx.shadowBlur = 0;
+    }
+  }
+  for (var o = 0; o < orbs.length; o++) {
+    var ob = orbs[o];
+    ctx.save(); ctx.translate(ob.x, ob.y); ctx.rotate(time);
+    ctx.strokeStyle = "#7ff0ff"; ctx.lineWidth = 3; ctx.shadowColor = "#7ff0ff"; ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.arc(0, 0, 15, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(0, 10); ctx.moveTo(-5, -5); ctx.lineTo(0, -10); ctx.lineTo(5, -5); ctx.moveTo(-5, 5); ctx.lineTo(0, 10); ctx.lineTo(5, 5); ctx.stroke();
+    ctx.restore();
+  }
+  for (var t = 0; t < treats.length; t++) {
+    var tr = treats[t]; if (tr.got) continue;
+    ctx.save(); ctx.translate(tr.x, tr.y + Math.sin(time * 3 + tr.ph) * 4); ctx.rotate(Math.sin(time * 2 + tr.ph) * 0.3);
+    ctx.fillStyle = "#ffc83d"; ctx.shadowColor = "#ffc83d"; ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.arc(-8, 0, 5, 0, TAU); ctx.arc(-5, -6, 5, 0, TAU); ctx.arc(5, -6, 5, 0, TAU); ctx.arc(8, 0, 5, 0, TAU); ctx.fill();
+    ctx.fillRect(-9, -2, 18, 6); ctx.beginPath(); ctx.arc(-8, 3, 5, 0, TAU); ctx.arc(8, 3, 5, 0, TAU); ctx.arc(-4, 7, 5, 0, TAU); ctx.arc(4, 7, 5, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  if (portal) {
+    var all = treats.every(function (t) { return t.got; });
+    ctx.save(); ctx.translate(portal.x, portal.y);
+    for (var k = 3; k >= 1; k--) { ctx.beginPath(); ctx.ellipse(0, 0, 14 + k * 5, 26 + k * 5, 0, 0, TAU); ctx.strokeStyle = all ? "rgba(125,255,176," + (0.9 - k * 0.2) + ")" : "rgba(140,140,180," + (0.6 - k * 0.15) + ")"; ctx.lineWidth = 3; ctx.stroke(); }
+    ctx.rotate(time * (all ? 3 : 0.6));
+    ctx.beginPath(); ctx.ellipse(0, 0, 16, 28, 0, 0, Math.PI * 1.4); ctx.strokeStyle = all ? "#d8ffe8" : "#8888aa"; ctx.lineWidth = 3; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 16; ctx.stroke();
+    ctx.restore();
+  }
+}
+function drawHUD() {
+  ctx.save();
+  ctx.fillStyle = "rgba(4,6,20,.55)"; ctx.fillRect(0, 0, W, 0);
+  ctx.fillStyle = "rgba(4,6,20,.82)"; ctx.fillRect(0, 0, W, 42);
+  ctx.font = "bold 20px Segoe UI, sans-serif"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#ffc83d"; ctx.textAlign = "left"; ctx.fillText("Level " + (level + 1) + "/" + LEVELS.length, 56, 22);
+  var got = treats.filter(function (t) { return t.got; }).length;
+  ctx.fillStyle = "#ffe9a8"; ctx.fillText("Treats " + got + "/" + treats.length, 190, 22);
+  ctx.fillStyle = "#c8d0ff"; ctx.font = "15px Segoe UI, sans-serif";
+  ctx.fillText(mode === "coop" ? "Biscuit: A D move · W jump · S flip gravity · F phase Pickle     Pickle: ← → move · ↑ jump · ↓ flip gravity · / phase Biscuit" : "Solo: A/D or ←/→ move · W/↑ jump · S/↓ flip · F or / phase · Tab switches dog (" + (soloWho === 0 ? "Biscuit" : "Pickle") + ")", 330, 22);
+  if (msgT > 0) { ctx.textAlign = "center"; ctx.font = "bold 20px Segoe UI, sans-serif"; ctx.fillStyle = "#fff"; ctx.shadowColor = "#7a5cff"; ctx.shadowBlur = 10; ctx.fillText(message, W / 2, 62); }
+  ctx.restore();
+}
+function overlay(title, lines, color) {
+  ctx.save(); ctx.fillStyle = "rgba(3,4,12,.72)"; ctx.fillRect(0, 0, W, H);
+  var pw = 820, ph = 110 + lines.length * 36, px = (W - pw) / 2, py = (H - ph) / 2;
+  ctx.fillStyle = "rgba(12,14,40,.96)"; roundRect(px, py, pw, ph, 20); ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.shadowColor = color; ctx.shadowBlur = 24; ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.textAlign = "center"; ctx.fillStyle = color; ctx.font = "bold 42px Segoe UI, sans-serif"; ctx.fillText(title, W / 2, py + 62);
+  ctx.fillStyle = "#e8f0ff"; ctx.font = "21px Segoe UI, sans-serif";
+  for (var i = 0; i < lines.length; i++) ctx.fillText(lines[i], W / 2, py + 110 + i * 36);
+  ctx.restore();
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function draw() {
+  drawLevel();
+  if (dogs.length === 2) { drawLeash(); drawDog(dogs[0]); drawDog(dogs[1]); }
+  for (var i = 0; i < particles.length; i++) { var p = particles[i]; ctx.save(); ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.color; ctx.fillRect(p.x - 2, p.y - 2, 5, 5); ctx.restore(); }
+  drawHUD();
+  if (state === "menu") overlay("Quantum Fetch", ["Biscuit and Pickle are linked by a glowing entangled leash.", "When one dog jumps, the other jumps too. Flip gravity and both flip.", "Press Phase and your PARTNER can slip through quantum walls.", "Collect every golden treat, then bring both dogs to the portal.", "Co-op: Biscuit WASD + F, Pickle Arrows + /.  Solo: Tab switches which dog you drive.", "", "Press Enter or tap to start · Levels cleared: " + save.levelsCleared + "/" + LEVELS.length], "#ffc83d");
+  else if (state === "clear") overlay("Level " + (level + 1) + " clear!", ["Biscuit and Pickle fetched every treat."], "#7dffb0");
+  else if (state === "won") overlay("All levels complete!", ["Treats collected in total: " + save.treatsCollected, "Press Enter to play again from Level 1"], "#ffc83d");
+}
+
+// ---------------- input ----------------
+var KEYMAP = { a: "a", d: "d", w: "w", s: "s", f: "f", arrowleft: "arrowleft", arrowright: "arrowright", arrowup: "arrowup", arrowdown: "arrowdown", "/": "/", shift: "shift" };
+window.addEventListener("keydown", function (e) {
+  audio();
+  var k = e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase();
+  if (k === "enter") { if (state === "menu") { state = "playing"; loadLevel(Math.min(save.bestLevel, LEVELS.length - 1) === LEVELS.length ? 0 : 0); } else if (state === "won") { loadLevel(0); state = "playing"; } }
+  if (k === "tab" && mode === "solo") { soloWho = 1 - soloWho; say("Now driving " + (soloWho === 0 ? "Biscuit" : "Pickle"), 1.5); e.preventDefault(); }
+  if (k === "m") toggleMute();
+  if (k === "r") { loadLevel(level); }
+  if (k in KEYMAP) { keys[KEYMAP[k]] = true; if (k.indexOf("arrow") === 0 || k === " ") e.preventDefault(); }
+  if (state === "menu" && (k in KEYMAP)) { state = "playing"; }
+});
+window.addEventListener("keyup", function (e) { var k = e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase(); if (k in KEYMAP) keys[KEYMAP[k]] = false; });
+canvas.addEventListener("pointerdown", function () { audio(); if (state === "menu") state = "playing"; else if (state === "won") { loadLevel(0); state = "playing"; } });
+Array.prototype.forEach.call(document.querySelectorAll("#touch button"), function (btn) {
+  var d = btn.dataset.d, k = btn.dataset.k;
+  btn.addEventListener("pointerdown", function (e) { e.preventDefault(); audio(); touch[d][k] = true; if (state === "menu") state = "playing"; });
+  var up = function () { touch[d][k] = false; };
+  btn.addEventListener("pointerup", up); btn.addEventListener("pointercancel", up); btn.addEventListener("pointerleave", up);
+});
+function syncButtons() { document.getElementById("btnMode").textContent = mode === "coop" ? "Mode: Co-op (2 players)" : "Mode: Solo (Tab switches dog)"; document.getElementById("btnMute").textContent = save.muted ? "🔇 Muted" : "🔊 Sound"; }
+function toggleMute() { save.muted = !save.muted; if (master) master.gain.value = save.muted ? 0 : 0.45; writeSave(); syncButtons(); }
+document.getElementById("btnMute").addEventListener("click", toggleMute);
+document.getElementById("btnRestart").addEventListener("click", function () { loadLevel(level); if (state !== "playing") state = "playing"; });
+document.getElementById("btnMode").addEventListener("click", function () { mode = mode === "coop" ? "solo" : "coop"; save.mode = mode; writeSave(); syncButtons(); });
+syncButtons();
+loadLevel(0);
+
+function resize() { var s = Math.min(window.innerWidth / W, (window.innerHeight - 38) / H); canvas.style.width = Math.floor(W * s) + "px"; canvas.style.height = Math.floor(H * s) + "px"; }
+window.addEventListener("resize", resize); resize();
+var last = performance.now();
+function loop(now) { var dt = Math.min(0.033, (now - last) / 1000); last = now; update(dt); draw(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+window.__qf = { get state() { return state; }, get dogs() { return dogs; }, get treats() { return treats; }, get level() { return level; }, load: function (n) { loadLevel(n); state = "playing"; }, keys: keys, save: function () { return save; }, levels: LEVELS };
+})();
+</script>
+</body>
+</html>

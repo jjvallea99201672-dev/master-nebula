@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Event Horizon Billiards — Biscuit &amp; Pickle's Arcade</title>
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; background:#03040c; overflow:hidden; font-family:"Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color:#e8f0ff; }
+  #topbar { position:fixed; top:0; left:0; right:0; height:38px; display:flex; align-items:center; gap:8px; padding:0 10px; background:rgba(6,8,24,.92); border-bottom:1px solid rgba(120,90,255,.35); z-index:5; box-sizing:border-box; }
+  #topbar a, #topbar button { font:600 13px "Segoe UI", system-ui, sans-serif; color:#e8f0ff; background:rgba(40,30,90,.7); border:1px solid rgba(140,110,255,.55); border-radius:8px; padding:4px 10px; text-decoration:none; cursor:pointer; }
+  #topbar a:hover, #topbar button:hover { border-color:#00e5ff; box-shadow:0 0 10px rgba(0,229,255,.4); }
+  #topbar button.on { border-color:#ffc83d; color:#ffc83d; }
+  #topbar .title { margin-left:auto; color:#ffc83d; font-weight:800; letter-spacing:.5px; text-shadow:0 0 10px rgba(255,200,61,.5); }
+  #wrap { position:fixed; inset:38px 0 0 0; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at center, #0a0d24 0%, #03040c 70%); }
+  canvas#game { display:block; touch-action:none; box-shadow:0 0 60px rgba(90,60,200,.25); }
+</style>
+</head>
+<body>
+<nav id="topbar" aria-label="Site navigation">
+  <a href="../arcade/">← Arcade Lobby</a>
+  <a href="../">Master Nebula Home</a>
+  <button type="button" id="btnMode" class="on">Mode: vs Another Intelligence</button>
+  <button type="button" id="btnMute">🔊 Sound</button>
+  <button type="button" id="btnNew">New Game</button>
+  <span class="title">Event Horizon Billiards</span>
+</nav>
+<div id="wrap"><canvas id="game" width="1280" height="760" aria-label="Event Horizon Billiards game"></canvas></div>
+<script>
+(function () {
+"use strict";
+var W = 1280, H = 760, TAU = Math.PI * 2;
+var SAVE_KEY = "event_horizon_billiards_v1";
+var canvas = document.getElementById("game"), ctx = canvas.getContext("2d");
+
+var save = { wins: 0, losses: 0, localGames: 0, ballsPocketed: 0, bestWinMargin: 0, muted: false, mode: "ai" };
+function loadSave() {
+  try { var o = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+    if (o && typeof o === "object") { for (var k in save) { if (k === "muted") save.muted = !!o.muted; else if (k === "mode") save.mode = o.mode === "local" ? "local" : "ai"; else if (typeof o[k] === "number" && isFinite(o[k])) save[k] = Math.max(0, o[k] | 0); } }
+  } catch (e) {}
+}
+function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+loadSave();
+
+// ---------------- audio ----------------
+var AC = null, master = null;
+function audio() {
+  if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+    try { AC = new C(); master = AC.createGain(); master.gain.value = save.muted ? 0 : 0.5; master.connect(AC.destination); } catch (e) { return null; } }
+  if (AC.state === "suspended") { try { AC.resume(); } catch (e) {} }
+  return AC;
+}
+function tone(f, dur, type, vol, slide) {
+  var ac = audio(); if (!ac) return;
+  var o = ac.createOscillator(), g = ac.createGain(); o.type = type || "sine";
+  o.frequency.setValueAtTime(f, ac.currentTime); if (slide) o.frequency.exponentialRampToValueAtTime(slide, ac.currentTime + dur);
+  g.gain.setValueAtTime(0.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(vol || 0.2, ac.currentTime + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+  o.connect(g); g.connect(master); o.start(); o.stop(ac.currentTime + dur + 0.05);
+}
+function click(vol) {
+  var ac = audio(); if (!ac) return;
+  var n = Math.floor(ac.sampleRate * 0.05), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+  var s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 2200;
+  s.buffer = buf; g.gain.value = Math.min(0.6, vol); s.connect(f); f.connect(g); g.connect(master); s.start();
+}
+
+// ---------------- table ----------------
+var TX = 140, TY = 120, TW = 1000, TH = 520;           // cushion bounds
+var CX = TX + TW / 2, CY = TY + TH / 2;                 // black hole centre
+var R = 13;                                            // ball radius
+var RS = 30;                                           // event horizon radius
+var GM = 520000;                                       // gravity strength
+var POCKET_R = 27;
+var POCKETS = [[TX, TY], [CX, TY - 6], [TX + TW, TY], [TX, TY + TH], [CX, TY + TH + 6], [TX + TW, TY + TH]];
+var COLORS = ["#f4f6ff", "#ffc83d", "#3d7bff", "#ff4d5e", "#b05cff", "#ff9a3d", "#2fd67b", "#b0304a", "#1a1a24", "#ffd86b", "#7fb0ff", "#ff8a96", "#d0a0ff", "#ffc08a", "#7ff0b8", "#e0708a"];
+
+var balls = [], mode = save.mode, turn = 0, scores = [0, 0], state = "aim"; // aim | rolling | place | over
+var message = "", msgTimer = 0, ballInHand = false, winner = -1;
+var aim = { active: false, sx: 0, sy: 0, px: 0, py: 0 };
+var shot = { pocketed: [], cueScratched: false, swallowed: [], firstHit: -1, moved: false };
+var particles = [], swallowFx = [], time = 0;
+var aiThink = 0, aiPlan = null;
+
+function say(m, t) { message = m; msgTimer = t || 2.5; }
+function playerName(i) { if (mode === "ai") return i === 0 ? "You" : "Another Intelligence"; return i === 0 ? "Biscuit (P1)" : "Pickle (P2)"; }
+function isAITurn() { return mode === "ai" && turn === 1 && state === "aim"; }
+
+function rack() {
+  balls = [];
+  balls.push({ id: 0, x: TX + TW * 0.25, y: CY - 120, vx: 0, vy: 0, on: true, cue: true });
+  var apexX = TX + TW * 0.72, n = 1;
+  for (var col = 0; col < 5; col++) {
+    for (var row = 0; row <= col; row++) {
+      var x = apexX + col * (R * 2 * 0.87), y = CY + (row - col / 2) * (R * 2 + 0.6);
+      balls.push({ id: n, x: x, y: y, vx: 0, vy: 0, on: true, cue: false });
+      n++;
+    }
+  }
+}
+function newGame() {
+  rack(); turn = 0; scores = [0, 0]; state = "aim"; ballInHand = false; winner = -1; aiPlan = null; particles = []; swallowFx = [];
+  say(playerName(0) + " breaks! Drag back from the cue ball to aim.", 4);
+}
+newGame();
+
+function cueBall() { return balls[0]; }
+function remaining() { var n = 0; for (var i = 1; i < balls.length; i++) if (balls[i].on) n++; return n; }
+
+// ---------------- physics ----------------
+function gravity(b, dt) {
+  var dx = CX - b.x, dy = CY - b.y, d2 = dx * dx + dy * dy, d = Math.sqrt(d2);
+  if (d < 1) return;
+  var a = GM / Math.max(d2, RS * RS * 0.6);
+  b.vx += dx / d * a * dt; b.vy += dy / d * a * dt;
+}
+function stepPhysics(dt) {
+  var sub = 6, h = dt / sub;
+  var anyMoving = false;
+  for (var s = 0; s < sub; s++) {
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i]; if (!b.on) continue;
+      gravity(b, h);
+      b.x += b.vx * h; b.y += b.vy * h;
+      var sp = Math.hypot(b.vx, b.vy);
+      if (sp > 0) { var dec = (62 + sp * 0.75) * h; var ns = Math.max(0, sp - dec); b.vx *= ns / sp; b.vy *= ns / sp; }
+      if (Math.hypot(b.vx, b.vy) < 4 && distBH(b) > RS * 3.2) { b.vx = 0; b.vy = 0; }
+    }
+    collideBalls();
+    for (var i = 0; i < balls.length; i++) { var b = balls[i]; if (b.on) { walls(b); holes(b); } }
+  }
+  for (var i = 0; i < balls.length; i++) if (balls[i].on && (balls[i].vx || balls[i].vy)) anyMoving = true;
+  return anyMoving;
+}
+function distBH(b) { return Math.hypot(b.x - CX, b.y - CY); }
+function walls(b) {
+  var e = 0.86;
+  if (b.x - R < TX) { b.x = TX + R; if (b.vx < 0) { b.vx = -b.vx * e; click(Math.abs(b.vx) / 900); } }
+  if (b.x + R > TX + TW) { b.x = TX + TW - R; if (b.vx > 0) { b.vx = -b.vx * e; click(Math.abs(b.vx) / 900); } }
+  if (b.y - R < TY) { b.y = TY + R; if (b.vy < 0) { b.vy = -b.vy * e; click(Math.abs(b.vy) / 900); } }
+  if (b.y + R > TY + TH) { b.y = TY + TH - R; if (b.vy > 0) { b.vy = -b.vy * e; click(Math.abs(b.vy) / 900); } }
+}
+function holes(b) {
+  for (var p = 0; p < POCKETS.length; p++) {
+    if (Math.hypot(b.x - POCKETS[p][0], b.y - POCKETS[p][1]) < POCKET_R) { pocket(b, p); return; }
+  }
+  if (distBH(b) < RS) swallow(b);
+}
+function pocket(b, p) {
+  b.on = false; b.vx = b.vy = 0;
+  tone(520, 0.18, "triangle", 0.25, 260);
+  burst(b.x, b.y, "#ffc83d", 16);
+  if (b.cue) shot.cueScratched = true; else { shot.pocketed.push(b.id); save.ballsPocketed++; }
+}
+function swallow(b) {
+  b.on = false; b.vx = b.vy = 0;
+  tone(300, 0.7, "sawtooth", 0.18, 40);
+  swallowFx.push({ x: b.x, y: b.y, t: 0, color: b.cue ? "#fff" : COLORS[b.id] });
+  if (b.cue) shot.cueScratched = true; else shot.swallowed.push(b.id);
+}
+function collideBalls() {
+  for (var i = 0; i < balls.length; i++) for (var j = i + 1; j < balls.length; j++) {
+    var a = balls[i], b = balls[j]; if (!a.on || !b.on) continue;
+    var dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    if (d > 0 && d < R * 2) {
+      var nx = dx / d, ny = dy / d, overlap = R * 2 - d;
+      a.x -= nx * overlap / 2; a.y -= ny * overlap / 2; b.x += nx * overlap / 2; b.y += ny * overlap / 2;
+      var rvx = b.vx - a.vx, rvy = b.vy - a.vy, vn = rvx * nx + rvy * ny;
+      if (vn < 0) {
+        var imp = -vn * 0.98;
+        a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny;
+        click(Math.abs(vn) / 700);
+        if (shot.firstHit < 0) { if (a.cue) shot.firstHit = b.id; else if (b.cue) shot.firstHit = a.id; }
+      }
+    }
+  }
+}
+function burst(x, y, color, n) { for (var i = 0; i < n; i++) { var a = Math.random() * TAU, s = 40 + Math.random() * 180; particles.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: 0.5 + Math.random() * 0.4, color: color }); } }
+
+// ---------------- shots & turns ----------------
+function strike(angle, power) {
+  var c = cueBall();
+  shot = { pocketed: [], cueScratched: false, swallowed: [], firstHit: -1, moved: true };
+  c.vx = Math.cos(angle) * power; c.vy = Math.sin(angle) * power;
+  state = "rolling";
+  tone(180, 0.08, "square", 0.15);
+}
+function respawnCue() {
+  var c = cueBall(); c.on = true; c.vx = c.vy = 0;
+  var spots = [[TX + TW * 0.25, CY], [TX + TW * 0.25, CY - 80], [TX + TW * 0.25, CY + 80], [TX + TW * 0.15, CY]];
+  for (var s = 0; s < spots.length; s++) { if (freeSpot(spots[s][0], spots[s][1])) { c.x = spots[s][0]; c.y = spots[s][1]; return; } }
+  c.x = spots[0][0]; c.y = spots[0][1];
+}
+function freeSpot(x, y) {
+  if (x < TX + R || x > TX + TW - R || y < TY + R || y > TY + TH - R) return false;
+  if (Math.hypot(x - CX, y - CY) < RS + R + 8) return false;
+  for (var i = 1; i < balls.length; i++) if (balls[i].on && Math.hypot(balls[i].x - x, balls[i].y - y) < R * 2 + 1) return false;
+  return true;
+}
+function endShot() {
+  var foul = shot.cueScratched;
+  var pts = shot.pocketed.length;
+  scores[turn] += pts;
+  writeSave();
+  if (remaining() === 0) { finish(); return; }
+  if (foul) {
+    respawnCue();
+    turn = 1 - turn; ballInHand = true; state = "place";
+    say("Foul! The cue ball was lost. " + playerName(turn) + ": tap the table to place the cue ball.", 4);
+    tone(140, 0.4, "sawtooth", 0.15);
+    if (mode === "ai" && turn === 1) { placeCueAI(); }
+    return;
+  }
+  if (shot.swallowed.length) say(shot.swallowed.length + " ball" + (shot.swallowed.length > 1 ? "s" : "") + " swallowed by the black hole!", 2.5);
+  if (pts > 0) { say(playerName(turn) + " pockets " + pts + " — shoots again!", 2.2); tone(660, 0.15, "triangle", 0.2); setTimeout(function () { tone(880, 0.2, "triangle", 0.2); }, 120); }
+  else { turn = 1 - turn; if (!shot.swallowed.length) say(playerName(turn) + "'s turn", 1.8); }
+  state = "aim";
+  if (isAITurn()) aiThink = 1.0;
+}
+function finish() {
+  state = "over";
+  if (scores[0] > scores[1]) winner = 0; else if (scores[1] > scores[0]) winner = 1; else winner = -1;
+  if (mode === "ai") { if (winner === 0) { save.wins++; save.bestWinMargin = Math.max(save.bestWinMargin, scores[0] - scores[1]); } else if (winner === 1) save.losses++; }
+  else save.localGames++;
+  writeSave();
+  tone(523, 0.2, "triangle", 0.2); setTimeout(function () { tone(659, 0.2, "triangle", 0.2); }, 160); setTimeout(function () { tone(784, 0.4, "triangle", 0.2); }, 320);
+}
+function placeCueAI() {
+  var c = cueBall();
+  for (var k = 0; k < 200; k++) { var x = TX + 80 + Math.random() * (TW * 0.35), y = TY + 40 + Math.random() * (TH - 80); if (freeSpot(x, y)) { c.x = x; c.y = y; break; } }
+  ballInHand = false; state = "aim"; aiThink = 1.0;
+}
+
+// ---------------- prediction ----------------
+function predict(angle, power) {
+  // simulate cue ball alone (and first object-ball contact) with the same gravity
+  var x = cueBall().x, y = cueBall().y, vx = Math.cos(angle) * power, vy = Math.sin(angle) * power;
+  var pts = [[x, y]], hit = null, h = 1 / 240;
+  for (var s = 0; s < 240 * 3; s++) {
+    var dx = CX - x, dy = CY - y, d = Math.hypot(dx, dy), a = GM / Math.max(d * d, RS * RS * 0.6);
+    vx += dx / d * a * h; vy += dy / d * a * h;
+    x += vx * h; y += vy * h;
+    var sp = Math.hypot(vx, vy); var dec = (62 + sp * 0.75) * h; var ns = Math.max(0, sp - dec); if (sp > 0) { vx *= ns / sp; vy *= ns / sp; }
+    if (x - R < TX || x + R > TX + TW) { vx = -vx * 0.86; x = Math.max(TX + R, Math.min(TX + TW - R, x)); }
+    if (y - R < TY || y + R > TY + TH) { vy = -vy * 0.86; y = Math.max(TY + R, Math.min(TY + TH - R, y)); }
+    if (s % 4 === 0) pts.push([x, y]);
+    var stop = false;
+    for (var i = 1; i < balls.length; i++) { var b = balls[i]; if (b.on && Math.hypot(b.x - x, b.y - y) < R * 2) { hit = { x: x, y: y, ball: b }; stop = true; break; } }
+    if (d < RS + R * 0.5) stop = true;
+    for (var p = 0; p < POCKETS.length; p++) if (Math.hypot(x - POCKETS[p][0], y - POCKETS[p][1]) < POCKET_R) stop = true;
+    if (stop || (vx === 0 && vy === 0)) break;
+  }
+  return { pts: pts, hit: hit };
+}
+
+// ---------------- Another Intelligence opponent ----------------
+function planAI() {
+  var c = cueBall(), best = null;
+  for (var i = 1; i < balls.length; i++) {
+    var b = balls[i]; if (!b.on) continue;
+    for (var p = 0; p < POCKETS.length; p++) {
+      var px = POCKETS[p][0], py = POCKETS[p][1];
+      var dx = px - b.x, dy = py - b.y, d = Math.hypot(dx, dy);
+      var gx = b.x - dx / d * R * 2, gy = b.y - dy / d * R * 2; // ghost ball spot
+      var ang = Math.atan2(gy - c.y, gx - c.x);
+      var dc = Math.hypot(gx - c.x, gy - c.y);
+      // alignment: cue->ball direction vs ball->pocket direction
+      var a1 = Math.atan2(b.y - c.y, b.x - c.x), a2 = Math.atan2(dy, dx);
+      var cut = Math.abs(((a2 - a1 + Math.PI * 3) % TAU) - Math.PI);
+      if (cut > 1.35) continue;
+      var power = Math.min(1500, 420 + dc * 1.1 + d * 1.2);
+      var pr = predict(ang, power);
+      var good = pr.hit && pr.hit.ball === b;
+      var score = (good ? 100 : 0) - cut * 40 - d * 0.05 - dc * 0.02 + (p === 1 || p === 4 ? 3 : 0);
+      if (!best || score > best.score) best = { angle: ang, power: power, score: score, good: good };
+    }
+  }
+  if (!best || !best.good) {
+    // fallback: aim at nearest ball, offset to avoid the black hole if possible
+    var nb = null;
+    for (var i = 1; i < balls.length; i++) { var b = balls[i]; if (b.on && (!nb || Math.hypot(b.x - c.x, b.y - c.y) < Math.hypot(nb.x - c.x, nb.y - c.y))) nb = b; }
+    if (nb) best = { angle: Math.atan2(nb.y - c.y, nb.x - c.x), power: 800, score: 0 };
+    else best = { angle: 0, power: 600 };
+  }
+  best.angle += (Math.random() - 0.5) * 0.035;
+  return best;
+}
+
+// ---------------- update ----------------
+function update(dt) {
+  time += dt;
+  msgTimer -= dt;
+  for (var i = particles.length - 1; i >= 0; i--) { var p = particles[i]; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.t > p.life) particles.splice(i, 1); }
+  for (var i = swallowFx.length - 1; i >= 0; i--) { var s = swallowFx[i]; s.t += dt; s.x += (CX - s.x) * dt * 6; s.y += (CY - s.y) * dt * 6; if (s.t > 0.6) swallowFx.splice(i, 1); }
+  if (state === "rolling") {
+    var moving = stepPhysics(dt);
+    if (!moving) endShot();
+  } else if (state !== "over") {
+    // idle balls near the hole slowly drift in (keeps the horizon dangerous between shots)
+    var moving2 = false;
+    for (var i = 0; i < balls.length; i++) { var b = balls[i]; if (b.on && distBH(b) < RS * 3.2) moving2 = true; }
+    if (moving2) {
+      var before = balls.map(function (b) { return b.on; });
+      stepPhysics(dt);
+      for (var i = 0; i < balls.length; i++) if (before[i] && !balls[i].on && !balls[i].cue) say("A ball drifted past the event horizon!", 2);
+      if (before[0] && !balls[0].on) { respawnCue(); say("The cue ball drifted into the black hole and was replaced.", 2.5); }
+    }
+  }
+  if (isAITurn() && !aim.active) {
+    aiThink -= dt;
+    if (aiThink <= 0) { var pl = planAI(); strike(pl.angle, pl.power); }
+  }
+}
+
+// ---------------- draw ----------------
+function drawTable() {
+  // frame
+  ctx.save();
+  var fr = ctx.createLinearGradient(0, TY - 50, 0, TY + TH + 50); fr.addColorStop(0, "#3a2a6a"); fr.addColorStop(1, "#1a1240");
+  ctx.fillStyle = fr; roundRect(TX - 50, TY - 50, TW + 100, TH + 100, 28); ctx.fill();
+  ctx.strokeStyle = "#7a5cff"; ctx.lineWidth = 3; ctx.shadowColor = "#7a5cff"; ctx.shadowBlur = 18; ctx.stroke(); ctx.shadowBlur = 0;
+  var felt = ctx.createRadialGradient(CX, CY, 60, CX, CY, 620); felt.addColorStop(0, "#0e2a4a"); felt.addColorStop(0.5, "#0a2340"); felt.addColorStop(1, "#061428");
+  ctx.fillStyle = felt; ctx.fillRect(TX, TY, TW, TH);
+  // faint star dust on felt
+  ctx.fillStyle = "rgba(200,220,255,.18)";
+  for (var i = 0; i < 70; i++) { var sx = TX + ((i * 137) % TW), sy = TY + ((i * 89) % TH); ctx.fillRect(sx, sy, 1.5, 1.5); }
+  // lensing rings
+  for (var r = RS * 1.25; r < 190; r += 16) {
+    ctx.beginPath(); ctx.arc(CX, CY, r + Math.sin(time * 2 + r) * 1.5, 0, TAU);
+    ctx.strokeStyle = "rgba(140,200,255," + (0.22 * (1 - r / 200)).toFixed(3) + ")"; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  // accretion disk
+  ctx.save(); ctx.translate(CX, CY); ctx.rotate(time * 0.6);
+  for (var k = 0; k < 3; k++) {
+    ctx.beginPath(); ctx.ellipse(0, 0, RS * (1.7 + k * 0.35), RS * (1.1 + k * 0.25), k * 0.5, 0, TAU);
+    ctx.strokeStyle = ["rgba(255,200,90,.85)", "rgba(255,120,200,.6)", "rgba(120,220,255,.5)"][k]; ctx.lineWidth = 4 - k; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 16; ctx.stroke();
+  }
+  ctx.restore();
+  // photon ring + horizon
+  ctx.beginPath(); ctx.arc(CX, CY, RS + 4, 0, TAU); ctx.strokeStyle = "#fff2c0"; ctx.lineWidth = 2.5; ctx.shadowColor = "#ffc83d"; ctx.shadowBlur = 22; ctx.stroke();
+  ctx.shadowBlur = 0;
+  var hg = ctx.createRadialGradient(CX, CY, RS * 0.2, CX, CY, RS); hg.addColorStop(0, "#000"); hg.addColorStop(1, "#020208");
+  ctx.beginPath(); ctx.arc(CX, CY, RS, 0, TAU); ctx.fillStyle = hg; ctx.fill();
+  // pockets
+  for (var p = 0; p < POCKETS.length; p++) {
+    ctx.beginPath(); ctx.arc(POCKETS[p][0], POCKETS[p][1], POCKET_R, 0, TAU); ctx.fillStyle = "#02030a"; ctx.fill();
+    ctx.strokeStyle = "rgba(0,229,255,.55)"; ctx.lineWidth = 2; ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawBall(b) {
+  if (!b.on) return;
+  var d = distBH(b);
+  var stretch = d < RS * 4 ? 1 + (RS * 4 - d) / (RS * 6) : 1;
+  ctx.save(); ctx.translate(b.x, b.y);
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(3, 4, R, R * 0.9, 0, 0, TAU); ctx.fill();
+  if (stretch > 1) ctx.rotate(Math.atan2(CY - b.y, CX - b.x)), ctx.scale(stretch, 1 / Math.sqrt(stretch));
+  var col = b.cue ? "#f8fbff" : COLORS[b.id];
+  var g = ctx.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.1, 0, 0, R * 1.1);
+  g.addColorStop(0, "#ffffff"); g.addColorStop(0.25, col); g.addColorStop(1, shade(col));
+  ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fillStyle = g; ctx.fill();
+  if (!b.cue && b.id > 8) { ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip(); ctx.fillStyle = "#f4f6ff"; ctx.fillRect(-R, -R * 0.45, R * 2, R * 0.9); ctx.beginPath(); ctx.arc(0, 0, R * 0.45, 0, TAU); ctx.fillStyle = col; ctx.fill(); }
+  if (!b.cue && b.id <= 8) { ctx.beginPath(); ctx.arc(0, 0, R * 0.45, 0, TAU); ctx.fillStyle = "#f4f6ff"; ctx.fill(); }
+  if (!b.cue) { ctx.fillStyle = "#101020"; ctx.font = "bold 9px Segoe UI, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(b.id), 0, 0.5); }
+  ctx.restore();
+}
+function shade(hex) { var n = parseInt(hex.slice(1), 16); var r = (n >> 16) * 0.45 | 0, g = ((n >> 8) & 255) * 0.45 | 0, b = (n & 255) * 0.45 | 0; return "rgb(" + r + "," + g + "," + b + ")"; }
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+function currentAim() {
+  if (!aim.active) return null;
+  var c = cueBall();
+  var dx = aim.sx - aim.px, dy = aim.sy - aim.py; // drag back: shot goes opposite to drag
+  var len = Math.hypot(dx, dy);
+  if (len < 6) return null;
+  return { angle: Math.atan2(dy, dx), power: Math.min(1600, len * 5.2), len: len };
+}
+function drawAim() {
+  var a = currentAim(); if (!a || state !== "aim") return;
+  var c = cueBall();
+  var pr = predict(a.angle, a.power);
+  ctx.save();
+  ctx.setLineDash([6, 8]); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.shadowColor = "#7ff0ff"; ctx.shadowBlur = 8;
+  ctx.beginPath(); for (var i = 0; i < pr.pts.length; i++) { if (i === 0) ctx.moveTo(pr.pts[i][0], pr.pts[i][1]); else ctx.lineTo(pr.pts[i][0], pr.pts[i][1]); } ctx.stroke();
+  ctx.setLineDash([]);
+  if (pr.hit) {
+    ctx.beginPath(); ctx.arc(pr.hit.x, pr.hit.y, R, 0, TAU); ctx.strokeStyle = "#ffc83d"; ctx.lineWidth = 2; ctx.stroke();
+    var b = pr.hit.ball, nx = b.x - pr.hit.x, ny = b.y - pr.hit.y, n = Math.hypot(nx, ny) || 1;
+    ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + nx / n * 60, b.y + ny / n * 60); ctx.strokeStyle = "rgba(255,200,61,.8)"; ctx.stroke();
+  }
+  // cue stick
+  var back = 30 + Math.min(120, a.len * 0.6);
+  var bx = Math.cos(a.angle), by = Math.sin(a.angle);
+  ctx.beginPath(); ctx.moveTo(c.x - bx * back, c.y - by * back); ctx.lineTo(c.x - bx * (back + 260), c.y - by * (back + 260));
+  ctx.strokeStyle = "#e8c48a"; ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(c.x - bx * back, c.y - by * back); ctx.lineTo(c.x - bx * (back + 14), c.y - by * (back + 14)); ctx.strokeStyle = "#3d7bff"; ctx.lineWidth = 8; ctx.stroke();
+  // power bar
+  var pw = a.power / 1600;
+  ctx.fillStyle = "rgba(8,10,30,.8)"; roundRect(TX, TY + TH + 58, 300, 16, 8); ctx.fill();
+  var pg = ctx.createLinearGradient(TX, 0, TX + 300, 0); pg.addColorStop(0, "#7dffb0"); pg.addColorStop(0.6, "#ffc83d"); pg.addColorStop(1, "#ff4d5e");
+  ctx.fillStyle = pg; roundRect(TX, TY + TH + 58, Math.max(8, 300 * pw), 16, 8); ctx.fill();
+  ctx.fillStyle = "#c8d0ff"; ctx.font = "13px Segoe UI, sans-serif"; ctx.textAlign = "left"; ctx.fillText("Power", TX + 308, TY + TH + 71);
+  ctx.restore();
+}
+function drawHUD() {
+  ctx.save();
+  ctx.textBaseline = "middle";
+  // score panels
+  for (var i = 0; i < 2; i++) {
+    var x = i === 0 ? TX : TX + TW - 300;
+    ctx.fillStyle = turn === i && state !== "over" ? "rgba(40,30,90,.95)" : "rgba(10,12,34,.85)";
+    roundRect(x, 18, 300, 48, 12); ctx.fill();
+    ctx.strokeStyle = i === 0 ? "#ffc83d" : (mode === "ai" ? "#b78cff" : "#7ff0ff"); ctx.lineWidth = turn === i && state !== "over" ? 3 : 1.5; ctx.stroke();
+    ctx.fillStyle = ctx.strokeStyle; ctx.font = "bold 20px Segoe UI, sans-serif"; ctx.textAlign = "left"; ctx.fillText(playerName(i), x + 16, 42);
+    ctx.textAlign = "right"; ctx.fillStyle = "#fff"; ctx.font = "bold 28px Segoe UI, sans-serif"; ctx.fillText(String(scores[i]), x + 284, 42);
+  }
+  ctx.textAlign = "center"; ctx.fillStyle = "#c8d0ff"; ctx.font = "bold 16px Segoe UI, sans-serif";
+  ctx.fillText("Balls left: " + remaining(), W / 2, 42);
+  if (msgTimer > 0 || state === "place") {
+    ctx.font = "bold 18px Segoe UI, sans-serif"; ctx.fillStyle = "#ffe9a8";
+    ctx.fillText(message, W / 2, TY + TH + 66 > H - 20 ? H - 20 : TY + TH + 90);
+  }
+  ctx.font = "14px Segoe UI, sans-serif"; ctx.fillStyle = "#9fb0ff";
+  ctx.fillText("Drag back from the cue ball (or anywhere) to aim, release to shoot · The black hole bends every shot", W / 2, H - 14);
+  ctx.restore();
+}
+function drawOverlay(title, lines, color) {
+  ctx.save(); ctx.fillStyle = "rgba(3,4,12,.7)"; ctx.fillRect(0, 0, W, H);
+  var pw = 720, ph = 110 + lines.length * 36, px = (W - pw) / 2, py = (H - ph) / 2;
+  ctx.fillStyle = "rgba(12,14,40,.96)"; roundRect(px, py, pw, ph, 20); ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.shadowColor = color; ctx.shadowBlur = 24; ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.textAlign = "center"; ctx.fillStyle = color; ctx.font = "bold 44px Segoe UI, sans-serif"; ctx.fillText(title, W / 2, py + 64);
+  ctx.fillStyle = "#e8f0ff"; ctx.font = "22px Segoe UI, sans-serif";
+  for (var i = 0; i < lines.length; i++) ctx.fillText(lines[i], W / 2, py + 112 + i * 36);
+  ctx.restore();
+}
+function draw() {
+  ctx.fillStyle = "#03040c"; ctx.fillRect(0, 0, W, H);
+  drawTable();
+  for (var i = balls.length - 1; i >= 0; i--) drawBall(balls[i]);
+  for (var i = 0; i < swallowFx.length; i++) { var s = swallowFx[i]; ctx.save(); ctx.globalAlpha = 1 - s.t / 0.6; ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(s.x, s.y, R * (1 - s.t / 0.6), 0, TAU); ctx.fill(); ctx.restore(); }
+  for (var i = 0; i < particles.length; i++) { var p = particles[i]; ctx.save(); ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.color; ctx.fillRect(p.x - 2, p.y - 2, 4, 4); ctx.restore(); }
+  if (!isAITurn()) drawAim();
+  if (state === "place" && !(mode === "ai" && turn === 1)) {
+    var c = cueBall(); ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = "#7dffb0"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(c.x, c.y, R + 8, 0, TAU); ctx.stroke(); ctx.restore();
+  }
+  drawHUD();
+  if (state === "over") {
+    var t = winner < 0 ? "It's a tie!" : playerName(winner) + " wins!";
+    drawOverlay(t, ["Final score  " + scores[0] + " : " + scores[1], mode === "ai" ? "Wins " + save.wins + " · Losses " + save.losses : "Local games played " + save.localGames, "Press Enter or tap New Game for a rematch"], "Event Horizon", "#ffc83d");
+  }
+}
+
+// ---------------- input ----------------
+function canvasPos(ev) { var r = canvas.getBoundingClientRect(); return { x: (ev.clientX - r.left) * W / r.width, y: (ev.clientY - r.top) * H / r.height }; }
+canvas.addEventListener("pointerdown", function (ev) {
+  ev.preventDefault(); audio();
+  var p = canvasPos(ev);
+  if (state === "over") { newGame(); return; }
+  if (state === "place") {
+    if (mode === "ai" && turn === 1) return;
+    if (freeSpot(p.x, p.y)) { var c = cueBall(); c.x = p.x; c.y = p.y; ballInHand = false; state = "aim"; say(playerName(turn) + ": cue ball placed. Take your shot.", 2); }
+    else say("Can't place the cue ball there.", 1.5);
+    return;
+  }
+  if (state !== "aim" || isAITurn()) return;
+  var c = cueBall();
+  aim.active = true; aim.sx = c.x; aim.sy = c.y; aim.px = p.x; aim.py = p.y;
+  // dragging: use pointer movement relative to start, so aiming works from anywhere
+  aim.dragX = p.x; aim.dragY = p.y;
+  try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+});
+canvas.addEventListener("pointermove", function (ev) {
+  if (!aim.active) return;
+  var p = canvasPos(ev);
+  aim.px = aim.sx + (p.x - aim.dragX); aim.py = aim.sy + (p.y - aim.dragY);
+});
+function releaseAim() {
+  if (!aim.active) return;
+  var a = currentAim(); aim.active = false;
+  if (a && state === "aim" && a.power > 60) strike(a.angle, a.power);
+}
+canvas.addEventListener("pointerup", releaseAim);
+canvas.addEventListener("pointercancel", function () { aim.active = false; });
+window.addEventListener("keydown", function (e) {
+  audio();
+  if (e.key === "Enter" && state === "over") newGame();
+  if (e.key === "m" || e.key === "M") toggleMute();
+});
+
+function syncButtons() {
+  var m = document.getElementById("btnMode");
+  m.textContent = mode === "ai" ? "Mode: vs Another Intelligence" : "Mode: 2 Players (local)";
+  var mu = document.getElementById("btnMute"); mu.textContent = save.muted ? "🔇 Muted" : "🔊 Sound";
+}
+function toggleMute() { save.muted = !save.muted; if (master) master.gain.value = save.muted ? 0 : 0.5; writeSave(); syncButtons(); }
+document.getElementById("btnMute").addEventListener("click", toggleMute);
+document.getElementById("btnNew").addEventListener("click", function () { audio(); newGame(); });
+document.getElementById("btnMode").addEventListener("click", function () { mode = mode === "ai" ? "local" : "ai"; save.mode = mode; writeSave(); syncButtons(); newGame(); });
+syncButtons();
+
+function resize() { var s = Math.min(window.innerWidth / W, (window.innerHeight - 38) / H); canvas.style.width = Math.floor(W * s) + "px"; canvas.style.height = Math.floor(H * s) + "px"; }
+window.addEventListener("resize", resize); resize();
+var last = performance.now();
+function loop(now) { var dt = Math.min(0.033, (now - last) / 1000); last = now; update(dt); draw(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+
+window.__billiards = {
+  get state() { return state; }, get balls() { return balls; }, get scores() { return scores; }, get turn() { return turn; },
+  strike: strike, newGame: newGame, predict: predict, planAI: planAI, setMode: function (m) { mode = m; newGame(); }, save: function () { return save; }
+};
+})();
+</script>
+</body>
+</html>
