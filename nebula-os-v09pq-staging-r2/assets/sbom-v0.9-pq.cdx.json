@@ -1,0 +1,7429 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
+        }
+      ],
+      "name": "openssl",
+      "type": "library",
+      "version": "3.5.10"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "021a2e709a0edf4250b1256bd5a9e500411a90dddabea830ed59cef90eb9d85c"
+        }
+      ],
+      "name": "openssh",
+      "type": "application",
+      "version": "10.0p2"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "53158a8c339e3be1a9520b91c33a9e83eab05ea49af346cdb7e6eec522f2318b"
+        }
+      ],
+      "name": "rosenpass",
+      "type": "application",
+      "version": "0.2.3"
+    },
+    {
+      "description": "Standalone fail-open Lattice Keeper telemetry module",
+      "name": "nebula-observer",
+      "type": "library",
+      "version": "0.9-pq"
+    },
+    {
+      "name": "acl",
+      "type": "operating-system",
+      "version": "2.3.1-3"
+    },
+    {
+      "name": "adduser",
+      "type": "operating-system",
+      "version": "3.134"
+    },
+    {
+      "name": "adwaita-icon-theme",
+      "type": "operating-system",
+      "version": "43-1"
+    },
+    {
+      "name": "alsa-topology-conf",
+      "type": "operating-system",
+      "version": "1.2.5.1-2"
+    },
+    {
+      "name": "alsa-ucm-conf",
+      "type": "operating-system",
+      "version": "1.2.8-1"
+    },
+    {
+      "name": "alsa-utils",
+      "type": "operating-system",
+      "version": "1.2.8-1"
+    },
+    {
+      "name": "amd64-microcode",
+      "type": "operating-system",
+      "version": "3.20250311.1~deb12u1"
+    },
+    {
+      "name": "apparmor",
+      "type": "operating-system",
+      "version": "3.0.8-3"
+    },
+    {
+      "name": "apt",
+      "type": "operating-system",
+      "version": "2.6.2"
+    },
+    {
+      "name": "apt-utils",
+      "type": "operating-system",
+      "version": "2.6.2"
+    },
+    {
+      "name": "aspell",
+      "type": "operating-system",
+      "version": "0.60.8-4+b1"
+    },
+    {
+      "name": "aspell-en",
+      "type": "operating-system",
+      "version": "2020.12.07-0-1"
+    },
+    {
+      "name": "at-spi2-common",
+      "type": "operating-system",
+      "version": "2.46.0-5"
+    },
+    {
+      "name": "at-spi2-core",
+      "type": "operating-system",
+      "version": "2.46.0-5"
+    },
+    {
+      "name": "atmel-firmware",
+      "type": "operating-system",
+      "version": "1.3-7"
+    },
+    {
+      "name": "atril",
+      "type": "operating-system",
+      "version": "1.26.0-2+deb12u4"
+    },
+    {
+      "name": "atril-common",
+      "type": "operating-system",
+      "version": "1.26.0-2+deb12u4"
+    },
+    {
+      "name": "audacity",
+      "type": "operating-system",
+      "version": "3.2.4+dfsg-1"
+    },
+    {
+      "name": "audacity-data",
+      "type": "operating-system",
+      "version": "3.2.4+dfsg-1"
+    },
+    {
+      "name": "avahi-daemon",
+      "type": "operating-system",
+      "version": "0.8-10+deb12u1"
+    },
+    {
+      "name": "base-files",
+      "type": "operating-system",
+      "version": "12.4+deb12u15"
+    },
+    {
+      "name": "base-passwd",
+      "type": "operating-system",
+      "version": "3.6.1"
+    },
+    {
+      "name": "bash",
+      "type": "operating-system",
+      "version": "5.2.15-2+b13"
+    },
+    {
+      "name": "binutils",
+      "type": "operating-system",
+      "version": "2.40-2"
+    },
+    {
+      "name": "binutils-common",
+      "type": "operating-system",
+      "version": "2.40-2"
+    },
+    {
+      "name": "binutils-x86-64-linux-gnu",
+      "type": "operating-system",
+      "version": "2.40-2"
+    },
+    {
+      "name": "blt",
+      "type": "operating-system",
+      "version": "2.5.3+dfsg-4.1"
+    },
+    {
+      "name": "blueman",
+      "type": "operating-system",
+      "version": "2.3.5-2+b1"
+    },
+    {
+      "name": "bluez",
+      "type": "operating-system",
+      "version": "5.66-1+deb12u2"
+    },
+    {
+      "name": "bluez-firmware",
+      "type": "operating-system",
+      "version": "1.2-9"
+    },
+    {
+      "name": "bluez-obexd",
+      "type": "operating-system",
+      "version": "5.66-1+deb12u2"
+    },
+    {
+      "name": "bsdextrautils",
+      "type": "operating-system",
+      "version": "2.38.1-5+deb12u4"
+    },
+    {
+      "name": "bsdutils",
+      "type": "operating-system",
+      "version": "1:2.38.1-5+deb12u4"
+    },
+    {
+      "name": "btrfs-progs",
+      "type": "operating-system",
+      "version": "6.2-1+deb12u2"
+    },
+    {
+      "name": "bubblewrap",
+      "type": "operating-system",
+      "version": "0.8.0-2+deb12u1"
+    },
+    {
+      "name": "build-essential",
+      "type": "operating-system",
+      "version": "12.9"
+    },
+    {
+      "name": "busybox",
+      "type": "operating-system",
+      "version": "1:1.35.0-4+deb12u1+b1"
+    },
+    {
+      "name": "bzip2",
+      "type": "operating-system",
+      "version": "1.0.8-5+b1"
+    },
+    {
+      "name": "ca-certificates",
+      "type": "operating-system",
+      "version": "20250419~deb12u2"
+    },
+    {
+      "name": "calamares",
+      "type": "operating-system",
+      "version": "3.2.61-1+b1"
+    },
+    {
+      "name": "coinor-libcbc3",
+      "type": "operating-system",
+      "version": "2.10.8+ds1-1"
+    },
+    {
+      "name": "coinor-libcgl1",
+      "type": "operating-system",
+      "version": "0.60.3+repack1-4"
+    },
+    {
+      "name": "coinor-libclp1",
+      "type": "operating-system",
+      "version": "1.17.6-3"
+    },
+    {
+      "name": "coinor-libcoinmp1v5",
+      "type": "operating-system",
+      "version": "1.8.3-3"
+    },
+    {
+      "name": "coinor-libcoinutils3v5",
+      "type": "operating-system",
+      "version": "2.11.4+repack1-2"
+    },
+    {
+      "name": "coinor-libosi1v5",
+      "type": "operating-system",
+      "version": "0.108.6+repack1-2"
+    },
+    {
+      "name": "colord",
+      "type": "operating-system",
+      "version": "1.4.6-2.2"
+    },
+    {
+      "name": "colord-data",
+      "type": "operating-system",
+      "version": "1.4.6-2.2"
+    },
+    {
+      "name": "console-setup",
+      "type": "operating-system",
+      "version": "1.221"
+    },
+    {
+      "name": "console-setup-linux",
+      "type": "operating-system",
+      "version": "1.221"
+    },
+    {
+      "name": "coreutils",
+      "type": "operating-system",
+      "version": "9.1-1"
+    },
+    {
+      "name": "cpio",
+      "type": "operating-system",
+      "version": "2.13+dfsg-7.1"
+    },
+    {
+      "name": "cpp",
+      "type": "operating-system",
+      "version": "4:12.2.0-3"
+    },
+    {
+      "name": "cpp-12",
+      "type": "operating-system",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "name": "cracklib-runtime",
+      "type": "operating-system",
+      "version": "2.9.6-5+b1"
+    },
+    {
+      "name": "cron",
+      "type": "operating-system",
+      "version": "3.0pl1-162"
+    },
+    {
+      "name": "cron-daemon-common",
+      "type": "operating-system",
+      "version": "3.0pl1-162"
+    },
+    {
+      "name": "cryptsetup",
+      "type": "operating-system",
+      "version": "2:2.6.1-4~deb12u2"
+    },
+    {
+      "name": "cryptsetup-bin",
+      "type": "operating-system",
+      "version": "2:2.6.1-4~deb12u2"
+    },
+    {
+      "name": "cryptsetup-initramfs",
+      "type": "operating-system",
+      "version": "2:2.6.1-4~deb12u2"
+    },
+    {
+      "name": "curl",
+      "type": "operating-system",
+      "version": "7.88.1-10+deb12u15"
+    },
+    {
+      "name": "dahdi-firmware-nonfree",
+      "type": "operating-system",
+      "version": "2.11.1.0.20170917-2"
+    },
+    {
+      "name": "dash",
+      "type": "operating-system",
+      "version": "0.5.12-2"
+    },
+    {
+      "name": "dbus",
+      "type": "operating-system",
+      "version": "1.14.10-1~deb12u2"
+    },
+    {
+      "name": "dbus-bin",
+      "type": "operating-system",
+      "version": "1.14.10-1~deb12u2"
+    },
+    {
+      "name": "dbus-daemon",
+      "type": "operating-system",
+      "version": "1.14.10-1~deb12u2"
+    },
+    {
+      "name": "dbus-session-bus-common",
+      "type": "operating-system",
+      "version": "1.14.10-1~deb12u2"
+    },
+    {
+      "name": "dbus-system-bus-common",
+      "type": "operating-system",
+      "version": "1.14.10-1~deb12u2"
+    },
+    {
+      "name": "dbus-user-session",
+      "type": "operating-system",
+      "version": "1.14.10-1~deb12u2"
+    },
+    {
+      "name": "dconf-gsettings-backend",
+      "type": "operating-system",
+      "version": "0.40.0-4"
+    },
+    {
+      "name": "dconf-service",
+      "type": "operating-system",
+      "version": "0.40.0-4"
+    },
+    {
+      "name": "debconf",
+      "type": "operating-system",
+      "version": "1.5.82"
+    },
+    {
+      "name": "debconf-i18n",
+      "type": "operating-system",
+      "version": "1.5.82"
+    },
+    {
+      "name": "debian-archive-keyring",
+      "type": "operating-system",
+      "version": "2023.3+deb12u2"
+    },
+    {
+      "name": "debianutils",
+      "type": "operating-system",
+      "version": "5.7-0.5~deb12u1"
+    },
+    {
+      "name": "desktop-base",
+      "type": "operating-system",
+      "version": "12.0.6+nmu1~deb12u1"
+    },
+    {
+      "name": "desktop-file-utils",
+      "type": "operating-system",
+      "version": "0.26-1"
+    },
+    {
+      "name": "dfu-util",
+      "type": "operating-system",
+      "version": "0.11-1"
+    },
+    {
+      "name": "dictionaries-common",
+      "type": "operating-system",
+      "version": "1.29.5"
+    },
+    {
+      "name": "diffutils",
+      "type": "operating-system",
+      "version": "1:3.8-4"
+    },
+    {
+      "name": "dirmngr",
+      "type": "operating-system",
+      "version": "2.2.40-1.1+deb12u2"
+    },
+    {
+      "name": "distro-info-data",
+      "type": "operating-system",
+      "version": "0.58+deb12u7"
+    },
+    {
+      "name": "dmidecode",
+      "type": "operating-system",
+      "version": "3.4-1"
+    },
+    {
+      "name": "dmsetup",
+      "type": "operating-system",
+      "version": "2:1.02.185-2"
+    },
+    {
+      "name": "dns-root-data",
+      "type": "operating-system",
+      "version": "2024071801~deb12u1"
+    },
+    {
+      "name": "dnsmasq-base",
+      "type": "operating-system",
+      "version": "2.90-4~deb12u2"
+    },
+    {
+      "name": "dosfstools",
+      "type": "operating-system",
+      "version": "4.2-1"
+    },
+    {
+      "name": "dpkg",
+      "type": "operating-system",
+      "version": "1.21.23"
+    },
+    {
+      "name": "dpkg-dev",
+      "type": "operating-system",
+      "version": "1.21.23"
+    },
+    {
+      "name": "e2fsprogs",
+      "type": "operating-system",
+      "version": "1.47.0-2+b2"
+    },
+    {
+      "name": "easytag",
+      "type": "operating-system",
+      "version": "2.4.3-5+b1"
+    },
+    {
+      "name": "efibootmgr",
+      "type": "operating-system",
+      "version": "17-2"
+    },
+    {
+      "name": "eject",
+      "type": "operating-system",
+      "version": "2.38.1-5+deb12u4"
+    },
+    {
+      "name": "emacsen-common",
+      "type": "operating-system",
+      "version": "3.0.5"
+    },
+    {
+      "name": "enchant-2",
+      "type": "operating-system",
+      "version": "2.3.3-2"
+    },
+    {
+      "name": "exfatprogs",
+      "type": "operating-system",
+      "version": "1.2.0-1+deb12u1"
+    },
+    {
+      "name": "exo-utils",
+      "type": "operating-system",
+      "version": "4.18.0-1"
+    },
+    {
+      "name": "fakeroot",
+      "type": "operating-system",
+      "version": "1.31-1.2"
+    },
+    {
+      "name": "fdisk",
+      "type": "operating-system",
+      "version": "2.38.1-5+deb12u4"
+    },
+    {
+      "name": "ffmpeg",
+      "type": "operating-system",
+      "version": "7:5.1.9-0+deb12u1"
+    },
+    {
+      "name": "file",
+      "type": "operating-system",
+      "version": "1:5.44-3"
+    },
+    {
+      "name": "findutils",
+      "type": "operating-system",
+      "version": "4.9.0-4"
+    },
+    {
+      "name": "firefox-esr",
+      "type": "operating-system",
+      "version": "153.9.0esr-1~deb12u1"
+    },
+    {
+      "name": "firmware-amd-graphics",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-ast",
+      "type": "operating-system",
+      "version": "20140808-7"
+    },
+    {
+      "name": "firmware-ath9k-htc",
+      "type": "operating-system",
+      "version": "1.4.0-108-gd856466+dfsg1-1.3+deb12u1"
+    },
+    {
+      "name": "firmware-atheros",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-bnx2",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-bnx2x",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-brcm80211",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-cavium",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-intel-sound",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-ipw2x00",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-ivtv",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-iwlwifi",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-libertas",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-linux",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-linux-free",
+      "type": "operating-system",
+      "version": "20200122-1"
+    },
+    {
+      "name": "firmware-linux-nonfree",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-misc-nonfree",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-myricom",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-netronome",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-netxen",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-nvidia-tesla-535-gsp",
+      "type": "operating-system",
+      "version": "535.216.03-3~deb12u1"
+    },
+    {
+      "name": "firmware-qlogic",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-realtek",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-realtek-rtl8723cs-bt",
+      "type": "operating-system",
+      "version": "20181104-2"
+    },
+    {
+      "name": "firmware-siano",
+      "type": "operating-system",
+      "version": "20230210-5"
+    },
+    {
+      "name": "firmware-sof-signed",
+      "type": "operating-system",
+      "version": "2.2.4-1"
+    },
+    {
+      "name": "firmware-tomu",
+      "type": "operating-system",
+      "version": "2.0~rc7-2"
+    },
+    {
+      "name": "firmware-zd1211",
+      "type": "operating-system",
+      "version": "1:1.5-10"
+    },
+    {
+      "name": "fontconfig",
+      "type": "operating-system",
+      "version": "2.14.1-4"
+    },
+    {
+      "name": "fontconfig-config",
+      "type": "operating-system",
+      "version": "2.14.1-4"
+    },
+    {
+      "name": "fonts-cantarell",
+      "type": "operating-system",
+      "version": "0.303.1-1"
+    },
+    {
+      "name": "fonts-dejavu",
+      "type": "operating-system",
+      "version": "2.37-6"
+    },
+    {
+      "name": "fonts-dejavu-core",
+      "type": "operating-system",
+      "version": "2.37-6"
+    },
+    {
+      "name": "fonts-dejavu-extra",
+      "type": "operating-system",
+      "version": "2.37-6"
+    },
+    {
+      "name": "fonts-droid-fallback",
+      "type": "operating-system",
+      "version": "1:6.0.1r16-1.1"
+    },
+    {
+      "name": "fonts-freefont-ttf",
+      "type": "operating-system",
+      "version": "20120503-10"
+    },
+    {
+      "name": "fonts-liberation2",
+      "type": "operating-system",
+      "version": "2.1.5-1"
+    },
+    {
+      "name": "fonts-mathjax",
+      "type": "operating-system",
+      "version": "2.7.9+dfsg-1"
+    },
+    {
+      "name": "fonts-noto-core",
+      "type": "operating-system",
+      "version": "20201225-1"
+    },
+    {
+      "name": "fonts-noto-mono",
+      "type": "operating-system",
+      "version": "20201225-1"
+    },
+    {
+      "name": "fonts-opensymbol",
+      "type": "operating-system",
+      "version": "4:102.12+LibO7.4.7-1+deb12u14"
+    },
+    {
+      "name": "fonts-quicksand",
+      "type": "operating-system",
+      "version": "0.2016-2.1"
+    },
+    {
+      "name": "fonts-urw-base35",
+      "type": "operating-system",
+      "version": "20200910-7"
+    },
+    {
+      "name": "fuse3",
+      "type": "operating-system",
+      "version": "3.14.0-4"
+    },
+    {
+      "name": "fxload",
+      "type": "operating-system",
+      "version": "0.0.20081013-2"
+    },
+    {
+      "name": "g++",
+      "type": "operating-system",
+      "version": "4:12.2.0-3"
+    },
+    {
+      "name": "g++-12",
+      "type": "operating-system",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "name": "galculator",
+      "type": "operating-system",
+      "version": "2.1.4-1.2"
+    },
+    {
+      "name": "gcc",
+      "type": "operating-system",
+      "version": "4:12.2.0-3"
+    },
+    {
+      "name": "gcc-12",
+      "type": "operating-system",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "name": "gcc-12-base",
+      "type": "operating-system",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "name": "gcr",
+      "type": "operating-system",
+      "version": "3.41.1-1+b1"
+    },
+    {
+      "name": "gdisk",
+      "type": "operating-system",
+      "version": "1.0.9-2.1"
+    },
+    {
+      "name": "geoclue-2.0",
+      "type": "operating-system",
+      "version": "2.6.0-2+deb12u1"
+    },
+    {
+      "name": "gettext-base",
+      "type": "operating-system",
+      "version": "0.21-12"
+    },
+    {
+      "name": "ghostscript",
+      "type": "operating-system",
+      "version": "10.0.0~dfsg-11+deb12u9"
+    },
+    {
+      "name": "gir1.2-atk-1.0",
+      "type": "operating-system",
+      "version": "2.46.0-5"
+    },
+    {
+      "name": "gir1.2-freedesktop",
+      "type": "operating-system",
+      "version": "1.74.0-3"
+    },
+    {
+      "name": "gir1.2-gdkpixbuf-2.0",
+      "type": "operating-system",
+      "version": "2.42.10+dfsg-1+deb12u4"
+    },
+    {
+      "name": "gir1.2-glib-2.0",
+      "type": "operating-system",
+      "version": "1.74.0-3"
+    },
+    {
+      "name": "gir1.2-gtk-3.0",
+      "type": "operating-system",
+      "version": "3.24.38-2~deb12u3"
+    },
+    {
+      "name": "gir1.2-harfbuzz-0.0",
+      "type": "operating-system",
+      "version": "6.0.0+dfsg-3"
+    },
+    {
+      "name": "gir1.2-nm-1.0",
+      "type": "operating-system",
+      "version": "1.42.4-1+deb12u1"
+    },
+    {
+      "name": "gir1.2-pango-1.0",
+      "type": "operating-system",
+      "version": "1.50.12+ds-1"
+    },
+    {
+      "name": "glib-networking",
+      "type": "operating-system",
+      "version": "2.74.0-4"
+    },
+    {
+      "name": "glib-networking-common",
+      "type": "operating-system",
+      "version": "2.74.0-4"
+    },
+    {
+      "name": "glib-networking-services",
+      "type": "operating-system",
+      "version": "2.74.0-4"
+    },
+    {
+      "name": "glx-alternative-mesa",
+      "type": "operating-system",
+      "version": "1.2.2"
+    },
+    {
+      "name": "glx-alternative-nvidia",
+      "type": "operating-system",
+      "version": "1.2.2"
+    },
+    {
+      "name": "glx-diversions",
+      "type": "operating-system",
+      "version": "1.2.2"
+    },
+    {
+      "name": "gnome-accessibility-themes",
+      "type": "operating-system",
+      "version": "3.28-2"
+    },
+    {
+      "name": "gnome-icon-theme",
+      "type": "operating-system",
+      "version": "3.12.0-5"
+    },
+    {
+      "name": "gnome-keyring",
+      "type": "operating-system",
+      "version": "42.1-1+b2"
+    },
+    {
+      "name": "gnome-keyring-pkcs11",
+      "type": "operating-system",
+      "version": "42.1-1+b2"
+    },
+    {
+      "name": "gnome-themes-extra",
+      "type": "operating-system",
+      "version": "3.28-2"
+    },
+    {
+      "name": "gnome-themes-extra-data",
+      "type": "operating-system",
+      "version": "3.28-2"
+    },
+    {
+      "name": "gnupg",
+      "type": "operating-system",
+      "version": "2.2.40-1.1+deb12u2"
+    },
+    {
+      "name": "gnupg-l10n",
+      "type": "operating-system",
+      "version": "2.2.40-1.1+deb12u2"
+    },
+    {
+      "name": "gnupg-utils",
+      "type": "operating-system",
+      "version": "2.2.40-1.1+deb12u2"
+    },
+    {
+      "name": "gparted",
+      "type": "operating-system",
+      "version": "1.3.1-1"
+    },
+    {
+      "name": "gparted-common",
+      "type": "operating-system",
+      "version": "1.3.1-1"
+    },
+    {
+      "name": "gpg",
+      "type": "operating-system",
+      "version": "2.2.40-1.1+deb12u2"
+    },
+    {
+      "name": "gpg-agent",
+      "type": "operating-system",
+      "version": "2.2.40-1.1+deb12u2"
+    },
+    {
+      "name": "gpg-wks-client",
+      "type": "operating-system",
+      "version": "2.2.40-1.1+deb12u2"
+    },
+    {
+      "name": "gpg-wks-server",
+      "type": "operating-system",
+      "version": "2.2.40-1.1+deb12u2"
+    },
+    {
+      "name": "gpgconf",
+      "type": "operating-system",
+      "version": "2.2.40-1.1+deb12u2"
+    },
+    {
+      "name": "gpgsm",
+      "type": "operating-system",
+      "version": "2.2.40-1.1+deb12u2"
+    },
+    {
+      "name": "gpgv",
+      "type": "operating-system",
+      "version": "2.2.40-1.1+deb12u2"
+    },
+    {
+      "name": "grep",
+      "type": "operating-system",
+      "version": "3.8-5"
+    },
+    {
+      "name": "greybird-gtk-theme",
+      "type": "operating-system",
+      "version": "3.23.2-1"
+    },
+    {
+      "name": "groff-base",
+      "type": "operating-system",
+      "version": "1.22.4-10"
+    },
+    {
+      "name": "grub-common",
+      "type": "operating-system",
+      "version": "2.06-13+deb12u2"
+    },
+    {
+      "name": "gsettings-desktop-schemas",
+      "type": "operating-system",
+      "version": "43.0-1"
+    },
+    {
+      "name": "gsfonts",
+      "type": "operating-system",
+      "version": "2:20200910-7"
+    },
+    {
+      "name": "gstreamer1.0-gl",
+      "type": "operating-system",
+      "version": "1.22.0-3+deb12u7"
+    },
+    {
+      "name": "gstreamer1.0-gtk3",
+      "type": "operating-system",
+      "version": "1.22.0-5+deb12u4"
+    },
+    {
+      "name": "gstreamer1.0-libav",
+      "type": "operating-system",
+      "version": "1.22.0-2"
+    },
+    {
+      "name": "gstreamer1.0-plugins-bad",
+      "type": "operating-system",
+      "version": "1.22.0-4+deb12u8"
+    },
+    {
+      "name": "gstreamer1.0-plugins-base",
+      "type": "operating-system",
+      "version": "1.22.0-3+deb12u7"
+    },
+    {
+      "name": "gstreamer1.0-plugins-good",
+      "type": "operating-system",
+      "version": "1.22.0-5+deb12u4"
+    },
+    {
+      "name": "gstreamer1.0-plugins-ugly",
+      "type": "operating-system",
+      "version": "1.22.0-2+deb12u2"
+    },
+    {
+      "name": "gstreamer1.0-x",
+      "type": "operating-system",
+      "version": "1.22.0-3+deb12u7"
+    },
+    {
+      "name": "gtk-update-icon-cache",
+      "type": "operating-system",
+      "version": "3.24.38-2~deb12u3"
+    },
+    {
+      "name": "gtk2-engines-murrine",
+      "type": "operating-system",
+      "version": "0.98.2-3+b1"
+    },
+    {
+      "name": "gtk2-engines-pixbuf",
+      "type": "operating-system",
+      "version": "2.24.33-2+deb12u1"
+    },
+    {
+      "name": "gvfs",
+      "type": "operating-system",
+      "version": "1.50.3-1+deb12u1"
+    },
+    {
+      "name": "gvfs-common",
+      "type": "operating-system",
+      "version": "1.50.3-1+deb12u1"
+    },
+    {
+      "name": "gvfs-daemons",
+      "type": "operating-system",
+      "version": "1.50.3-1+deb12u1"
+    },
+    {
+      "name": "gvfs-libs",
+      "type": "operating-system",
+      "version": "1.50.3-1+deb12u1"
+    },
+    {
+      "name": "gzip",
+      "type": "operating-system",
+      "version": "1.12-1"
+    },
+    {
+      "name": "hdmi2usb-fx2-firmware",
+      "type": "operating-system",
+      "version": "0.0.0~git20151225-3"
+    },
+    {
+      "name": "hicolor-icon-theme",
+      "type": "operating-system",
+      "version": "0.17-2"
+    },
+    {
+      "name": "hostname",
+      "type": "operating-system",
+      "version": "3.23+nmu1"
+    },
+    {
+      "name": "hunspell-en-us",
+      "type": "operating-system",
+      "version": "1:2020.12.07-2"
+    },
+    {
+      "name": "ifupdown",
+      "type": "operating-system",
+      "version": "0.8.41"
+    },
+    {
+      "name": "iio-sensor-proxy",
+      "type": "operating-system",
+      "version": "3.0-2"
+    },
+    {
+      "name": "imagemagick-6-common",
+      "type": "operating-system",
+      "version": "8:6.9.11.60+dfsg-1.6+deb12u16"
+    },
+    {
+      "name": "indi-dsi",
+      "type": "operating-system",
+      "version": "0.4+20221223123028-1"
+    },
+    {
+      "name": "init",
+      "type": "operating-system",
+      "version": "1.65.2+deb12u1"
+    },
+    {
+      "name": "init-system-helpers",
+      "type": "operating-system",
+      "version": "1.65.2+deb12u1"
+    },
+    {
+      "name": "initramfs-tools",
+      "type": "operating-system",
+      "version": "0.142+deb12u3"
+    },
+    {
+      "name": "initramfs-tools-core",
+      "type": "operating-system",
+      "version": "0.142+deb12u3"
+    },
+    {
+      "name": "intel-microcode",
+      "type": "operating-system",
+      "version": "3.20251111.1~deb12u1"
+    },
+    {
+      "name": "ipp-usb",
+      "type": "operating-system",
+      "version": "0.9.23-1+b4"
+    },
+    {
+      "name": "iproute2",
+      "type": "operating-system",
+      "version": "6.1.0-3"
+    },
+    {
+      "name": "iptables",
+      "type": "operating-system",
+      "version": "1.8.9-2"
+    },
+    {
+      "name": "iputils-ping",
+      "type": "operating-system",
+      "version": "3:20221126-1+deb12u1"
+    },
+    {
+      "name": "isc-dhcp-client",
+      "type": "operating-system",
+      "version": "4.4.3-P1-2"
+    },
+    {
+      "name": "isc-dhcp-common",
+      "type": "operating-system",
+      "version": "4.4.3-P1-2"
+    },
+    {
+      "name": "iso-codes",
+      "type": "operating-system",
+      "version": "4.15.0-1"
+    },
+    {
+      "name": "iucode-tool",
+      "type": "operating-system",
+      "version": "2.3.1-3"
+    },
+    {
+      "name": "ixo-usb-jtag",
+      "type": "operating-system",
+      "version": "0.0.1-2"
+    },
+    {
+      "name": "javascript-common",
+      "type": "operating-system",
+      "version": "11+nmu1"
+    },
+    {
+      "name": "jh7100-bootloader-recovery",
+      "type": "operating-system",
+      "version": "0~2021.07.14~git2b268a1c-2"
+    },
+    {
+      "name": "kactivities-bin",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "kactivitymanagerd",
+      "type": "operating-system",
+      "version": "5.27.5-2"
+    },
+    {
+      "name": "kbd",
+      "type": "operating-system",
+      "version": "2.5.1-1+b1"
+    },
+    {
+      "name": "kded5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "keyboard-configuration",
+      "type": "operating-system",
+      "version": "1.221"
+    },
+    {
+      "name": "keyutils",
+      "type": "operating-system",
+      "version": "1.6.3-2"
+    },
+    {
+      "name": "kio",
+      "type": "operating-system",
+      "version": "5.103.0-1+deb12u1"
+    },
+    {
+      "name": "klibc-utils",
+      "type": "operating-system",
+      "version": "2.0.12-1"
+    },
+    {
+      "name": "kmod",
+      "type": "operating-system",
+      "version": "30+20221128-1"
+    },
+    {
+      "name": "kpackagelauncherqml",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "kpackagetool5",
+      "type": "operating-system",
+      "version": "5.103.0-1+deb12u1"
+    },
+    {
+      "name": "kwayland-data",
+      "type": "operating-system",
+      "version": "4:5.103.0-1"
+    },
+    {
+      "name": "kwayland-integration",
+      "type": "operating-system",
+      "version": "5.27.5-2"
+    },
+    {
+      "name": "less",
+      "type": "operating-system",
+      "version": "590-2.1~deb12u2"
+    },
+    {
+      "name": "liba52-0.7.4",
+      "type": "operating-system",
+      "version": "0.7.4-20"
+    },
+    {
+      "name": "libaa1",
+      "type": "operating-system",
+      "version": "1.4p5-50"
+    },
+    {
+      "name": "libaacs0",
+      "type": "operating-system",
+      "version": "0.11.1-2"
+    },
+    {
+      "name": "libabsl20220623",
+      "type": "operating-system",
+      "version": "20220623.1-1+deb12u2"
+    },
+    {
+      "name": "libabw-0.1-1",
+      "type": "operating-system",
+      "version": "0.1.3-1"
+    },
+    {
+      "name": "libacl1",
+      "type": "operating-system",
+      "version": "2.3.1-3"
+    },
+    {
+      "name": "libalgorithm-diff-perl",
+      "type": "operating-system",
+      "version": "1.201-1"
+    },
+    {
+      "name": "libalgorithm-diff-xs-perl",
+      "type": "operating-system",
+      "version": "0.04-8+b1"
+    },
+    {
+      "name": "libalgorithm-merge-perl",
+      "type": "operating-system",
+      "version": "0.08-5"
+    },
+    {
+      "name": "libaom3",
+      "type": "operating-system",
+      "version": "3.6.0-1+deb12u3"
+    },
+    {
+      "name": "libapparmor1",
+      "type": "operating-system",
+      "version": "3.0.8-3"
+    },
+    {
+      "name": "libapt-pkg6.0",
+      "type": "operating-system",
+      "version": "2.6.2"
+    },
+    {
+      "name": "libarchive13",
+      "type": "operating-system",
+      "version": "3.6.2-1+deb12u5"
+    },
+    {
+      "name": "libargon2-1",
+      "type": "operating-system",
+      "version": "0~20171227-0.3+deb12u1"
+    },
+    {
+      "name": "libaribb24-0",
+      "type": "operating-system",
+      "version": "1.0.3-2"
+    },
+    {
+      "name": "libasan8",
+      "type": "operating-system",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "name": "libasound2",
+      "type": "operating-system",
+      "version": "1.2.8-1+b1"
+    },
+    {
+      "name": "libasound2-data",
+      "type": "operating-system",
+      "version": "1.2.8-1"
+    },
+    {
+      "name": "libasound2-plugins",
+      "type": "operating-system",
+      "version": "1.2.7.1-1"
+    },
+    {
+      "name": "libaspell15",
+      "type": "operating-system",
+      "version": "0.60.8-4+b1"
+    },
+    {
+      "name": "libass9",
+      "type": "operating-system",
+      "version": "1:0.17.1-1+deb12u1"
+    },
+    {
+      "name": "libassuan0",
+      "type": "operating-system",
+      "version": "2.5.5-5"
+    },
+    {
+      "name": "libasyncns0",
+      "type": "operating-system",
+      "version": "0.8-6+b3"
+    },
+    {
+      "name": "libatasmart4",
+      "type": "operating-system",
+      "version": "0.19-5"
+    },
+    {
+      "name": "libatk-bridge2.0-0",
+      "type": "operating-system",
+      "version": "2.46.0-5"
+    },
+    {
+      "name": "libatk1.0-0",
+      "type": "operating-system",
+      "version": "2.46.0-5"
+    },
+    {
+      "name": "libatkmm-1.6-1v5",
+      "type": "operating-system",
+      "version": "2.28.3-1"
+    },
+    {
+      "name": "libatomic1",
+      "type": "operating-system",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "name": "libatopology2",
+      "type": "operating-system",
+      "version": "1.2.8-1+b1"
+    },
+    {
+      "name": "libatrildocument3",
+      "type": "operating-system",
+      "version": "1.26.0-2+deb12u4"
+    },
+    {
+      "name": "libatrilview3",
+      "type": "operating-system",
+      "version": "1.26.0-2+deb12u4"
+    },
+    {
+      "name": "libatspi2.0-0",
+      "type": "operating-system",
+      "version": "2.46.0-5"
+    },
+    {
+      "name": "libattr1",
+      "type": "operating-system",
+      "version": "1:2.5.1-4"
+    },
+    {
+      "name": "libaudit-common",
+      "type": "operating-system",
+      "version": "1:3.0.9-1"
+    },
+    {
+      "name": "libaudit1",
+      "type": "operating-system",
+      "version": "1:3.0.9-1"
+    },
+    {
+      "name": "libauthen-sasl-perl",
+      "type": "operating-system",
+      "version": "2.1600-3"
+    },
+    {
+      "name": "libavahi-client3",
+      "type": "operating-system",
+      "version": "0.8-10+deb12u1"
+    },
+    {
+      "name": "libavahi-common-data",
+      "type": "operating-system",
+      "version": "0.8-10+deb12u1"
+    },
+    {
+      "name": "libavahi-common3",
+      "type": "operating-system",
+      "version": "0.8-10+deb12u1"
+    },
+    {
+      "name": "libavahi-core7",
+      "type": "operating-system",
+      "version": "0.8-10+deb12u1"
+    },
+    {
+      "name": "libavahi-glib1",
+      "type": "operating-system",
+      "version": "0.8-10+deb12u1"
+    },
+    {
+      "name": "libavc1394-0",
+      "type": "operating-system",
+      "version": "0.5.4-5"
+    },
+    {
+      "name": "libavcodec59",
+      "type": "operating-system",
+      "version": "7:5.1.9-0+deb12u1"
+    },
+    {
+      "name": "libavdevice59",
+      "type": "operating-system",
+      "version": "7:5.1.9-0+deb12u1"
+    },
+    {
+      "name": "libavfilter8",
+      "type": "operating-system",
+      "version": "7:5.1.9-0+deb12u1"
+    },
+    {
+      "name": "libavformat59",
+      "type": "operating-system",
+      "version": "7:5.1.9-0+deb12u1"
+    },
+    {
+      "name": "libavif15",
+      "type": "operating-system",
+      "version": "0.11.1-1+deb12u1"
+    },
+    {
+      "name": "libavutil57",
+      "type": "operating-system",
+      "version": "7:5.1.9-0+deb12u1"
+    },
+    {
+      "name": "libayatana-appindicator3-1",
+      "type": "operating-system",
+      "version": "0.5.92-1"
+    },
+    {
+      "name": "libayatana-ido3-0.4-0",
+      "type": "operating-system",
+      "version": "0.9.3-1"
+    },
+    {
+      "name": "libayatana-indicator3-7",
+      "type": "operating-system",
+      "version": "0.9.3-1"
+    },
+    {
+      "name": "libbdplus0",
+      "type": "operating-system",
+      "version": "0.2.0-3"
+    },
+    {
+      "name": "libbinutils",
+      "type": "operating-system",
+      "version": "2.40-2"
+    },
+    {
+      "name": "libblas3",
+      "type": "operating-system",
+      "version": "3.11.0-2"
+    },
+    {
+      "name": "libblkid1",
+      "type": "operating-system",
+      "version": "2.38.1-5+deb12u4"
+    },
+    {
+      "name": "libblockdev-crypto2",
+      "type": "operating-system",
+      "version": "2.28-2+deb12u1"
+    },
+    {
+      "name": "libblockdev-fs2",
+      "type": "operating-system",
+      "version": "2.28-2+deb12u1"
+    },
+    {
+      "name": "libblockdev-loop2",
+      "type": "operating-system",
+      "version": "2.28-2+deb12u1"
+    },
+    {
+      "name": "libblockdev-part-err2",
+      "type": "operating-system",
+      "version": "2.28-2+deb12u1"
+    },
+    {
+      "name": "libblockdev-part2",
+      "type": "operating-system",
+      "version": "2.28-2+deb12u1"
+    },
+    {
+      "name": "libblockdev-swap2",
+      "type": "operating-system",
+      "version": "2.28-2+deb12u1"
+    },
+    {
+      "name": "libblockdev-utils2",
+      "type": "operating-system",
+      "version": "2.28-2+deb12u1"
+    },
+    {
+      "name": "libblockdev2",
+      "type": "operating-system",
+      "version": "2.28-2+deb12u1"
+    },
+    {
+      "name": "libbluetooth3",
+      "type": "operating-system",
+      "version": "5.66-1+deb12u2"
+    },
+    {
+      "name": "libbluray2",
+      "type": "operating-system",
+      "version": "1:1.3.4-1"
+    },
+    {
+      "name": "libboost-filesystem1.74.0",
+      "type": "operating-system",
+      "version": "1.74.0+ds1-21"
+    },
+    {
+      "name": "libboost-iostreams1.74.0",
+      "type": "operating-system",
+      "version": "1.74.0+ds1-21"
+    },
+    {
+      "name": "libboost-locale1.74.0",
+      "type": "operating-system",
+      "version": "1.74.0+ds1-21"
+    },
+    {
+      "name": "libboost-python1.74.0",
+      "type": "operating-system",
+      "version": "1.74.0+ds1-21"
+    },
+    {
+      "name": "libboost-thread1.74.0",
+      "type": "operating-system",
+      "version": "1.74.0+ds1-21"
+    },
+    {
+      "name": "libbox2d2",
+      "type": "operating-system",
+      "version": "2.4.1-3"
+    },
+    {
+      "name": "libbpf1",
+      "type": "operating-system",
+      "version": "1:1.1.2-0+deb12u1"
+    },
+    {
+      "name": "libbrotli1",
+      "type": "operating-system",
+      "version": "1.0.9-2+deb12u1"
+    },
+    {
+      "name": "libbs2b0",
+      "type": "operating-system",
+      "version": "3.1.0+dfsg-7"
+    },
+    {
+      "name": "libbsd0",
+      "type": "operating-system",
+      "version": "0.11.7-2"
+    },
+    {
+      "name": "libbz2-1.0",
+      "type": "operating-system",
+      "version": "1.0.8-5+b1"
+    },
+    {
+      "name": "libc-bin",
+      "type": "operating-system",
+      "version": "2.36-9+deb12u15"
+    },
+    {
+      "name": "libc-dev-bin",
+      "type": "operating-system",
+      "version": "2.36-9+deb12u15"
+    },
+    {
+      "name": "libc-devtools",
+      "type": "operating-system",
+      "version": "2.36-9+deb12u15"
+    },
+    {
+      "name": "libc-l10n",
+      "type": "operating-system",
+      "version": "2.36-9+deb12u15"
+    },
+    {
+      "name": "libc6",
+      "type": "operating-system",
+      "version": "2.36-9+deb12u15"
+    },
+    {
+      "name": "libc6-dev",
+      "type": "operating-system",
+      "version": "2.36-9+deb12u15"
+    },
+    {
+      "name": "libcaca0",
+      "type": "operating-system",
+      "version": "0.99.beta20-3+deb12u1"
+    },
+    {
+      "name": "libcairo-gobject2",
+      "type": "operating-system",
+      "version": "1.16.0-7"
+    },
+    {
+      "name": "libcairo2",
+      "type": "operating-system",
+      "version": "1.16.0-7"
+    },
+    {
+      "name": "libcairomm-1.0-1v5",
+      "type": "operating-system",
+      "version": "1.14.4-2"
+    },
+    {
+      "name": "libcaja-extension1",
+      "type": "operating-system",
+      "version": "1.26.1-1+deb12u1"
+    },
+    {
+      "name": "libcanberra-gtk3-0",
+      "type": "operating-system",
+      "version": "0.30-10"
+    },
+    {
+      "name": "libcanberra-gtk3-module",
+      "type": "operating-system",
+      "version": "0.30-10"
+    },
+    {
+      "name": "libcanberra0",
+      "type": "operating-system",
+      "version": "0.30-10"
+    },
+    {
+      "name": "libcap-ng0",
+      "type": "operating-system",
+      "version": "0.8.3-1+b3"
+    },
+    {
+      "name": "libcap2",
+      "type": "operating-system",
+      "version": "1:2.66-4+deb12u3+b1"
+    },
+    {
+      "name": "libcap2-bin",
+      "type": "operating-system",
+      "version": "1:2.66-4+deb12u3+b1"
+    },
+    {
+      "name": "libcc1-0",
+      "type": "operating-system",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "name": "libcddb2",
+      "type": "operating-system",
+      "version": "1.3.2-7"
+    },
+    {
+      "name": "libcdio-cdda2",
+      "type": "operating-system",
+      "version": "10.2+2.0.1-1"
+    },
+    {
+      "name": "libcdio-paranoia2",
+      "type": "operating-system",
+      "version": "10.2+2.0.1-1"
+    },
+    {
+      "name": "libcdio19",
+      "type": "operating-system",
+      "version": "2.1.0-4"
+    },
+    {
+      "name": "libcdparanoia0",
+      "type": "operating-system",
+      "version": "3.10.2+debian-14"
+    },
+    {
+      "name": "libcdr-0.1-1",
+      "type": "operating-system",
+      "version": "0.1.6-2+b2"
+    },
+    {
+      "name": "libcfitsio10",
+      "type": "operating-system",
+      "version": "4.2.0-3"
+    },
+    {
+      "name": "libchromaprint1",
+      "type": "operating-system",
+      "version": "1.5.1-2+b1"
+    },
+    {
+      "name": "libcjson1",
+      "type": "operating-system",
+      "version": "1.7.15-1+deb12u4"
+    },
+    {
+      "name": "libclone-perl",
+      "type": "operating-system",
+      "version": "0.46-1"
+    },
+    {
+      "name": "libclucene-contribs1v5",
+      "type": "operating-system",
+      "version": "2.3.3.4+dfsg-1.1"
+    },
+    {
+      "name": "libclucene-core1v5",
+      "type": "operating-system",
+      "version": "2.3.3.4+dfsg-1.1"
+    },
+    {
+      "name": "libcodec2-1.0",
+      "type": "operating-system",
+      "version": "1.0.5-1"
+    },
+    {
+      "name": "libcolamd2",
+      "type": "operating-system",
+      "version": "1:5.12.0+dfsg-2"
+    },
+    {
+      "name": "libcolord2",
+      "type": "operating-system",
+      "version": "1.4.6-2.2"
+    },
+    {
+      "name": "libcolorhug2",
+      "type": "operating-system",
+      "version": "1.4.6-2.2"
+    },
+    {
+      "name": "libcom-err2",
+      "type": "operating-system",
+      "version": "1.47.0-2+b2"
+    },
+    {
+      "name": "libcrack2",
+      "type": "operating-system",
+      "version": "2.9.6-5+b1"
+    },
+    {
+      "name": "libcrypt-dev",
+      "type": "operating-system",
+      "version": "1:4.4.33-2"
+    },
+    {
+      "name": "libcrypt1",
+      "type": "operating-system",
+      "version": "1:4.4.33-2"
+    },
+    {
+      "name": "libcryptsetup12",
+      "type": "operating-system",
+      "version": "2:2.6.1-4~deb12u2"
+    },
+    {
+      "name": "libctf-nobfd0",
+      "type": "operating-system",
+      "version": "2.40-2"
+    },
+    {
+      "name": "libctf0",
+      "type": "operating-system",
+      "version": "2.40-2"
+    },
+    {
+      "name": "libcups2",
+      "type": "operating-system",
+      "version": "2.4.2-3+deb12u11"
+    },
+    {
+      "name": "libcurl3-gnutls",
+      "type": "operating-system",
+      "version": "7.88.1-10+deb12u15"
+    },
+    {
+      "name": "libcurl4",
+      "type": "operating-system",
+      "version": "7.88.1-10+deb12u15"
+    },
+    {
+      "name": "libdaemon0",
+      "type": "operating-system",
+      "version": "0.14-7.1"
+    },
+    {
+      "name": "libdata-dump-perl",
+      "type": "operating-system",
+      "version": "1.25-1"
+    },
+    {
+      "name": "libdatrie1",
+      "type": "operating-system",
+      "version": "0.2.13-2+b1"
+    },
+    {
+      "name": "libdav1d6",
+      "type": "operating-system",
+      "version": "1.0.0-2+deb12u1"
+    },
+    {
+      "name": "libdb5.3",
+      "type": "operating-system",
+      "version": "5.3.28+dfsg2-1"
+    },
+    {
+      "name": "libdbus-1-3",
+      "type": "operating-system",
+      "version": "1.14.10-1~deb12u2"
+    },
+    {
+      "name": "libdbus-glib-1-2",
+      "type": "operating-system",
+      "version": "0.112-3"
+    },
+    {
+      "name": "libdbusmenu-glib4",
+      "type": "operating-system",
+      "version": "18.10.20180917~bzr492+repack1-3"
+    },
+    {
+      "name": "libdbusmenu-gtk3-4",
+      "type": "operating-system",
+      "version": "18.10.20180917~bzr492+repack1-3"
+    },
+    {
+      "name": "libdbusmenu-qt5-2",
+      "type": "operating-system",
+      "version": "0.9.3+16.04.20160218-2+b1"
+    },
+    {
+      "name": "libdc1394-25",
+      "type": "operating-system",
+      "version": "2.2.6-4"
+    },
+    {
+      "name": "libdca0",
+      "type": "operating-system",
+      "version": "0.0.7-2"
+    },
+    {
+      "name": "libdconf1",
+      "type": "operating-system",
+      "version": "0.40.0-4"
+    },
+    {
+      "name": "libde265-0",
+      "type": "operating-system",
+      "version": "1.0.11-1+deb12u4"
+    },
+    {
+      "name": "libdebconfclient0",
+      "type": "operating-system",
+      "version": "0.270"
+    },
+    {
+      "name": "libdecor-0-0",
+      "type": "operating-system",
+      "version": "0.1.1-2"
+    },
+    {
+      "name": "libdecor-0-plugin-1-cairo",
+      "type": "operating-system",
+      "version": "0.1.1-2"
+    },
+    {
+      "name": "libdeflate0",
+      "type": "operating-system",
+      "version": "1.14-1"
+    },
+    {
+      "name": "libdevmapper1.02.1",
+      "type": "operating-system",
+      "version": "2:1.02.185-2"
+    },
+    {
+      "name": "libdirectfb-1.7-7",
+      "type": "operating-system",
+      "version": "1.7.7-11"
+    },
+    {
+      "name": "libdjvulibre-text",
+      "type": "operating-system",
+      "version": "3.5.28-2.2~deb12u1"
+    },
+    {
+      "name": "libdjvulibre21",
+      "type": "operating-system",
+      "version": "3.5.28-2.2~deb12u1"
+    },
+    {
+      "name": "libdouble-conversion3",
+      "type": "operating-system",
+      "version": "3.2.1-1"
+    },
+    {
+      "name": "libdpkg-perl",
+      "type": "operating-system",
+      "version": "1.21.23"
+    },
+    {
+      "name": "libdrm-amdgpu1",
+      "type": "operating-system",
+      "version": "2.4.114-1+b1"
+    },
+    {
+      "name": "libdrm-common",
+      "type": "operating-system",
+      "version": "2.4.114-1"
+    },
+    {
+      "name": "libdrm-intel1",
+      "type": "operating-system",
+      "version": "2.4.114-1+b1"
+    },
+    {
+      "name": "libdrm-nouveau2",
+      "type": "operating-system",
+      "version": "2.4.114-1+b1"
+    },
+    {
+      "name": "libdrm-radeon1",
+      "type": "operating-system",
+      "version": "2.4.114-1+b1"
+    },
+    {
+      "name": "libdrm2",
+      "type": "operating-system",
+      "version": "2.4.114-1+b1"
+    },
+    {
+      "name": "libduktape207",
+      "type": "operating-system",
+      "version": "2.7.0-2"
+    },
+    {
+      "name": "libdv4",
+      "type": "operating-system",
+      "version": "1.0.0-15"
+    },
+    {
+      "name": "libdvbpsi10",
+      "type": "operating-system",
+      "version": "1.3.3-1"
+    },
+    {
+      "name": "libdvdnav4",
+      "type": "operating-system",
+      "version": "6.1.1-1"
+    },
+    {
+      "name": "libdvdread8",
+      "type": "operating-system",
+      "version": "6.1.3-1"
+    },
+    {
+      "name": "libdw1",
+      "type": "operating-system",
+      "version": "0.188-2.1"
+    },
+    {
+      "name": "libe-book-0.1-1",
+      "type": "operating-system",
+      "version": "0.1.3-2+b2"
+    },
+    {
+      "name": "libebml5",
+      "type": "operating-system",
+      "version": "1.4.4-1+deb12u1"
+    },
+    {
+      "name": "libedit2",
+      "type": "operating-system",
+      "version": "3.1-20221030-2"
+    },
+    {
+      "name": "libefiboot1",
+      "type": "operating-system",
+      "version": "37-6"
+    },
+    {
+      "name": "libefivar1",
+      "type": "operating-system",
+      "version": "37-6"
+    },
+    {
+      "name": "libegl-mesa0",
+      "type": "operating-system",
+      "version": "22.3.6-1+deb12u2"
+    },
+    {
+      "name": "libegl1",
+      "type": "operating-system",
+      "version": "1.6.0-1"
+    },
+    {
+      "name": "libelf1",
+      "type": "operating-system",
+      "version": "0.188-2.1"
+    },
+    {
+      "name": "libenchant-2-2",
+      "type": "operating-system",
+      "version": "2.3.3-2"
+    },
+    {
+      "name": "libencode-locale-perl",
+      "type": "operating-system",
+      "version": "1.05-3"
+    },
+    {
+      "name": "libeot0",
+      "type": "operating-system",
+      "version": "0.01-5+deb12u1"
+    },
+    {
+      "name": "libepoxy0",
+      "type": "operating-system",
+      "version": "1.5.10-1"
+    },
+    {
+      "name": "libepubgen-0.1-1",
+      "type": "operating-system",
+      "version": "0.1.1-1"
+    },
+    {
+      "name": "libetonyek-0.1-1",
+      "type": "operating-system",
+      "version": "0.1.10-3+b1"
+    },
+    {
+      "name": "libevdev2",
+      "type": "operating-system",
+      "version": "1.13.0+dfsg-1"
+    },
+    {
+      "name": "libevent-2.1-7",
+      "type": "operating-system",
+      "version": "2.1.12-stable-8+deb12u1"
+    },
+    {
+      "name": "libexif12",
+      "type": "operating-system",
+      "version": "0.6.24-1+deb12u1"
+    },
+    {
+      "name": "libexo-2-0",
+      "type": "operating-system",
+      "version": "4.18.0-1"
+    },
+    {
+      "name": "libexo-common",
+      "type": "operating-system",
+      "version": "4.18.0-1"
+    },
+    {
+      "name": "libexpat1",
+      "type": "operating-system",
+      "version": "2.5.0-1+deb12u5"
+    },
+    {
+      "name": "libexpat1-dev",
+      "type": "operating-system",
+      "version": "2.5.0-1+deb12u5"
+    },
+    {
+      "name": "libext2fs2",
+      "type": "operating-system",
+      "version": "1.47.0-2+b2"
+    },
+    {
+      "name": "libexttextcat-2.0-0",
+      "type": "operating-system",
+      "version": "3.4.5-1"
+    },
+    {
+      "name": "libexttextcat-data",
+      "type": "operating-system",
+      "version": "3.4.5-1"
+    },
+    {
+      "name": "libfaad2",
+      "type": "operating-system",
+      "version": "2.10.1-1"
+    },
+    {
+      "name": "libfakeroot",
+      "type": "operating-system",
+      "version": "1.31-1.2"
+    },
+    {
+      "name": "libfdisk1",
+      "type": "operating-system",
+      "version": "2.38.1-5+deb12u4"
+    },
+    {
+      "name": "libffi8",
+      "type": "operating-system",
+      "version": "3.4.4-1"
+    },
+    {
+      "name": "libfftw3-double3",
+      "type": "operating-system",
+      "version": "3.3.10-1"
+    },
+    {
+      "name": "libfftw3-single3",
+      "type": "operating-system",
+      "version": "3.3.10-1"
+    },
+    {
+      "name": "libfile-basedir-perl",
+      "type": "operating-system",
+      "version": "0.09-2"
+    },
+    {
+      "name": "libfile-desktopentry-perl",
+      "type": "operating-system",
+      "version": "0.22-3"
+    },
+    {
+      "name": "libfile-fcntllock-perl",
+      "type": "operating-system",
+      "version": "0.22-4+b1"
+    },
+    {
+      "name": "libfile-listing-perl",
+      "type": "operating-system",
+      "version": "6.15-1"
+    },
+    {
+      "name": "libfile-mimeinfo-perl",
+      "type": "operating-system",
+      "version": "0.33-1"
+    },
+    {
+      "name": "libfishcamp1",
+      "type": "operating-system",
+      "version": "1.2+20220607003151-1"
+    },
+    {
+      "name": "libflac++10",
+      "type": "operating-system",
+      "version": "1.4.2+ds-2"
+    },
+    {
+      "name": "libflac12",
+      "type": "operating-system",
+      "version": "1.4.2+ds-2"
+    },
+    {
+      "name": "libflite1",
+      "type": "operating-system",
+      "version": "2.2-5"
+    },
+    {
+      "name": "libfluidsynth3",
+      "type": "operating-system",
+      "version": "2.3.1-2"
+    },
+    {
+      "name": "libfont-afm-perl",
+      "type": "operating-system",
+      "version": "1.20-4"
+    },
+    {
+      "name": "libfontconfig1",
+      "type": "operating-system",
+      "version": "2.14.1-4"
+    },
+    {
+      "name": "libfontenc1",
+      "type": "operating-system",
+      "version": "1:1.1.4-1"
+    },
+    {
+      "name": "libfreeaptx0",
+      "type": "operating-system",
+      "version": "0.1.1-2"
+    },
+    {
+      "name": "libfreehand-0.1-1",
+      "type": "operating-system",
+      "version": "0.1.2-3"
+    },
+    {
+      "name": "libfreetype6",
+      "type": "operating-system",
+      "version": "2.12.1+dfsg-5+deb12u4"
+    },
+    {
+      "name": "libfribidi0",
+      "type": "operating-system",
+      "version": "1.0.8-2.1"
+    },
+    {
+      "name": "libfuse2",
+      "type": "operating-system",
+      "version": "2.9.9-6+b1"
+    },
+    {
+      "name": "libfuse3-3",
+      "type": "operating-system",
+      "version": "3.14.0-4"
+    },
+    {
+      "name": "libgarcon-1-0",
+      "type": "operating-system",
+      "version": "4.18.0-1"
+    },
+    {
+      "name": "libgarcon-common",
+      "type": "operating-system",
+      "version": "4.18.0-1"
+    },
+    {
+      "name": "libgarcon-gtk3-1-0",
+      "type": "operating-system",
+      "version": "4.18.0-1"
+    },
+    {
+      "name": "libgav1-1",
+      "type": "operating-system",
+      "version": "0.18.0-1+b1"
+    },
+    {
+      "name": "libgbm1",
+      "type": "operating-system",
+      "version": "22.3.6-1+deb12u2"
+    },
+    {
+      "name": "libgcc-12-dev",
+      "type": "operating-system",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "name": "libgcc-s1",
+      "type": "operating-system",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "name": "libgck-1-0",
+      "type": "operating-system",
+      "version": "3.41.1-1+b1"
+    },
+    {
+      "name": "libgcr-base-3-1",
+      "type": "operating-system",
+      "version": "3.41.1-1+b1"
+    },
+    {
+      "name": "libgcr-ui-3-1",
+      "type": "operating-system",
+      "version": "3.41.1-1+b1"
+    },
+    {
+      "name": "libgcrypt20",
+      "type": "operating-system",
+      "version": "1.10.1-3+deb12u1"
+    },
+    {
+      "name": "libgd3",
+      "type": "operating-system",
+      "version": "2.3.3-9+deb12u1"
+    },
+    {
+      "name": "libgdbm-compat4",
+      "type": "operating-system",
+      "version": "1.23-3"
+    },
+    {
+      "name": "libgdbm6",
+      "type": "operating-system",
+      "version": "1.23-3"
+    },
+    {
+      "name": "libgdk-pixbuf-2.0-0",
+      "type": "operating-system",
+      "version": "2.42.10+dfsg-1+deb12u4"
+    },
+    {
+      "name": "libgdk-pixbuf2.0-bin",
+      "type": "operating-system",
+      "version": "2.42.10+dfsg-1+deb12u4"
+    },
+    {
+      "name": "libgdk-pixbuf2.0-common",
+      "type": "operating-system",
+      "version": "2.42.10+dfsg-1+deb12u4"
+    },
+    {
+      "name": "libgfortran5",
+      "type": "operating-system",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "name": "libgirepository-1.0-1",
+      "type": "operating-system",
+      "version": "1.74.0-3"
+    },
+    {
+      "name": "libgl1",
+      "type": "operating-system",
+      "version": "1.6.0-1"
+    },
+    {
+      "name": "libgl1-mesa-dri",
+      "type": "operating-system",
+      "version": "22.3.6-1+deb12u2"
+    },
+    {
+      "name": "libglapi-mesa",
+      "type": "operating-system",
+      "version": "22.3.6-1+deb12u2"
+    },
+    {
+      "name": "libgles2",
+      "type": "operating-system",
+      "version": "1.6.0-1"
+    },
+    {
+      "name": "libglib2.0-0",
+      "type": "operating-system",
+      "version": "2.74.6-2+deb12u9"
+    },
+    {
+      "name": "libglib2.0-bin",
+      "type": "operating-system",
+      "version": "2.74.6-2+deb12u9"
+    },
+    {
+      "name": "libglib2.0-data",
+      "type": "operating-system",
+      "version": "2.74.6-2+deb12u9"
+    },
+    {
+      "name": "libglibmm-2.4-1v5",
+      "type": "operating-system",
+      "version": "2.66.5-2"
+    },
+    {
+      "name": "libglu1-mesa",
+      "type": "operating-system",
+      "version": "9.0.2-1.1"
+    },
+    {
+      "name": "libglvnd0",
+      "type": "operating-system",
+      "version": "1.6.0-1"
+    },
+    {
+      "name": "libglx-mesa0",
+      "type": "operating-system",
+      "version": "22.3.6-1+deb12u2"
+    },
+    {
+      "name": "libglx0",
+      "type": "operating-system",
+      "version": "1.6.0-1"
+    },
+    {
+      "name": "libgme0",
+      "type": "operating-system",
+      "version": "0.6.3-6"
+    },
+    {
+      "name": "libgmp10",
+      "type": "operating-system",
+      "version": "2:6.2.1+dfsg1-1.1"
+    },
+    {
+      "name": "libgnutls30",
+      "type": "operating-system",
+      "version": "3.7.9-2+deb12u7"
+    },
+    {
+      "name": "libgomp1",
+      "type": "operating-system",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "name": "libgpg-error0",
+      "type": "operating-system",
+      "version": "1.46-1"
+    },
+    {
+      "name": "libgpgme11",
+      "type": "operating-system",
+      "version": "1.18.0-3+deb12u1"
+    },
+    {
+      "name": "libgpgmepp6",
+      "type": "operating-system",
+      "version": "1.18.0-3+deb12u1"
+    },
+    {
+      "name": "libgphoto2-6",
+      "type": "operating-system",
+      "version": "2.5.30-1"
+    },
+    {
+      "name": "libgphoto2-l10n",
+      "type": "operating-system",
+      "version": "2.5.30-1"
+    },
+    {
+      "name": "libgphoto2-port12",
+      "type": "operating-system",
+      "version": "2.5.30-1"
+    },
+    {
+      "name": "libgpm2",
+      "type": "operating-system",
+      "version": "1.20.7-10+b1"
+    },
+    {
+      "name": "libgprofng0",
+      "type": "operating-system",
+      "version": "2.40-2"
+    },
+    {
+      "name": "libgraphene-1.0-0",
+      "type": "operating-system",
+      "version": "1.10.8-1"
+    },
+    {
+      "name": "libgraphite2-3",
+      "type": "operating-system",
+      "version": "1.3.14-1+deb12u1"
+    },
+    {
+      "name": "libgs-common",
+      "type": "operating-system",
+      "version": "10.0.0~dfsg-11+deb12u9"
+    },
+    {
+      "name": "libgs10",
+      "type": "operating-system",
+      "version": "10.0.0~dfsg-11+deb12u9"
+    },
+    {
+      "name": "libgs10-common",
+      "type": "operating-system",
+      "version": "10.0.0~dfsg-11+deb12u9"
+    },
+    {
+      "name": "libgsm1",
+      "type": "operating-system",
+      "version": "1.0.22-1"
+    },
+    {
+      "name": "libgspell-1-2",
+      "type": "operating-system",
+      "version": "1.12.0-1+b2"
+    },
+    {
+      "name": "libgspell-1-common",
+      "type": "operating-system",
+      "version": "1.12.0-1"
+    },
+    {
+      "name": "libgssapi-krb5-2",
+      "type": "operating-system",
+      "version": "1.20.1-2+deb12u5"
+    },
+    {
+      "name": "libgssdp-1.6-0",
+      "type": "operating-system",
+      "version": "1.6.2-2"
+    },
+    {
+      "name": "libgstreamer-gl1.0-0",
+      "type": "operating-system",
+      "version": "1.22.0-3+deb12u7"
+    },
+    {
+      "name": "libgstreamer-plugins-bad1.0-0",
+      "type": "operating-system",
+      "version": "1.22.0-4+deb12u8"
+    },
+    {
+      "name": "libgstreamer-plugins-base1.0-0",
+      "type": "operating-system",
+      "version": "1.22.0-3+deb12u7"
+    },
+    {
+      "name": "libgstreamer1.0-0",
+      "type": "operating-system",
+      "version": "1.22.0-2+deb12u1"
+    },
+    {
+      "name": "libgtk-3-0",
+      "type": "operating-system",
+      "version": "3.24.38-2~deb12u3"
+    },
+    {
+      "name": "libgtk-3-bin",
+      "type": "operating-system",
+      "version": "3.24.38-2~deb12u3"
+    },
+    {
+      "name": "libgtk-3-common",
+      "type": "operating-system",
+      "version": "3.24.38-2~deb12u3"
+    },
+    {
+      "name": "libgtkmm-3.0-1v5",
+      "type": "operating-system",
+      "version": "3.24.7-1"
+    },
+    {
+      "name": "libgtksourceview-4-0",
+      "type": "operating-system",
+      "version": "4.8.4-4"
+    },
+    {
+      "name": "libgtksourceview-4-common",
+      "type": "operating-system",
+      "version": "4.8.4-4"
+    },
+    {
+      "name": "libgtop-2.0-11",
+      "type": "operating-system",
+      "version": "2.40.0-2"
+    },
+    {
+      "name": "libgtop2-common",
+      "type": "operating-system",
+      "version": "2.40.0-2"
+    },
+    {
+      "name": "libgudev-1.0-0",
+      "type": "operating-system",
+      "version": "237-2"
+    },
+    {
+      "name": "libgupnp-1.6-0",
+      "type": "operating-system",
+      "version": "1.6.3-1"
+    },
+    {
+      "name": "libgupnp-igd-1.0-4",
+      "type": "operating-system",
+      "version": "1.2.0-3"
+    },
+    {
+      "name": "libgusb2",
+      "type": "operating-system",
+      "version": "0.3.10-1"
+    },
+    {
+      "name": "libgxps2",
+      "type": "operating-system",
+      "version": "0.3.2-2+b1"
+    },
+    {
+      "name": "libharfbuzz-icu0",
+      "type": "operating-system",
+      "version": "6.0.0+dfsg-3"
+    },
+    {
+      "name": "libharfbuzz0b",
+      "type": "operating-system",
+      "version": "6.0.0+dfsg-3"
+    },
+    {
+      "name": "libheif1",
+      "type": "operating-system",
+      "version": "1.15.1-1+deb12u3"
+    },
+    {
+      "name": "libhfstospell11",
+      "type": "operating-system",
+      "version": "0.5.3-1+b2"
+    },
+    {
+      "name": "libhogweed6",
+      "type": "operating-system",
+      "version": "3.8.1-2"
+    },
+    {
+      "name": "libhtml-form-perl",
+      "type": "operating-system",
+      "version": "6.11-1"
+    },
+    {
+      "name": "libhtml-format-perl",
+      "type": "operating-system",
+      "version": "2.16-2"
+    },
+    {
+      "name": "libhtml-parser-perl",
+      "type": "operating-system",
+      "version": "3.81-1+deb12u1"
+    },
+    {
+      "name": "libhtml-tagset-perl",
+      "type": "operating-system",
+      "version": "3.20-6"
+    },
+    {
+      "name": "libhtml-tree-perl",
+      "type": "operating-system",
+      "version": "5.07-3"
+    },
+    {
+      "name": "libhttp-cookies-perl",
+      "type": "operating-system",
+      "version": "6.10-1"
+    },
+    {
+      "name": "libhttp-daemon-perl",
+      "type": "operating-system",
+      "version": "6.16-1+deb13u1~deb12u1"
+    },
+    {
+      "name": "libhttp-date-perl",
+      "type": "operating-system",
+      "version": "6.05-2"
+    },
+    {
+      "name": "libhttp-message-perl",
+      "type": "operating-system",
+      "version": "6.44-1"
+    },
+    {
+      "name": "libhttp-negotiate-perl",
+      "type": "operating-system",
+      "version": "6.01-2"
+    },
+    {
+      "name": "libhunspell-1.7-0",
+      "type": "operating-system",
+      "version": "1.7.1-1"
+    },
+    {
+      "name": "libhwy1",
+      "type": "operating-system",
+      "version": "1.0.3-3+deb12u1"
+    },
+    {
+      "name": "libhyphen0",
+      "type": "operating-system",
+      "version": "2.8.8-7"
+    },
+    {
+      "name": "libical3",
+      "type": "operating-system",
+      "version": "3.0.16-1+b1"
+    },
+    {
+      "name": "libice6",
+      "type": "operating-system",
+      "version": "2:1.0.10-1"
+    },
+    {
+      "name": "libicu72",
+      "type": "operating-system",
+      "version": "72.1-3+deb12u1"
+    },
+    {
+      "name": "libid3-3.8.3v5",
+      "type": "operating-system",
+      "version": "3.8.3-18"
+    },
+    {
+      "name": "libid3tag0",
+      "type": "operating-system",
+      "version": "0.15.1b-14"
+    },
+    {
+      "name": "libidn12",
+      "type": "operating-system",
+      "version": "1.41-1"
+    },
+    {
+      "name": "libidn2-0",
+      "type": "operating-system",
+      "version": "2.3.3-1+b1"
+    },
+    {
+      "name": "libiec61883-0",
+      "type": "operating-system",
+      "version": "1.2.0-6+b1"
+    },
+    {
+      "name": "libieee1284-3",
+      "type": "operating-system",
+      "version": "0.2.11-14"
+    },
+    {
+      "name": "libijs-0.35",
+      "type": "operating-system",
+      "version": "0.35-15"
+    },
+    {
+      "name": "libimath-3-1-29",
+      "type": "operating-system",
+      "version": "3.1.6-1"
+    },
+    {
+      "name": "libimobiledevice6",
+      "type": "operating-system",
+      "version": "1.3.0-6+b3"
+    },
+    {
+      "name": "libindi-data",
+      "type": "operating-system",
+      "version": "1.9.9+dfsg-2"
+    },
+    {
+      "name": "libindidriver1",
+      "type": "operating-system",
+      "version": "1.9.9+dfsg-2+b1"
+    },
+    {
+      "name": "libinput-bin",
+      "type": "operating-system",
+      "version": "1.22.1-1+deb12u1"
+    },
+    {
+      "name": "libinput10",
+      "type": "operating-system",
+      "version": "1.22.1-1+deb12u1"
+    },
+    {
+      "name": "libinstpatch-1.0-2",
+      "type": "operating-system",
+      "version": "1.1.6-1"
+    },
+    {
+      "name": "libio-html-perl",
+      "type": "operating-system",
+      "version": "1.004-3"
+    },
+    {
+      "name": "libio-socket-ssl-perl",
+      "type": "operating-system",
+      "version": "2.081-2"
+    },
+    {
+      "name": "libio-stringy-perl",
+      "type": "operating-system",
+      "version": "2.111-3"
+    },
+    {
+      "name": "libip4tc2",
+      "type": "operating-system",
+      "version": "1.8.9-2"
+    },
+    {
+      "name": "libip6tc2",
+      "type": "operating-system",
+      "version": "1.8.9-2"
+    },
+    {
+      "name": "libipc-system-simple-perl",
+      "type": "operating-system",
+      "version": "1.30-2"
+    },
+    {
+      "name": "libisl23",
+      "type": "operating-system",
+      "version": "0.25-1.1"
+    },
+    {
+      "name": "libitm1",
+      "type": "operating-system",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "name": "libixml10",
+      "type": "operating-system",
+      "version": "1:1.8.4-2"
+    },
+    {
+      "name": "libjack-jackd2-0",
+      "type": "operating-system",
+      "version": "1.9.21~dfsg-3"
+    },
+    {
+      "name": "libjansson4",
+      "type": "operating-system",
+      "version": "2.14-2"
+    },
+    {
+      "name": "libjavascriptcoregtk-4.1-0",
+      "type": "operating-system",
+      "version": "2.50.6-1~deb12u2"
+    },
+    {
+      "name": "libjbig0",
+      "type": "operating-system",
+      "version": "2.1-6.1"
+    },
+    {
+      "name": "libjbig2dec0",
+      "type": "operating-system",
+      "version": "0.19-3+deb12u1"
+    },
+    {
+      "name": "libjim0.81",
+      "type": "operating-system",
+      "version": "0.81+dfsg0-2"
+    },
+    {
+      "name": "libjpeg62-turbo",
+      "type": "operating-system",
+      "version": "1:2.1.5-2"
+    },
+    {
+      "name": "libjs-jquery",
+      "type": "operating-system",
+      "version": "3.6.1+dfsg+~3.5.14-1"
+    },
+    {
+      "name": "libjs-mathjax",
+      "type": "operating-system",
+      "version": "2.7.9+dfsg-1"
+    },
+    {
+      "name": "libjs-sphinxdoc",
+      "type": "operating-system",
+      "version": "5.3.0-4"
+    },
+    {
+      "name": "libjs-underscore",
+      "type": "operating-system",
+      "version": "1.13.4~dfsg+~1.11.4-3"
+    },
+    {
+      "name": "libjson-c5",
+      "type": "operating-system",
+      "version": "0.16-2"
+    },
+    {
+      "name": "libjson-glib-1.0-0",
+      "type": "operating-system",
+      "version": "1.6.6-1"
+    },
+    {
+      "name": "libjson-glib-1.0-common",
+      "type": "operating-system",
+      "version": "1.6.6-1"
+    },
+    {
+      "name": "libjxl0.7",
+      "type": "operating-system",
+      "version": "0.7.0-10+deb12u1"
+    },
+    {
+      "name": "libjxr-tools",
+      "type": "operating-system",
+      "version": "1.2~git20170615.f752187-5"
+    },
+    {
+      "name": "libjxr0",
+      "type": "operating-system",
+      "version": "1.2~git20170615.f752187-5"
+    },
+    {
+      "name": "libk5crypto3",
+      "type": "operating-system",
+      "version": "1.20.1-2+deb12u5"
+    },
+    {
+      "name": "libkate1",
+      "type": "operating-system",
+      "version": "0.4.1-11"
+    },
+    {
+      "name": "libkeybinder-3.0-0",
+      "type": "operating-system",
+      "version": "0.3.2-1.1"
+    },
+    {
+      "name": "libkeyutils1",
+      "type": "operating-system",
+      "version": "1.6.3-2"
+    },
+    {
+      "name": "libkf5activities5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5archive-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5archive5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5attica5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5auth-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5auth5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5authcore5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5codecs-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5codecs5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5completion-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5completion5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5config-bin",
+      "type": "operating-system",
+      "version": "5.103.0-2"
+    },
+    {
+      "name": "libkf5config-data",
+      "type": "operating-system",
+      "version": "5.103.0-2"
+    },
+    {
+      "name": "libkf5configcore5",
+      "type": "operating-system",
+      "version": "5.103.0-2"
+    },
+    {
+      "name": "libkf5configgui5",
+      "type": "operating-system",
+      "version": "5.103.0-2"
+    },
+    {
+      "name": "libkf5configwidgets-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5configwidgets5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5coreaddons-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5coreaddons5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5crash5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5dbusaddons-bin",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5dbusaddons-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5dbusaddons5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5declarative-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5declarative5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5doctools5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5globalaccel-bin",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5globalaccel-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5globalaccel5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5globalaccelprivate5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5guiaddons-bin",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5guiaddons-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5guiaddons5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5i18n-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5i18n5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5iconthemes-bin",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5iconthemes-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5iconthemes5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5itemmodels5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5itemviews-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5itemviews5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5jobwidgets-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5jobwidgets5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5kcmutils-bin",
+      "type": "operating-system",
+      "version": "5.103.0-3"
+    },
+    {
+      "name": "libkf5kcmutils-data",
+      "type": "operating-system",
+      "version": "5.103.0-3"
+    },
+    {
+      "name": "libkf5kcmutils5",
+      "type": "operating-system",
+      "version": "5.103.0-3"
+    },
+    {
+      "name": "libkf5kcmutilscore5",
+      "type": "operating-system",
+      "version": "5.103.0-3"
+    },
+    {
+      "name": "libkf5kiocore5",
+      "type": "operating-system",
+      "version": "5.103.0-1+deb12u1"
+    },
+    {
+      "name": "libkf5kiogui5",
+      "type": "operating-system",
+      "version": "5.103.0-1+deb12u1"
+    },
+    {
+      "name": "libkf5kiontlm5",
+      "type": "operating-system",
+      "version": "5.103.0-1+deb12u1"
+    },
+    {
+      "name": "libkf5kiowidgets5",
+      "type": "operating-system",
+      "version": "5.103.0-1+deb12u1"
+    },
+    {
+      "name": "libkf5kirigami2-5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5newstuffcore5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5notifications-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5notifications5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5package-data",
+      "type": "operating-system",
+      "version": "5.103.0-1+deb12u1"
+    },
+    {
+      "name": "libkf5package5",
+      "type": "operating-system",
+      "version": "5.103.0-1+deb12u1"
+    },
+    {
+      "name": "libkf5parts-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5parts-plugins",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5parts5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5plasma5",
+      "type": "operating-system",
+      "version": "5.103.0-1+deb12u1"
+    },
+    {
+      "name": "libkf5quickaddons5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5runner5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5service-bin",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5service-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5service5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5solid5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5solid5-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5sonnet5-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5sonnetcore5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5sonnetui5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5syndication5abi1",
+      "type": "operating-system",
+      "version": "1:5.103.0-1"
+    },
+    {
+      "name": "libkf5textwidgets-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5textwidgets5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5threadweaver5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5wallet-bin",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5wallet-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5wallet5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5waylandclient5",
+      "type": "operating-system",
+      "version": "4:5.103.0-1"
+    },
+    {
+      "name": "libkf5widgetsaddons-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5widgetsaddons5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5windowsystem-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5windowsystem5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5xmlgui-bin",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5xmlgui-data",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkf5xmlgui5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libklibc",
+      "type": "operating-system",
+      "version": "2.0.12-1"
+    },
+    {
+      "name": "libkmod2",
+      "type": "operating-system",
+      "version": "30+20221128-1"
+    },
+    {
+      "name": "libkpathsea6",
+      "type": "operating-system",
+      "version": "2022.20220321.62855-5.1+deb12u2"
+    },
+    {
+      "name": "libkpmcore12",
+      "type": "operating-system",
+      "version": "22.12.3-1"
+    },
+    {
+      "name": "libkrb5-3",
+      "type": "operating-system",
+      "version": "1.20.1-2+deb12u5"
+    },
+    {
+      "name": "libkrb5support0",
+      "type": "operating-system",
+      "version": "1.20.1-2+deb12u5"
+    },
+    {
+      "name": "libksba8",
+      "type": "operating-system",
+      "version": "1.6.3-2"
+    },
+    {
+      "name": "libkwalletbackend5-5",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "libkworkspace5-5",
+      "type": "operating-system",
+      "version": "4:5.27.5-2+deb12u2"
+    },
+    {
+      "name": "liblangtag-common",
+      "type": "operating-system",
+      "version": "0.6.4-2"
+    },
+    {
+      "name": "liblangtag1",
+      "type": "operating-system",
+      "version": "0.6.4-2"
+    },
+    {
+      "name": "liblapack3",
+      "type": "operating-system",
+      "version": "3.11.0-2"
+    },
+    {
+      "name": "liblc3-0",
+      "type": "operating-system",
+      "version": "1.0.1-1+b1"
+    },
+    {
+      "name": "liblcms2-2",
+      "type": "operating-system",
+      "version": "2.14-2+deb12u1"
+    },
+    {
+      "name": "libldacbt-abr2",
+      "type": "operating-system",
+      "version": "2.0.2.3+git20200429+ed310a0-4"
+    },
+    {
+      "name": "libldacbt-enc2",
+      "type": "operating-system",
+      "version": "2.0.2.3+git20200429+ed310a0-4"
+    },
+    {
+      "name": "libldap-2.5-0",
+      "type": "operating-system",
+      "version": "2.5.13+dfsg-5"
+    },
+    {
+      "name": "libldap-common",
+      "type": "operating-system",
+      "version": "2.5.13+dfsg-5"
+    },
+    {
+      "name": "libldb2",
+      "type": "operating-system",
+      "version": "2:2.6.2+samba4.17.12+dfsg-0+deb12u4"
+    },
+    {
+      "name": "liblerc4",
+      "type": "operating-system",
+      "version": "4.0.0+ds-2"
+    },
+    {
+      "name": "liblightdm-gobject-1-0",
+      "type": "operating-system",
+      "version": "1.26.0-8+deb12u1"
+    },
+    {
+      "name": "liblilv-0-0",
+      "type": "operating-system",
+      "version": "0.24.14-1"
+    },
+    {
+      "name": "liblirc-client0",
+      "type": "operating-system",
+      "version": "0.10.1-7.2"
+    },
+    {
+      "name": "libllvm15",
+      "type": "operating-system",
+      "version": "1:15.0.6-4+b1"
+    },
+    {
+      "name": "liblmdb0",
+      "type": "operating-system",
+      "version": "0.9.24-1"
+    },
+    {
+      "name": "liblocale-gettext-perl",
+      "type": "operating-system",
+      "version": "1.07-5"
+    },
+    {
+      "name": "liblqr-1-0",
+      "type": "operating-system",
+      "version": "0.4.2-2.1"
+    },
+    {
+      "name": "liblrdf0",
+      "type": "operating-system",
+      "version": "0.6.1-4"
+    },
+    {
+      "name": "liblsan0",
+      "type": "operating-system",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "name": "libltc11",
+      "type": "operating-system",
+      "version": "1.3.2-1"
+    },
+    {
+      "name": "libltdl7",
+      "type": "operating-system",
+      "version": "2.4.7-7~deb12u1"
+    },
+    {
+      "name": "liblua5.2-0",
+      "type": "operating-system",
+      "version": "5.2.4-3"
+    },
+    {
+      "name": "liblua5.3-0",
+      "type": "operating-system",
+      "version": "5.3.6-2"
+    },
+    {
+      "name": "liblwp-mediatypes-perl",
+      "type": "operating-system",
+      "version": "6.04-2"
+    },
+    {
+      "name": "liblwp-protocol-https-perl",
+      "type": "operating-system",
+      "version": "6.10-1"
+    },
+    {
+      "name": "liblz4-1",
+      "type": "operating-system",
+      "version": "1.9.4-1"
+    },
+    {
+      "name": "liblzma5",
+      "type": "operating-system",
+      "version": "5.4.1-1+deb12u2"
+    },
+    {
+      "name": "liblzo2-2",
+      "type": "operating-system",
+      "version": "2.10-2"
+    },
+    {
+      "name": "libmad0",
+      "type": "operating-system",
+      "version": "0.15.1b-10.1+b1"
+    },
+    {
+      "name": "libmagic-mgc",
+      "type": "operating-system",
+      "version": "1:5.44-3"
+    },
+    {
+      "name": "libmagic1",
+      "type": "operating-system",
+      "version": "1:5.44-3"
+    },
+    {
+      "name": "libmagickcore-6.q16-6",
+      "type": "operating-system",
+      "version": "8:6.9.11.60+dfsg-1.6+deb12u16"
+    },
+    {
+      "name": "libmagickcore-6.q16-6-extra",
+      "type": "operating-system",
+      "version": "8:6.9.11.60+dfsg-1.6+deb12u16"
+    },
+    {
+      "name": "libmagickwand-6.q16-6",
+      "type": "operating-system",
+      "version": "8:6.9.11.60+dfsg-1.6+deb12u16"
+    },
+    {
+      "name": "libmailtools-perl",
+      "type": "operating-system",
+      "version": "2.21-2"
+    },
+    {
+      "name": "libmanette-0.2-0",
+      "type": "operating-system",
+      "version": "0.2.6-3+b1"
+    },
+    {
+      "name": "libmatroska7",
+      "type": "operating-system",
+      "version": "1.7.1-1"
+    },
+    {
+      "name": "libmbedcrypto7",
+      "type": "operating-system",
+      "version": "2.28.3-1"
+    },
+    {
+      "name": "libmbim-glib4",
+      "type": "operating-system",
+      "version": "1.28.2-1"
+    },
+    {
+      "name": "libmbim-proxy",
+      "type": "operating-system",
+      "version": "1.28.2-1"
+    },
+    {
+      "name": "libmbim-utils",
+      "type": "operating-system",
+      "version": "1.28.2-1"
+    },
+    {
+      "name": "libmd0",
+      "type": "operating-system",
+      "version": "1.0.4-2"
+    },
+    {
+      "name": "libmd4c0",
+      "type": "operating-system",
+      "version": "0.4.8-1"
+    },
+    {
+      "name": "libmfx1",
+      "type": "operating-system",
+      "version": "22.5.4-1"
+    },
+    {
+      "name": "libmhash2",
+      "type": "operating-system",
+      "version": "0.9.9.9-9"
+    },
+    {
+      "name": "libmjpegutils-2.1-0",
+      "type": "operating-system",
+      "version": "1:2.1.0+debian-7"
+    },
+    {
+      "name": "libmm-glib0",
+      "type": "operating-system",
+      "version": "1.20.4-1"
+    },
+    {
+      "name": "libmnl0",
+      "type": "operating-system",
+      "version": "1.0.4-3"
+    },
+    {
+      "name": "libmodplug1",
+      "type": "operating-system",
+      "version": "1:0.8.9.0-3"
+    },
+    {
+      "name": "libmount1",
+      "type": "operating-system",
+      "version": "2.38.1-5+deb12u4"
+    },
+    {
+      "name": "libmousepad0",
+      "type": "operating-system",
+      "version": "0.5.10-2"
+    },
+    {
+      "name": "libmp3lame0",
+      "type": "operating-system",
+      "version": "3.100-6"
+    },
+    {
+      "name": "libmpc3",
+      "type": "operating-system",
+      "version": "1.3.1-1"
+    },
+    {
+      "name": "libmpcdec6",
+      "type": "operating-system",
+      "version": "2:0.1~r495-2"
+    },
+    {
+      "name": "libmpeg2-4",
+      "type": "operating-system",
+      "version": "0.5.1-9"
+    },
+    {
+      "name": "libmpeg2encpp-2.1-0",
+      "type": "operating-system",
+      "version": "1:2.1.0+debian-7"
+    },
+    {
+      "name": "libmpfr6",
+      "type": "operating-system",
+      "version": "4.2.0-1"
+    },
+    {
+      "name": "libmpg123-0",
+      "type": "operating-system",
+      "version": "1.31.2-1+deb12u1"
+    },
+    {
+      "name": "libmplex2-2.1-0",
+      "type": "operating-system",
+      "version": "1:2.1.0+debian-7"
+    },
+    {
+      "name": "libmspub-0.1-1",
+      "type": "operating-system",
+      "version": "0.1.4-3+b3"
+    },
+    {
+      "name": "libmtdev1",
+      "type": "operating-system",
+      "version": "1.1.6-1"
+    },
+    {
+      "name": "libmtp-common",
+      "type": "operating-system",
+      "version": "1.1.20-1"
+    },
+    {
+      "name": "libmtp-runtime",
+      "type": "operating-system",
+      "version": "1.1.20-1"
+    },
+    {
+      "name": "libmtp9",
+      "type": "operating-system",
+      "version": "1.1.20-1"
+    },
+    {
+      "name": "libmwaw-0.3-3",
+      "type": "operating-system",
+      "version": "0.3.21-1"
+    },
+    {
+      "name": "libmysofa1",
+      "type": "operating-system",
+      "version": "1.3.1~dfsg0-1"
+    },
+    {
+      "name": "libmythes-1.2-0",
+      "type": "operating-system",
+      "version": "2:1.2.5-1"
+    },
+    {
+      "name": "libncurses6",
+      "type": "operating-system",
+      "version": "6.4-4"
+    },
+    {
+      "name": "libncursesw6",
+      "type": "operating-system",
+      "version": "6.4-4"
+    },
+    {
+      "name": "libndp0",
+      "type": "operating-system",
+      "version": "1.8-1+deb12u1"
+    },
+    {
+      "name": "libneon27",
+      "type": "operating-system",
+      "version": "0.32.5-1"
+    },
+    {
+      "name": "libnet-dbus-perl",
+      "type": "operating-system",
+      "version": "1.2.0-2"
+    },
+    {
+      "name": "libnet-http-perl",
+      "type": "operating-system",
+      "version": "6.22-1"
+    },
+    {
+      "name": "libnet-smtp-ssl-perl",
+      "type": "operating-system",
+      "version": "1.04-2"
+    },
+    {
+      "name": "libnet-ssleay-perl",
+      "type": "operating-system",
+      "version": "1.92-2+b1"
+    },
+    {
+      "name": "libnetfilter-conntrack3",
+      "type": "operating-system",
+      "version": "1.0.9-3"
+    },
+    {
+      "name": "libnettle8",
+      "type": "operating-system",
+      "version": "3.8.1-2"
+    },
+    {
+      "name": "libnewt0.52",
+      "type": "operating-system",
+      "version": "0.52.23-1+b1"
+    },
+    {
+      "name": "libnfnetlink0",
+      "type": "operating-system",
+      "version": "1.0.2-2"
+    },
+    {
+      "name": "libnfs13",
+      "type": "operating-system",
+      "version": "4.0.0-1+deb12u1"
+    },
+    {
+      "name": "libnftables1",
+      "type": "operating-system",
+      "version": "1.0.6-2+deb12u2"
+    },
+    {
+      "name": "libnftnl11",
+      "type": "operating-system",
+      "version": "1.2.4-2"
+    },
+    {
+      "name": "libnghttp2-14",
+      "type": "operating-system",
+      "version": "1.52.0-1+deb12u3"
+    },
+    {
+      "name": "libnice10",
+      "type": "operating-system",
+      "version": "0.1.21-1"
+    },
+    {
+      "name": "libnl-3-200",
+      "type": "operating-system",
+      "version": "3.7.0-0.2+b1"
+    },
+    {
+      "name": "libnl-genl-3-200",
+      "type": "operating-system",
+      "version": "3.7.0-0.2+b1"
+    },
+    {
+      "name": "libnl-route-3-200",
+      "type": "operating-system",
+      "version": "3.7.0-0.2+b1"
+    },
+    {
+      "name": "libnm0",
+      "type": "operating-system",
+      "version": "1.42.4-1+deb12u1"
+    },
+    {
+      "name": "libnma-common",
+      "type": "operating-system",
+      "version": "1.10.6-1"
+    },
+    {
+      "name": "libnma0",
+      "type": "operating-system",
+      "version": "1.10.6-1"
+    },
+    {
+      "name": "libnorm1",
+      "type": "operating-system",
+      "version": "1.5.9+dfsg-2"
+    },
+    {
+      "name": "libnotify-bin",
+      "type": "operating-system",
+      "version": "0.8.1-1"
+    },
+    {
+      "name": "libnotify4",
+      "type": "operating-system",
+      "version": "0.8.1-1"
+    },
+    {
+      "name": "libnova-0.16-0",
+      "type": "operating-system",
+      "version": "0.16-5"
+    },
+    {
+      "name": "libnpth0",
+      "type": "operating-system",
+      "version": "1.6-3"
+    },
+    {
+      "name": "libnsl-dev",
+      "type": "operating-system",
+      "version": "1.3.0-2"
+    },
+    {
+      "name": "libnsl2",
+      "type": "operating-system",
+      "version": "1.3.0-2"
+    },
+    {
+      "name": "libnspr4",
+      "type": "operating-system",
+      "version": "2:4.35-1"
+    },
+    {
+      "name": "libnss-mdns",
+      "type": "operating-system",
+      "version": "0.15.1-3"
+    },
+    {
+      "name": "libnss3",
+      "type": "operating-system",
+      "version": "2:3.87.1-1+deb12u4"
+    },
+    {
+      "name": "libntfs-3g89",
+      "type": "operating-system",
+      "version": "1:2022.10.3-1+deb12u4"
+    },
+    {
+      "name": "libnuma1",
+      "type": "operating-system",
+      "version": "2.0.16-1"
+    },
+    {
+      "name": "libnumbertext-1.0-0",
+      "type": "operating-system",
+      "version": "1.0.11-1"
+    },
+    {
+      "name": "libnumbertext-data",
+      "type": "operating-system",
+      "version": "1.0.11-1"
+    },
+    {
+      "name": "libodfgen-0.1-1",
+      "type": "operating-system",
+      "version": "0.1.8-2"
+    },
+    {
+      "name": "libogg0",
+      "type": "operating-system",
+      "version": "1.3.5-3"
+    },
+    {
+      "name": "libopenal-data",
+      "type": "operating-system",
+      "version": "1:1.19.1-2"
+    },
+    {
+      "name": "libopenal1",
+      "type": "operating-system",
+      "version": "1:1.19.1-2"
+    },
+    {
+      "name": "libopencore-amrnb0",
+      "type": "operating-system",
+      "version": "0.1.6-1"
+    },
+    {
+      "name": "libopencore-amrwb0",
+      "type": "operating-system",
+      "version": "0.1.6-1"
+    },
+    {
+      "name": "libopenexr-3-1-30",
+      "type": "operating-system",
+      "version": "3.1.5-5"
+    },
+    {
+      "name": "libopengl0",
+      "type": "operating-system",
+      "version": "1.6.0-1"
+    },
+    {
+      "name": "libopenh264-7",
+      "type": "operating-system",
+      "version": "2.3.1+dfsg-3+deb12u2"
+    },
+    {
+      "name": "libopenjp2-7",
+      "type": "operating-system",
+      "version": "2.5.0-2+deb12u3"
+    },
+    {
+      "name": "libopenmpt-modplug1",
+      "type": "operating-system",
+      "version": "0.8.9.0-openmpt1-2+b1"
+    },
+    {
+      "name": "libopenmpt0",
+      "type": "operating-system",
+      "version": "0.6.9-1"
+    },
+    {
+      "name": "libopenni2-0",
+      "type": "operating-system",
+      "version": "2.2.0.33+dfsg-15+b1"
+    },
+    {
+      "name": "libopus0",
+      "type": "operating-system",
+      "version": "1.3.1-3"
+    },
+    {
+      "name": "libopusfile0",
+      "type": "operating-system",
+      "version": "0.12-4"
+    },
+    {
+      "name": "liborc-0.4-0",
+      "type": "operating-system",
+      "version": "1:0.4.33-2"
+    },
+    {
+      "name": "liborcus-0.17-0",
+      "type": "operating-system",
+      "version": "0.17.2-2+b2"
+    },
+    {
+      "name": "liborcus-parser-0.17-0",
+      "type": "operating-system",
+      "version": "0.17.2-2+b2"
+    },
+    {
+      "name": "libp11-kit0",
+      "type": "operating-system",
+      "version": "0.24.1-2"
+    },
+    {
+      "name": "libpagemaker-0.0-0",
+      "type": "operating-system",
+      "version": "0.0.4-1"
+    },
+    {
+      "name": "libpam-gnome-keyring",
+      "type": "operating-system",
+      "version": "42.1-1+b2"
+    },
+    {
+      "name": "libpam-modules",
+      "type": "operating-system",
+      "version": "1.5.2-6+deb12u3"
+    },
+    {
+      "name": "libpam-modules-bin",
+      "type": "operating-system",
+      "version": "1.5.2-6+deb12u3"
+    },
+    {
+      "name": "libpam-runtime",
+      "type": "operating-system",
+      "version": "1.5.2-6+deb12u3"
+    },
+    {
+      "name": "libpam-systemd",
+      "type": "operating-system",
+      "version": "252.39-1~deb12u2"
+    },
+    {
+      "name": "libpam0g",
+      "type": "operating-system",
+      "version": "1.5.2-6+deb12u3"
+    },
+    {
+      "name": "libpango-1.0-0",
+      "type": "operating-system",
+      "version": "1.50.12+ds-1"
+    },
+    {
+      "name": "libpangocairo-1.0-0",
+      "type": "operating-system",
+      "version": "1.50.12+ds-1"
+    },
+    {
+      "name": "libpangoft2-1.0-0",
+      "type": "operating-system",
+      "version": "1.50.12+ds-1"
+    },
+    {
+      "name": "libpangomm-1.4-1v5",
+      "type": "operating-system",
+      "version": "2.46.3-1"
+    },
+    {
+      "name": "libpangoxft-1.0-0",
+      "type": "operating-system",
+      "version": "1.50.12+ds-1"
+    },
+    {
+      "name": "libpaper-utils",
+      "type": "operating-system",
+      "version": "1.1.29"
+    },
+    {
+      "name": "libpaper1",
+      "type": "operating-system",
+      "version": "1.1.29"
+    },
+    {
+      "name": "libparted-fs-resize0",
+      "type": "operating-system",
+      "version": "3.5-3+deb12u1"
+    },
+    {
+      "name": "libparted2",
+      "type": "operating-system",
+      "version": "3.5-3+deb12u1"
+    },
+    {
+      "name": "libpcap0.8",
+      "type": "operating-system",
+      "version": "1.10.3-1"
+    },
+    {
+      "name": "libpci3",
+      "type": "operating-system",
+      "version": "1:3.9.0-4"
+    },
+    {
+      "name": "libpciaccess0",
+      "type": "operating-system",
+      "version": "0.17-2"
+    },
+    {
+      "name": "libpcre2-16-0",
+      "type": "operating-system",
+      "version": "10.42-1+deb12u2"
+    },
+    {
+      "name": "libpcre2-32-0",
+      "type": "operating-system",
+      "version": "10.42-1+deb12u2"
+    },
+    {
+      "name": "libpcre2-8-0",
+      "type": "operating-system",
+      "version": "10.42-1+deb12u2"
+    },
+    {
+      "name": "libpcsclite1",
+      "type": "operating-system",
+      "version": "1.9.9-2"
+    },
+    {
+      "name": "libperl5.36",
+      "type": "operating-system",
+      "version": "5.36.0-7+deb12u4"
+    },
+    {
+      "name": "libpgm-5.3-0",
+      "type": "operating-system",
+      "version": "5.3.128~dfsg-2"
+    },
+    {
+      "name": "libpipeline1",
+      "type": "operating-system",
+      "version": "1.5.7-1"
+    },
+    {
+      "name": "libpipewire-0.3-0",
+      "type": "operating-system",
+      "version": "0.3.65-3+deb12u1"
+    },
+    {
+      "name": "libpipewire-0.3-common",
+      "type": "operating-system",
+      "version": "0.3.65-3+deb12u1"
+    },
+    {
+      "name": "libpipewire-0.3-modules",
+      "type": "operating-system",
+      "version": "0.3.65-3+deb12u1"
+    },
+    {
+      "name": "libpixman-1-0",
+      "type": "operating-system",
+      "version": "0.42.2-1"
+    },
+    {
+      "name": "libplacebo208",
+      "type": "operating-system",
+      "version": "4.208.0-3"
+    },
+    {
+      "name": "libplist3",
+      "type": "operating-system",
+      "version": "2.2.0-6+b2"
+    },
+    {
+      "name": "libplymouth5",
+      "type": "operating-system",
+      "version": "22.02.122-3"
+    },
+    {
+      "name": "libpng16-16",
+      "type": "operating-system",
+      "version": "1.6.39-2+deb12u6"
+    },
+    {
+      "name": "libpocketsphinx3",
+      "type": "operating-system",
+      "version": "0.8+5prealpha+1-15"
+    },
+    {
+      "name": "libpolkit-agent-1-0",
+      "type": "operating-system",
+      "version": "122-3"
+    },
+    {
+      "name": "libpolkit-gobject-1-0",
+      "type": "operating-system",
+      "version": "122-3"
+    },
+    {
+      "name": "libpolkit-qt5-1-1",
+      "type": "operating-system",
+      "version": "0.114.0-2"
+    },
+    {
+      "name": "libpoppler-glib8",
+      "type": "operating-system",
+      "version": "22.12.0-2+deb12u3"
+    },
+    {
+      "name": "libpoppler126",
+      "type": "operating-system",
+      "version": "22.12.0-2+deb12u3"
+    },
+    {
+      "name": "libpopt0",
+      "type": "operating-system",
+      "version": "1.19+dfsg-1"
+    },
+    {
+      "name": "libportaudio2",
+      "type": "operating-system",
+      "version": "19.6.0-1.2"
+    },
+    {
+      "name": "libportmidi0",
+      "type": "operating-system",
+      "version": "1:217-6.1"
+    },
+    {
+      "name": "libportsmf0",
+      "type": "operating-system",
+      "version": "0.1~svn20101010-6"
+    },
+    {
+      "name": "libpostproc56",
+      "type": "operating-system",
+      "version": "7:5.1.9-0+deb12u1"
+    },
+    {
+      "name": "libproc2-0",
+      "type": "operating-system",
+      "version": "2:4.0.2-3"
+    },
+    {
+      "name": "libprotobuf-lite32",
+      "type": "operating-system",
+      "version": "3.21.12-3+deb12u1"
+    },
+    {
+      "name": "libproxy-tools",
+      "type": "operating-system",
+      "version": "0.4.18-1.2"
+    },
+    {
+      "name": "libproxy1v5",
+      "type": "operating-system",
+      "version": "0.4.18-1.2"
+    },
+    {
+      "name": "libpsl5",
+      "type": "operating-system",
+      "version": "0.21.2-1"
+    },
+    {
+      "name": "libpulse-mainloop-glib0",
+      "type": "operating-system",
+      "version": "16.1+dfsg1-2+b1"
+    },
+    {
+      "name": "libpulse0",
+      "type": "operating-system",
+      "version": "16.1+dfsg1-2+b1"
+    },
+    {
+      "name": "libpulsedsp",
+      "type": "operating-system",
+      "version": "16.1+dfsg1-2+b1"
+    },
+    {
+      "name": "libpwquality-common",
+      "type": "operating-system",
+      "version": "1.4.5-1"
+    },
+    {
+      "name": "libpwquality1",
+      "type": "operating-system",
+      "version": "1.4.5-1+b1"
+    },
+    {
+      "name": "libpython3-dev",
+      "type": "operating-system",
+      "version": "3.11.2-1+b1"
+    },
+    {
+      "name": "libpython3-stdlib",
+      "type": "operating-system",
+      "version": "3.11.2-1+b1"
+    },
+    {
+      "name": "libpython3.11",
+      "type": "operating-system",
+      "version": "3.11.2-6+deb12u9"
+    },
+    {
+      "name": "libpython3.11-dev",
+      "type": "operating-system",
+      "version": "3.11.2-6+deb12u9"
+    },
+    {
+      "name": "libpython3.11-minimal",
+      "type": "operating-system",
+      "version": "3.11.2-6+deb12u9"
+    },
+    {
+      "name": "libpython3.11-stdlib",
+      "type": "operating-system",
+      "version": "3.11.2-6+deb12u9"
+    },
+    {
+      "name": "libqca-qt5-2",
+      "type": "operating-system",
+      "version": "2.3.5-2"
+    },
+    {
+      "name": "libqca-qt5-2-plugins",
+      "type": "operating-system",
+      "version": "2.3.5-2"
+    },
+    {
+      "name": "libqmi-glib5",
+      "type": "operating-system",
+      "version": "1.32.2-1"
+    },
+    {
+      "name": "libqmi-proxy",
+      "type": "operating-system",
+      "version": "1.32.2-1"
+    },
+    {
+      "name": "libqmi-utils",
+      "type": "operating-system",
+      "version": "1.32.2-1"
+    },
+    {
+      "name": "libqrencode4",
+      "type": "operating-system",
+      "version": "4.1.1-1"
+    },
+    {
+      "name": "libqrtr-glib0",
+      "type": "operating-system",
+      "version": "1.2.2-1"
+    },
+    {
+      "name": "libqt5core5a",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-11+deb12u3"
+    },
+    {
+      "name": "libqt5dbus5",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-11+deb12u3"
+    },
+    {
+      "name": "libqt5gui5",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-11+deb12u3"
+    },
+    {
+      "name": "libqt5network5",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-11+deb12u3"
+    },
+    {
+      "name": "libqt5positioning5",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-3+deb12u1"
+    },
+    {
+      "name": "libqt5printsupport5",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-11+deb12u3"
+    },
+    {
+      "name": "libqt5qml5",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-3"
+    },
+    {
+      "name": "libqt5qmlmodels5",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-3"
+    },
+    {
+      "name": "libqt5qmlworkerscript5",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-3"
+    },
+    {
+      "name": "libqt5quick5",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-3"
+    },
+    {
+      "name": "libqt5quickcontrols2-5",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-2"
+    },
+    {
+      "name": "libqt5quickshapes5",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-3"
+    },
+    {
+      "name": "libqt5quicktemplates2-5",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-2"
+    },
+    {
+      "name": "libqt5quickwidgets5",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-3"
+    },
+    {
+      "name": "libqt5sensors5",
+      "type": "operating-system",
+      "version": "5.15.8-2"
+    },
+    {
+      "name": "libqt5sql5",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-11+deb12u3"
+    },
+    {
+      "name": "libqt5sql5-sqlite",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-11+deb12u3"
+    },
+    {
+      "name": "libqt5svg5",
+      "type": "operating-system",
+      "version": "5.15.8-3"
+    },
+    {
+      "name": "libqt5texttospeech5",
+      "type": "operating-system",
+      "version": "5.15.8-2"
+    },
+    {
+      "name": "libqt5waylandclient5",
+      "type": "operating-system",
+      "version": "5.15.8-2"
+    },
+    {
+      "name": "libqt5waylandcompositor5",
+      "type": "operating-system",
+      "version": "5.15.8-2"
+    },
+    {
+      "name": "libqt5webchannel5",
+      "type": "operating-system",
+      "version": "5.15.8-2"
+    },
+    {
+      "name": "libqt5webkit5",
+      "type": "operating-system",
+      "version": "5.212.0~alpha4-30"
+    },
+    {
+      "name": "libqt5widgets5",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-11+deb12u3"
+    },
+    {
+      "name": "libqt5x11extras5",
+      "type": "operating-system",
+      "version": "5.15.8-2"
+    },
+    {
+      "name": "libqt5xml5",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-11+deb12u3"
+    },
+    {
+      "name": "libquadmath0",
+      "type": "operating-system",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "name": "libqxp-0.0-0",
+      "type": "operating-system",
+      "version": "0.0.2-1+b3"
+    },
+    {
+      "name": "librabbitmq4",
+      "type": "operating-system",
+      "version": "0.11.0-1+deb12u3"
+    },
+    {
+      "name": "libraptor2-0",
+      "type": "operating-system",
+      "version": "2.0.15-4+deb12u1"
+    },
+    {
+      "name": "librasqal3",
+      "type": "operating-system",
+      "version": "0.9.33-2"
+    },
+    {
+      "name": "librav1e0",
+      "type": "operating-system",
+      "version": "0.5.1-6"
+    },
+    {
+      "name": "libraw1394-11",
+      "type": "operating-system",
+      "version": "2.1.2-2"
+    },
+    {
+      "name": "librdf0",
+      "type": "operating-system",
+      "version": "1.0.17-3"
+    },
+    {
+      "name": "libreadline8",
+      "type": "operating-system",
+      "version": "8.2-1.3"
+    },
+    {
+      "name": "libregexp-ipv6-perl",
+      "type": "operating-system",
+      "version": "0.03-3"
+    },
+    {
+      "name": "libreoffice-base-core",
+      "type": "operating-system",
+      "version": "4:7.4.7-1+deb12u14"
+    },
+    {
+      "name": "libreoffice-calc",
+      "type": "operating-system",
+      "version": "4:7.4.7-1+deb12u14"
+    },
+    {
+      "name": "libreoffice-common",
+      "type": "operating-system",
+      "version": "4:7.4.7-1+deb12u14"
+    },
+    {
+      "name": "libreoffice-core",
+      "type": "operating-system",
+      "version": "4:7.4.7-1+deb12u14"
+    },
+    {
+      "name": "libreoffice-draw",
+      "type": "operating-system",
+      "version": "4:7.4.7-1+deb12u14"
+    },
+    {
+      "name": "libreoffice-gtk3",
+      "type": "operating-system",
+      "version": "4:7.4.7-1+deb12u14"
+    },
+    {
+      "name": "libreoffice-impress",
+      "type": "operating-system",
+      "version": "4:7.4.7-1+deb12u14"
+    },
+    {
+      "name": "libreoffice-math",
+      "type": "operating-system",
+      "version": "4:7.4.7-1+deb12u14"
+    },
+    {
+      "name": "libreoffice-style-colibre",
+      "type": "operating-system",
+      "version": "4:7.4.7-1+deb12u14"
+    },
+    {
+      "name": "libreoffice-writer",
+      "type": "operating-system",
+      "version": "4:7.4.7-1+deb12u14"
+    },
+    {
+      "name": "libresid-builder0c2a",
+      "type": "operating-system",
+      "version": "2.1.1-15+b1"
+    },
+    {
+      "name": "librevenge-0.0-0",
+      "type": "operating-system",
+      "version": "0.0.5-3"
+    },
+    {
+      "name": "librist4",
+      "type": "operating-system",
+      "version": "0.2.7+dfsg-1"
+    },
+    {
+      "name": "librsvg2-2",
+      "type": "operating-system",
+      "version": "2.54.7+dfsg-1~deb12u2"
+    },
+    {
+      "name": "librsvg2-common",
+      "type": "operating-system",
+      "version": "2.54.7+dfsg-1~deb12u2"
+    },
+    {
+      "name": "librtmp1",
+      "type": "operating-system",
+      "version": "2.4+20151223.gitfa8646d.1-2+b2"
+    },
+    {
+      "name": "librubberband2",
+      "type": "operating-system",
+      "version": "3.1.2+dfsg0-1"
+    },
+    {
+      "name": "libsamplerate0",
+      "type": "operating-system",
+      "version": "0.2.2-3"
+    },
+    {
+      "name": "libsane-common",
+      "type": "operating-system",
+      "version": "1.2.1-2"
+    },
+    {
+      "name": "libsane1",
+      "type": "operating-system",
+      "version": "1.2.1-2"
+    },
+    {
+      "name": "libsasl2-2",
+      "type": "operating-system",
+      "version": "2.1.28+dfsg-10+deb12u1"
+    },
+    {
+      "name": "libsasl2-modules",
+      "type": "operating-system",
+      "version": "2.1.28+dfsg-10+deb12u1"
+    },
+    {
+      "name": "libsasl2-modules-db",
+      "type": "operating-system",
+      "version": "2.1.28+dfsg-10+deb12u1"
+    },
+    {
+      "name": "libsbc1",
+      "type": "operating-system",
+      "version": "2.0-1"
+    },
+    {
+      "name": "libsbig4",
+      "type": "operating-system",
+      "version": "4.9.9-4"
+    },
+    {
+      "name": "libsbsms10",
+      "type": "operating-system",
+      "version": "2.3.0-1"
+    },
+    {
+      "name": "libsdl-image1.2",
+      "type": "operating-system",
+      "version": "1.2.12-13+b2"
+    },
+    {
+      "name": "libsdl1.2debian",
+      "type": "operating-system",
+      "version": "1.2.15+dfsg2-8"
+    },
+    {
+      "name": "libsdl2-2.0-0",
+      "type": "operating-system",
+      "version": "2.26.5+dfsg-1"
+    },
+    {
+      "name": "libseccomp2",
+      "type": "operating-system",
+      "version": "2.5.4-1+deb12u1"
+    },
+    {
+      "name": "libsecret-1-0",
+      "type": "operating-system",
+      "version": "0.20.5-3"
+    },
+    {
+      "name": "libsecret-common",
+      "type": "operating-system",
+      "version": "0.20.5-3"
+    },
+    {
+      "name": "libselinux1",
+      "type": "operating-system",
+      "version": "3.4-1+b6"
+    },
+    {
+      "name": "libsemanage-common",
+      "type": "operating-system",
+      "version": "3.4-1"
+    },
+    {
+      "name": "libsemanage2",
+      "type": "operating-system",
+      "version": "3.4-1+b5"
+    },
+    {
+      "name": "libsensors-config",
+      "type": "operating-system",
+      "version": "1:3.6.0-7.1"
+    },
+    {
+      "name": "libsensors5",
+      "type": "operating-system",
+      "version": "1:3.6.0-7.1"
+    },
+    {
+      "name": "libsepol2",
+      "type": "operating-system",
+      "version": "3.4-2.1"
+    },
+    {
+      "name": "libserd-0-0",
+      "type": "operating-system",
+      "version": "0.30.16-1"
+    },
+    {
+      "name": "libshine3",
+      "type": "operating-system",
+      "version": "3.1.1-2"
+    },
+    {
+      "name": "libshout3",
+      "type": "operating-system",
+      "version": "2.4.6-1+b1"
+    },
+    {
+      "name": "libsidplay1v5",
+      "type": "operating-system",
+      "version": "1.36.60-1"
+    },
+    {
+      "name": "libsidplay2",
+      "type": "operating-system",
+      "version": "2.1.1-15+b1"
+    },
+    {
+      "name": "libsigc++-2.0-0v5",
+      "type": "operating-system",
+      "version": "2.12.0-1"
+    },
+    {
+      "name": "libslang2",
+      "type": "operating-system",
+      "version": "2.3.3-3"
+    },
+    {
+      "name": "libsm6",
+      "type": "operating-system",
+      "version": "2:1.2.3-1"
+    },
+    {
+      "name": "libsmartcols1",
+      "type": "operating-system",
+      "version": "2.38.1-5+deb12u4"
+    },
+    {
+      "name": "libsmbclient",
+      "type": "operating-system",
+      "version": "2:4.17.12+dfsg-0+deb12u4"
+    },
+    {
+      "name": "libsnappy1v5",
+      "type": "operating-system",
+      "version": "1.1.9-3"
+    },
+    {
+      "name": "libsndfile1",
+      "type": "operating-system",
+      "version": "1.2.0-1+deb12u1"
+    },
+    {
+      "name": "libsndio7.0",
+      "type": "operating-system",
+      "version": "1.9.0-0.3+b2"
+    },
+    {
+      "name": "libsnmp-base",
+      "type": "operating-system",
+      "version": "5.9.3+dfsg-2+deb12u1"
+    },
+    {
+      "name": "libsnmp40",
+      "type": "operating-system",
+      "version": "5.9.3+dfsg-2+deb12u1"
+    },
+    {
+      "name": "libsodium23",
+      "type": "operating-system",
+      "version": "1.0.18-1+deb12u1"
+    },
+    {
+      "name": "libsord-0-0",
+      "type": "operating-system",
+      "version": "0.16.14+git221008-1"
+    },
+    {
+      "name": "libsoundtouch1",
+      "type": "operating-system",
+      "version": "2.3.2+ds1-1"
+    },
+    {
+      "name": "libsoup-3.0-0",
+      "type": "operating-system",
+      "version": "3.2.3-0+deb12u2"
+    },
+    {
+      "name": "libsoup-3.0-common",
+      "type": "operating-system",
+      "version": "3.2.3-0+deb12u2"
+    },
+    {
+      "name": "libsoxr0",
+      "type": "operating-system",
+      "version": "0.1.3-4"
+    },
+    {
+      "name": "libspa-0.2-bluetooth",
+      "type": "operating-system",
+      "version": "0.3.65-3+deb12u1"
+    },
+    {
+      "name": "libspa-0.2-modules",
+      "type": "operating-system",
+      "version": "0.3.65-3+deb12u1"
+    },
+    {
+      "name": "libspandsp2",
+      "type": "operating-system",
+      "version": "0.0.6+dfsg-2+b1"
+    },
+    {
+      "name": "libspatialaudio0",
+      "type": "operating-system",
+      "version": "0.3.0+git20180730+dfsg1-2+b1"
+    },
+    {
+      "name": "libspectre1",
+      "type": "operating-system",
+      "version": "0.2.12-1"
+    },
+    {
+      "name": "libspeechd2",
+      "type": "operating-system",
+      "version": "0.11.4-2"
+    },
+    {
+      "name": "libspeex1",
+      "type": "operating-system",
+      "version": "1.2.1-2"
+    },
+    {
+      "name": "libspeexdsp1",
+      "type": "operating-system",
+      "version": "1.2.1-1"
+    },
+    {
+      "name": "libsphinxbase3",
+      "type": "operating-system",
+      "version": "0.8+5prealpha+1-16"
+    },
+    {
+      "name": "libsqlite3-0",
+      "type": "operating-system",
+      "version": "3.40.1-2+deb12u2"
+    },
+    {
+      "name": "libsratom-0-0",
+      "type": "operating-system",
+      "version": "0.6.14-1"
+    },
+    {
+      "name": "libsrt1.5-gnutls",
+      "type": "operating-system",
+      "version": "1.5.1-1+deb12u2"
+    },
+    {
+      "name": "libsrtp2-1",
+      "type": "operating-system",
+      "version": "2.5.0-3"
+    },
+    {
+      "name": "libss2",
+      "type": "operating-system",
+      "version": "1.47.0-2+b2"
+    },
+    {
+      "name": "libssh-gcrypt-4",
+      "type": "operating-system",
+      "version": "0.10.6-0+deb12u3"
+    },
+    {
+      "name": "libssh2-1",
+      "type": "operating-system",
+      "version": "1.10.0-3+deb12u1"
+    },
+    {
+      "name": "libssl3",
+      "type": "operating-system",
+      "version": "3.0.22-1~deb12u2"
+    },
+    {
+      "name": "libstaroffice-0.0-0",
+      "type": "operating-system",
+      "version": "0.0.7-1"
+    },
+    {
+      "name": "libstartup-notification0",
+      "type": "operating-system",
+      "version": "0.12-6+b1"
+    },
+    {
+      "name": "libstdc++-12-dev",
+      "type": "operating-system",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "name": "libstdc++6",
+      "type": "operating-system",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "name": "libsuil-0-0",
+      "type": "operating-system",
+      "version": "0.10.18-1"
+    },
+    {
+      "name": "libsuitesparseconfig5",
+      "type": "operating-system",
+      "version": "1:5.12.0+dfsg-2"
+    },
+    {
+      "name": "libsvtav1enc1",
+      "type": "operating-system",
+      "version": "1.4.1+dfsg-1"
+    },
+    {
+      "name": "libswresample4",
+      "type": "operating-system",
+      "version": "7:5.1.9-0+deb12u1"
+    },
+    {
+      "name": "libswscale6",
+      "type": "operating-system",
+      "version": "7:5.1.9-0+deb12u1"
+    },
+    {
+      "name": "libsynctex2",
+      "type": "operating-system",
+      "version": "2022.20220321.62855-5.1+deb12u2"
+    },
+    {
+      "name": "libsystemd-shared",
+      "type": "operating-system",
+      "version": "252.39-1~deb12u2"
+    },
+    {
+      "name": "libsystemd0",
+      "type": "operating-system",
+      "version": "252.39-1~deb12u2"
+    },
+    {
+      "name": "libtag1v5",
+      "type": "operating-system",
+      "version": "1.13-2+deb12u1"
+    },
+    {
+      "name": "libtag1v5-vanilla",
+      "type": "operating-system",
+      "version": "1.13-2+deb12u1"
+    },
+    {
+      "name": "libtalloc2",
+      "type": "operating-system",
+      "version": "2.4.0-f2"
+    },
+    {
+      "name": "libtasn1-6",
+      "type": "operating-system",
+      "version": "4.19.0-2+deb12u1"
+    },
+    {
+      "name": "libtcl8.6",
+      "type": "operating-system",
+      "version": "8.6.13+dfsg-2"
+    },
+    {
+      "name": "libtdb1",
+      "type": "operating-system",
+      "version": "1.4.8-2"
+    },
+    {
+      "name": "libteamdctl0",
+      "type": "operating-system",
+      "version": "1.31-1"
+    },
+    {
+      "name": "libtevent0",
+      "type": "operating-system",
+      "version": "0.14.1-1"
+    },
+    {
+      "name": "libtext-charwidth-perl",
+      "type": "operating-system",
+      "version": "0.04-11"
+    },
+    {
+      "name": "libtext-iconv-perl",
+      "type": "operating-system",
+      "version": "1.7-8"
+    },
+    {
+      "name": "libtext-wrapi18n-perl",
+      "type": "operating-system",
+      "version": "0.06-10"
+    },
+    {
+      "name": "libthai-data",
+      "type": "operating-system",
+      "version": "0.1.29-1"
+    },
+    {
+      "name": "libthai0",
+      "type": "operating-system",
+      "version": "0.1.29-1"
+    },
+    {
+      "name": "libtheora0",
+      "type": "operating-system",
+      "version": "1.1.1+dfsg.1-16.1+deb12u1"
+    },
+    {
+      "name": "libthunarx-3-0",
+      "type": "operating-system",
+      "version": "4.18.4-1"
+    },
+    {
+      "name": "libtie-ixhash-perl",
+      "type": "operating-system",
+      "version": "1.23-4"
+    },
+    {
+      "name": "libtiff6",
+      "type": "operating-system",
+      "version": "4.5.0-6+deb12u5"
+    },
+    {
+      "name": "libtimedate-perl",
+      "type": "operating-system",
+      "version": "2.3300-2"
+    },
+    {
+      "name": "libtinfo6",
+      "type": "operating-system",
+      "version": "6.4-4"
+    },
+    {
+      "name": "libtirpc-common",
+      "type": "operating-system",
+      "version": "1.3.3+ds-1"
+    },
+    {
+      "name": "libtirpc-dev",
+      "type": "operating-system",
+      "version": "1.3.3+ds-1"
+    },
+    {
+      "name": "libtirpc3",
+      "type": "operating-system",
+      "version": "1.3.3+ds-1"
+    },
+    {
+      "name": "libtk8.6",
+      "type": "operating-system",
+      "version": "8.6.13-2"
+    },
+    {
+      "name": "libtry-tiny-perl",
+      "type": "operating-system",
+      "version": "0.31-2"
+    },
+    {
+      "name": "libtsan2",
+      "type": "operating-system",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "name": "libtss2-esys-3.0.2-0",
+      "type": "operating-system",
+      "version": "3.2.1-3"
+    },
+    {
+      "name": "libtss2-fapi1",
+      "type": "operating-system",
+      "version": "3.2.1-3"
+    },
+    {
+      "name": "libtss2-mu0",
+      "type": "operating-system",
+      "version": "3.2.1-3"
+    },
+    {
+      "name": "libtss2-rc0",
+      "type": "operating-system",
+      "version": "3.2.1-3"
+    },
+    {
+      "name": "libtss2-sys1",
+      "type": "operating-system",
+      "version": "3.2.1-3"
+    },
+    {
+      "name": "libtss2-tcti-cmd0",
+      "type": "operating-system",
+      "version": "3.2.1-3"
+    },
+    {
+      "name": "libtss2-tcti-device0",
+      "type": "operating-system",
+      "version": "3.2.1-3"
+    },
+    {
+      "name": "libtss2-tcti-mssim0",
+      "type": "operating-system",
+      "version": "3.2.1-3"
+    },
+    {
+      "name": "libtss2-tcti-swtpm0",
+      "type": "operating-system",
+      "version": "3.2.1-3"
+    },
+    {
+      "name": "libtss2-tctildr0",
+      "type": "operating-system",
+      "version": "3.2.1-3"
+    },
+    {
+      "name": "libtumbler-1-0",
+      "type": "operating-system",
+      "version": "4.18.0-1"
+    },
+    {
+      "name": "libtwolame0",
+      "type": "operating-system",
+      "version": "0.4.0-2"
+    },
+    {
+      "name": "libubsan1",
+      "type": "operating-system",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "name": "libuchardet0",
+      "type": "operating-system",
+      "version": "0.0.7-1"
+    },
+    {
+      "name": "libudev1",
+      "type": "operating-system",
+      "version": "252.39-1~deb12u2"
+    },
+    {
+      "name": "libudfread0",
+      "type": "operating-system",
+      "version": "1.1.2-1"
+    },
+    {
+      "name": "libudisks2-0",
+      "type": "operating-system",
+      "version": "2.9.4-4+deb12u2"
+    },
+    {
+      "name": "libunistring2",
+      "type": "operating-system",
+      "version": "1.0-2"
+    },
+    {
+      "name": "libuno-cppu3",
+      "type": "operating-system",
+      "version": "4:7.4.7-1+deb12u14"
+    },
+    {
+      "name": "libuno-cppuhelpergcc3-3",
+      "type": "operating-system",
+      "version": "4:7.4.7-1+deb12u14"
+    },
+    {
+      "name": "libuno-purpenvhelpergcc3-3",
+      "type": "operating-system",
+      "version": "4:7.4.7-1+deb12u14"
+    },
+    {
+      "name": "libuno-sal3",
+      "type": "operating-system",
+      "version": "4:7.4.7-1+deb12u14"
+    },
+    {
+      "name": "libuno-salhelpergcc3-3",
+      "type": "operating-system",
+      "version": "4:7.4.7-1+deb12u14"
+    },
+    {
+      "name": "libunwind8",
+      "type": "operating-system",
+      "version": "1.6.2-3"
+    },
+    {
+      "name": "libupnp13",
+      "type": "operating-system",
+      "version": "1:1.8.4-2"
+    },
+    {
+      "name": "libupower-glib3",
+      "type": "operating-system",
+      "version": "0.99.20-2"
+    },
+    {
+      "name": "liburi-perl",
+      "type": "operating-system",
+      "version": "5.17-1"
+    },
+    {
+      "name": "libusb-1.0-0",
+      "type": "operating-system",
+      "version": "2:1.0.26-1"
+    },
+    {
+      "name": "libusbmuxd6",
+      "type": "operating-system",
+      "version": "2.0.2-3"
+    },
+    {
+      "name": "libutempter0",
+      "type": "operating-system",
+      "version": "1.2.1-3"
+    },
+    {
+      "name": "libuuid1",
+      "type": "operating-system",
+      "version": "2.38.1-5+deb12u4"
+    },
+    {
+      "name": "libv4l-0",
+      "type": "operating-system",
+      "version": "1.22.1-5+b2"
+    },
+    {
+      "name": "libv4lconvert0",
+      "type": "operating-system",
+      "version": "1.22.1-5+b2"
+    },
+    {
+      "name": "libva-drm2",
+      "type": "operating-system",
+      "version": "2.17.0-1"
+    },
+    {
+      "name": "libva-wayland2",
+      "type": "operating-system",
+      "version": "2.17.0-1"
+    },
+    {
+      "name": "libva-x11-2",
+      "type": "operating-system",
+      "version": "2.17.0-1"
+    },
+    {
+      "name": "libva2",
+      "type": "operating-system",
+      "version": "2.17.0-1"
+    },
+    {
+      "name": "libvamp-hostsdk3v5",
+      "type": "operating-system",
+      "version": "2.10.0-3"
+    },
+    {
+      "name": "libvdpau1",
+      "type": "operating-system",
+      "version": "1.5-2"
+    },
+    {
+      "name": "libvidstab1.1",
+      "type": "operating-system",
+      "version": "1.1.0-2+b1"
+    },
+    {
+      "name": "libvisio-0.1-1",
+      "type": "operating-system",
+      "version": "0.1.7-1+deb12u1"
+    },
+    {
+      "name": "libvisual-0.4-0",
+      "type": "operating-system",
+      "version": "0.4.0-19"
+    },
+    {
+      "name": "libvlc-bin",
+      "type": "operating-system",
+      "version": "3.0.24-0+deb12u1"
+    },
+    {
+      "name": "libvlc5",
+      "type": "operating-system",
+      "version": "3.0.24-0+deb12u1"
+    },
+    {
+      "name": "libvlccore9",
+      "type": "operating-system",
+      "version": "3.0.24-0+deb12u1"
+    },
+    {
+      "name": "libvncclient1",
+      "type": "operating-system",
+      "version": "0.9.14+dfsg-1+deb12u2"
+    },
+    {
+      "name": "libvo-aacenc0",
+      "type": "operating-system",
+      "version": "0.1.3-2"
+    },
+    {
+      "name": "libvo-amrwbenc0",
+      "type": "operating-system",
+      "version": "0.1.3-2"
+    },
+    {
+      "name": "libvoikko1",
+      "type": "operating-system",
+      "version": "4.3.1-1+b1"
+    },
+    {
+      "name": "libvolume-key1",
+      "type": "operating-system",
+      "version": "0.3.12-5+b1"
+    },
+    {
+      "name": "libvorbis0a",
+      "type": "operating-system",
+      "version": "1.3.7-1"
+    },
+    {
+      "name": "libvorbisenc2",
+      "type": "operating-system",
+      "version": "1.3.7-1"
+    },
+    {
+      "name": "libvorbisfile3",
+      "type": "operating-system",
+      "version": "1.3.7-1"
+    },
+    {
+      "name": "libvpx7",
+      "type": "operating-system",
+      "version": "1.12.0-1+deb12u5"
+    },
+    {
+      "name": "libvte-2.91-0",
+      "type": "operating-system",
+      "version": "0.70.6-2~deb12u1"
+    },
+    {
+      "name": "libvte-2.91-common",
+      "type": "operating-system",
+      "version": "0.70.6-2~deb12u1"
+    },
+    {
+      "name": "libvulkan1",
+      "type": "operating-system",
+      "version": "1.3.239.0-1"
+    },
+    {
+      "name": "libwacom-common",
+      "type": "operating-system",
+      "version": "2.6.0-1"
+    },
+    {
+      "name": "libwacom9",
+      "type": "operating-system",
+      "version": "2.6.0-1"
+    },
+    {
+      "name": "libwavpack1",
+      "type": "operating-system",
+      "version": "5.6.0-1"
+    },
+    {
+      "name": "libwayland-client0",
+      "type": "operating-system",
+      "version": "1.21.0-1"
+    },
+    {
+      "name": "libwayland-cursor0",
+      "type": "operating-system",
+      "version": "1.21.0-1"
+    },
+    {
+      "name": "libwayland-egl1",
+      "type": "operating-system",
+      "version": "1.21.0-1"
+    },
+    {
+      "name": "libwayland-server0",
+      "type": "operating-system",
+      "version": "1.21.0-1"
+    },
+    {
+      "name": "libwbclient0",
+      "type": "operating-system",
+      "version": "2:4.17.12+dfsg-0+deb12u4"
+    },
+    {
+      "name": "libwebkit2gtk-4.1-0",
+      "type": "operating-system",
+      "version": "2.50.6-1~deb12u2"
+    },
+    {
+      "name": "libwebp7",
+      "type": "operating-system",
+      "version": "1.2.4-0.2+deb12u1"
+    },
+    {
+      "name": "libwebpdemux2",
+      "type": "operating-system",
+      "version": "1.2.4-0.2+deb12u1"
+    },
+    {
+      "name": "libwebpmux3",
+      "type": "operating-system",
+      "version": "1.2.4-0.2+deb12u1"
+    },
+    {
+      "name": "libwebrtc-audio-processing1",
+      "type": "operating-system",
+      "version": "0.3-1+b1"
+    },
+    {
+      "name": "libwildmidi2",
+      "type": "operating-system",
+      "version": "0.4.3-1"
+    },
+    {
+      "name": "libwireplumber-0.4-0",
+      "type": "operating-system",
+      "version": "0.4.13-1"
+    },
+    {
+      "name": "libwmflite-0.2-7",
+      "type": "operating-system",
+      "version": "0.2.12-5.1"
+    },
+    {
+      "name": "libwnck-3-0",
+      "type": "operating-system",
+      "version": "43.0-3"
+    },
+    {
+      "name": "libwnck-3-common",
+      "type": "operating-system",
+      "version": "43.0-3"
+    },
+    {
+      "name": "libwoff1",
+      "type": "operating-system",
+      "version": "1.0.2-2"
+    },
+    {
+      "name": "libwpd-0.10-10",
+      "type": "operating-system",
+      "version": "0.10.3-2+b1"
+    },
+    {
+      "name": "libwpg-0.3-3",
+      "type": "operating-system",
+      "version": "0.3.3-1"
+    },
+    {
+      "name": "libwps-0.4-4",
+      "type": "operating-system",
+      "version": "0.4.13-1"
+    },
+    {
+      "name": "libwrap0",
+      "type": "operating-system",
+      "version": "7.6.q-32"
+    },
+    {
+      "name": "libwww-perl",
+      "type": "operating-system",
+      "version": "6.68-1"
+    },
+    {
+      "name": "libwww-robotrules-perl",
+      "type": "operating-system",
+      "version": "6.02-1"
+    },
+    {
+      "name": "libwxbase3.2-1",
+      "type": "operating-system",
+      "version": "3.2.2+dfsg-2"
+    },
+    {
+      "name": "libwxgtk3.2-1",
+      "type": "operating-system",
+      "version": "3.2.2+dfsg-2"
+    },
+    {
+      "name": "libx11-6",
+      "type": "operating-system",
+      "version": "2:1.8.4-2+deb12u2"
+    },
+    {
+      "name": "libx11-data",
+      "type": "operating-system",
+      "version": "2:1.8.4-2+deb12u2"
+    },
+    {
+      "name": "libx11-protocol-perl",
+      "type": "operating-system",
+      "version": "0.56-9"
+    },
+    {
+      "name": "libx11-xcb1",
+      "type": "operating-system",
+      "version": "2:1.8.4-2+deb12u2"
+    },
+    {
+      "name": "libx264-164",
+      "type": "operating-system",
+      "version": "2:0.164.3095+gitbaee400-3"
+    },
+    {
+      "name": "libx265-199",
+      "type": "operating-system",
+      "version": "3.5-2+b1"
+    },
+    {
+      "name": "libxau6",
+      "type": "operating-system",
+      "version": "1:1.0.9-1"
+    },
+    {
+      "name": "libxaw7",
+      "type": "operating-system",
+      "version": "2:1.0.14-1"
+    },
+    {
+      "name": "libxcb-composite0",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcb-damage0",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcb-dri2-0",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcb-dri3-0",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcb-glx0",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcb-icccm4",
+      "type": "operating-system",
+      "version": "0.4.1-1.1"
+    },
+    {
+      "name": "libxcb-image0",
+      "type": "operating-system",
+      "version": "0.4.0-2"
+    },
+    {
+      "name": "libxcb-keysyms1",
+      "type": "operating-system",
+      "version": "0.4.0-1+b2"
+    },
+    {
+      "name": "libxcb-present0",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcb-randr0",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcb-record0",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcb-render-util0",
+      "type": "operating-system",
+      "version": "0.3.9-1+b1"
+    },
+    {
+      "name": "libxcb-render0",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcb-res0",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcb-shape0",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcb-shm0",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcb-sync1",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcb-util1",
+      "type": "operating-system",
+      "version": "0.4.0-1+b1"
+    },
+    {
+      "name": "libxcb-xfixes0",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcb-xinerama0",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcb-xinput0",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcb-xkb1",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcb-xv0",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcb1",
+      "type": "operating-system",
+      "version": "1.15-1"
+    },
+    {
+      "name": "libxcomposite1",
+      "type": "operating-system",
+      "version": "1:0.4.5-1"
+    },
+    {
+      "name": "libxcursor1",
+      "type": "operating-system",
+      "version": "1:1.2.1-1"
+    },
+    {
+      "name": "libxcvt0",
+      "type": "operating-system",
+      "version": "0.1.2-1"
+    },
+    {
+      "name": "libxdamage1",
+      "type": "operating-system",
+      "version": "1:1.1.6-1"
+    },
+    {
+      "name": "libxdmcp6",
+      "type": "operating-system",
+      "version": "1:1.1.2-3"
+    },
+    {
+      "name": "libxext6",
+      "type": "operating-system",
+      "version": "2:1.3.4-1+b1"
+    },
+    {
+      "name": "libxfce4panel-2.0-4",
+      "type": "operating-system",
+      "version": "4.18.2-1"
+    },
+    {
+      "name": "libxfce4ui-2-0",
+      "type": "operating-system",
+      "version": "4.18.2-2"
+    },
+    {
+      "name": "libxfce4ui-common",
+      "type": "operating-system",
+      "version": "4.18.2-2"
+    },
+    {
+      "name": "libxfce4ui-utils",
+      "type": "operating-system",
+      "version": "4.18.2-2"
+    },
+    {
+      "name": "libxfce4util-bin",
+      "type": "operating-system",
+      "version": "4.18.1-2"
+    },
+    {
+      "name": "libxfce4util-common",
+      "type": "operating-system",
+      "version": "4.18.1-2"
+    },
+    {
+      "name": "libxfce4util7",
+      "type": "operating-system",
+      "version": "4.18.1-2"
+    },
+    {
+      "name": "libxfconf-0-3",
+      "type": "operating-system",
+      "version": "4.18.0-2"
+    },
+    {
+      "name": "libxfixes3",
+      "type": "operating-system",
+      "version": "1:6.0.0-2"
+    },
+    {
+      "name": "libxfont2",
+      "type": "operating-system",
+      "version": "1:2.0.6-1+deb12u1"
+    },
+    {
+      "name": "libxft2",
+      "type": "operating-system",
+      "version": "2.3.6-1"
+    },
+    {
+      "name": "libxi6",
+      "type": "operating-system",
+      "version": "2:1.8-1+b1"
+    },
+    {
+      "name": "libxinerama1",
+      "type": "operating-system",
+      "version": "2:1.1.4-3"
+    },
+    {
+      "name": "libxkbcommon-x11-0",
+      "type": "operating-system",
+      "version": "1.5.0-1"
+    },
+    {
+      "name": "libxkbcommon0",
+      "type": "operating-system",
+      "version": "1.5.0-1"
+    },
+    {
+      "name": "libxkbfile1",
+      "type": "operating-system",
+      "version": "1:1.1.0-1"
+    },
+    {
+      "name": "libxklavier16",
+      "type": "operating-system",
+      "version": "5.4-4"
+    },
+    {
+      "name": "libxml-parser-perl",
+      "type": "operating-system",
+      "version": "2.46-4+deb12u1"
+    },
+    {
+      "name": "libxml-twig-perl",
+      "type": "operating-system",
+      "version": "1:3.52-2"
+    },
+    {
+      "name": "libxml-xpathengine-perl",
+      "type": "operating-system",
+      "version": "0.14-2"
+    },
+    {
+      "name": "libxml2",
+      "type": "operating-system",
+      "version": "2.9.14+dfsg-1.3~deb12u6"
+    },
+    {
+      "name": "libxmlsec1",
+      "type": "operating-system",
+      "version": "1.2.37-2"
+    },
+    {
+      "name": "libxmlsec1-nss",
+      "type": "operating-system",
+      "version": "1.2.37-2"
+    },
+    {
+      "name": "libxmu6",
+      "type": "operating-system",
+      "version": "2:1.1.3-3"
+    },
+    {
+      "name": "libxmuu1",
+      "type": "operating-system",
+      "version": "2:1.1.3-3"
+    },
+    {
+      "name": "libxpm4",
+      "type": "operating-system",
+      "version": "1:3.5.12-1.1+deb12u1"
+    },
+    {
+      "name": "libxpresent1",
+      "type": "operating-system",
+      "version": "1.0.0-2+b10"
+    },
+    {
+      "name": "libxrandr2",
+      "type": "operating-system",
+      "version": "2:1.5.2-2+b1"
+    },
+    {
+      "name": "libxrender1",
+      "type": "operating-system",
+      "version": "1:0.9.10-1.1"
+    },
+    {
+      "name": "libxres1",
+      "type": "operating-system",
+      "version": "2:1.2.1-1"
+    },
+    {
+      "name": "libxshmfence1",
+      "type": "operating-system",
+      "version": "1.3-1"
+    },
+    {
+      "name": "libxslt1.1",
+      "type": "operating-system",
+      "version": "1.1.35-1+deb12u4"
+    },
+    {
+      "name": "libxss1",
+      "type": "operating-system",
+      "version": "1:1.2.3-1"
+    },
+    {
+      "name": "libxt6",
+      "type": "operating-system",
+      "version": "1:1.2.1-1.1"
+    },
+    {
+      "name": "libxtables12",
+      "type": "operating-system",
+      "version": "1.8.9-2"
+    },
+    {
+      "name": "libxtst6",
+      "type": "operating-system",
+      "version": "2:1.2.3-1.1"
+    },
+    {
+      "name": "libxv1",
+      "type": "operating-system",
+      "version": "2:1.0.11-1.1"
+    },
+    {
+      "name": "libxvidcore4",
+      "type": "operating-system",
+      "version": "2:1.3.7-1"
+    },
+    {
+      "name": "libxxf86dga1",
+      "type": "operating-system",
+      "version": "2:1.1.5-1"
+    },
+    {
+      "name": "libxxf86vm1",
+      "type": "operating-system",
+      "version": "1:1.1.4-1+b2"
+    },
+    {
+      "name": "libxxhash0",
+      "type": "operating-system",
+      "version": "0.8.1-1"
+    },
+    {
+      "name": "libyajl2",
+      "type": "operating-system",
+      "version": "2.1.0-3+deb12u2"
+    },
+    {
+      "name": "libyaml-cpp0.7",
+      "type": "operating-system",
+      "version": "0.7.0+dfsg-8+b1"
+    },
+    {
+      "name": "libyuv0",
+      "type": "operating-system",
+      "version": "0.0~git20230123.b2528b0-1"
+    },
+    {
+      "name": "libz3-4",
+      "type": "operating-system",
+      "version": "4.8.12-3.1"
+    },
+    {
+      "name": "libzbar0",
+      "type": "operating-system",
+      "version": "0.23.92-7+deb12u1"
+    },
+    {
+      "name": "libzimg2",
+      "type": "operating-system",
+      "version": "3.0.4+ds1-1"
+    },
+    {
+      "name": "libzmf-0.0-0",
+      "type": "operating-system",
+      "version": "0.0.2-1+b5"
+    },
+    {
+      "name": "libzmq5",
+      "type": "operating-system",
+      "version": "4.3.4-6"
+    },
+    {
+      "name": "libzstd1",
+      "type": "operating-system",
+      "version": "1.5.4+dfsg2-5+deb12u1"
+    },
+    {
+      "name": "libzvbi-common",
+      "type": "operating-system",
+      "version": "0.2.41-1+deb12u1"
+    },
+    {
+      "name": "libzvbi0",
+      "type": "operating-system",
+      "version": "0.2.41-1+deb12u1"
+    },
+    {
+      "name": "libzxing2",
+      "type": "operating-system",
+      "version": "1.4.0-3+b1"
+    },
+    {
+      "name": "light-locker",
+      "type": "operating-system",
+      "version": "1.8.0-3"
+    },
+    {
+      "name": "lightdm",
+      "type": "operating-system",
+      "version": "1.26.0-8+deb12u1"
+    },
+    {
+      "name": "lightdm-gtk-greeter",
+      "type": "operating-system",
+      "version": "2.0.8-2+b1"
+    },
+    {
+      "name": "linux-base",
+      "type": "operating-system",
+      "version": "4.12.1~deb12u1"
+    },
+    {
+      "name": "linux-image-6.1.0-57-amd64",
+      "type": "operating-system",
+      "version": "6.1.192-3"
+    },
+    {
+      "name": "linux-image-amd64",
+      "type": "operating-system",
+      "version": "6.1.192-3"
+    },
+    {
+      "name": "linux-libc-dev",
+      "type": "operating-system",
+      "version": "6.1.194-1"
+    },
+    {
+      "name": "live-boot",
+      "type": "operating-system",
+      "version": "1:20230131+deb12u1"
+    },
+    {
+      "name": "live-boot-doc",
+      "type": "operating-system",
+      "version": "1:20230131+deb12u1"
+    },
+    {
+      "name": "live-boot-initramfs-tools",
+      "type": "operating-system",
+      "version": "1:20230131+deb12u1"
+    },
+    {
+      "name": "live-config",
+      "type": "operating-system",
+      "version": "11.0.3+nmu1"
+    },
+    {
+      "name": "live-config-doc",
+      "type": "operating-system",
+      "version": "11.0.3+nmu1"
+    },
+    {
+      "name": "live-config-systemd",
+      "type": "operating-system",
+      "version": "11.0.3+nmu1"
+    },
+    {
+      "name": "live-tools",
+      "type": "operating-system",
+      "version": "1:20190831.1"
+    },
+    {
+      "name": "locales",
+      "type": "operating-system",
+      "version": "2.36-9+deb12u15"
+    },
+    {
+      "name": "login",
+      "type": "operating-system",
+      "version": "1:4.13+dfsg1-1+deb12u2"
+    },
+    {
+      "name": "logrotate",
+      "type": "operating-system",
+      "version": "3.21.0-1"
+    },
+    {
+      "name": "logsave",
+      "type": "operating-system",
+      "version": "1.47.0-2+b2"
+    },
+    {
+      "name": "lp-solve",
+      "type": "operating-system",
+      "version": "5.5.2.5-2"
+    },
+    {
+      "name": "lsb-release",
+      "type": "operating-system",
+      "version": "12.0-1"
+    },
+    {
+      "name": "lsof",
+      "type": "operating-system",
+      "version": "4.95.0-1"
+    },
+    {
+      "name": "make",
+      "type": "operating-system",
+      "version": "4.3-4.1"
+    },
+    {
+      "name": "man-db",
+      "type": "operating-system",
+      "version": "2.11.2-2"
+    },
+    {
+      "name": "manpages",
+      "type": "operating-system",
+      "version": "6.03-2"
+    },
+    {
+      "name": "manpages-dev",
+      "type": "operating-system",
+      "version": "6.03-2"
+    },
+    {
+      "name": "mawk",
+      "type": "operating-system",
+      "version": "1.3.4.20200120-3.1"
+    },
+    {
+      "name": "media-player-info",
+      "type": "operating-system",
+      "version": "24-2"
+    },
+    {
+      "name": "media-types",
+      "type": "operating-system",
+      "version": "10.0.0"
+    },
+    {
+      "name": "mesa-utils",
+      "type": "operating-system",
+      "version": "8.5.0-1"
+    },
+    {
+      "name": "mesa-utils-bin",
+      "type": "operating-system",
+      "version": "8.5.0-1"
+    },
+    {
+      "name": "mesa-va-drivers",
+      "type": "operating-system",
+      "version": "22.3.6-1+deb12u2"
+    },
+    {
+      "name": "mesa-vdpau-drivers",
+      "type": "operating-system",
+      "version": "22.3.6-1+deb12u2"
+    },
+    {
+      "name": "mesa-vulkan-drivers",
+      "type": "operating-system",
+      "version": "22.3.6-1+deb12u2"
+    },
+    {
+      "name": "mobile-broadband-provider-info",
+      "type": "operating-system",
+      "version": "20230416-1"
+    },
+    {
+      "name": "modemmanager",
+      "type": "operating-system",
+      "version": "1.20.4-1"
+    },
+    {
+      "name": "mokutil",
+      "type": "operating-system",
+      "version": "0.6.0-2"
+    },
+    {
+      "name": "mount",
+      "type": "operating-system",
+      "version": "2.38.1-5+deb12u4"
+    },
+    {
+      "name": "mousepad",
+      "type": "operating-system",
+      "version": "0.5.10-2"
+    },
+    {
+      "name": "nano",
+      "type": "operating-system",
+      "version": "7.2-1+deb12u1"
+    },
+    {
+      "name": "ncurses-base",
+      "type": "operating-system",
+      "version": "6.4-4"
+    },
+    {
+      "name": "ncurses-bin",
+      "type": "operating-system",
+      "version": "6.4-4"
+    },
+    {
+      "name": "netbase",
+      "type": "operating-system",
+      "version": "6.4"
+    },
+    {
+      "name": "network-manager",
+      "type": "operating-system",
+      "version": "1.42.4-1+deb12u1"
+    },
+    {
+      "name": "network-manager-gnome",
+      "type": "operating-system",
+      "version": "1.30.0-2"
+    },
+    {
+      "name": "nftables",
+      "type": "operating-system",
+      "version": "1.0.6-2+deb12u2"
+    },
+    {
+      "name": "ntfs-3g",
+      "type": "operating-system",
+      "version": "1:2022.10.3-1+deb12u4"
+    },
+    {
+      "name": "nvidia-installer-cleanup",
+      "type": "operating-system",
+      "version": "20220217+3~deb12u1"
+    },
+    {
+      "name": "nvidia-kernel-common",
+      "type": "operating-system",
+      "version": "20220217+3~deb12u1"
+    },
+    {
+      "name": "nvidia-modprobe",
+      "type": "operating-system",
+      "version": "535.309.01-0+deb12u1"
+    },
+    {
+      "name": "nvidia-tesla-470-alternative",
+      "type": "operating-system",
+      "version": "470.256.02-1~deb12u1"
+    },
+    {
+      "name": "nvidia-tesla-470-kernel-support",
+      "type": "operating-system",
+      "version": "470.256.02-1~deb12u1"
+    },
+    {
+      "name": "ocl-icd-libopencl1",
+      "type": "operating-system",
+      "version": "2.3.1-1"
+    },
+    {
+      "name": "openssl",
+      "type": "operating-system",
+      "version": "3.0.22-1~deb12u2"
+    },
+    {
+      "name": "os-prober",
+      "type": "operating-system",
+      "version": "1.81"
+    },
+    {
+      "name": "p11-kit",
+      "type": "operating-system",
+      "version": "0.24.1-2"
+    },
+    {
+      "name": "p11-kit-modules",
+      "type": "operating-system",
+      "version": "0.24.1-2"
+    },
+    {
+      "name": "p7zip",
+      "type": "operating-system",
+      "version": "16.02+really26.02+dfsg-0+deb12u1"
+    },
+    {
+      "name": "p7zip-full",
+      "type": "operating-system",
+      "version": "16.02+really26.02+dfsg-0+deb12u1"
+    },
+    {
+      "name": "papirus-icon-theme",
+      "type": "operating-system",
+      "version": "20230104-2"
+    },
+    {
+      "name": "parted",
+      "type": "operating-system",
+      "version": "3.5-3+deb12u1"
+    },
+    {
+      "name": "passwd",
+      "type": "operating-system",
+      "version": "1:4.13+dfsg1-1+deb12u2"
+    },
+    {
+      "name": "patch",
+      "type": "operating-system",
+      "version": "2.7.6-7+deb12u1"
+    },
+    {
+      "name": "pavucontrol",
+      "type": "operating-system",
+      "version": "5.0-2"
+    },
+    {
+      "name": "pci.ids",
+      "type": "operating-system",
+      "version": "0.0~2023.04.11-1"
+    },
+    {
+      "name": "perl",
+      "type": "operating-system",
+      "version": "5.36.0-7+deb12u4"
+    },
+    {
+      "name": "perl-base",
+      "type": "operating-system",
+      "version": "5.36.0-7+deb12u4"
+    },
+    {
+      "name": "perl-modules-5.36",
+      "type": "operating-system",
+      "version": "5.36.0-7+deb12u4"
+    },
+    {
+      "name": "perl-openssl-defaults",
+      "type": "operating-system",
+      "version": "7+b1"
+    },
+    {
+      "name": "pinentry-curses",
+      "type": "operating-system",
+      "version": "1.2.1-1"
+    },
+    {
+      "name": "pinentry-gnome3",
+      "type": "operating-system",
+      "version": "1.2.1-1"
+    },
+    {
+      "name": "pipewire",
+      "type": "operating-system",
+      "version": "0.3.65-3+deb12u1"
+    },
+    {
+      "name": "pipewire-alsa",
+      "type": "operating-system",
+      "version": "0.3.65-3+deb12u1"
+    },
+    {
+      "name": "pipewire-bin",
+      "type": "operating-system",
+      "version": "0.3.65-3+deb12u1"
+    },
+    {
+      "name": "pipewire-pulse",
+      "type": "operating-system",
+      "version": "0.3.65-3+deb12u1"
+    },
+    {
+      "name": "pkexec",
+      "type": "operating-system",
+      "version": "122-3"
+    },
+    {
+      "name": "plymouth",
+      "type": "operating-system",
+      "version": "22.02.122-3"
+    },
+    {
+      "name": "plymouth-label",
+      "type": "operating-system",
+      "version": "22.02.122-3"
+    },
+    {
+      "name": "plymouth-themes",
+      "type": "operating-system",
+      "version": "22.02.122-3"
+    },
+    {
+      "name": "pocketsphinx-en-us",
+      "type": "operating-system",
+      "version": "0.8+5prealpha+1-15"
+    },
+    {
+      "name": "policykit-1",
+      "type": "operating-system",
+      "version": "122-3"
+    },
+    {
+      "name": "policykit-1-gnome",
+      "type": "operating-system",
+      "version": "0.105-8"
+    },
+    {
+      "name": "polkitd",
+      "type": "operating-system",
+      "version": "122-3"
+    },
+    {
+      "name": "polkitd-pkla",
+      "type": "operating-system",
+      "version": "122-3"
+    },
+    {
+      "name": "poppler-data",
+      "type": "operating-system",
+      "version": "0.4.12-1"
+    },
+    {
+      "name": "poppler-utils",
+      "type": "operating-system",
+      "version": "22.12.0-2+deb12u3"
+    },
+    {
+      "name": "ppp",
+      "type": "operating-system",
+      "version": "2.4.9-1+1.1+b1"
+    },
+    {
+      "name": "procps",
+      "type": "operating-system",
+      "version": "2:4.0.2-3"
+    },
+    {
+      "name": "publicsuffix",
+      "type": "operating-system",
+      "version": "20230209.2326-1"
+    },
+    {
+      "name": "pulseaudio-utils",
+      "type": "operating-system",
+      "version": "16.1+dfsg1-2+b1"
+    },
+    {
+      "name": "python-apt-common",
+      "type": "operating-system",
+      "version": "2.6.0"
+    },
+    {
+      "name": "python3",
+      "type": "operating-system",
+      "version": "3.11.2-1+b1"
+    },
+    {
+      "name": "python3-apt",
+      "type": "operating-system",
+      "version": "2.6.0"
+    },
+    {
+      "name": "python3-cairo",
+      "type": "operating-system",
+      "version": "1.20.1-5+b1"
+    },
+    {
+      "name": "python3-dbus",
+      "type": "operating-system",
+      "version": "1.3.2-4+b1"
+    },
+    {
+      "name": "python3-dev",
+      "type": "operating-system",
+      "version": "3.11.2-1+b1"
+    },
+    {
+      "name": "python3-distro-info",
+      "type": "operating-system",
+      "version": "1.5+deb12u1"
+    },
+    {
+      "name": "python3-distutils",
+      "type": "operating-system",
+      "version": "3.11.2-3"
+    },
+    {
+      "name": "python3-gi",
+      "type": "operating-system",
+      "version": "3.42.2-3+b1"
+    },
+    {
+      "name": "python3-gi-cairo",
+      "type": "operating-system",
+      "version": "3.42.2-3+b1"
+    },
+    {
+      "name": "python3-lib2to3",
+      "type": "operating-system",
+      "version": "3.11.2-3"
+    },
+    {
+      "name": "python3-minimal",
+      "type": "operating-system",
+      "version": "3.11.2-1+b1"
+    },
+    {
+      "name": "python3-pip",
+      "type": "operating-system",
+      "version": "23.0.1+dfsg-1"
+    },
+    {
+      "name": "python3-pip-whl",
+      "type": "operating-system",
+      "version": "23.0.1+dfsg-1"
+    },
+    {
+      "name": "python3-pkg-resources",
+      "type": "operating-system",
+      "version": "66.1.1-1+deb12u2"
+    },
+    {
+      "name": "python3-setuptools",
+      "type": "operating-system",
+      "version": "66.1.1-1+deb12u2"
+    },
+    {
+      "name": "python3-setuptools-whl",
+      "type": "operating-system",
+      "version": "66.1.1-1+deb12u2"
+    },
+    {
+      "name": "python3-six",
+      "type": "operating-system",
+      "version": "1.16.0-4"
+    },
+    {
+      "name": "python3-tk",
+      "type": "operating-system",
+      "version": "3.11.2-3"
+    },
+    {
+      "name": "python3-uno",
+      "type": "operating-system",
+      "version": "4:7.4.7-1+deb12u14"
+    },
+    {
+      "name": "python3-urllib3",
+      "type": "operating-system",
+      "version": "1.26.12-1+deb12u4"
+    },
+    {
+      "name": "python3-venv",
+      "type": "operating-system",
+      "version": "3.11.2-1+b1"
+    },
+    {
+      "name": "python3-wheel",
+      "type": "operating-system",
+      "version": "0.38.4-2"
+    },
+    {
+      "name": "python3.11",
+      "type": "operating-system",
+      "version": "3.11.2-6+deb12u9"
+    },
+    {
+      "name": "python3.11-dev",
+      "type": "operating-system",
+      "version": "3.11.2-6+deb12u9"
+    },
+    {
+      "name": "python3.11-minimal",
+      "type": "operating-system",
+      "version": "3.11.2-6+deb12u9"
+    },
+    {
+      "name": "python3.11-venv",
+      "type": "operating-system",
+      "version": "3.11.2-6+deb12u9"
+    },
+    {
+      "name": "qml-module-org-kde-kcm",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "qml-module-org-kde-kcmutils",
+      "type": "operating-system",
+      "version": "5.103.0-3"
+    },
+    {
+      "name": "qml-module-org-kde-kirigami2",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "qml-module-org-kde-kitemmodels",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "qml-module-org-kde-newstuff",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "qml-module-org-kde-runnermodel",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "qml-module-qtgraphicaleffects",
+      "type": "operating-system",
+      "version": "5.15.8-2"
+    },
+    {
+      "name": "qml-module-qtqml",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-3"
+    },
+    {
+      "name": "qml-module-qtqml-models2",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-3"
+    },
+    {
+      "name": "qml-module-qtquick-controls",
+      "type": "operating-system",
+      "version": "5.15.8-2"
+    },
+    {
+      "name": "qml-module-qtquick-controls2",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-2"
+    },
+    {
+      "name": "qml-module-qtquick-layouts",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-3"
+    },
+    {
+      "name": "qml-module-qtquick-shapes",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-3"
+    },
+    {
+      "name": "qml-module-qtquick-templates2",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-2"
+    },
+    {
+      "name": "qml-module-qtquick-window2",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-3"
+    },
+    {
+      "name": "qml-module-qtquick2",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-3"
+    },
+    {
+      "name": "qt5-gtk-platformtheme",
+      "type": "operating-system",
+      "version": "5.15.8+dfsg-11+deb12u3"
+    },
+    {
+      "name": "qtspeech5-speechd-plugin",
+      "type": "operating-system",
+      "version": "5.15.8-2"
+    },
+    {
+      "name": "qttranslations5-l10n",
+      "type": "operating-system",
+      "version": "5.15.8-2"
+    },
+    {
+      "name": "qtwayland5",
+      "type": "operating-system",
+      "version": "5.15.8-2"
+    },
+    {
+      "name": "readline-common",
+      "type": "operating-system",
+      "version": "8.2-1.3"
+    },
+    {
+      "name": "ristretto",
+      "type": "operating-system",
+      "version": "0.12.4-1"
+    },
+    {
+      "name": "rpcsvc-proto",
+      "type": "operating-system",
+      "version": "1.4.3-1"
+    },
+    {
+      "name": "rsync",
+      "type": "operating-system",
+      "version": "3.5.0+ds1-0+deb12u1"
+    },
+    {
+      "name": "rtkit",
+      "type": "operating-system",
+      "version": "0.13-5"
+    },
+    {
+      "name": "samba-libs",
+      "type": "operating-system",
+      "version": "2:4.17.12+dfsg-0+deb12u4"
+    },
+    {
+      "name": "sane-airscan",
+      "type": "operating-system",
+      "version": "0.99.27-1+b1"
+    },
+    {
+      "name": "sane-utils",
+      "type": "operating-system",
+      "version": "1.2.1-2"
+    },
+    {
+      "name": "sed",
+      "type": "operating-system",
+      "version": "4.9-1+deb12u1"
+    },
+    {
+      "name": "sensible-utils",
+      "type": "operating-system",
+      "version": "0.0.17+nmu1"
+    },
+    {
+      "name": "sgml-base",
+      "type": "operating-system",
+      "version": "1.31"
+    },
+    {
+      "name": "shared-mime-info",
+      "type": "operating-system",
+      "version": "2.2-1"
+    },
+    {
+      "name": "sonnet-plugins",
+      "type": "operating-system",
+      "version": "5.103.0-1"
+    },
+    {
+      "name": "sound-theme-freedesktop",
+      "type": "operating-system",
+      "version": "0.8-2"
+    },
+    {
+      "name": "squashfs-tools",
+      "type": "operating-system",
+      "version": "1:4.5.1-1"
+    },
+    {
+      "name": "sudo",
+      "type": "operating-system",
+      "version": "1.9.13p3-1+deb12u4"
+    },
+    {
+      "name": "systemd",
+      "type": "operating-system",
+      "version": "252.39-1~deb12u2"
+    },
+    {
+      "name": "systemd-sysv",
+      "type": "operating-system",
+      "version": "252.39-1~deb12u2"
+    },
+    {
+      "name": "systemsettings",
+      "type": "operating-system",
+      "version": "4:5.27.5-2"
+    },
+    {
+      "name": "sysvinit-utils",
+      "type": "operating-system",
+      "version": "3.06-4"
+    },
+    {
+      "name": "tango-icon-theme",
+      "type": "operating-system",
+      "version": "0.8.90-11"
+    },
+    {
+      "name": "tar",
+      "type": "operating-system",
+      "version": "1.34+dfsg-1.2+deb12u1"
+    },
+    {
+      "name": "tasksel",
+      "type": "operating-system",
+      "version": "3.73"
+    },
+    {
+      "name": "tasksel-data",
+      "type": "operating-system",
+      "version": "3.73"
+    },
+    {
+      "name": "thunar",
+      "type": "operating-system",
+      "version": "4.18.4-1"
+    },
+    {
+      "name": "thunar-archive-plugin",
+      "type": "operating-system",
+      "version": "0.5.0-1"
+    },
+    {
+      "name": "thunar-data",
+      "type": "operating-system",
+      "version": "4.18.4-1"
+    },
+    {
+      "name": "thunar-volman",
+      "type": "operating-system",
+      "version": "4.18.0-1"
+    },
+    {
+      "name": "timgm6mb-soundfont",
+      "type": "operating-system",
+      "version": "1.3-5"
+    },
+    {
+      "name": "tk8.6-blt2.5",
+      "type": "operating-system",
+      "version": "2.5.3+dfsg-4.1"
+    },
+    {
+      "name": "tpm-udev",
+      "type": "operating-system",
+      "version": "0.6"
+    },
+    {
+      "name": "tpm2-tools",
+      "type": "operating-system",
+      "version": "5.4-1"
+    },
+    {
+      "name": "tumbler",
+      "type": "operating-system",
+      "version": "4.18.0-1"
+    },
+    {
+      "name": "tumbler-common",
+      "type": "operating-system",
+      "version": "4.18.0-1"
+    },
+    {
+      "name": "tzdata",
+      "type": "operating-system",
+      "version": "2026f-0+deb12u1"
+    },
+    {
+      "name": "ucf",
+      "type": "operating-system",
+      "version": "3.0043+nmu1+deb12u1"
+    },
+    {
+      "name": "udev",
+      "type": "operating-system",
+      "version": "252.39-1~deb12u2"
+    },
+    {
+      "name": "udisks2",
+      "type": "operating-system",
+      "version": "2.9.4-4+deb12u2"
+    },
+    {
+      "name": "ufw",
+      "type": "operating-system",
+      "version": "0.36.2-1"
+    },
+    {
+      "name": "unattended-upgrades",
+      "type": "operating-system",
+      "version": "2.9.1+nmu3"
+    },
+    {
+      "name": "uno-libs-private",
+      "type": "operating-system",
+      "version": "4:7.4.7-1+deb12u14"
+    },
+    {
+      "name": "unzip",
+      "type": "operating-system",
+      "version": "6.0-28+deb12u1"
+    },
+    {
+      "name": "update-glx",
+      "type": "operating-system",
+      "version": "1.2.2"
+    },
+    {
+      "name": "update-inetd",
+      "type": "operating-system",
+      "version": "4.53"
+    },
+    {
+      "name": "upower",
+      "type": "operating-system",
+      "version": "0.99.20-2"
+    },
+    {
+      "name": "ure",
+      "type": "operating-system",
+      "version": "4:7.4.7-1+deb12u14"
+    },
+    {
+      "name": "usb-modeswitch",
+      "type": "operating-system",
+      "version": "2.6.1-3+b1"
+    },
+    {
+      "name": "usb-modeswitch-data",
+      "type": "operating-system",
+      "version": "20191128-5"
+    },
+    {
+      "name": "usb.ids",
+      "type": "operating-system",
+      "version": "2025.07.26-0+deb12u1"
+    },
+    {
+      "name": "usbmuxd",
+      "type": "operating-system",
+      "version": "1.1.1-2+deb12u1"
+    },
+    {
+      "name": "user-setup",
+      "type": "operating-system",
+      "version": "1.95"
+    },
+    {
+      "name": "usr-is-merged",
+      "type": "operating-system",
+      "version": "37~deb12u1"
+    },
+    {
+      "name": "util-linux",
+      "type": "operating-system",
+      "version": "2.38.1-5+deb12u4"
+    },
+    {
+      "name": "util-linux-extra",
+      "type": "operating-system",
+      "version": "2.38.1-5+deb12u4"
+    },
+    {
+      "name": "uuid-runtime",
+      "type": "operating-system",
+      "version": "2.38.1-5+deb12u4"
+    },
+    {
+      "name": "vim-common",
+      "type": "operating-system",
+      "version": "2:9.0.1378-2+deb12u2"
+    },
+    {
+      "name": "vim-tiny",
+      "type": "operating-system",
+      "version": "2:9.0.1378-2+deb12u2"
+    },
+    {
+      "name": "vlc",
+      "type": "operating-system",
+      "version": "3.0.24-0+deb12u1"
+    },
+    {
+      "name": "vlc-bin",
+      "type": "operating-system",
+      "version": "3.0.24-0+deb12u1"
+    },
+    {
+      "name": "vlc-data",
+      "type": "operating-system",
+      "version": "3.0.24-0+deb12u1"
+    },
+    {
+      "name": "vlc-l10n",
+      "type": "operating-system",
+      "version": "3.0.24-0+deb12u1"
+    },
+    {
+      "name": "vlc-plugin-access-extra",
+      "type": "operating-system",
+      "version": "3.0.24-0+deb12u1"
+    },
+    {
+      "name": "vlc-plugin-base",
+      "type": "operating-system",
+      "version": "3.0.24-0+deb12u1"
+    },
+    {
+      "name": "vlc-plugin-notify",
+      "type": "operating-system",
+      "version": "3.0.24-0+deb12u1"
+    },
+    {
+      "name": "vlc-plugin-qt",
+      "type": "operating-system",
+      "version": "3.0.24-0+deb12u1"
+    },
+    {
+      "name": "vlc-plugin-samba",
+      "type": "operating-system",
+      "version": "3.0.24-0+deb12u1"
+    },
+    {
+      "name": "vlc-plugin-skins2",
+      "type": "operating-system",
+      "version": "3.0.24-0+deb12u1"
+    },
+    {
+      "name": "vlc-plugin-video-output",
+      "type": "operating-system",
+      "version": "3.0.24-0+deb12u1"
+    },
+    {
+      "name": "vlc-plugin-video-splitter",
+      "type": "operating-system",
+      "version": "3.0.24-0+deb12u1"
+    },
+    {
+      "name": "vlc-plugin-visualization",
+      "type": "operating-system",
+      "version": "3.0.24-0+deb12u1"
+    },
+    {
+      "name": "wamerican",
+      "type": "operating-system",
+      "version": "2020.12.07-2"
+    },
+    {
+      "name": "whiptail",
+      "type": "operating-system",
+      "version": "0.52.23-1+b1"
+    },
+    {
+      "name": "wireguard-tools",
+      "type": "operating-system",
+      "version": "1.0.20210914-1+b1"
+    },
+    {
+      "name": "wireless-regdb",
+      "type": "operating-system",
+      "version": "2026.09.03-1~deb12u1"
+    },
+    {
+      "name": "wireplumber",
+      "type": "operating-system",
+      "version": "0.4.13-1"
+    },
+    {
+      "name": "wpasupplicant",
+      "type": "operating-system",
+      "version": "2:2.10-12+deb12u3"
+    },
+    {
+      "name": "x11-apps",
+      "type": "operating-system",
+      "version": "7.7+9"
+    },
+    {
+      "name": "x11-common",
+      "type": "operating-system",
+      "version": "1:7.7+23"
+    },
+    {
+      "name": "x11-session-utils",
+      "type": "operating-system",
+      "version": "7.7+5"
+    },
+    {
+      "name": "x11-utils",
+      "type": "operating-system",
+      "version": "7.7+5"
+    },
+    {
+      "name": "x11-xkb-utils",
+      "type": "operating-system",
+      "version": "7.7+7"
+    },
+    {
+      "name": "x11-xserver-utils",
+      "type": "operating-system",
+      "version": "7.7+9+b1"
+    },
+    {
+      "name": "xarchiver",
+      "type": "operating-system",
+      "version": "1:0.5.4.20-2"
+    },
+    {
+      "name": "xauth",
+      "type": "operating-system",
+      "version": "1:1.1.2-1"
+    },
+    {
+      "name": "xbitmaps",
+      "type": "operating-system",
+      "version": "1.1.1-2.2"
+    },
+    {
+      "name": "xcvt",
+      "type": "operating-system",
+      "version": "0.1.2-1"
+    },
+    {
+      "name": "xdg-dbus-proxy",
+      "type": "operating-system",
+      "version": "0.1.4-3+deb12u2"
+    },
+    {
+      "name": "xdg-desktop-portal",
+      "type": "operating-system",
+      "version": "1.16.0-2"
+    },
+    {
+      "name": "xdg-desktop-portal-gtk",
+      "type": "operating-system",
+      "version": "1.14.1-1"
+    },
+    {
+      "name": "xdg-user-dirs",
+      "type": "operating-system",
+      "version": "0.18-1"
+    },
+    {
+      "name": "xdg-utils",
+      "type": "operating-system",
+      "version": "1.1.3-4.1"
+    },
+    {
+      "name": "xfce4",
+      "type": "operating-system",
+      "version": "4.18"
+    },
+    {
+      "name": "xfce4-appfinder",
+      "type": "operating-system",
+      "version": "4.18.0-1"
+    },
+    {
+      "name": "xfce4-helpers",
+      "type": "operating-system",
+      "version": "4.18.2-1"
+    },
+    {
+      "name": "xfce4-notifyd",
+      "type": "operating-system",
+      "version": "0.7.3-1"
+    },
+    {
+      "name": "xfce4-panel",
+      "type": "operating-system",
+      "version": "4.18.2-1"
+    },
+    {
+      "name": "xfce4-power-manager",
+      "type": "operating-system",
+      "version": "4.18.1-1"
+    },
+    {
+      "name": "xfce4-power-manager-data",
+      "type": "operating-system",
+      "version": "4.18.1-1"
+    },
+    {
+      "name": "xfce4-power-manager-plugins",
+      "type": "operating-system",
+      "version": "4.18.1-1"
+    },
+    {
+      "name": "xfce4-pulseaudio-plugin",
+      "type": "operating-system",
+      "version": "0.4.5-1"
+    },
+    {
+      "name": "xfce4-screenshooter",
+      "type": "operating-system",
+      "version": "1.10.3-1"
+    },
+    {
+      "name": "xfce4-session",
+      "type": "operating-system",
+      "version": "4.18.1-1"
+    },
+    {
+      "name": "xfce4-settings",
+      "type": "operating-system",
+      "version": "4.18.2-1"
+    },
+    {
+      "name": "xfce4-taskmanager",
+      "type": "operating-system",
+      "version": "1.5.5-1"
+    },
+    {
+      "name": "xfce4-terminal",
+      "type": "operating-system",
+      "version": "1.0.4-1"
+    },
+    {
+      "name": "xfce4-whiskermenu-plugin",
+      "type": "operating-system",
+      "version": "2.7.2-1"
+    },
+    {
+      "name": "xfconf",
+      "type": "operating-system",
+      "version": "4.18.0-2"
+    },
+    {
+      "name": "xfdesktop4",
+      "type": "operating-system",
+      "version": "4.18.1-1"
+    },
+    {
+      "name": "xfdesktop4-data",
+      "type": "operating-system",
+      "version": "4.18.1-1"
+    },
+    {
+      "name": "xfonts-100dpi",
+      "type": "operating-system",
+      "version": "1:1.0.5"
+    },
+    {
+      "name": "xfonts-75dpi",
+      "type": "operating-system",
+      "version": "1:1.0.5"
+    },
+    {
+      "name": "xfonts-base",
+      "type": "operating-system",
+      "version": "1:1.0.5+nmu1"
+    },
+    {
+      "name": "xfonts-encodings",
+      "type": "operating-system",
+      "version": "1:1.0.4-2.2"
+    },
+    {
+      "name": "xfonts-scalable",
+      "type": "operating-system",
+      "version": "1:1.0.3-1.3"
+    },
+    {
+      "name": "xfonts-utils",
+      "type": "operating-system",
+      "version": "1:7.7+6"
+    },
+    {
+      "name": "xfwm4",
+      "type": "operating-system",
+      "version": "4.18.0-1"
+    },
+    {
+      "name": "xiccd",
+      "type": "operating-system",
+      "version": "0.3.0-2"
+    },
+    {
+      "name": "xinit",
+      "type": "operating-system",
+      "version": "1.4.0-1"
+    },
+    {
+      "name": "xkb-data",
+      "type": "operating-system",
+      "version": "2.35.1-1"
+    },
+    {
+      "name": "xml-core",
+      "type": "operating-system",
+      "version": "0.18+nmu1"
+    },
+    {
+      "name": "xorg",
+      "type": "operating-system",
+      "version": "1:7.7+23"
+    },
+    {
+      "name": "xorg-docs-core",
+      "type": "operating-system",
+      "version": "1:1.7.1-1.2"
+    },
+    {
+      "name": "xserver-common",
+      "type": "operating-system",
+      "version": "2:21.1.7-3+deb12u13"
+    },
+    {
+      "name": "xserver-xorg",
+      "type": "operating-system",
+      "version": "1:7.7+23"
+    },
+    {
+      "name": "xserver-xorg-core",
+      "type": "operating-system",
+      "version": "2:21.1.7-3+deb12u13"
+    },
+    {
+      "name": "xserver-xorg-input-all",
+      "type": "operating-system",
+      "version": "1:7.7+23"
+    },
+    {
+      "name": "xserver-xorg-input-libinput",
+      "type": "operating-system",
+      "version": "1.2.1-1+b1"
+    },
+    {
+      "name": "xserver-xorg-input-wacom",
+      "type": "operating-system",
+      "version": "1.1.0-1"
+    },
+    {
+      "name": "xserver-xorg-legacy",
+      "type": "operating-system",
+      "version": "2:21.1.7-3+deb12u13"
+    },
+    {
+      "name": "xserver-xorg-video-amdgpu",
+      "type": "operating-system",
+      "version": "23.0.0-1"
+    },
+    {
+      "name": "xz-utils",
+      "type": "operating-system",
+      "version": "5.4.1-1+deb12u2"
+    },
+    {
+      "name": "zenity",
+      "type": "operating-system",
+      "version": "3.44.0-1"
+    },
+    {
+      "name": "zenity-common",
+      "type": "operating-system",
+      "version": "3.44.0-1"
+    },
+    {
+      "name": "zip",
+      "type": "operating-system",
+      "version": "3.0-13+deb12u1"
+    },
+    {
+      "name": "zlib1g",
+      "type": "operating-system",
+      "version": "1:1.2.13.dfsg-1+deb12u1"
+    },
+    {
+      "name": "zlib1g-dev",
+      "type": "operating-system",
+      "version": "1:1.2.13.dfsg-1+deb12u1"
+    },
+    {
+      "name": "zstd",
+      "type": "operating-system",
+      "version": "1.5.4+dfsg2-5+deb12u1"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "name": "nebula-os",
+      "type": "operating-system",
+      "version": "0.9-pq"
+    },
+    "timestamp": "2026-12-27T00:00:00Z"
+  },
+  "specVersion": "1.5",
+  "version": 1
+}
