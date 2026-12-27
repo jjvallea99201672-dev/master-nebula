@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Time-Loop Golf — Biscuit &amp; Pickle's Arcade</title>
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; background:#03040c; overflow:hidden; font-family:"Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color:#e8f0ff; }
+  #topbar { position:fixed; top:0; left:0; right:0; height:38px; display:flex; align-items:center; gap:8px; padding:0 10px; background:rgba(6,8,24,.92); border-bottom:1px solid rgba(120,90,255,.35); z-index:5; box-sizing:border-box; }
+  #topbar a, #topbar button, #topbar select { font:600 13px "Segoe UI", system-ui, sans-serif; color:#e8f0ff; background:rgba(40,30,90,.7); border:1px solid rgba(140,110,255,.55); border-radius:8px; padding:4px 10px; text-decoration:none; cursor:pointer; }
+  #topbar .title { margin-left:auto; color:#ffc83d; font-weight:800; letter-spacing:.5px; text-shadow:0 0 10px rgba(255,200,61,.5); }
+  #wrap { position:fixed; inset:38px 0 0 0; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at center, #0a0d24 0%, #03040c 70%); }
+  canvas#game { display:block; touch-action:none; box-shadow:0 0 60px rgba(90,60,200,.25); }
+</style>
+</head>
+<body>
+<nav id="topbar" aria-label="Site navigation">
+  <a href="../arcade/">← Arcade Lobby</a>
+  <a href="../">Master Nebula Home</a>
+  <select id="holeSel" aria-label="Hole selector"></select>
+  <button type="button" id="btnRetry">Retry Hole</button>
+  <button type="button" id="btnMute">🔊 Sound</button>
+  <span class="title">Time-Loop Golf</span>
+</nav>
+<div id="wrap"><canvas id="game" width="1280" height="760" aria-label="Time-Loop Golf game"></canvas></div>
+<script>
+(function () {
+"use strict";
+var W = 1280, H = 760, TAU = Math.PI * 2;
+var SAVE_KEY = "time_loop_golf_v1";
+var canvas = document.getElementById("game"), ctx = canvas.getContext("2d");
+var save = { best: {}, holesCompleted: 0, totalStrokes: 0, muted: false, unlocked: 1 };
+function loadSave() { try { var o = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (o && typeof o === "object") { if (o.best && typeof o.best === "object") save.best = o.best; save.holesCompleted = Math.max(0, o.holesCompleted | 0); save.totalStrokes = Math.max(0, o.totalStrokes | 0); save.muted = !!o.muted; save.unlocked = Math.min(6, Math.max(1, o.unlocked | 0)); } } catch (e) {} }
+function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+loadSave();
+
+var AC = null, master = null;
+function audio() { if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { AC = new C(); master = AC.createGain(); master.gain.value = save.muted ? 0 : 0.45; master.connect(AC.destination); } catch (e) { return null; } } if (AC.state === "suspended") { try { AC.resume(); } catch (e) {} } return AC; }
+function tone(f, dur, type, vol, slide) { var ac = audio(); if (!ac) return; var o = ac.createOscillator(), g = ac.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, ac.currentTime); if (slide) o.frequency.exponentialRampToValueAtTime(slide, ac.currentTime + dur); g.gain.setValueAtTime(0.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(vol || 0.2, ac.currentTime + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur); o.connect(g); g.connect(master); o.start(); o.stop(ac.currentTime + dur + 0.05); }
+
+// Course area
+var OX = 60, OY = 90, CW = 1160, CH = 600;
+// walls: [x,y,w,h] in course coords. gates: walls that open while linked switch is pressed.
+var HOLES = [
+  { name: "First Echo", par: 2, start: [120, 300], cup: [1000, 300], walls: [[560, 0, 30, 230], [560, 370, 30, 230]], switches: [], gates: [] },
+  { name: "Bank Shot", par: 3, start: [140, 480], cup: [1000, 140], walls: [[400, 200, 520, 28], [890, 200, 28, 400]], switches: [], gates: [] },
+  { name: "Pressure Gate", par: 3, start: [120, 300], cup: [1020, 300], walls: [[560, 0, 30, 240], [560, 370, 30, 230]], switches: [[250, 120]], gates: [{ rect: [560, 240, 30, 130], sw: 0 }] },
+  { name: "Twin Pads", par: 4, start: [120, 500], cup: [1040, 120], walls: [[380, 0, 28, 420], [380, 560, 28, 40], [760, 0, 28, 40], [760, 180, 28, 420]], switches: [[200, 120], [560, 480]], gates: [{ rect: [380, 420, 28, 140], sw: 0 }, { rect: [760, 40, 28, 140], sw: 1 }] },
+  { name: "Ghost Bumper", par: 3, start: [140, 300], cup: [600, 90], walls: [[520, 170, 190, 26], [520, 170, 26, 260], [684, 170, 26, 260]], switches: [], gates: [] },
+  { name: "Paradox Green", par: 4, start: [110, 300], cup: [1050, 300], walls: [[330, 120, 26, 480], [620, 0, 26, 470], [900, 130, 26, 470]], switches: [[180, 520], [470, 90], [760, 520]], gates: [{ rect: [330, 0, 26, 120], sw: 0 }, { rect: [620, 470, 26, 130], sw: 1 }, { rect: [900, 0, 26, 130], sw: 2 }] }
+];
+
+var hole = 0, ball, ghosts = [], history = [], strokes = 0, state = "menu", aim = null, moving = false, message = "", msgT = 0, time = 0, particles = [], holeScores = [null, null, null, null, null, null], sinkT = 0;
+var R = 11;
+function say(m, t) { message = m; msgT = t || 2.5; }
+
+function loadHole(n) {
+  hole = n; var h = HOLES[n];
+  ball = { x: h.start[0], y: h.start[1], vx: 0, vy: 0 };
+  ghosts = []; history = []; strokes = 0; moving = false; aim = null; sinkT = 0;
+  state = "aim";
+  say("Hole " + (n + 1) + ": " + h.name + " · Par " + h.par + ". Every shot returns as a ghost on the next turn.", 4);
+  syncSel();
+}
+function syncSel() {
+  var sel = document.getElementById("holeSel");
+  sel.innerHTML = "";
+  for (var i = 0; i < HOLES.length; i++) {
+    var o = document.createElement("option");
+    o.value = i; o.textContent = "Hole " + (i + 1) + " · " + HOLES[i].name + (holeScores[i] != null ? " (" + holeScores[i] + ")" : "");
+    if (i + 1 > save.unlocked) o.disabled = true;
+    sel.appendChild(o);
+  }
+  sel.value = hole;
+}
+
+function gateOpen(g, h) {
+  var sw = h.switches[g.sw];
+  var sx = sw[0], sy = sw[1];
+  if (Math.hypot(ball.x - sx, ball.y - sy) < 24) return true;
+  for (var i = 0; i < ghosts.length; i++) if (ghosts[i].active && Math.hypot(ghosts[i].x - sx, ghosts[i].y - sy) < 24) return true;
+  return false;
+}
+function solids() {
+  var h = HOLES[hole], list = [];
+  // outer walls
+  list.push([-40, -40, CW + 80, 40], [-40, CH, CW + 80, 40], [-40, -40, 40, CH + 80], [CW, -40, 40, CH + 80]);
+  h.walls.forEach(function (w, i) {
+    // if this wall rect equals a gate rect, skip when open
+    var gate = null;
+    for (var g = 0; g < h.gates.length; g++) { var r = h.gates[g].rect; if (r[0] === w[0] && r[1] === w[1] && r[2] === w[2] && r[3] === w[3]) gate = h.gates[g]; }
+    if (gate && gateOpen(gate, h)) return;
+    list.push(w);
+  });
+  h.gates.forEach(function (g) {
+    var inWalls = h.walls.some(function (w) { return w[0] === g.rect[0] && w[1] === g.rect[1]; });
+    if (!inWalls && !gateOpen(g, h)) list.push(g.rect);
+  });
+  return list;
+}
+function collideRect(b, r) {
+  var rx = r[0], ry = r[1], rw = r[2], rh = r[3];
+  var cx = Math.max(rx, Math.min(b.x, rx + rw)), cy = Math.max(ry, Math.min(b.y, ry + rh));
+  var dx = b.x - cx, dy = b.y - cy, d = Math.hypot(dx, dy);
+  if (d >= R) return;
+  if (d === 0) { // center inside: push out along smallest axis
+    var left = b.x - rx, right = rx + rw - b.x, top = b.y - ry, bot = ry + rh - b.y;
+    var m = Math.min(left, right, top, bot);
+    if (m === left) { b.x = rx - R; b.vx = -Math.abs(b.vx) * 0.8; }
+    else if (m === right) { b.x = rx + rw + R; b.vx = Math.abs(b.vx) * 0.8; }
+    else if (m === top) { b.y = ry - R; b.vy = -Math.abs(b.vy) * 0.8; }
+    else { b.y = ry + rh + R; b.vy = Math.abs(b.vy) * 0.8; }
+    return;
+  }
+  var nx = dx / d, ny = dy / d, push = R - d;
+  b.x += nx * push; b.y += ny * push;
+  var vn = b.vx * nx + b.vy * ny;
+  if (vn < 0) { b.vx -= 1.8 * vn * nx; b.vy -= 1.8 * vn * ny; if (Math.abs(vn) > 40) tone(240, 0.05, "square", 0.06); }
+}
+function collideBalls(a, b, ghost) {
+  var dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+  if (d > 0 && d < R * 2) {
+    var nx = dx / d, ny = dy / d, overlap = R * 2 - d;
+    if (ghost) { a.x -= nx * overlap; a.y -= ny * overlap; }
+    else { a.x -= nx * overlap / 2; a.y -= ny * overlap / 2; b.x += nx * overlap / 2; b.y += ny * overlap / 2; }
+    var rvx = a.vx - b.vx, rvy = a.vy - b.vy, vn = rvx * nx + rvy * ny;
+    if (vn < 0) {
+      if (ghost) { a.vx -= 1.7 * vn * nx; a.vy -= 1.7 * vn * ny; }
+      else { a.vx -= vn * nx; a.vy -= vn * ny; b.vx += vn * nx; b.vy += vn * ny; }
+      tone(700, 0.06, "triangle", 0.1);
+    }
+  }
+}
+function friction(b, dt) {
+  var sp = Math.hypot(b.vx, b.vy);
+  if (sp > 0) { var ns = Math.max(0, sp - (60 + sp * 0.9) * dt); b.vx *= ns / sp; b.vy *= ns / sp; }
+  if (Math.hypot(b.vx, b.vy) < 6) { b.vx = 0; b.vy = 0; }
+}
+
+var rec = null, recT = 0;
+function shoot(angle, power) {
+  strokes++;
+  // previous shots become ghosts replaying from their recorded starts
+  ghosts = history.map(function (h) { return { path: h.path, start: h.start, i: 0, x: h.start[0], y: h.start[1], vx: 0, vy: 0, active: true }; });
+  history.push({ start: [ball.x, ball.y], path: [] });
+  rec = history[history.length - 1];
+  ball.vx = Math.cos(angle) * power; ball.vy = Math.sin(angle) * power;
+  moving = true; state = "rolling";
+  tone(200, 0.08, "square", 0.12);
+}
+function step(dt) {
+  var walls = solids();
+  // ghosts follow recorded paths exactly (kinematic), so they replay the past
+  ghosts.forEach(function (g) {
+    if (!g.active) return;
+    g.i++;
+    if (g.i < g.path.length) { var p = g.path[g.i]; g.px = g.x; g.py = g.y; g.x = p[0]; g.y = p[1]; }
+    else g.active = false;
+  });
+  var sub = 4, h = dt / sub;
+  for (var s = 0; s < sub; s++) {
+    ball.x += ball.vx * h; ball.y += ball.vy * h;
+    friction(ball, h);
+    walls.forEach(function (w) { collideRect(ball, w); });
+    ghosts.forEach(function (g) { if (g.active || g.i >= g.path.length) collideBalls(ball, { x: g.x, y: g.y, vx: 0, vy: 0 }, true); });
+  }
+  if (rec) rec.path.push([ball.x, ball.y]);
+  var cup = HOLES[hole].cup;
+  var d = Math.hypot(ball.x - cup[0], ball.y - cup[1]);
+  if (d < 16 && Math.hypot(ball.vx, ball.vy) < 420) { sink(); return; }
+  if (ball.vx === 0 && ball.vy === 0) {
+    moving = false; state = "aim";
+    say("Shot " + strokes + " recorded. Your past shots will replay as ghosts.", 2);
+  }
+}
+function sink() {
+  ball.vx = ball.vy = 0; moving = false; state = "sunk"; sinkT = 0;
+  var par = HOLES[hole].par;
+  holeScores[hole] = strokes;
+  var prev = save.best[hole + 1];
+  if (prev == null || strokes < prev) save.best[hole + 1] = strokes;
+  save.totalStrokes += strokes;
+  if (hole + 2 > save.unlocked) save.unlocked = Math.min(6, hole + 2);
+  var done = 0; for (var i = 0; i < 6; i++) if (save.best[i + 1] != null) done++;
+  save.holesCompleted = done;
+  writeSave(); syncSel();
+  tone(660, 0.15, "triangle", 0.2); setTimeout(function () { tone(880, 0.15, "triangle", 0.2); }, 120); setTimeout(function () { tone(1175, 0.3, "triangle", 0.2); }, 240);
+  for (var i = 0; i < 30; i++) { var a = Math.random() * TAU; particles.push({ x: HOLES[hole].cup[0], y: HOLES[hole].cup[1], vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, t: 0, life: 0.8 }); }
+  var rel = strokes - par;
+  say(rel <= -1 ? "Sunk in " + strokes + "! Under par!" : "Sunk in " + strokes + " (par " + par + ")", 4);
+}
+
+function update(dt) {
+  time += dt; msgT -= dt;
+  for (var i = particles.length - 1; i >= 0; i--) { var p = particles[i]; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.t > p.life) particles.splice(i, 1); }
+  if (state === "rolling") step(dt);
+  if (state === "sunk") sinkT += dt;
+}
+
+function drawCourse() {
+  ctx.save(); ctx.translate(OX, OY);
+  var g = ctx.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, "#0d3b3a"); g.addColorStop(1, "#0a2540");
+  ctx.fillStyle = g; roundRect(-16, -16, CW + 32, CH + 32, 22); ctx.fill();
+  ctx.strokeStyle = "#7a5cff"; ctx.lineWidth = 3; ctx.shadowColor = "#7a5cff"; ctx.shadowBlur = 16; ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.fillStyle = "rgba(180,255,230,.08)";
+  for (var i = 0; i < 40; i++) ctx.fillRect((i * 151) % CW, (i * 83) % CH, 40, 2);
+  var h = HOLES[hole];
+  // walls
+  h.walls.forEach(function (w) {
+    var isGate = h.gates.some(function (gt) { return gt.rect[0] === w[0] && gt.rect[1] === w[1] && gt.rect[2] === w[2] && gt.rect[3] === w[3]; });
+    if (isGate) return;
+    ctx.fillStyle = "#3b2f7a"; ctx.shadowColor = "#9a7cff"; ctx.shadowBlur = 10;
+    roundRect(w[0], w[1], w[2], w[3], 6); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(200,180,255,.7)"; ctx.lineWidth = 2; ctx.stroke();
+  });
+  h.gates.forEach(function (gt) {
+    var open = gateOpen(gt, h), r = gt.rect;
+    ctx.save();
+    if (open) { ctx.globalAlpha = 0.25; ctx.setLineDash([6, 6]); }
+    ctx.fillStyle = open ? "#2a6a5a" : "#c04a8a"; ctx.shadowColor = open ? "#7dffb0" : "#ff8fc7"; ctx.shadowBlur = 14;
+    roundRect(r[0], r[1], r[2], r[3], 6); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+  });
+  h.switches.forEach(function (sw, i) {
+    var pressed = Math.hypot(ball.x - sw[0], ball.y - sw[1]) < 24 || ghosts.some(function (g) { return g.active && Math.hypot(g.x - sw[0], g.y - sw[1]) < 24; });
+    ctx.beginPath(); ctx.arc(sw[0], sw[1], 22, 0, TAU);
+    ctx.fillStyle = pressed ? "rgba(125,255,176,.8)" : "rgba(255,143,199,.35)"; ctx.fill();
+    ctx.strokeStyle = pressed ? "#d8ffe8" : "#ff8fc7"; ctx.lineWidth = 3; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.fillStyle = "#fff"; ctx.font = "bold 14px Segoe UI, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("S" + (i + 1), sw[0], sw[1]);
+  });
+  // cup
+  ctx.beginPath(); ctx.arc(h.cup[0], h.cup[1], 17, 0, TAU); ctx.fillStyle = "#02030a"; ctx.fill();
+  ctx.strokeStyle = "#ffc83d"; ctx.lineWidth = 3; ctx.shadowColor = "#ffc83d"; ctx.shadowBlur = 14; ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.beginPath(); ctx.moveTo(h.cup[0], h.cup[1]); ctx.lineTo(h.cup[0], h.cup[1] - 46); ctx.strokeStyle = "#e8f0ff"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(h.cup[0], h.cup[1] - 46); ctx.lineTo(h.cup[0] + 26, h.cup[1] - 38); ctx.lineTo(h.cup[0], h.cup[1] - 30); ctx.fillStyle = "#ff8fc7"; ctx.fill();
+
+  // ghost trails and ghosts
+  history.forEach(function (hh, idx) {
+    if (state === "aim" || state === "rolling") {
+      ctx.beginPath();
+      for (var k = 0; k < hh.path.length; k += 3) { var p = hh.path[k]; if (k === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); }
+      ctx.strokeStyle = "rgba(160,220,255," + (0.18 + 0.05 * (idx % 3)) + ")"; ctx.lineWidth = 2; ctx.setLineDash([3, 6]); ctx.stroke(); ctx.setLineDash([]);
+    }
+  });
+  ghosts.forEach(function (g) {
+    ctx.save(); ctx.globalAlpha = g.active ? 0.75 : 0.25;
+    ctx.beginPath(); ctx.arc(g.x, g.y, R, 0, TAU); ctx.fillStyle = "rgba(140,230,255,.55)"; ctx.shadowColor = "#7ff0ff"; ctx.shadowBlur = 16; ctx.fill();
+    ctx.strokeStyle = "#dffaff"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+  });
+  // ball
+  if (state !== "sunk" || sinkT < 0.3) {
+    ctx.beginPath(); ctx.arc(ball.x + 2, ball.y + 3, R, 0, TAU); ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.fill();
+    var bg = ctx.createRadialGradient(ball.x - 4, ball.y - 4, 2, ball.x, ball.y, R); bg.addColorStop(0, "#fff"); bg.addColorStop(1, "#b9c6ff");
+    ctx.beginPath(); ctx.arc(ball.x, ball.y, R, 0, TAU); ctx.fillStyle = bg; ctx.shadowColor = "#fff"; ctx.shadowBlur = 12; ctx.fill(); ctx.shadowBlur = 0;
+  }
+  if (aim && state === "aim") {
+    var dx = aim.x0 - aim.x1, dy = aim.y0 - aim.y1, len = Math.hypot(dx, dy);
+    if (len > 6) {
+      var ang = Math.atan2(dy, dx), pw = Math.min(1, len / 220);
+      ctx.beginPath(); ctx.moveTo(ball.x, ball.y); ctx.lineTo(ball.x + Math.cos(ang) * (60 + pw * 200), ball.y + Math.sin(ang) * (60 + pw * 200));
+      ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.setLineDash([6, 7]); ctx.lineWidth = 3; ctx.stroke(); ctx.setLineDash([]);
+      // putter
+      ctx.beginPath(); ctx.moveTo(ball.x - Math.cos(ang) * (20 + pw * 50), ball.y - Math.sin(ang) * (20 + pw * 50)); ctx.lineTo(ball.x - Math.cos(ang) * (150 + pw * 50), ball.y - Math.sin(ang) * (150 + pw * 50));
+      ctx.strokeStyle = "#e8c48a"; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.stroke();
+      ctx.fillStyle = "#c8d0ff"; ctx.font = "14px Segoe UI, sans-serif"; ctx.textAlign = "left"; ctx.fillText("Power " + Math.round(pw * 100) + "%", ball.x + 16, ball.y - 18);
+    }
+  }
+  for (var i = 0; i < particles.length; i++) { var p = particles[i]; ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = "#ffc83d"; ctx.fillRect(p.x - 2, p.y - 2, 4, 4); }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+function drawHUD() {
+  ctx.save(); ctx.textBaseline = "middle";
+  ctx.font = "bold 22px Segoe UI, sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = "#ffc83d";
+  ctx.fillText("Hole " + (hole + 1) + "/6 · " + HOLES[hole].name, 60, 40);
+  ctx.fillStyle = "#7ff0ff"; ctx.fillText("Par " + HOLES[hole].par, 470, 40);
+  ctx.fillStyle = "#ff8fc7"; ctx.fillText("Strokes " + strokes, 580, 40);
+  var best = save.best[hole + 1];
+  ctx.fillStyle = "#c8d0ff"; ctx.font = "18px Segoe UI, sans-serif"; ctx.fillText("Best " + (best == null ? "—" : best), 730, 40);
+  var total = 0, parTotal = 0, played = 0;
+  for (var i = 0; i < 6; i++) if (holeScores[i] != null) { total += holeScores[i]; parTotal += HOLES[i].par; played++; }
+  ctx.textAlign = "right"; ctx.fillText("Round " + total + " / par " + parTotal + " (" + played + " holes)", W - 60, 40);
+  ctx.textAlign = "center"; ctx.font = "16px Segoe UI, sans-serif"; ctx.fillStyle = "#9fb0ff";
+  ctx.fillText("Drag back from the ball to aim, release to putt · Ghost balls replay earlier shots and can hold switches or bounce your ball", W / 2, H - 22);
+  if (msgT > 0) { ctx.font = "bold 18px Segoe UI, sans-serif"; ctx.fillStyle = "#ffe9a8"; ctx.fillText(message, W / 2, 68); }
+  ctx.restore();
+}
+function overlay(title, lines, color) {
+  ctx.save(); ctx.fillStyle = "rgba(3,4,12,.72)"; ctx.fillRect(0, 0, W, H);
+  var pw = 860, ph = 110 + lines.length * 38, px = (W - pw) / 2, py = (H - ph) / 2;
+  ctx.fillStyle = "rgba(12,14,40,.96)"; roundRect(px, py, pw, ph, 20); ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.shadowColor = color; ctx.shadowBlur = 24; ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.textAlign = "center"; ctx.fillStyle = color; ctx.font = "bold 46px Segoe UI, sans-serif"; ctx.fillText(title, W / 2, py + 64);
+  ctx.fillStyle = "#e8f0ff"; ctx.font = "22px Segoe UI, sans-serif";
+  for (var i = 0; i < lines.length; i++) ctx.fillText(lines[i], W / 2, py + 114 + i * 38);
+  ctx.restore();
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function draw() {
+  ctx.fillStyle = "#03040c"; ctx.fillRect(0, 0, W, H);
+  drawCourse(); drawHUD();
+  if (state === "menu") overlay("Time-Loop Golf", ["Putt across 6 cosmic holes.", "Every shot you take replays as a glowing ghost ball on your next turn.", "Bank off your own past shots, or let a ghost hold a pressure switch", "so its gate stays open while you putt through.", "", "Press Enter or tap to start"], "#7ff0ff");
+  if (state === "sunk" && sinkT > 0.6) {
+    var last = hole === HOLES.length - 1;
+    overlay(last ? "Course complete!" : "Hole " + (hole + 1) + " complete!", ["Strokes " + strokes + " · Par " + HOLES[hole].par, last ? "Press Enter to play the course again" : "Press Enter or tap for the next hole"], "#7dffb0");
+  }
+}
+
+function canvasPos(ev) { var r = canvas.getBoundingClientRect(); return { x: (ev.clientX - r.left) * W / r.width - OX, y: (ev.clientY - r.top) * H / r.height - OY }; }
+canvas.addEventListener("pointerdown", function (ev) {
+  ev.preventDefault(); audio();
+  if (state === "menu") { loadHole(0); return; }
+  if (state === "sunk" && sinkT > 0.6) { nextHole(); return; }
+  if (state !== "aim") return;
+  var p = canvasPos(ev);
+  aim = { x0: ball.x, y0: ball.y, x1: ball.x + (p.x - ball.x), y1: ball.y + (p.y - ball.y), dx0: p.x, dy0: p.y, bx: ball.x, by: ball.y };
+  // drag relative: start drag point
+  aim.sx = p.x; aim.sy = p.y; aim.x1 = ball.x; aim.y1 = ball.y;
+  try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+});
+canvas.addEventListener("pointermove", function (ev) {
+  if (!aim) return;
+  var p = canvasPos(ev);
+  aim.x1 = ball.x + (p.x - aim.sx); aim.y1 = ball.y + (p.y - aim.sy);
+});
+function release() {
+  if (!aim) return;
+  var dx = aim.x0 - aim.x1, dy = aim.y0 - aim.y1, len = Math.hypot(dx, dy);
+  aim = null;
+  if (state === "aim" && len > 8) shoot(Math.atan2(dy, dx), Math.min(1100, len * 5));
+}
+canvas.addEventListener("pointerup", release);
+canvas.addEventListener("pointercancel", function () { aim = null; });
+function nextHole() { if (hole + 1 < HOLES.length) loadHole(hole + 1); else { holeScores = [null, null, null, null, null, null]; loadHole(0); } }
+window.addEventListener("keydown", function (e) {
+  audio();
+  if (e.key === "Enter") { if (state === "menu") loadHole(0); else if (state === "sunk" && sinkT > 0.6) nextHole(); }
+  if (e.key === "r" || e.key === "R") loadHole(hole);
+  if (e.key === "m" || e.key === "M") toggleMute();
+});
+document.getElementById("holeSel").addEventListener("change", function (e) { loadHole(+e.target.value); });
+document.getElementById("btnRetry").addEventListener("click", function () { loadHole(hole); });
+function toggleMute() { save.muted = !save.muted; if (master) master.gain.value = save.muted ? 0 : 0.45; writeSave(); document.getElementById("btnMute").textContent = save.muted ? "🔇 Muted" : "🔊 Sound"; }
+document.getElementById("btnMute").addEventListener("click", toggleMute);
+document.getElementById("btnMute").textContent = save.muted ? "🔇 Muted" : "🔊 Sound";
+ball = { x: 0, y: 0, vx: 0, vy: 0 };
+syncSel();
+
+function resize() { var s = Math.min(window.innerWidth / W, (window.innerHeight - 38) / H); canvas.style.width = Math.floor(W * s) + "px"; canvas.style.height = Math.floor(H * s) + "px"; }
+window.addEventListener("resize", resize); resize();
+var last = performance.now();
+function loop(now) { var dt = Math.min(0.033, (now - last) / 1000); last = now; update(dt); draw(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+window.__golf = { load: loadHole, shoot: shoot, get state() { return state; }, get ball() { return ball; }, get ghosts() { return ghosts; }, get history() { return history; }, get strokes() { return strokes; }, get hole() { return hole; }, holes: HOLES, save: function () { return save; } };
+})();
+</script>
+</body>
+</html>

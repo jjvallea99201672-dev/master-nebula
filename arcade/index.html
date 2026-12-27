@@ -247,12 +247,12 @@
     </div>
   </header>
 
-  <div class="totals" aria-label="Combined totals across all sixteen games">
+  <div class="totals" aria-label="Combined totals across all twenty-one games">
     <div class="stat"><div class="v c-gold" id="totStars">0 <small>/ 118</small></div><div class="k">Total stars ★</div></div>
     <div class="stat"><div class="v c-cyan" id="totCleared">0 <small>/ 44</small></div><div class="k">Levels, ponds &amp; songs cleared</div></div>
     <div class="stat"><div class="v c-pink" id="totSongs">0 <small>/ 12</small></div><div class="k">Echo Duel songs finished</div></div>
     <div class="stat"><div class="v c-purple" id="totBadges">0 <small>/ 20</small></div><div class="k">Game badges earned</div></div>
-    <div class="stat"><div class="v" id="totPlayed">0 <small>/ 16</small></div><div class="k">Games played</div></div>
+    <div class="stat"><div class="v" id="totPlayed">0 <small>/ 21</small></div><div class="k">Games played</div></div>
   </div>
 
   <section class="block" id="trophies" aria-labelledby="trophyTitle">
@@ -261,7 +261,7 @@
   </section>
 
   <section class="block" id="games" aria-labelledby="gamesTitle">
-    <h2 id="gamesTitle">🎮 The Sixteen Games <span class="sub">progress is read from this browser only</span></h2>
+    <h2 id="gamesTitle">🎮 The Twenty-One Games <span class="sub">progress is read from this browser only</span></h2>
     <div class="games" id="gameCards"></div>
   </section>
 
@@ -284,7 +284,7 @@
   <section class="block" id="backup" aria-labelledby="backupTitle">
     <h2 id="backupTitle">💾 All-in-One Backup</h2>
     <div class="backup">
-      <p>Save the progress of all sixteen games into one small file, or bring it back later. Everything stays on this device.</p>
+      <p>Save the progress of all twenty-one games into one small file, or bring it back later. Everything stays on this device.</p>
       <div class="row">
         <button type="button" class="btn" id="btnExport">Export Backup (.json)</button>
         <button type="button" class="btn" id="btnShowText">Show Backup as Text</button>
@@ -330,7 +330,12 @@
     joust: 'starlight_joust_v1',
     hopper: 'warp_hopper_v1',
     prism: 'prism_pyramid_v1',
-    courier: 'comet_courier_v1'
+    courier: 'comet_courier_v1',
+    choir: 'resonance_choir_v1',
+    billiards: 'event_horizon_billiards_v1',
+    fetch: 'quantum_fetch_v1',
+    lattice: 'lattice_loop_v1',
+    tlgolf: 'time_loop_golf_v1'
   };
   const ALL_KEYS = Object.values(KEYS);
 
@@ -661,8 +666,29 @@
     return out;
   }
 
+
+  function readSimple(key, fields) {
+    const out = { present: false, played: false };
+    for (const f of fields) out[f] = 0;
+    const s = readJSON(KEYS[key]);
+    if (!isPlain(s)) return out;
+    out.present = true;
+    for (const f of fields) {
+      const v = s[f];
+      if (f === 'best' && isPlain(v)) { let n = 0; for (const k in v) { const x = +v[k]; if (isFinite(x) && x > 0) n++; } out.best = n; }
+      else out[f] = clampInt(v, 0, 1e9, 0);
+    }
+    out.played = fields.some(f => out[f] > 0);
+    return out;
+  }
+
   function readAll() {
-    const g = { chess: readChess(), wave: readWave(), twins: readTwins(), phase: readPhase(), echo: readEcho(), golf: readGolf(), pinball: readPinball(), asteroids: readAsteroids(), breakout: readBreakout(), maze: readMaze(), invaders: readInvaders(), comet: readComet(), joust: readJoust(), hopper: readHopper(), prism: readPrism(), courier: readCourier() };
+    const g = { chess: readChess(), wave: readWave(), twins: readTwins(), phase: readPhase(), echo: readEcho(), golf: readGolf(), pinball: readPinball(), asteroids: readAsteroids(), breakout: readBreakout(), maze: readMaze(), invaders: readInvaders(), comet: readComet(), joust: readJoust(), hopper: readHopper(), prism: readPrism(), courier: readCourier(),
+      choir: readSimple('choir', ['highScore', 'bestWave', 'crystalsShattered', 'bestCombo', 'gamesPlayed']),
+      billiards: readSimple('billiards', ['wins', 'losses', 'localGames', 'ballsPocketed']),
+      fetch: readSimple('fetch', ['levelsCleared', 'treatsCollected', 'bestLevel']),
+      lattice: readSimple('lattice', ['wins', 'losses', 'draws', 'localGames', 'loopsClosed']),
+      tlgolf: readSimple('tlgolf', ['holesCompleted', 'totalStrokes', 'best']) };
     const t = {};
     t.stars = g.wave.solved + g.twins.stars + g.phase.stars + g.echo.stars;
     t.maxStars = WAVE_PONDS + TWINS_LEVELS * 3 + PHASE_LEVELS * 3 + ECHO_SONGS * 3;
@@ -671,7 +697,7 @@
     t.badges = g.twins.badges + g.phase.badges + g.echo.badges;
     t.maxBadges = TWINS_BADGES.length + PHASE_BADGES.length + ECHO_BADGES.length;
     t.playedCore = [g.chess, g.wave, g.twins, g.phase, g.echo].filter(x => x.played).length;
-    t.played = [g.chess, g.wave, g.twins, g.phase, g.echo, g.golf, g.pinball, g.asteroids, g.breakout, g.maze, g.invaders, g.comet, g.joust, g.hopper, g.prism, g.courier].filter(x => x.played).length;
+    t.played = [g.chess, g.wave, g.twins, g.phase, g.echo, g.golf, g.pinball, g.asteroids, g.breakout, g.maze, g.invaders, g.comet, g.joust, g.hopper, g.prism, g.courier, g.choir, g.billiards, g.fetch, g.lattice, g.tlgolf].filter(x => x.played).length;
     t.puzzleCleared = g.wave.solved + g.twins.completed + g.phase.completed;
     t.chessWins = g.chess.wins;
     return { g, t };
@@ -794,7 +820,7 @@
     setStat('totCleared', t.cleared, t.maxCleared);
     setStat('totSongs', g.echo.completed, ECHO_SONGS);
     setStat('totBadges', t.badges, t.maxBadges);
-    setStat('totPlayed', t.played, 16);
+    setStat('totPlayed', t.played, 21);
 
     // rank
     const pts = arcadePoints(g, t);
@@ -815,7 +841,7 @@
       const b1 = el('b', '', t.stars + ' star' + (t.stars === 1 ? '' : 's')); w.appendChild(b1);
       w.appendChild(document.createTextNode(' and '));
       const b2 = el('b', '', t.cleared + ' clear' + (t.cleared === 1 ? '' : 's')); w.appendChild(b2);
-      w.appendChild(document.createTextNode(' across ' + t.played + ' of 16 games. Biscuit & Pickle are cheering for you!'));
+      w.appendChild(document.createTextNode(' across ' + t.played + ' of 21 games. Biscuit & Pickle are cheering for you!'));
     }
 
     // trophies
@@ -1037,7 +1063,73 @@
         { label: 'Perfect days', value: co.perfectDays }
       ] : [fresh('Not played yet')]
     }));
+    const ch = g.choir;
+    box.appendChild(gameCard({
+      id: 'choir', name: 'Resonance Choir', tag: 'Singing & rhythm · shatter crystals by matching their note', accent: '#7ff0ff',
+      href: '../resonance-choir/', played: ch.played,
+      big: ch.highScore, bigLabel: 'high score',
+      pct: Math.round(100 * Math.min(1, Math.max(ch.bestWave / 8, ch.crystalsShattered / 60, ch.bestCombo / 20, ch.highScore / 8000))),
+      pctLabel: '% activity',
+      details: ch.played ? [
+        { label: 'Best wave', value: ch.bestWave },
+        { label: 'Crystals shattered', value: ch.crystalsShattered },
+        { label: 'Best combo', value: ch.bestCombo }
+      ] : [fresh('Not played yet')]
+    }));
+    const bb = g.billiards;
+    box.appendChild(gameCard({
+      id: 'billiards', name: 'Event Horizon Billiards', tag: 'Cosmic pool · black-hole gravity, 2 players or vs Another Intelligence', accent: '#ffc83d',
+      href: '../event-horizon-billiards/', played: bb.played,
+      big: bb.wins, bigLabel: bb.wins === 1 ? 'win vs Another Intelligence' : 'wins vs Another Intelligence',
+      pct: Math.round(100 * Math.min(1, Math.max(bb.wins / 3, bb.ballsPocketed / 30, bb.localGames / 3))),
+      pctLabel: '% activity',
+      details: bb.played ? [
+        { label: 'Wins', value: bb.wins },
+        { label: 'Losses', value: bb.losses },
+        { label: 'Balls pocketed', value: bb.ballsPocketed },
+        { label: 'Local 2-player games', value: bb.localGames }
+      ] : [fresh('Not played yet')]
+    }));
+    const qf = g.fetch;
+    box.appendChild(gameCard({
+      id: 'fetch', name: 'Biscuit & Pickle: Quantum Fetch', tag: 'Co-op puzzle platformer · entangled leash, phase & gravity flips', accent: '#b78cff',
+      href: '../quantum-fetch/', played: qf.played,
+      big: qf.levelsCleared, bigLabel: '/ 6 levels cleared',
+      pct: Math.round(100 * Math.min(1, Math.max(qf.levelsCleared / 6, qf.bestLevel / 6, qf.treatsCollected / 15))),
+      pctLabel: '% complete',
+      details: qf.played ? [
+        { label: 'Levels cleared', value: qf.levelsCleared + ' / 6' },
+        { label: 'Treats collected', value: qf.treatsCollected }
+      ] : [fresh('Not played yet')]
+    }));
+    const ll = g.lattice;
+    box.appendChild(gameCard({
+      id: 'lattice', name: 'Lattice Loop', tag: 'Strategy · toroidal grid, close loops & claim territory', accent: '#00e5ff',
+      href: '../lattice-loop/', played: ll.played,
+      big: ll.wins, bigLabel: ll.wins === 1 ? 'win vs Another Intelligence' : 'wins vs Another Intelligence',
+      pct: Math.round(100 * Math.min(1, Math.max(ll.wins / 3, ll.loopsClosed / 10, ll.localGames / 3))),
+      pctLabel: '% activity',
+      details: ll.played ? [
+        { label: 'Wins', value: ll.wins },
+        { label: 'Losses', value: ll.losses },
+        { label: 'Draws', value: ll.draws },
+        { label: 'Loops closed', value: ll.loopsClosed }
+      ] : [fresh('Not played yet')]
+    }));
+    const tg = g.tlgolf;
+    box.appendChild(gameCard({
+      id: 'tlgolf', name: 'Time-Loop Golf', tag: 'Cosmic mini-golf · past shots replay as ghost balls', accent: '#7dffb0',
+      href: '../time-loop-golf/', played: tg.played,
+      big: tg.holesCompleted, bigLabel: '/ 6 holes completed',
+      pct: Math.round(100 * Math.min(1, Math.max(tg.holesCompleted / 6, tg.best / 6))),
+      pctLabel: '% complete',
+      details: tg.played ? [
+        { label: 'Holes completed', value: tg.holesCompleted + ' / 6' },
+        { label: 'Total strokes', value: tg.totalStrokes }
+      ] : [fresh('Not played yet')]
+    }));
     return lastSummary;
+
   }
 
   // ---------------------------------------------------------------- backup export / import
@@ -1265,6 +1357,14 @@
         muted: val.muted === true,
         touch: val.touch === true
       });
+    }
+    if (key === KEYS.choir || key === KEYS.billiards || key === KEYS.fetch || key === KEYS.lattice || key === KEYS.tlgolf) {
+      if (!isPlain(val)) return null;
+      let txt;
+      try { txt = JSON.stringify(val); } catch (e) { return null; }
+      if (!txt || txt.length > 20000) return null;
+      const clean = JSON.parse(txt, function (k, v) { return (k === '__proto__' || k === 'constructor' || k === 'prototype') ? undefined : v; });
+      return JSON.stringify(clean);
     }
     // The three level/song games sanitize their own saves on load; here we only require a plain object of sane size.
     if (key === KEYS.twins || key === KEYS.phase || key === KEYS.echo) {
