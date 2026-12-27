@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nebula OS v0.8-pq — Jay Vallea</title>
-<meta name="description" content="Nebula OS v0.8-pq: v0.7-pq plus PDF ingest for Nebula Engram Studio, an encrypted USB backup/restore helper, and updated version labels. Nebula Engram Studio is an optional local offline Another Intelligence; model weights downloaded separately. Tested in QEMU only; real hardware is untested.">
+<title>Nebula OS v0.9-pq r2 (Unsigned Staging Pre-Release) — Jay Vallea</title>
+<meta name="description" content="Nebula OS v0.9-pq r2 (Unsigned Staging Pre-Release): unsigned/staging hybrid-PQ build, QEMU-tested only. Offline release key ceremony, Ryzen hardware boot, and live wg0 handshake pending.">
 <meta name="theme-color" content="#05060f">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
@@ -57,9 +57,36 @@
 <article class="paper" id="note">
   <a class="back" href="../">&larr; Back to Master Nebula</a>
   <p class="eyebrow">Operating system &middot; test build &middot; pre-release</p>
+  <h1>Nebula OS v0.9-pq r2 (Unsigned Staging Pre-Release)</h1>
+  <p class="subtitle">Unsigned staging hybrid-PQ build, QEMU-tested only.</p>
+  <p><strong>v0.9-pq r2 is the latest Nebula OS pre-release and builds on v0.8-pq.</strong> Status: unsigned/staging hybrid-PQ build, QEMU-tested only (PQ OpenSSL 3.5.10 in <code>/opt</code> for Nebula-controlled endpoints, hybrid SSH <code>mlkem768x25519-sha256</code>, NPQ1 hybrid backups + independent reference decryptor, Trust Center live probes, CycloneDX SBOM; offline release key ceremony, Ryzen hardware boot, and live <code>wg0</code> handshake pending). Everything from v0.8-pq is still included: Nebula Engram Studio, the post-quantum hybrid stack and the offline bundle of 13 Master Nebula apps. <strong>Unsigned staging build:</strong> the ISO is SHA-256 verified (below), but it does not yet have an offline release signature.</p>
+  <h2>What's in v0.9-pq r2</h2>
+  <ul>
+    <li>PQ OpenSSL 3.5.10 in <code>/opt</code> for Nebula-controlled endpoints and probes, with hybrid TLS (<code>X25519MLKEM768</code>). Debian <code>/usr/bin/openssl</code> 3.0.22 remains the system binary; PQ OpenSSL 3.5.10 is in <code>/opt</code> for Nebula-controlled endpoints and probes.</li>
+    <li>Hybrid SSH key exchange (<code>mlkem768x25519-sha256</code>).</li>
+    <li>NPQ1 hybrid backups and an independent reference decryptor.</li>
+    <li>Trust Center live probes. The probe reports <code>OVERALL: STAGING (UNSIGNED / NOT CONFIGURED)</code>, and <code>--strict</code> exits with status 1.</li>
+    <li>CycloneDX SBOM and verification evidence, available on the release page.</li>
+    <li>GRUB and BIOS boot splash graphics updated to 0.9-pq.</li>
+  </ul>
+  <h3>Known limits</h3>
+  <ul>
+    <li>Offline release key ceremony is pending; this build is unsigned.</li>
+    <li>Tested only in QEMU. Ryzen hardware boot is pending.</li>
+    <li>WireGuard/Rosenpass is not configured; a live <code>wg0</code> handshake and teardown are pending.</li>
+    <li>The Engram model weights are not in the ISO and are downloaded separately. The limits listed for v0.8-pq and earlier versions below still apply.</li>
+  </ul>
+  <div class="row files"><a class="btn" href="https://github.com/jjvallea99201672-dev/master-nebula/releases/download/v0.9-pq-staging-r2/nebula-os-0.9-pq-amd64.iso">Download the ISO (1.45 GiB)</a> <a class="btn" href="https://github.com/jjvallea99201672-dev/master-nebula/releases/tag/v0.9-pq-staging-r2">Release page</a> <a class="btn" href="https://github.com/jjvallea99201672-dev/master-nebula/releases/download/v0.9-pq-staging-r2/SHA256SUMS">SHA256SUMS</a> <a class="btn" href="https://github.com/jjvallea99201672-dev/master-nebula/releases/download/v0.9-pq-staging-r2/VERIFY.md">VERIFY.md</a> <a class="btn" href="https://github.com/jjvallea99201672-dev/master-nebula/releases/download/v0.9-pq-staging-r2/sbom-v0.9-pq.cdx.json">CycloneDX SBOM</a> <a class="btn gold" href="https://nebula-os.apps.grok.bot" target="_blank" rel="noopener">Nebula OS website</a></div>
+  <p class="dim" style="overflow-wrap:anywhere">SHA-256: <code>fbcd80cfe82203defa882fae986acdfddc37b922e2fdbe1bfd3a8f358eae49f0</code><br>Size: 1,556,480,000 bytes (1.45 GiB)</p>
+
+  <hr>
+  <h2 id="v0.8-pq">Previous release: v0.8-pq</h2>
+  <p class="dim">v0.8-pq and the older versions are kept below for reference.</p>
+
+  <p class="eyebrow">Operating system &middot; test build &middot; pre-release</p>
   <h1>Nebula OS v0.8-pq</h1>
   <p class="subtitle">v0.7-pq plus PDF ingest for Nebula Engram Studio, an encrypted USB backup/restore helper, and updated version labels.</p>
-  <p><strong>v0.8-pq is the latest Nebula OS pre-release and builds on v0.7-pq.</strong> Everything from v0.7-pq is still included: Nebula Engram Studio, the post-quantum hybrid stack and the offline bundle of 13 Master Nebula apps. <strong>Unsigned staging build:</strong> the ISO is SHA-256 verified (below), but it does not yet have an offline release signature.</p>
+  <p><strong>v0.8-pq is the previous Nebula OS pre-release and builds on v0.7-pq.</strong> Everything from v0.7-pq is still included: Nebula Engram Studio, the post-quantum hybrid stack and the offline bundle of 13 Master Nebula apps. <strong>Unsigned staging build:</strong> the ISO is SHA-256 verified (below), but it does not yet have an offline release signature.</p>
   <h2>What's new in v0.8-pq</h2>
   <h3>PDF ingest for Nebula Engram Studio</h3>
   <ul>
