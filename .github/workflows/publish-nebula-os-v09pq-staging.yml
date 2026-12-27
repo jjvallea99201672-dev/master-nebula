@@ -1,0 +1,73 @@
+name: Publish Nebula OS v0.9-pq unsigned staging pre-release
+
+# Temporary: rebuild the v0.9-pq ISO from the published v0.8-pq ISO (public release asset)
+# plus an xdelta3 patch carried as base64 parts, verify SHA-256, and publish
+# GitHub pre-release v0.9-pq-staging (tag on main). Same method as the v0.8-pq release.
+# Does not modify main or any earlier release.
+on:
+  push:
+    branches:
+      - nebula-os-v09pq-staging-release
+    paths:
+      - "nebula-os-v09pq-staging/**"
+      - ".github/workflows/publish-nebula-os-v09pq-staging.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild from v0.8-pq + delta and publish unsigned staging pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          D=nebula-os-v09pq-staging
+          N=14
+          HAVE=$(ls "$D"/parts/from08.xdelta.p*.b64 2>/dev/null | wc -l)
+          echo "delta parts have $HAVE expect $N"
+          if [ "$HAVE" -lt "$N" ]; then echo "waiting for delta parts"; exit 0; fi
+          if [ "$HAVE" -gt "$N" ]; then echo "too many parts"; exit 1; fi
+          mkdir -p /tmp/nebula-release
+          cd /tmp/nebula-release
+          curl -sSL -o nebula-os-0.8-pq-amd64.iso https://github.com/jjvallea99201672-dev/master-nebula/releases/download/nebula-os-v0.8-pq/nebula-os-0.8-pq-amd64.iso
+          echo "f58f4aca93e156de0bc30ef7822d3a6249fc72b7bd555b3204336ee4b741a70a  nebula-os-0.8-pq-amd64.iso" | sha256sum -c -
+          cat $(ls "$GITHUB_WORKSPACE/$D"/parts/from08.xdelta.p*.b64 | sort) | base64 -d > from08.xdelta
+          echo "abb3bc317a2d02beb06adeba6b69f2100c82b518124bdee437b547b8430fd22d  from08.xdelta" | sha256sum -c -
+          sudo apt-get update -qq && sudo apt-get install -y -qq xdelta3
+          xdelta3 -d -s nebula-os-0.8-pq-amd64.iso from08.xdelta nebula-os-0.9-pq-amd64.iso
+          ls -l
+          echo "d35d3868e2fd9b98ebdba79f53b5b9002ced920829658a348a8f317a640b65da  nebula-os-0.9-pq-amd64.iso" | sha256sum -c -
+          test "$(stat -c %s nebula-os-0.9-pq-amd64.iso)" = "1556480000"
+          base64 -d "$GITHUB_WORKSPACE/$D/assets/evidence-v0.9-pq.tar.gz.b64" > evidence-v0.9-pq.tar.gz
+          echo "38c07135121e039ddf810003b8f76f187a97d0409c6fb59dc5d34e30fbf422c2  evidence-v0.9-pq.tar.gz" | sha256sum -c -
+          cd "$GITHUB_WORKSPACE"
+          A="$D/assets"
+
+          if gh release view v0.9-pq-staging >/dev/null 2>&1; then
+            echo "release v0.9-pq-staging already exists; not recreating"
+          else
+            gh release create v0.9-pq-staging \
+              --prerelease \
+              --latest=false \
+              --title "Nebula OS v0.9-pq (Unsigned Staging Pre-Release)" \
+              --notes-file "$D/notes.md" \
+              --target main
+          fi
+          gh release edit v0.9-pq-staging --notes-file "$D/notes.md" --title "Nebula OS v0.9-pq (Unsigned Staging Pre-Release)" --prerelease --latest=false
+          gh release upload v0.9-pq-staging \
+            /tmp/nebula-release/nebula-os-0.9-pq-amd64.iso \
+            "$A/manifest.json" \
+            "$A/sbom-v0.9-pq.cdx.json" \
+            "$A/SHA256SUMS" \
+            "$A/VERIFY.md" \
+            "$A/RELEASE-NOTES.md" \
+            "$A/PINNED-VERSIONS.md" \
+            "$A/CLASSICAL-BOUNDARIES.md" \
+            /tmp/nebula-release/evidence-v0.9-pq.tar.gz \
+            --clobber
+          gh release view v0.9-pq-staging --json tagName,name,isPrerelease,isDraft,url,targetCommitish,assets
