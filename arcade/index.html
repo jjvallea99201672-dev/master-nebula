@@ -247,12 +247,12 @@
     </div>
   </header>
 
-  <div class="totals" aria-label="Combined totals across all twenty-one games">
+  <div class="totals" aria-label="Combined totals across all twenty-two games">
     <div class="stat"><div class="v c-gold" id="totStars">0 <small>/ 118</small></div><div class="k">Total stars ★</div></div>
     <div class="stat"><div class="v c-cyan" id="totCleared">0 <small>/ 44</small></div><div class="k">Levels, ponds &amp; songs cleared</div></div>
     <div class="stat"><div class="v c-pink" id="totSongs">0 <small>/ 12</small></div><div class="k">Echo Duel songs finished</div></div>
     <div class="stat"><div class="v c-purple" id="totBadges">0 <small>/ 20</small></div><div class="k">Game badges earned</div></div>
-    <div class="stat"><div class="v" id="totPlayed">0 <small>/ 21</small></div><div class="k">Games played</div></div>
+    <div class="stat"><div class="v" id="totPlayed">0 <small>/ 22</small></div><div class="k">Games played</div></div>
   </div>
 
   <section class="block" id="trophies" aria-labelledby="trophyTitle">
@@ -261,7 +261,7 @@
   </section>
 
   <section class="block" id="games" aria-labelledby="gamesTitle">
-    <h2 id="gamesTitle">🎮 The Twenty-One Games <span class="sub">progress is read from this browser only</span></h2>
+    <h2 id="gamesTitle">🎮 The Twenty-Two Games <span class="sub">progress is read from this browser only</span></h2>
     <div class="games" id="gameCards"></div>
   </section>
 
@@ -284,7 +284,7 @@
   <section class="block" id="backup" aria-labelledby="backupTitle">
     <h2 id="backupTitle">💾 All-in-One Backup</h2>
     <div class="backup">
-      <p>Save the progress of all twenty-one games into one small file, or bring it back later. Everything stays on this device.</p>
+      <p>Save the progress of all twenty-two games into one small file, or bring it back later. Everything stays on this device.</p>
       <div class="row">
         <button type="button" class="btn" id="btnExport">Export Backup (.json)</button>
         <button type="button" class="btn" id="btnShowText">Show Backup as Text</button>
@@ -335,7 +335,8 @@
     billiards: 'event_horizon_billiards_v1',
     fetch: 'quantum_fetch_v1',
     lattice: 'lattice_loop_v1',
-    tlgolf: 'time_loop_golf_v1'
+    tlgolf: 'time_loop_golf_v1',
+    ace: 'nebula_ace_v1'
   };
   const ALL_KEYS = Object.values(KEYS);
 
@@ -688,7 +689,8 @@
       billiards: readSimple('billiards', ['wins', 'losses', 'localGames', 'ballsPocketed']),
       fetch: readSimple('fetch', ['levelsCleared', 'treatsCollected', 'bestLevel']),
       lattice: readSimple('lattice', ['wins', 'losses', 'draws', 'localGames', 'loopsClosed']),
-      tlgolf: readSimple('tlgolf', ['holesCompleted', 'totalStrokes', 'best']) };
+      tlgolf: readSimple('tlgolf', ['holesCompleted', 'totalStrokes', 'best']),
+      ace: readSimple('ace', ['highScore', 'scenesCleared', 'victories', 'gamesPlayed', 'cuesHit']) };
     const t = {};
     t.stars = g.wave.solved + g.twins.stars + g.phase.stars + g.echo.stars;
     t.maxStars = WAVE_PONDS + TWINS_LEVELS * 3 + PHASE_LEVELS * 3 + ECHO_SONGS * 3;
@@ -697,7 +699,7 @@
     t.badges = g.twins.badges + g.phase.badges + g.echo.badges;
     t.maxBadges = TWINS_BADGES.length + PHASE_BADGES.length + ECHO_BADGES.length;
     t.playedCore = [g.chess, g.wave, g.twins, g.phase, g.echo].filter(x => x.played).length;
-    t.played = [g.chess, g.wave, g.twins, g.phase, g.echo, g.golf, g.pinball, g.asteroids, g.breakout, g.maze, g.invaders, g.comet, g.joust, g.hopper, g.prism, g.courier, g.choir, g.billiards, g.fetch, g.lattice, g.tlgolf].filter(x => x.played).length;
+    t.played = [g.chess, g.wave, g.twins, g.phase, g.echo, g.golf, g.pinball, g.asteroids, g.breakout, g.maze, g.invaders, g.comet, g.joust, g.hopper, g.prism, g.courier, g.choir, g.billiards, g.fetch, g.lattice, g.tlgolf, g.ace].filter(x => x.played).length;
     t.puzzleCleared = g.wave.solved + g.twins.completed + g.phase.completed;
     t.chessWins = g.chess.wins;
     return { g, t };
@@ -820,7 +822,7 @@
     setStat('totCleared', t.cleared, t.maxCleared);
     setStat('totSongs', g.echo.completed, ECHO_SONGS);
     setStat('totBadges', t.badges, t.maxBadges);
-    setStat('totPlayed', t.played, 21);
+    setStat('totPlayed', t.played, 22);
 
     // rank
     const pts = arcadePoints(g, t);
@@ -841,7 +843,7 @@
       const b1 = el('b', '', t.stars + ' star' + (t.stars === 1 ? '' : 's')); w.appendChild(b1);
       w.appendChild(document.createTextNode(' and '));
       const b2 = el('b', '', t.cleared + ' clear' + (t.cleared === 1 ? '' : 's')); w.appendChild(b2);
-      w.appendChild(document.createTextNode(' across ' + t.played + ' of 21 games. Biscuit & Pickle are cheering for you!'));
+      w.appendChild(document.createTextNode(' across ' + t.played + ' of 22 games. Biscuit & Pickle are cheering for you!'));
     }
 
     // trophies
@@ -1128,6 +1130,20 @@
         { label: 'Total strokes', value: tg.totalStrokes }
       ] : [fresh('Not played yet')]
     }));
+    const na = g.ace;
+    box.appendChild(gameCard({
+      id: 'ace', name: 'Nebula Ace', tag: '80s interactive cartoon · split-second cues, ENERGIZE! & the Void-King', accent: '#ff2bd6',
+      href: '../nebula-ace/', played: na.played,
+      big: na.scenesCleared, bigLabel: '/ 8 scenes cleared',
+      pct: Math.round(100 * Math.min(1, Math.max(na.scenesCleared / 8, na.victories >= 1 ? 1 : 0))),
+      pctLabel: '% complete',
+      details: na.played ? [
+        { label: 'High score', value: na.highScore },
+        { label: 'Scenes cleared', value: na.scenesCleared + ' / 8' },
+        { label: 'Victories', value: na.victories },
+        { label: 'Games played', value: na.gamesPlayed }
+      ] : [fresh('Not played yet')]
+    }));
     return lastSummary;
 
   }
@@ -1358,7 +1374,7 @@
         touch: val.touch === true
       });
     }
-    if (key === KEYS.choir || key === KEYS.billiards || key === KEYS.fetch || key === KEYS.lattice || key === KEYS.tlgolf) {
+    if (key === KEYS.choir || key === KEYS.billiards || key === KEYS.fetch || key === KEYS.lattice || key === KEYS.tlgolf || key === KEYS.ace) {
       if (!isPlain(val)) return null;
       let txt;
       try { txt = JSON.stringify(val); } catch (e) { return null; }
