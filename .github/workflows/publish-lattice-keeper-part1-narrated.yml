@@ -28,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           D=lattice-keeper-part1-narrated-release
-          N=101
+          N=161
           HAVE=$(ls "$D"/video.p*.b64 2>/dev/null | wc -l)
           echo "video parts: $HAVE expect $N"
           if [ "$HAVE" -lt "$N" ]; then echo "waiting for video parts"; exit 0; fi
