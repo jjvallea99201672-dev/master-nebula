@@ -1,0 +1,91 @@
+name: Publish Lattice Keeper Part I narrated 720p web edition
+
+# Temporary transfer branch only. The 720p web copy of the merged Part I
+# (Chapters 1-5) narrated video travels on this branch as base64 parts.
+# When every part listed in MANIFEST is present, this workflow rebuilds the
+# mp4, checks its exact size and SHA-256, commits it (plus poster and page)
+# to main under lattice-keeper/part-1-narrated/, and attaches it to the
+# GitHub Release lattice-keeper-part1-narrated. It never runs on main and
+# touches no other file or release.
+on:
+  push:
+    branches:
+      - lk-part1-720p-transfer
+    paths:
+      - "lk-part1-720p-transfer/**"
+      - ".github/workflows/publish-lk-part1-720p.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lk-part1-720p-transfer
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/lk-part1-720p-transfer'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Rebuild 720p video, commit to main, publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/lk-part1-720p-transfer" ]; then echo "not the transfer branch; nothing to do"; exit 0; fi
+          D=lk-part1-720p-transfer
+          if [ ! -f "$D/MANIFEST" ]; then echo "waiting for MANIFEST"; exit 0; fi
+          N=$(sed -n 's/^N=//p' "$D/MANIFEST")
+          SIZE=$(sed -n 's/^SIZE=//p' "$D/MANIFEST")
+          SHA=$(sed -n 's/^SHA256=//p' "$D/MANIFEST")
+          HAVE=$(ls "$D"/lk720.p*.b64 2>/dev/null | wc -l)
+          echo "video parts: $HAVE expect $N"
+          if [ "$HAVE" -lt "$N" ]; then echo "waiting for video parts"; exit 0; fi
+          if [ "$HAVE" -gt "$N" ]; then echo "too many parts"; exit 1; fi
+
+          OUT=The-Lattice-Keeper-Part-I-Chapters-1-5-Narrated-720p.mp4
+          mkdir -p /tmp/lk720
+          cat $(ls "$D"/lk720.p*.b64 | sort) | base64 -d > "/tmp/lk720/$OUT"
+          GOT=$(stat -c %s "/tmp/lk720/$OUT")
+          echo "size $GOT expect $SIZE"
+          test "$GOT" = "$SIZE"
+          echo "$SHA  /tmp/lk720/$OUT" | sha256sum -c -
+          ( cd /tmp/lk720 && sha256sum "$OUT" > SHA256SUMS && cat SHA256SUMS )
+          base64 -d "$D/poster.jpg.b64" > /tmp/lk720/poster.jpg
+          test -s /tmp/lk720/poster.jpg
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git checkout -B lk-main-publish origin/main
+            DEST=lattice-keeper/part-1-narrated
+            mkdir -p "$DEST"
+            cp "/tmp/lk720/$OUT" "$DEST/$OUT"
+            cp /tmp/lk720/poster.jpg "$DEST/poster.jpg"
+            cp "$D/index.html" "$DEST/index.html"
+            git add "$DEST/$OUT" "$DEST/poster.jpg" "$DEST/index.html"
+            if git diff --cached --quiet; then echo "main already has these files"; break; fi
+            git commit -m "Add The Lattice Keeper Part I (Chapters 1-5) narrated 720p web edition page"
+            if git push origin HEAD:main; then echo "pushed to main"; break; fi
+            echo "push failed, retrying ($attempt)"; sleep 5
+            if [ "$attempt" = 5 ]; then exit 1; fi
+          done
+          git log -1 --format='%H %s' origin/main || true
+
+          if gh release view lattice-keeper-part1-narrated >/dev/null 2>&1; then
+            echo "release lattice-keeper-part1-narrated already exists; updating notes only"
+            gh release edit lattice-keeper-part1-narrated --notes-file "$D/notes.md" --latest=false
+          else
+            gh release create lattice-keeper-part1-narrated \
+              --latest=false \
+              --title "The Lattice Keeper — Part I (Chapters 1–5) Narrated" \
+              --notes-file "$D/notes.md" \
+              --target main
+          fi
+          gh release upload lattice-keeper-part1-narrated "/tmp/lk720/$OUT" /tmp/lk720/SHA256SUMS --clobber
+          gh release view lattice-keeper-part1-narrated --json tagName,name,isPrerelease,isDraft,url,targetCommitish,assets
