@@ -1,0 +1,73 @@
+name: Publish Kids A.I. and the Missing Adult video
+
+# Temporary transfer branch only. The video travels on this branch as base64 parts
+# (same method as the Lattice Keeper Part I 720p publish). When every part listed
+# in MANIFEST is present, this workflow rebuilds the mp4, checks its exact size and
+# SHA-256, and commits it plus the poster to main under videos/kids-ai-missing-adult/.
+# It never runs on main and touches no other file.
+on:
+  push:
+    branches:
+      - kids-ai-video-transfer
+    paths:
+      - "kids-ai-video-transfer/**"
+      - ".github/workflows/publish-kids-ai-video.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kids-ai-video-transfer
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/kids-ai-video-transfer'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Rebuild video and commit to main
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/kids-ai-video-transfer" ]; then echo "not the transfer branch; nothing to do"; exit 0; fi
+          D=kids-ai-video-transfer
+          if [ ! -f "$D/MANIFEST" ]; then echo "waiting for MANIFEST"; exit 0; fi
+          N=$(sed -n 's/^N=//p' "$D/MANIFEST")
+          SIZE=$(sed -n 's/^SIZE=//p' "$D/MANIFEST")
+          SHA=$(sed -n 's/^SHA256=//p' "$D/MANIFEST")
+          HAVE=$(ls "$D"/kids.p*.b64 2>/dev/null | wc -l)
+          echo "video parts: $HAVE expect $N"
+          if [ "$HAVE" -lt "$N" ]; then echo "waiting for video parts"; exit 0; fi
+          if [ "$HAVE" -gt "$N" ]; then echo "too many parts"; exit 1; fi
+
+          OUT=Kids-AI-and-the-Missing-Adult-1080p.mp4
+          mkdir -p /tmp/kids
+          cat $(ls "$D"/kids.p*.b64 | sort) | base64 -d > "/tmp/kids/$OUT"
+          GOT=$(stat -c %s "/tmp/kids/$OUT")
+          echo "size $GOT expect $SIZE"
+          test "$GOT" = "$SIZE"
+          echo "$SHA  /tmp/kids/$OUT" | sha256sum -c -
+          base64 -d "$D/poster.jpg.b64" > /tmp/kids/poster.jpg
+          test -s /tmp/kids/poster.jpg
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git checkout -B kids-main-publish origin/main
+            DEST=videos/kids-ai-missing-adult
+            mkdir -p "$DEST"
+            cp "/tmp/kids/$OUT" "$DEST/$OUT"
+            cp /tmp/kids/poster.jpg "$DEST/poster.jpg"
+            git add "$DEST/$OUT" "$DEST/poster.jpg"
+            if git diff --cached --quiet; then echo "main already has these files"; break; fi
+            git commit -m "Add Kids, A.I., and the Missing Adult video and poster"
+            if git push origin HEAD:main; then echo "pushed to main"; break; fi
+            echo "push failed, retrying ($attempt)"; sleep 5
+            if [ "$attempt" = 5 ]; then exit 1; fi
+          done
+          git fetch origin main
+          git log -1 --format='%H %s' origin/main || true
