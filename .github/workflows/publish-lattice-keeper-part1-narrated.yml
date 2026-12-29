@@ -28,14 +28,14 @@ jobs:
         run: |
           set -euo pipefail
           D=lattice-keeper-part1-narrated-release
-          N=161
-          HAVE=$(ls "$D"/video.p*.b64 2>/dev/null | wc -l)
+          N=287
+          HAVE=$(ls "$D"/lk.p*.b64 2>/dev/null | wc -l)
           echo "video parts: $HAVE expect $N"
           if [ "$HAVE" -lt "$N" ]; then echo "waiting for video parts"; exit 0; fi
           if [ "$HAVE" -gt "$N" ]; then echo "too many parts"; exit 1; fi
           mkdir -p /tmp/lk-release
           cd /tmp/lk-release
-          cat $(ls "$GITHUB_WORKSPACE/$D"/video.p*.b64 | sort) | base64 -d > The-Lattice-Keeper-Part-I-Chapters-1-5-Narrated.mp4
+          cat $(ls "$GITHUB_WORKSPACE/$D"/lk.p*.b64 | sort) | base64 -d > The-Lattice-Keeper-Part-I-Chapters-1-5-Narrated.mp4
           ls -l
           echo "8c5d76c368e0b87e790a2a5ebb1574f85eaabd1fca7d6d1f84872bc1df640c63  The-Lattice-Keeper-Part-I-Chapters-1-5-Narrated.mp4" | sha256sum -c -
           test "$(stat -c %s The-Lattice-Keeper-Part-I-Chapters-1-5-Narrated.mp4)" = "891389561"
