@@ -58,6 +58,11 @@ jobs:
           base64 -d "$D/poster.jpg.b64" > /tmp/lk720/poster.jpg
           test -s /tmp/lk720/poster.jpg
 
+          # keep the branch's page and notes before switching the checkout to main
+          mkdir -p /tmp/lk720/src
+          cp "$D/index.html" "$D/notes.md" /tmp/lk720/src/
+          SRC=/tmp/lk720/src
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2 3 4 5; do
@@ -67,7 +72,7 @@ jobs:
             mkdir -p "$DEST"
             cp "/tmp/lk720/$OUT" "$DEST/$OUT"
             cp /tmp/lk720/poster.jpg "$DEST/poster.jpg"
-            cp "$D/index.html" "$DEST/index.html"
+            cp "$SRC/index.html" "$DEST/index.html"
             git add "$DEST/$OUT" "$DEST/poster.jpg" "$DEST/index.html"
             if git diff --cached --quiet; then echo "main already has these files"; break; fi
             git commit -m "Add The Lattice Keeper Part I (Chapters 1-5) narrated 720p web edition page"
@@ -79,12 +84,12 @@ jobs:
 
           if gh release view lattice-keeper-part1-narrated >/dev/null 2>&1; then
             echo "release lattice-keeper-part1-narrated already exists; updating notes only"
-            gh release edit lattice-keeper-part1-narrated --notes-file "$D/notes.md" --latest=false
+            gh release edit lattice-keeper-part1-narrated --notes-file "$SRC/notes.md" --latest=false
           else
             gh release create lattice-keeper-part1-narrated \
               --latest=false \
               --title "The Lattice Keeper — Part I (Chapters 1–5) Narrated" \
-              --notes-file "$D/notes.md" \
+              --notes-file "$SRC/notes.md" \
               --target main
           fi
           gh release upload lattice-keeper-part1-narrated "/tmp/lk720/$OUT" /tmp/lk720/SHA256SUMS --clobber
