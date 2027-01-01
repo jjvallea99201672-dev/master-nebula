@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Lantern Relay</title>
+<style>
+  :root { --cyan:#4ff3ff; --gold:#ffcc4d; --bg:#05060f; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; height:100%; background:var(--bg); color:#e8f6ff; font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; overflow:hidden; touch-action:none; }
+  #app { position:fixed; inset:0; display:flex; flex-direction:column; }
+  #hud { display:flex; align-items:center; gap:8px; padding:6px 10px; flex-wrap:wrap; background:linear-gradient(180deg, rgba(10,14,34,.95), rgba(5,6,15,.6)); border-bottom:1px solid rgba(79,243,255,.25); z-index:5; }
+  #hud .stat { font-size:15px; padding:4px 10px; border-radius:12px; background:rgba(79,243,255,.07); border:1px solid rgba(79,243,255,.25); white-space:nowrap; }
+  #hud .stat b { color:var(--gold); text-shadow:0 0 8px rgba(255,204,77,.8); }
+  #lightbar { width:110px; height:12px; border-radius:8px; background:#11162b; border:1px solid rgba(255,204,77,.5); overflow:hidden; display:inline-block; vertical-align:middle; }
+  #lightfill { height:100%; width:100%; background:linear-gradient(90deg,#ff9a3c,#ffcc4d,#fff3c0); box-shadow:0 0 10px #ffcc4d; transition:width .25s; }
+  #stage { position:relative; flex:1; min-height:0; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #controls { display:flex; gap:8px; padding:8px 10px calc(8px + env(safe-area-inset-bottom)); justify-content:center; align-items:center; flex-wrap:wrap; background:linear-gradient(0deg, rgba(10,14,34,.95), rgba(5,6,15,.6)); border-top:1px solid rgba(79,243,255,.25); z-index:5; }
+  button { font:inherit; font-weight:bold; font-size:17px; color:#eafcff; background:rgba(20,30,60,.85); border:2px solid rgba(79,243,255,.55); border-radius:16px; padding:10px 16px; min-height:48px; cursor:pointer; box-shadow:0 0 12px rgba(79,243,255,.18), inset 0 0 10px rgba(79,243,255,.08); transition:transform .08s, box-shadow .2s; }
+  button:hover { box-shadow:0 0 20px rgba(79,243,255,.5); }
+  button:active { transform:scale(.95); }
+  button.gold { border-color:rgba(255,204,77,.8); color:#fff4d0; box-shadow:0 0 14px rgba(255,204,77,.3), inset 0 0 10px rgba(255,204,77,.1); }
+  button.gold:hover { box-shadow:0 0 24px rgba(255,204,77,.7); }
+  button.big { font-size:22px; padding:14px 26px; min-height:60px; }
+  button.on { background:rgba(255,204,77,.3); box-shadow:0 0 26px rgba(255,204,77,.9); }
+  button:disabled { opacity:.45; cursor:default; }
+  .glow-title { font-size:clamp(34px, 6.5vw, 64px); margin:0; letter-spacing:3px; color:#fff6d8; text-shadow:0 0 10px #ffcc4d, 0 0 30px #ff9a3c, 0 0 60px rgba(255,154,60,.6); text-align:center; }
+  .sub { color:var(--cyan); text-shadow:0 0 10px rgba(79,243,255,.9); letter-spacing:2px; text-align:center; margin:4px 0 14px; font-size:clamp(14px,2.4vw,20px); }
+  .overlay { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(3,4,12,.78); backdrop-filter:blur(3px); z-index:10; padding:12px; overflow:auto; }
+  .overlay.show { display:flex; }
+  .panel { background:linear-gradient(160deg, rgba(16,20,48,.97), rgba(6,8,22,.97)); border:2px solid rgba(79,243,255,.45); border-radius:24px; padding:22px 24px; max-width:760px; width:100%; max-height:100%; overflow:auto; box-shadow:0 0 40px rgba(79,243,255,.25), 0 0 80px rgba(255,204,77,.08); text-align:center; }
+  .panel h2 { color:var(--gold); text-shadow:0 0 12px rgba(255,204,77,.8); margin:0 0 10px; font-size:clamp(24px,4vw,36px); }
+  .menu-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; margin-top:10px; }
+  .menu-grid button { display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .menu-grid small { font-weight:normal; color:#9fd8e6; font-size:13px; }
+  .row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:12px; align-items:center; }
+  .levels { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:10px; margin-top:8px; }
+  .levels button { flex-direction:column; display:flex; padding:8px 4px; min-height:64px; }
+  .levels .st { color:var(--gold); font-size:15px; letter-spacing:1px; text-shadow:0 0 6px rgba(255,204,77,.8); }
+  .levels small { font-size:11px; color:#9fd8e6; font-weight:normal; }
+  .how { text-align:left; font-size:17px; line-height:1.45; }
+  .how li { margin:6px 0; }
+  .how b { color:var(--gold); }
+  .how i { color:var(--cyan); font-style:normal; }
+  input[type=text] { font:inherit; font-size:17px; padding:8px 12px; border-radius:12px; border:2px solid rgba(79,243,255,.5); background:#0a0e22; color:#fff; width:150px; }
+  label { font-size:16px; }
+  footer.credit { font-size:12px; color:#8fb6c8; margin-top:14px; }
+  a { color:var(--cyan); }
+  #toast { position:absolute; left:50%; top:14px; transform:translateX(-50%); padding:10px 18px; border-radius:16px; background:rgba(8,10,26,.9); border:2px solid var(--gold); color:#fff4d0; font-size:18px; font-weight:bold; text-shadow:0 0 8px rgba(255,204,77,.7); box-shadow:0 0 24px rgba(255,204,77,.4); opacity:0; transition:opacity .3s; pointer-events:none; z-index:6; max-width:92%; text-align:center; }
+  #toast.show { opacity:1; }
+  #banner { position:absolute; left:50%; top:40%; transform:translate(-50%,-50%) scale(.8); font-size:clamp(26px,5vw,48px); font-weight:bold; color:#fff6d8; text-shadow:0 0 12px #ffcc4d, 0 0 40px #ff9a3c; opacity:0; pointer-events:none; z-index:6; transition:opacity .3s, transform .3s; text-align:center; white-space:nowrap; }
+  #banner.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  .stars-big { font-size:54px; letter-spacing:8px; color:var(--gold); text-shadow:0 0 18px rgba(255,204,77,.9); }
+  .stars-big .off { color:#333a55; text-shadow:none; }
+  table.score { margin:8px auto; border-collapse:collapse; font-size:17px; }
+  table.score td { padding:4px 12px; border-bottom:1px solid rgba(79,243,255,.15); }
+  table.score td:first-child { text-align:left; color:#bfefff; }
+  table.score td:last-child { text-align:right; color:var(--gold); font-weight:bold; }
+  .muted { color:#9fb8c8; font-size:14px; }
+  #dpad { display:none; position:absolute; right:10px; bottom:10px; z-index:4; grid-template-columns:repeat(3,52px); grid-template-rows:repeat(3,52px); gap:4px; opacity:.85; }
+  #dpad button { padding:0; min-height:0; font-size:22px; border-radius:14px; }
+  body.show-dpad #dpad { display:grid; }
+  @media (max-height:820px) { .panel { padding:14px 20px; } .glow-title { font-size:clamp(32px,5.5vw,54px); } .menu-grid button.big { min-height:52px; padding:8px 16px; } }
+  @media (max-width:600px) {
+    #ovTitle .menu-grid { gap:8px; margin-top:6px; }
+    #ovTitle .menu-grid button.big { min-height:50px; padding:6px 12px; font-size:18px; }
+    #ovTitle .row { margin-top:8px; }
+    #ovTitle .panel { padding:12px 12px; }
+    #ovTitle .sub { margin:2px 0 6px; }
+    #ovTitle footer.credit { margin-top:8px; }
+    #hud .stat { font-size:13px; padding:3px 7px; }
+    #lightbar { width:70px; }
+    button { font-size:15px; padding:8px 11px; }
+    .menu-grid { grid-template-columns:1fr; }
+    .levels { grid-template-columns:repeat(3, minmax(0,1fr)); }
+    .panel { padding:16px 14px; }
+  }
+  body.menu-mode #hud, body.menu-mode #controls { display:none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div class="stat" id="hudLevel">Level 1</div>
+    <div class="stat">💡 <span id="lightbar"><span id="lightfill"></span></span> <b id="hudLight">100</b></div>
+    <div class="stat">Steps <b id="hudSteps">0</b> / par <b id="hudPar">0</b></div>
+    <div class="stat">Checks <b id="hudChecks">0</b></div>
+    <div class="stat" id="hudTurn" style="display:none"></div>
+    <div style="flex:1"></div>
+    <button id="btnMute" title="Mute / unmute sound" aria-label="Mute sound">🔊</button>
+  </div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="toast"></div>
+    <div id="banner"></div>
+    <div id="dpad">
+      <span></span><button data-d="0,-1" aria-label="Up">▲</button><span></span>
+      <button data-d="-1,0" aria-label="Left">◀</button><span></span><button data-d="1,0" aria-label="Right">▶</button>
+      <span></span><button data-d="0,1" aria-label="Down">▼</button><span></span>
+    </div>
+
+    <!-- TITLE -->
+    <div class="overlay show" id="ovTitle">
+      <div class="panel">
+        <div class="sub">a MASTER NEBULA game</div>
+        <h1 class="glow-title">🏮 LANTERN RELAY</h1>
+        <p class="sub" id="titleTag">Carry the light. Trust the thread.</p>
+        <div class="menu-grid">
+          <button class="gold big" id="mCampaign">🗺️ Campaign<small>15 glowing levels · earn stars</small></button>
+          <button class="big" id="mEndless">♾️ Endless<small>new lattice every round</small></button>
+          <button class="big" id="mDaily">📅 Daily Seed<small id="dailyLabel">same maze for everyone today</small></button>
+          <button class="big" id="mRace">🏁 Race the Same Seed<small>2 players, hot-seat, compare scores</small></button>
+        </div>
+        <div class="row">
+          <button id="mHard">Hard mode: OFF</button>
+          <button id="mHow">❓ How to play</button>
+          <button id="mSkin">🏮 Lantern: Classic</button>
+          <button id="mPad">D-pad: OFF</button>
+          <button id="mMute">🔊 Sound: ON</button>
+        </div>
+        <div class="row">
+          <label>Nickname (optional) <input type="text" id="nick" maxlength="16" placeholder="e.g. Britt"></label>
+          <a href="../living-arcade/">🌳 Living Arcade</a>
+        </div>
+        <div class="row muted" id="titleStats"></div>
+        <footer class="credit">Idea by Jay Vallea &amp; Muse · built with Another Intelligence · MASTER NEBULA</footer>
+      </div>
+    </div>
+
+    <!-- LEVEL SELECT -->
+    <div class="overlay" id="ovLevels">
+      <div class="panel">
+        <h2>🗺️ Campaign</h2>
+        <div class="levels" id="levelGrid"></div>
+        <div class="row"><button id="lvBack">← Back</button><span class="muted" id="lvStars"></span></div>
+      </div>
+    </div>
+
+    <!-- HOW TO -->
+    <div class="overlay" id="ovHow">
+      <div class="panel">
+        <h2>❓ How to play <span class="muted">(20 seconds)</span></h2>
+        <ul class="how">
+          <li>🏮 Your lantern lights the dark lattice. <b>Every step dims it a little.</b></li>
+          <li>Move by <i>tapping a glowing neighbour tile</i>, swiping, arrow keys / WASD, or the D-pad.</li>
+          <li>🐶 <b>Leah</b> and <b>Mojo</b> are waiting on some tiles. Step on them and they refill your lantern with a happy bark!</li>
+          <li>✨ Some lanterns are <b>false</b>: bright, but they drain you fast.</li>
+          <li>🔍 Press <b>Check receipt</b> (or C), then tap a lantern to trace its thread. <b>Gold thread to the ROOT = real.</b> A thread that <b>dead-ends</b> = false. Checking costs a little light.</li>
+          <li>✅ A checked false lantern is defused. A checked real lantern gives bonus light.</li>
+          <li>🌟 Reach the <b>Relay Gate</b>. Stars: finish, take a short path, and stay safe (dodge false lanterns or check them).</li>
+        </ul>
+        <div class="row"><button class="gold" id="howClose">Got it!</button></div>
+      </div>
+    </div>
+
+    <!-- PAUSE -->
+    <div class="overlay" id="ovPause">
+      <div class="panel">
+        <h2>⏸ Paused</h2>
+        <div class="row"><button class="gold big" id="pResume">▶ Resume</button></div>
+        <div class="row"><button id="pRestart">↻ Restart</button><button id="pHow">❓ How to play</button><button id="pMenu">🏠 Menu</button></div>
+      </div>
+    </div>
+
+    <!-- RESULT -->
+    <div class="overlay" id="ovResult">
+      <div class="panel">
+        <h2 id="resTitle">Level clear!</h2>
+        <div class="stars-big" id="resStars"></div>
+        <div id="resBody"></div>
+        <div class="row" id="resButtons"></div>
+      </div>
+    </div>
+
+    <!-- RACE SETUP -->
+    <div class="overlay" id="ovRace">
+      <div class="panel">
+        <h2>🏁 Race the Same Seed</h2>
+        <p>Two players take turns on the <b>same lattice</b>. Player 1 goes first, then pass the device!</p>
+        <div class="row">
+          <label>Player 1 <input type="text" id="rName1" maxlength="16" value="Jay"></label>
+          <label>Player 2 <input type="text" id="rName2" maxlength="16" value="Brittney"></label>
+        </div>
+        <div class="row">
+          <label>Rounds <select id="rRounds" style="font:inherit;font-size:17px;padding:6px;border-radius:10px;background:#0a0e22;color:#fff;border:2px solid rgba(79,243,255,.5)"><option>1</option><option selected>3</option><option>5</option></select></label>
+        </div>
+        <div class="row"><button class="gold big" id="rStart">Start race</button><button id="rBack">← Back</button></div>
+      </div>
+    </div>
+  </div>
+  <div id="controls">
+    <button class="gold" id="btnCheck">🔍 Check receipt <span class="muted">(C)</span></button>
+    <button id="btnUndo">↶ Undo</button>
+    <button id="btnRestart">↻ Restart</button>
+    <button id="btnPause">⏸ Menu</button>
+  </div>
+</div>
+<script>
+(function () {
+'use strict';
+// ======================= constants =======================
+const SLUG = 'lantern-relay', THREAD = '#ffcc4d';
+const LOG_KEY = 'masterNebula.livingArcade.v1';
+const SAVE_KEY = 'masterNebula.lanternRelay.v1';
+const START_LIGHT = 100, STEP_COST = 4, CHECK_COST = 3, FALSE_DRAIN = 22, DOG_REFILL = 35, REAL_BONUS = 12;
+const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
+
+// ======================= utils =======================
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hashStr(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const key = (x, y) => x + ',' + y;
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+// ======================= save =======================
+let save = { unlocked: 1, stars: {}, hard: false, endlessBest: 0, endlessRound: 0, daily: {}, nick: '', skin: 'classic', mute: false, pad: false, howSeen: false, raceBest: null };
+try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && typeof s === 'object') save = Object.assign(save, s); } catch (e) { /* fresh */ }
+function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+
+// ======================= Living Arcade receipt layer =======================
+let lastReceiptTs = 0;
+const pendingReceipts = [];
+async function sha256Hex(str) {
+  const data = new TextEncoder().encode(str);
+  if (window.crypto && crypto.subtle && crypto.subtle.digest) {
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  return sha256Fallback(data);
+}
+function readLog() {
+  const raw = localStorage.getItem(LOG_KEY);
+  if (raw == null) return { version: 1, entries: [] };
+  try {
+    const v = JSON.parse(raw);
+    if (!v || !Array.isArray(v.entries)) throw new Error('bad shape');
+    return v;
+  } catch (e) {
+    try { localStorage.setItem(LOG_KEY + '.corrupt-' + Date.now(), raw); } catch (e2) {}
+    const fresh = { version: 1, entries: [] };
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(fresh)); } catch (e3) {}
+    return fresh;
+  }
+}
+async function appendReceipt(event, detail, player) {
+  const log = readLog();
+  const entries = log.entries;
+  const prev = entries.length ? String(entries[entries.length - 1].hash || '0'.repeat(64)) : '0'.repeat(64);
+  const e = { game: SLUG, event: event, detail: String(detail).slice(0, 80), player: player || '', thread: THREAD, ts: Date.now(), prev: prev, hash: '' };
+  e.hash = await sha256Hex(JSON.stringify([e.game, e.event, e.detail, e.player, e.thread, e.ts, e.prev]));
+  // re-read right before writing to reduce clobbering other games
+  const log2 = readLog();
+  if (log2.entries.length !== entries.length) {
+    const p2 = log2.entries.length ? String(log2.entries[log2.entries.length - 1].hash || '0'.repeat(64)) : '0'.repeat(64);
+    e.prev = p2; e.ts = Date.now();
+    e.hash = await sha256Hex(JSON.stringify([e.game, e.event, e.detail, e.player, e.thread, e.ts, e.prev]));
+  }
+  log2.entries.push(e);
+  if (log2.entries.length > 2000) log2.entries = log2.entries.slice(log2.entries.length - 2000);
+  if (log2.version == null) log2.version = 1;
+  try { localStorage.setItem(LOG_KEY, JSON.stringify(log2)); } catch (err) {}
+  return e;
+}
+// milestone receipts, capped at ~1 per 10 s (queued, never dropped)
+function milestone(event, detail, player) {
+  pendingReceipts.push({ event, detail, player });
+  pumpReceipts();
+}
+let pumping = false;
+async function pumpReceipts() {
+  if (pumping) return; pumping = true;
+  while (pendingReceipts.length) {
+    const wait = lastReceiptTs + 10000 - Date.now();
+    if (wait > 0 && lastReceiptTs) { await new Promise(r => setTimeout(r, wait + 20)); }
+    const m = pendingReceipts.shift();
+    lastReceiptTs = Date.now();
+    try { await appendReceipt(m.event, m.detail, m.player); } catch (e) {}
+  }
+  pumping = false;
+}
+function goldenUnlocked() {
+  try { const log = readLog(); return log.entries.some(e => e && e.game === 'mate-in-receipt'); } catch (e) { return false; }
+}
+
+// ======================= level generation =======================
+const LEVELS = [
+  { name: 'First Light',        n: 7,  loops: 0.10, dogs: 1, lanterns: 0, fakeFrac: 0.0, intro: 'Tap a glowing tile to walk. Reach the Relay Gate!' },
+  { name: 'Puppy Post',         n: 7,  loops: 0.15, dogs: 2, lanterns: 1, fakeFrac: 0.0, intro: 'Leah and Mojo refill your lantern. Woof!' },
+  { name: 'Bright Strangers',   n: 7,  loops: 0.20, dogs: 2, lanterns: 3, fakeFrac: 0.34, intro: 'Some lanterns are false. Press Check receipt, then tap one.' },
+  { name: 'Thread and Trace',   n: 9,  loops: 0.20, dogs: 2, lanterns: 3, fakeFrac: 0.5, intro: 'Gold thread to the ROOT = real. Dead end = false.' },
+  { name: 'Mojo\'s Shortcut',    n: 9,  loops: 0.25, dogs: 3, lanterns: 4, fakeFrac: 0.5 },
+  { name: 'Whispering Halls',    n: 9,  loops: 0.25, dogs: 2, lanterns: 4, fakeFrac: 0.5 },
+  { name: 'Fork in the Glow',   n: 11, loops: 0.25, dogs: 3, lanterns: 5, fakeFrac: 0.5 },
+  { name: 'Dim Corridors',      n: 11, loops: 0.30, dogs: 3, lanterns: 5, fakeFrac: 0.6 },
+  { name: 'The Long Way Home',  n: 11, loops: 0.30, dogs: 3, lanterns: 6, fakeFrac: 0.5 },
+  { name: 'Lantern Market',     n: 11, loops: 0.35, dogs: 4, lanterns: 7, fakeFrac: 0.57 },
+  { name: 'Echo Lattice',       n: 13, loops: 0.30, dogs: 4, lanterns: 7, fakeFrac: 0.57 },
+  { name: 'False Dawn',         n: 13, loops: 0.30, dogs: 4, lanterns: 8, fakeFrac: 0.62 },
+  { name: 'Keeper\'s Crossing',  n: 13, loops: 0.35, dogs: 4, lanterns: 8, fakeFrac: 0.62 },
+  { name: 'Starlit Deep',       n: 15, loops: 0.35, dogs: 5, lanterns: 9, fakeFrac: 0.66 },
+  { name: 'The Great Relay',    n: 15, loops: 0.40, dogs: 5, lanterns: 10, fakeFrac: 0.7 },
+];
+
+function genMaze(n, rnd, loops) {
+  // n odd. walls on even-even lattice lines. recursive backtracker on cells.
+  const wall = [];
+  for (let y = 0; y < n; y++) { wall.push(new Array(n).fill(true)); }
+  const cw = (n - 1) / 2;
+  const seen = new Set();
+  const stack = [[0, 0]];
+  wall[1][1] = false; seen.add('0,0');
+  while (stack.length) {
+    const [cx, cy] = stack[stack.length - 1];
+    const opts = [];
+    for (const [dx, dy] of DIRS) { const nx = cx + dx, ny = cy + dy; if (nx >= 0 && ny >= 0 && nx < cw && ny < cw && !seen.has(key(nx, ny))) opts.push([nx, ny, dx, dy]); }
+    if (!opts.length) { stack.pop(); continue; }
+    const [nx, ny, dx, dy] = opts[Math.floor(rnd() * opts.length)];
+    seen.add(key(nx, ny));
+    wall[1 + cy * 2 + dy][1 + cx * 2 + dx] = false;
+    wall[1 + ny * 2][1 + nx * 2] = false;
+    stack.push([nx, ny]);
+  }
+  // braid: remove some dead ends to create loops (multiple routes)
+  for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) {
+    if (wall[y][x]) continue;
+    const open = DIRS.filter(([dx, dy]) => !wall[y + dy][x + dx]).length;
+    if (open <= 1 && rnd() < loops + 0.3) {
+      const cand = DIRS.filter(([dx, dy]) => wall[y + dy] && wall[y + dy][x + dx] === true && x + dx > 0 && y + dy > 0 && x + dx < n - 1 && y + dy < n - 1);
+      if (cand.length) { const [dx, dy] = cand[Math.floor(rnd() * cand.length)]; wall[y + dy][x + dx] = false; }
+    }
+  }
+  for (let i = 0; i < Math.floor(n * n * loops * 0.15); i++) {
+    const x = 1 + Math.floor(rnd() * (n - 2)), y = 1 + Math.floor(rnd() * (n - 2));
+    if (wall[y][x] && ((x % 2 === 0) !== (y % 2 === 0))) wall[y][x] = false;
+  }
+  return wall;
+}
+
+function bfs(lv, sx, sy, opts) {
+  opts = opts || {};
+  const dist = new Map(), prev = new Map();
+  dist.set(key(sx, sy), 0);
+  const q = [[sx, sy]];
+  while (q.length) {
+    const [x, y] = q.shift();
+    for (const [dx, dy] of DIRS) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= lv.n || ny >= lv.n || lv.wall[ny][nx]) continue;
+      const k = key(nx, ny);
+      if (dist.has(k)) continue;
+      if (opts.avoid && opts.avoid.has(k) && !(nx === opts.tx && ny === opts.ty)) continue;
+      dist.set(k, dist.get(key(x, y)) + 1);
+      prev.set(k, [x, y]);
+      q.push([nx, ny]);
+    }
+  }
+  return { dist, prev };
+}
+function pathTo(prev, sx, sy, tx, ty) {
+  const out = [[tx, ty]];
+  let cur = key(tx, ty);
+  while (!(out[out.length - 1][0] === sx && out[out.length - 1][1] === sy)) {
+    const p = prev.get(cur); if (!p) return null;
+    out.push(p); cur = key(p[0], p[1]);
+  }
+  return out.reverse();
+}
+
+function generateLevel(seedStr, cfg, hard) {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const lv = tryGenerate(seedStr + '#' + attempt, cfg, hard);
+    if (lv) return lv;
+  }
+  // fallback: no lanterns at all
+  return tryGenerate(seedStr + '#fallback', Object.assign({}, cfg, { lanterns: 0 }), hard, true);
+}
+
+function tryGenerate(seedStr, cfg, hard, force) {
+  const rnd = mulberry32(hashStr(seedStr));
+  const n = cfg.n;
+  const wall = genMaze(n, rnd, cfg.loops);
+  const lv = { n, wall, seed: seedStr, name: cfg.name || 'Lattice', tiles: {}, dogs: [], lanterns: [], hard: !!hard };
+  lv.start = [1, 1]; lv.goal = [n - 2, n - 2];
+  const base = bfs(lv, 1, 1);
+  const gd = base.dist.get(key(n - 2, n - 2));
+  if (gd == null) return null;
+  const shortest = pathTo(base.prev, 1, 1, n - 2, n - 2);
+  lv.shortest = shortest;
+  const onShort = new Set(shortest.map(p => key(p[0], p[1])));
+  const floors = [];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!wall[y][x]) floors.push([x, y]);
+  const occupied = new Set([key(1, 1), key(n - 2, n - 2)]);
+
+  // dogs spread along the shortest path
+  const dogCount = cfg.dogs;
+  for (let i = 0; i < dogCount; i++) {
+    const idx = Math.round((i + 1) * (shortest.length - 1) / (dogCount + 1));
+    let p = shortest[clamp(idx, 1, shortest.length - 2)];
+    if (occupied.has(key(p[0], p[1]))) {
+      const alt = floors.filter(f => !occupied.has(key(f[0], f[1])));
+      if (!alt.length) break;
+      p = alt[Math.floor(rnd() * alt.length)];
+    }
+    occupied.add(key(p[0], p[1]));
+    lv.dogs.push({ x: p[0], y: p[1], who: (lv.dogs.length % 2 === 0) ? 'Leah' : 'Mojo', used: false });
+  }
+
+  // lanterns: prefer tiles adjacent to the shortest path (tempting), then anywhere
+  const cand = [];
+  for (const f of floors) {
+    const k = key(f[0], f[1]);
+    if (occupied.has(k)) continue;
+    const near = onShort.has(k) || DIRS.some(([dx, dy]) => onShort.has(key(f[0] + dx, f[1] + dy)));
+    cand.push({ f, near, r: rnd() });
+  }
+  cand.sort((a, b) => (b.near - a.near) || (a.r - b.r));
+  let fakeCount = Math.round(cfg.lanterns * cfg.fakeFrac);
+  if (hard) fakeCount = Math.min(cfg.lanterns, fakeCount + Math.ceil(cfg.lanterns * 0.2));
+  const picks = cand.slice(0, cfg.lanterns);
+  // shuffle which are fake
+  const flags = picks.map((_, i) => i < fakeCount);
+  for (let i = flags.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [flags[i], flags[j]] = [flags[j], flags[i]]; }
+  picks.forEach((c, i) => {
+    const [x, y] = c.f;
+    occupied.add(key(x, y));
+    lv.lanterns.push({ x, y, real: !flags[i], checked: false, verdict: null, stepped: false, thread: null });
+  });
+
+  // Put false lanterns on "choke" tiles of the shortest route: tiles where every shortest route passes,
+  // but a longer way around exists. Then the short way and the safe way really differ.
+  {
+    const fakes = lv.lanterns.filter(L => !L.real);
+    if (fakes.length) {
+      const dogSet = new Set(lv.dogs.map(d => key(d.x, d.y)));
+      const choke = [];
+      for (let k = 2; k < shortest.length - 2; k++) {
+        const [x, y] = shortest[k];
+        if (dogSet.has(key(x, y))) continue;
+        wall[y][x] = true;
+        const d = bfs(lv, 1, 1).dist.get(key(n - 2, n - 2));
+        wall[y][x] = false;
+        if (d != null && d > shortest.length - 1) choke.push([x, y]);
+      }
+      // move fakes onto choke tiles (spread out)
+      let ci = 0;
+      for (const L of fakes) {
+        if (ci >= choke.length) break;
+        const [x, y] = choke[ci++];
+        if (lv.lanterns.some(M => M !== L && M.x === x && M.y === y)) continue;
+        L.x = x; L.y = y;
+      }
+    }
+  }
+  // threads
+  for (const L of lv.lanterns) {
+    if (L.real) {
+      const b = bfs(lv, L.x, L.y);
+      L.thread = pathTo(b.prev, L.x, L.y, 1, 1) || [[L.x, L.y]];
+    } else {
+      // wander away and dead-end, never touching the root
+      const path = [[L.x, L.y]];
+      const inPath = new Set([key(L.x, L.y)]);
+      const want = 2 + Math.floor(rnd() * 3);
+      for (let s = 0; s < want; s++) {
+        const [cx, cy] = path[path.length - 1];
+        const opts = DIRS.map(([dx, dy]) => [cx + dx, cy + dy]).filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx < n && ny < n && !wall[ny][nx] && !inPath.has(key(nx, ny)) && !(nx === 1 && ny === 1));
+        if (!opts.length) break;
+        const p = opts[Math.floor(rnd() * opts.length)];
+        path.push(p); inPath.add(key(p[0], p[1]));
+      }
+      if (path.length < 2) {
+        // try a wall-adjacent dead end line: allow drawing into a wall tile as the dead end
+        const opts = DIRS.map(([dx, dy]) => [L.x + dx, L.y + dy]).filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx < n && ny < n && !(nx === 1 && ny === 1));
+        if (opts.length) path.push(opts[Math.floor(rnd() * opts.length)]);
+      }
+      L.thread = path;
+    }
+  }
+  for (const d of lv.dogs) lv.tiles[key(d.x, d.y)] = { type: 'dog', ref: d };
+  for (const L of lv.lanterns) lv.tiles[key(L.x, L.y)] = { type: 'lantern', ref: L };
+
+  // ---- par and safe route (simulation) ----
+  const fakeSet = new Set(lv.lanterns.filter(L => !L.real).map(L => key(L.x, L.y)));
+  const sp = bfs(lv, 1, 1);
+  lv.par = sp.dist.get(key(n - 2, n - 2));
+  let safe = bfs(lv, 1, 1, { avoid: fakeSet, tx: n - 2, ty: n - 2 });
+  let safePath = safe.dist.has(key(n - 2, n - 2)) ? pathTo(safe.prev, 1, 1, n - 2, n - 2) : null;
+  lv.safePath = safePath || shortest;
+  lv.safeLen = lv.safePath.length - 1;
+
+  // ---- light budget simulation for the safe route ----
+  const sim = simulateRoute(lv, lv.safePath, hard);
+  if (!force && !sim.ok) return null;
+  lv.lightBudgetNote = sim.minLight;
+  return lv;
+}
+
+function stepCostOf(hard) { return hard ? 5 : STEP_COST; }
+
+function simulateRoute(lv, path, hard) {
+  let light = START_LIGHT, minLight = START_LIGHT;
+  const dogs = new Set(lv.dogs.map(d => key(d.x, d.y)));
+  const used = new Set();
+  const reals = new Set(lv.lanterns.filter(L => L.real).map(L => key(L.x, L.y)));
+  for (let i = 1; i < path.length; i++) {
+    light -= stepCostOf(hard);
+    const k = key(path[i][0], path[i][1]);
+    if (dogs.has(k) && !used.has(k)) { used.add(k); light = Math.min(START_LIGHT, light + DOG_REFILL); }
+    if (reals.has(k) && !used.has(k)) { used.add(k); light = Math.min(START_LIGHT, light + REAL_BONUS); }
+    minLight = Math.min(minLight, light);
+    if (light <= 0 && i < path.length - 1) return { ok: false, minLight };
+  }
+  return { ok: light > 0, minLight };
+}
+
+// ======================= audio =======================
+const Audio = {
+  ctx: null, master: null, musicGain: null, musicOn: false,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain(); this.master.gain.value = save.mute ? 0 : 0.8; this.master.connect(this.ctx.destination);
+      this.musicGain = this.ctx.createGain(); this.musicGain.gain.value = 0.0; this.musicGain.connect(this.master);
+    } catch (e) {}
+  },
+  tone(freq, dur, type, vol, slideTo, delay) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + (delay || 0);
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.05);
+  },
+  noise(dur, vol, freq) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, len = Math.floor(this.ctx.sampleRate * dur);
+    const b = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = this.ctx.createBufferSource(); s.buffer = b;
+    const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq || 1200;
+    const g = this.ctx.createGain(); g.gain.value = vol || 0.2;
+    s.connect(f); f.connect(g); g.connect(this.master); s.start(t);
+  },
+  step() { this.tone(220 + Math.random() * 40, 0.08, 'triangle', 0.12, 160); this.noise(0.05, 0.05, 800); },
+  bark(who) { const base = who === 'Mojo' ? 300 : 420; this.tone(base, 0.09, 'sawtooth', 0.18, base * 0.6); setTimeout(() => this.tone(base * 1.1, 0.1, 'sawtooth', 0.16, base * 0.55), 120); },
+  refill() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.25, 'sine', 0.16, null, i * 0.07)); },
+  check() { this.tone(880, 0.3, 'sine', 0.1, 1320); },
+  real() { [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.35, 'triangle', 0.14, null, i * 0.09)); },
+  fake() { this.tone(300, 0.5, 'sawtooth', 0.12, 90); this.noise(0.3, 0.08, 400); },
+  drain() { this.tone(180, 0.6, 'square', 0.12, 50); this.noise(0.4, 0.12, 300); },
+  win() { [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => this.tone(f, 0.5, 'triangle', 0.16, null, i * 0.1)); },
+  dim() { [440, 392, 330].forEach((f, i) => this.tone(f, 0.6, 'sine', 0.14, null, i * 0.25)); },
+  click() { this.tone(660, 0.06, 'sine', 0.1); },
+  startMusic() {
+    if (!this.ctx || this.musicOn) return; this.musicOn = true;
+    this.musicGain.gain.setTargetAtTime(0.07, this.ctx.currentTime, 1.5);
+    const notes = [220, 261.6, 329.6, 392, 329.6, 261.6, 196, 246.9];
+    let i = 0;
+    const play = () => {
+      if (!this.ctx) return;
+      const f = notes[i % notes.length]; i++;
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+      o.connect(g); g.connect(this.musicGain); o.start(t); o.stop(t + 2);
+      const o2 = this.ctx.createOscillator(), g2 = this.ctx.createGain();
+      o2.type = 'triangle'; o2.frequency.value = f * 2.01;
+      g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(0.12, t + 0.6); g2.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+      o2.connect(g2); g2.connect(this.musicGain); o2.start(t); o2.stop(t + 1.8);
+    };
+    play(); this.musicTimer = setInterval(play, 900);
+  }
+};
+
+// ======================= game state =======================
+const G = {
+  mode: 'menu',        // menu | campaign | endless | daily | race
+  screen: 'title',
+  lv: null, levelIndex: 0, round: 1, hard: false,
+  px: 1, py: 1, light: START_LIGHT, steps: 0, checks: 0,
+  falseHits: 0, falseCheckedSteps: 0, dogsMet: 0,
+  seen: null, history: [], checkMode: false, over: false, won: false,
+  anim: null, trace: null, shake: 0, flash: 0,
+  race: null, endlessScore: 0, seedLabel: '',
+  skin: 'classic',
+  runId: 0,
+};
+const cv = $('cv'), ctx = cv.getContext('2d');
+let VW = 0, VH = 0, DPR = 1;
+let tile = 40, ox = 0, oy = 0, rr = 100;
+let fogCv = null, fogCtx = null;
+const particles = [];
+const floaters = [];
+let starsBg = [];
+
+function resize() {
+  const r = cv.parentElement.getBoundingClientRect();
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  VW = Math.max(1, r.width); VH = Math.max(1, r.height);
+  cv.width = Math.floor(VW * DPR); cv.height = Math.floor(VH * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  starsBg = [];
+  for (let i = 0; i < Math.floor(VW * VH / 5000); i++) starsBg.push([Math.random() * VW, Math.random() * VH, Math.random() * 1.4 + 0.3, Math.random()]);
+  layout();
+}
+function layout() {
+  if (!G.lv) return;
+  const n = G.lv.n;
+  tile = Math.floor(Math.min((VW - 16) / n, (VH - 16) / n));
+  tile = Math.max(14, tile);
+  ox = Math.floor((VW - tile * n) / 2); oy = Math.floor((VH - tile * n) / 2);
+}
+window.addEventListener('resize', resize);
+
+// ======================= run control =======================
+function startRun(mode, opts) {
+  opts = opts || {};
+  G.mode = mode; G.hard = !!opts.hard; G.runId++;
+  G.levelIndex = opts.levelIndex || 0; G.round = opts.round || 1;
+  let seed, cfg;
+  if (mode === 'campaign') {
+    cfg = LEVELS[G.levelIndex];
+    seed = 'lantern-relay-campaign-' + (G.levelIndex + 1) + (G.hard ? '-hard' : '');
+    G.seedLabel = 'Level ' + (G.levelIndex + 1);
+  } else if (mode === 'endless') {
+    cfg = endlessCfg(G.round, G.hard);
+    seed = 'lantern-relay-endless-' + (opts.seedBase || Date.now()) + '-' + G.round + (G.hard ? '-hard' : '');
+    G.seedBase = opts.seedBase || G.seedBase;
+    G.seedLabel = 'Endless · Round ' + G.round;
+  } else if (mode === 'daily') {
+    const day = opts.day || todayStr();
+    G.day = day;
+    cfg = { name: 'Daily ' + day, n: 11, loops: 0.3, dogs: 3, lanterns: 6, fakeFrac: 0.5 };
+    if (G.hard) cfg.fakeFrac = 0.5;
+    seed = 'lantern-relay-daily-' + day + (G.hard ? '-hard' : '');
+    G.seedLabel = 'Daily ' + day;
+  } else if (mode === 'race') {
+    const r = G.race;
+    cfg = endlessCfg(r.round + 2, G.hard); cfg.name = 'Race round ' + r.round;
+    seed = 'lantern-relay-race-' + r.seedBase + '-' + r.round + (G.hard ? '-hard' : '');
+    G.seedLabel = 'Race · Round ' + r.round + '/' + r.rounds;
+  }
+  G.lv = generateLevel(seed, cfg, G.hard);
+  G.lv.intro = cfg.intro;
+  resetRun();
+  G.screen = 'play';
+  hideAll(); syncChrome();
+  layout();
+  updateHud();
+  if (G.lv.intro && mode === 'campaign') toast(G.lv.intro, 4200);
+  if (mode === 'race') banner(G.race.names[G.race.turn] + '\'s turn!');
+  Audio.startMusic();
+}
+function endlessCfg(round, hard) {
+  const n = Math.min(15, 7 + 2 * Math.floor((round - 1) / 2));
+  const lanterns = Math.min(10, 1 + round);
+  return { name: 'Endless ' + round, n: n % 2 ? n : n + 1, loops: Math.min(0.4, 0.15 + round * 0.02), dogs: Math.min(5, 1 + Math.ceil(round / 2)), lanterns, fakeFrac: Math.min(0.7, 0.2 + round * 0.05) };
+}
+function resetRun() {
+  const lv = G.lv;
+  G.px = lv.start[0]; G.py = lv.start[1];
+  G.light = START_LIGHT; G.steps = 0; G.checks = 0; G.falseHits = 0; G.falseCheckedSteps = 0; G.dogsMet = 0;
+  G.history = []; G.checkMode = false; G.over = false; G.won = false; G.trace = null; G.anim = null;
+  G.seen = []; for (let y = 0; y < lv.n; y++) G.seen.push(new Array(lv.n).fill(0));
+  for (const d of lv.dogs) d.used = false;
+  for (const L of lv.lanterns) { L.checked = false; L.verdict = null; L.stepped = false; }
+  G.vx = G.px; G.vy = G.py;
+  reveal();
+  setCheckMode(false);
+  particles.length = 0; floaters.length = 0;
+}
+function lightRadius() {
+  // in tiles; shrinks with light
+  const base = 1.5 + 2.7 * Math.pow(clamp(G.light, 0, START_LIGHT) / START_LIGHT, 0.8);
+  return G.hard ? base * 0.85 : base;
+}
+function reveal() {
+  const R = lightRadius() + 0.6, lv = G.lv;
+  for (let y = 0; y < lv.n; y++) for (let x = 0; x < lv.n; x++) {
+    const d = Math.hypot(x - G.px, y - G.py);
+    if (d <= R) G.seen[y][x] = Math.max(G.seen[y][x], 1);
+    else if (d <= R + 1.5) G.seen[y][x] = Math.max(G.seen[y][x], 0.5);
+  }
+  // lanterns glow through the dark a bit further (they look bright)
+  for (const L of lv.lanterns) {
+    const d = Math.hypot(L.x - G.px, L.y - G.py);
+    if (d <= R + 2.2) G.seen[L.y][L.x] = Math.max(G.seen[L.y][L.x], 0.6);
+  }
+}
+function isAdjacent(x, y) { return Math.abs(x - G.px) + Math.abs(y - G.py) === 1; }
+
+function snapshot() {
+  const lv = G.lv;
+  G.history.push({ px: G.px, py: G.py, light: G.light, steps: G.steps, checks: G.checks, falseHits: G.falseHits, fcs: G.falseCheckedSteps, dogsMet: G.dogsMet,
+    dogs: lv.dogs.map(d => d.used), lant: lv.lanterns.map(L => [L.checked, L.verdict, L.stepped]) });
+  if (G.history.length > 400) G.history.shift();
+}
+function undo() {
+  if (G.screen !== 'play' || G.over || !G.history.length) return;
+  const s = G.history.pop(), lv = G.lv;
+  G.px = s.px; G.py = s.py; G.light = s.light; G.steps = s.steps; G.checks = s.checks; G.falseHits = s.falseHits; G.falseCheckedSteps = s.fcs; G.dogsMet = s.dogsMet;
+  lv.dogs.forEach((d, i) => d.used = s.dogs[i]);
+  lv.lanterns.forEach((L, i) => { L.checked = s.lant[i][0]; L.verdict = s.lant[i][1]; L.stepped = s.lant[i][2]; });
+  G.won = false; G.trace = null; reveal(); updateHud(); Audio.click();
+}
+
+function tryMove(dx, dy) {
+  if (G.screen !== 'play' || G.over || paused()) return false;
+  const lv = G.lv, nx = G.px + dx, ny = G.py + dy;
+  if (nx < 0 || ny < 0 || nx >= lv.n || ny >= lv.n) return false;
+  if (lv.wall[ny][nx]) { Audio.tone(120, 0.08, 'square', 0.06); G.shake = Math.max(G.shake, 2); return false; }
+  if (G.checkMode) { setCheckMode(false); }
+  snapshot();
+  G.px = nx; G.py = ny; G.steps++;
+  G.light -= stepCostOf(G.hard);
+  Audio.step();
+  burst(cx(nx), cy(ny), 4, '#ffcc4d', 0.6);
+  const t = lv.tiles[key(nx, ny)];
+  if (t && t.type === 'dog' && !t.ref.used) {
+    t.ref.used = true; G.dogsMet++;
+    G.light = Math.min(START_LIGHT, G.light + DOG_REFILL);
+    t.ref.happyUntil = performance.now() + 1400;
+    Audio.bark(t.ref.who); setTimeout(() => Audio.refill(), 200);
+    floater(cx(nx), cy(ny) - tile * 0.4, '+' + DOG_REFILL + ' 💡', '#ffcc4d');
+    toast(t.ref.who + ' refills your lantern! Woof! 🐶', 1800);
+    burst(cx(nx), cy(ny), 26, t.ref.who === 'Mojo' ? '#ff9a5c' : '#ffe08a', 1.4);
+    hearts(cx(nx), cy(ny));
+  } else if (t && t.type === 'lantern') {
+    const L = t.ref;
+    if (!L.real) {
+      if (L.checked) {
+        G.falseCheckedSteps++;
+        if (!L.stepped) floater(cx(nx), cy(ny) - tile * 0.4, 'Defused ✔', '#7dffa0');
+        Audio.tone(500, 0.15, 'sine', 0.08, 300);
+      } else {
+        G.falseHits++;
+        G.light -= FALSE_DRAIN;
+        G.shake = 12; G.flash = 1;
+        Audio.drain();
+        floater(cx(nx), cy(ny) - tile * 0.4, '-' + FALSE_DRAIN + ' 💡 FALSE!', '#ff6b8a');
+        toast('A false lantern! It drained your light. Check before you step.', 2400);
+        burst(cx(nx), cy(ny), 30, '#ff5b7a', 1.6);
+      }
+    } else if (!L.stepped) {
+      const bonus = L.checked ? REAL_BONUS + 6 : REAL_BONUS;
+      G.light = Math.min(START_LIGHT, G.light + bonus);
+      Audio.real();
+      floater(cx(nx), cy(ny) - tile * 0.4, '+' + bonus + ' 💡', '#ffcc4d');
+      burst(cx(nx), cy(ny), 20, '#ffcc4d', 1.2);
+    }
+    L.stepped = true;
+  }
+  reveal();
+  if (nx === lv.goal[0] && ny === lv.goal[1]) { win(); updateHud(); return true; }
+  if (G.light <= 0) { G.light = 0; lose(); }
+  updateHud();
+  return true;
+}
+
+function checkLantern(x, y) {
+  if (G.screen !== 'play' || G.over || paused()) return false;
+  const lv = G.lv, t = lv.tiles[key(x, y)];
+  if (!t || t.type !== 'lantern') { toast('Tap a lantern tile to check its receipt.', 1600); return false; }
+  const L = t.ref;
+  if (G.seen[y][x] === 0 && Math.hypot(x - G.px, y - G.py) > lightRadius() + 3.2) { toast('That lantern is hidden in the dark.', 1500); return false; }
+  setCheckMode(false);
+  if (L.checked) { startTrace(L); toast(L.real ? 'Already checked: REAL ✔' : 'Already checked: FALSE ✖', 1600); return true; }
+  if (G.light <= CHECK_COST + 1) { toast('Not enough light to check. Find Leah or Mojo!', 2000); return false; }
+  snapshot();
+  G.light -= CHECK_COST; G.checks++;
+  L.checked = true; L.verdict = L.real ? 'real' : 'false';
+  Audio.check();
+  floater(cx(G.px), cy(G.py) - tile * 0.5, '-' + CHECK_COST + ' check', '#9fd8e6');
+  startTrace(L);
+  updateHud();
+  return true;
+}
+function startTrace(L) {
+  G.trace = { L, t0: performance.now(), dur: 700 + L.thread.length * 110 };
+}
+
+function scoreRun() {
+  const lv = G.lv;
+  const par = lv.par;
+  const shortScore = Math.round(1000 * clamp(par / Math.max(par, G.steps), 0, 1));
+  const safeScore = Math.max(0, 1000 - 250 * G.falseHits - 50 * Math.max(0, G.checks - lv.lanterns.length));
+  const lightBonus = Math.round(G.light * 2);
+  const total = shortScore + safeScore + lightBonus;
+  let stars = 1;
+  const shortOk = G.steps <= par + 2;
+  const safeOk = G.falseHits === 0;
+  if (shortOk || safeOk) stars = 2;
+  if (shortOk && safeOk) stars = 3;
+  return { par, shortScore, safeScore, lightBonus, total, stars, shortOk, safeOk, safeLen: lv.safeLen };
+}
+
+function win() {
+  G.won = true; G.over = true;
+  Audio.win();
+  burst(cx(G.px), cy(G.py), 80, '#ffcc4d', 2.2);
+  burst(cx(G.px), cy(G.py), 50, '#4ff3ff', 2.0);
+  const sc = scoreRun();
+  G.lastScore = sc;
+  banner(sc.stars === 3 ? 'Perfect relay!' : 'Relay lit!');
+  const nick = save.nick || '';
+  setTimeout(() => showResult(sc), 1100);
+  // receipts
+  if (G.mode === 'campaign') {
+    const k = (G.hard ? 'h' : '') + (G.levelIndex + 1);
+    save.stars[k] = Math.max(save.stars[k] || 0, sc.stars);
+    if (!G.hard) save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, G.levelIndex + 2));
+    persist();
+    milestone('level-cleared', 'Level ' + (G.levelIndex + 1) + ' ' + G.lv.name + ': ' + sc.stars + ' stars, score ' + sc.total + (G.hard ? ' (hard)' : ''), nick);
+    if (G.levelIndex === LEVELS.length - 1) milestone('campaign-complete', 'All 15 levels lit' + (G.hard ? ' (hard)' : ''), nick);
+  } else if (G.mode === 'endless') {
+    G.endlessScore += sc.total;
+    if (G.endlessScore > (save.endlessBest || 0)) save.endlessBest = G.endlessScore;
+    persist();
+    milestone('round-cleared', 'Endless round ' + G.round + ': ' + sc.stars + ' stars, total ' + G.endlessScore, nick);
+  } else if (G.mode === 'daily') {
+    const k = G.day + (G.hard ? '-hard' : '');
+    const prev = save.daily[k];
+    if (!prev || sc.total > prev.total) save.daily[k] = { total: sc.total, stars: sc.stars, steps: G.steps };
+    persist();
+    milestone('daily-cleared', 'Daily ' + G.day + ': ' + sc.stars + ' stars, score ' + sc.total, nick);
+  } else if (G.mode === 'race') {
+    const r = G.race;
+    r.results[r.turn].push(sc);
+    milestone('race-run-finished', 'Race round ' + r.round + ': ' + sc.stars + ' stars, score ' + sc.total, r.names[r.turn]);
+  }
+}
+
+function lose() {
+  G.over = true;
+  Audio.dim();
+  setTimeout(() => showLost(), 900);
+}
+
+// ======================= UI =======================
+const overlays = ['ovTitle', 'ovLevels', 'ovHow', 'ovPause', 'ovResult', 'ovRace'];
+function hideAll() { overlays.forEach(id => $(id).classList.remove('show')); }
+function syncChrome() { const menu = G.screen !== 'play'; document.body.classList.toggle('menu-mode', menu); }
+function paused() { return $('ovPause').classList.contains('show') || $('ovHow').classList.contains('show') || $('ovResult').classList.contains('show'); }
+let toastTimer = null;
+function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms || 2000); }
+let bannerTimer = null;
+function banner(msg) { const b = $('banner'); b.textContent = msg; b.classList.add('show'); clearTimeout(bannerTimer); bannerTimer = setTimeout(() => b.classList.remove('show'), 1400); }
+function updateHud() {
+  const lv = G.lv;
+  $('hudLevel').textContent = G.seedLabel + (G.hard ? ' · HARD' : '') + (lv && lv.name && G.mode === 'campaign' ? ' · ' + lv.name : '');
+  $('hudLight').textContent = Math.max(0, Math.round(G.light));
+  $('lightfill').style.width = clamp(G.light, 0, 100) + '%';
+  $('hudSteps').textContent = G.steps;
+  $('hudPar').textContent = lv ? lv.par : 0;
+  $('hudChecks').textContent = G.checks;
+  const ht = $('hudTurn');
+  if (G.mode === 'race' && G.race) { ht.style.display = ''; ht.innerHTML = '🏁 <b></b>'; ht.querySelector('b').textContent = G.race.names[G.race.turn]; }
+  else ht.style.display = 'none';
+  $('btnMute').textContent = save.mute ? '🔇' : '🔊';
+}
+function setCheckMode(on) { G.checkMode = on; $('btnCheck').classList.toggle('on', on); if (on) toast('Check mode: tap a lantern to trace its thread (−' + CHECK_COST + ' light)', 2200); }
+
+function showTitle() {
+  G.screen = 'title'; hideAll(); syncChrome(); $('ovTitle').classList.add('show');
+  $('mHard').textContent = 'Hard mode: ' + (save.hard ? 'ON 🔥' : 'OFF');
+  $('mPad').textContent = 'D-pad: ' + (save.pad ? 'ON' : 'OFF');
+  document.body.classList.toggle('show-dpad', !!save.pad);
+  const gold = goldenUnlocked();
+  if (!gold && save.skin === 'golden') save.skin = 'classic';
+  G.skin = save.skin;
+  $('mSkin').textContent = gold ? ('🏮 Lantern: ' + (save.skin === 'golden' ? 'Golden ✨' : 'Classic')) : '🔒 Golden lantern (solve a Mate in Receipt puzzle)';
+  $('mSkin').disabled = !gold;
+  $('nick').value = save.nick || '';
+  const day = todayStr();
+  const d = save.daily[day + (save.hard ? '-hard' : '')];
+  $('dailyLabel').textContent = day + (d ? ' · best ' + d.total + ' (' + '★'.repeat(d.stars) + ')' : ' · same maze for everyone today');
+  const totalStars = Object.keys(save.stars).filter(k => k[0] !== 'h').reduce((a, k) => a + save.stars[k], 0);
+  $('titleStats').textContent = 'Campaign ★ ' + totalStars + '/' + (LEVELS.length * 3) + ' · Endless best ' + (save.endlessBest || 0) + (save.raceBest ? ' · Last race: ' + save.raceBest : '');
+  updateHud();
+}
+function showLevels() {
+  hideAll(); $('ovLevels').classList.add('show');
+  const grid = $('levelGrid'); grid.innerHTML = '';
+  let tot = 0;
+  LEVELS.forEach((L, i) => {
+    const b = document.createElement('button');
+    const locked = !save.hard && i + 1 > save.unlocked;
+    const st = save.stars[(save.hard ? 'h' : '') + (i + 1)] || 0; tot += st;
+    b.disabled = locked;
+    b.innerHTML = '<span>' + (locked ? '🔒' : (i + 1)) + '</span><small></small><span class="st">' + (locked ? '' : '★★★'.slice(0, st) + '<span style="color:#333a55">' + '★★★'.slice(0, 3 - st) + '</span>') + '</span>';
+    b.querySelector('small').textContent = L.name;
+    b.addEventListener('click', () => { Audio.init(); Audio.click(); startRun('campaign', { levelIndex: i, hard: save.hard }); });
+    grid.appendChild(b);
+  });
+  $('lvStars').textContent = (save.hard ? 'Hard · ' : '') + '★ ' + tot + '/' + LEVELS.length * 3;
+}
+function starHtml(n) { let s = ''; for (let i = 0; i < 3; i++) s += i < n ? '★' : '<span class="off">★</span>'; return s; }
+function scoreTable(sc) {
+  return '<table class="score">' +
+    '<tr><td>Steps</td><td>' + G.steps + ' (par ' + sc.par + ', safe route ' + sc.safeLen + ')</td></tr>' +
+    '<tr><td>Shortest-path score</td><td>' + sc.shortScore + (sc.shortOk ? ' ✔' : '') + '</td></tr>' +
+    '<tr><td>Safest-path score</td><td>' + sc.safeScore + (sc.safeOk ? ' ✔' : '') + '</td></tr>' +
+    '<tr><td>Light left bonus</td><td>' + sc.lightBonus + '</td></tr>' +
+    '<tr><td>False lanterns hit</td><td>' + G.falseHits + '</td></tr>' +
+    '<tr><td>Receipt checks</td><td>' + G.checks + '</td></tr>' +
+    '<tr><td><b>Total</b></td><td>' + sc.total + '</td></tr></table>' +
+    '<div class="muted">3★ = short path (≤ par + 2) AND safe (no unchecked false lanterns). 2★ = either one.</div>';
+}
+function mkBtn(label, cls, fn) { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.addEventListener('click', () => { Audio.init(); Audio.click(); fn(); }); return b; }
+function showResult(sc) {
+  hideAll(); $('ovResult').classList.add('show');
+  const bb = $('resButtons'); bb.innerHTML = '';
+  $('resStars').innerHTML = starHtml(sc.stars);
+  let title = 'Relay lit!', body = scoreTable(sc);
+  if (G.mode === 'campaign') {
+    title = 'Level ' + (G.levelIndex + 1) + ' · ' + G.lv.name;
+    if (G.levelIndex < LEVELS.length - 1) bb.appendChild(mkBtn('Next level ▶', 'gold big', () => startRun('campaign', { levelIndex: G.levelIndex + 1, hard: G.hard })));
+    else body += '<p>🏆 <b>You lit the Great Relay!</b> Try Endless, the Daily Seed, or Hard mode.</p>';
+    bb.appendChild(mkBtn('↻ Replay', '', () => startRun('campaign', { levelIndex: G.levelIndex, hard: G.hard })));
+    bb.appendChild(mkBtn('🗺️ Levels', '', showLevels));
+  } else if (G.mode === 'endless') {
+    title = 'Round ' + G.round + ' clear!';
+    body += '<p>Endless total: <b style="color:#ffcc4d">' + G.endlessScore + '</b> · best ' + save.endlessBest + '</p>';
+    bb.appendChild(mkBtn('Next round ▶', 'gold big', () => startRun('endless', { round: G.round + 1, hard: G.hard, seedBase: G.seedBase })));
+    bb.appendChild(mkBtn('🏠 Menu', '', showTitle));
+  } else if (G.mode === 'daily') {
+    title = 'Daily ' + G.day + ' clear!';
+    body += '<p class="muted">Everyone gets this same lattice today. Share your score!</p>';
+    bb.appendChild(mkBtn('↻ Try again', '', () => startRun('daily', { day: G.day, hard: G.hard })));
+    bb.appendChild(mkBtn('🏠 Menu', 'gold', showTitle));
+  } else if (G.mode === 'race') {
+    const r = G.race;
+    title = r.names[r.turn] + ' finished round ' + r.round;
+    if (r.turn === 0) {
+      bb.appendChild(mkBtn('Pass to ' + r.names[1] + ' ▶', 'gold big', () => { r.turn = 1; startRun('race', { hard: G.hard }); }));
+    } else {
+      const a = r.results[0][r.round - 1], b = r.results[1][r.round - 1];
+      body += '<table class="score"><tr><td></td><td>' + esc(r.names[0]) + '</td><td>' + esc(r.names[1]) + '</td></tr>' +
+        '<tr><td>Round ' + r.round + ' score</td><td>' + a.total + '</td><td>' + b.total + '</td></tr>' +
+        '<tr><td>Stars</td><td>' + '★'.repeat(a.stars) + '</td><td>' + '★'.repeat(b.stars) + '</td></tr></table>';
+      body += '<p>' + (a.total === b.total ? '🤝 Tie this round!' : '🏆 ' + esc(a.total > b.total ? r.names[0] : r.names[1]) + ' wins the round!') + '</p>';
+      if (r.round < r.rounds) bb.appendChild(mkBtn('Next round ▶', 'gold big', () => { r.round++; r.turn = 0; startRun('race', { hard: G.hard }); }));
+      else bb.appendChild(mkBtn('See final results 🏆', 'gold big', showRaceFinal));
+    }
+  }
+  $('resTitle').textContent = title;
+  $('resBody').innerHTML = body;
+  bb.appendChild(mkBtn('🏠 Menu', '', showTitle));
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function showRaceFinal() {
+  const r = G.race;
+  const sum = i => r.results[i].reduce((a, s) => a + s.total, 0);
+  const st = i => r.results[i].reduce((a, s) => a + s.stars, 0);
+  const A = sum(0), B = sum(1);
+  $('resTitle').textContent = '🏁 Race results';
+  $('resStars').innerHTML = '';
+  let h = '<table class="score"><tr><td>Round</td><td>' + esc(r.names[0]) + '</td><td>' + esc(r.names[1]) + '</td></tr>';
+  for (let i = 0; i < r.rounds; i++) h += '<tr><td>' + (i + 1) + '</td><td>' + (r.results[0][i] ? r.results[0][i].total : '-') + '</td><td>' + (r.results[1][i] ? r.results[1][i].total : '-') + '</td></tr>';
+  h += '<tr><td><b>Total</b></td><td>' + A + '</td><td>' + B + '</td></tr><tr><td>Stars</td><td>' + st(0) + '</td><td>' + st(1) + '</td></tr></table>';
+  h += '<p style="font-size:22px">' + (A === B ? '🤝 It\'s a tie!' : '🏆 <b style="color:#ffcc4d">' + esc(A > B ? r.names[0] : r.names[1]) + '</b> wins the race!') + '</p>';
+  $('resBody').innerHTML = h;
+  const bb = $('resButtons'); bb.innerHTML = '';
+  bb.appendChild(mkBtn('🏁 Rematch', 'gold big', () => { hideAll(); $('ovRace').classList.add('show'); }));
+  bb.appendChild(mkBtn('🏠 Menu', '', showTitle));
+  save.raceBest = (A === B ? 'tie' : (A > B ? r.names[0] : r.names[1]) + ' won') + ' (' + A + ' vs ' + B + ')'; persist();
+  milestone('race-finished', 'Race over ' + r.rounds + ' rounds: ' + A + ' vs ' + B, '');
+}
+function showLost() {
+  hideAll(); $('ovResult').classList.add('show');
+  $('resTitle').textContent = 'Your lantern went dim…';
+  $('resStars').innerHTML = '🌙';
+  $('resBody').innerHTML = '<p>No worries, every lantern keeper rests and relights. Leah and Mojo are still out there waiting to help!</p><p class="muted">Tip: check bright lanterns before stepping on them, and visit the dogs.</p>';
+  const bb = $('resButtons'); bb.innerHTML = '';
+  bb.appendChild(mkBtn('🔦 Relight & retry', 'gold big', () => {
+    if (G.mode === 'campaign') startRun('campaign', { levelIndex: G.levelIndex, hard: G.hard });
+    else if (G.mode === 'endless') startRun('endless', { round: G.round, hard: G.hard, seedBase: G.seedBase });
+    else if (G.mode === 'daily') startRun('daily', { day: G.day, hard: G.hard });
+    else if (G.mode === 'race') startRun('race', { hard: G.hard });
+  }));
+  if (G.history.length) bb.appendChild(mkBtn('↶ Undo last move', '', () => { hideAll(); G.over = false; undo(); }));
+  bb.appendChild(mkBtn('🏠 Menu', '', showTitle));
+}
+
+// race pass screen not needed: result screen handles pass
+
+// ======================= input =======================
+function stagePos(ev) { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+function tileAt(px, py) { return [Math.floor((px - ox) / tile), Math.floor((py - oy) / tile)]; }
+let ptr = null;
+cv.addEventListener('pointerdown', (ev) => { Audio.init(); ptr = { x: ev.clientX, y: ev.clientY, t: performance.now(), id: ev.pointerId }; });
+cv.addEventListener('pointerup', (ev) => {
+  if (!ptr) return;
+  const dx = ev.clientX - ptr.x, dy = ev.clientY - ptr.y, dist = Math.hypot(dx, dy);
+  ptr = null;
+  if (G.screen !== 'play') return;
+  if (dist > 28) { // swipe
+    if (Math.abs(dx) > Math.abs(dy)) tryMove(dx > 0 ? 1 : -1, 0); else tryMove(0, dy > 0 ? 1 : -1);
+    return;
+  }
+  const [sx, sy] = stagePos(ev);
+  const [tx, ty] = tileAt(sx, sy);
+  handleTap(tx, ty);
+});
+cv.addEventListener('pointercancel', () => { ptr = null; });
+function handleTap(tx, ty) {
+  const lv = G.lv; if (!lv || G.over || paused()) return;
+  if (tx < 0 || ty < 0 || tx >= lv.n || ty >= lv.n) return;
+  if (G.checkMode) { checkLantern(tx, ty); return; }
+  if (isAdjacent(tx, ty)) { tryMove(tx - G.px, ty - G.py); return; }
+  const t = lv.tiles[key(tx, ty)];
+  if (t && t.type === 'lantern') {
+    // tapping a lantern further away inspects it (same as check mode)
+    if (tx === G.px && ty === G.py) { toast('You are standing here.', 1000); return; }
+    checkLantern(tx, ty); return;
+  }
+  if (tx === G.px && ty === G.py) return;
+  // tap further along a straight corridor: walk one step toward it
+  if (tx === G.px || ty === G.py) {
+    const dx = Math.sign(tx - G.px), dy = Math.sign(ty - G.py);
+    tryMove(dx, dy);
+  }
+}
+window.addEventListener('keydown', (ev) => {
+  if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'SELECT')) return;
+  const k = ev.key;
+  const map = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], W: [0, -1], S: [0, 1], A: [-1, 0], D: [1, 0] };
+  if (G.screen === 'play' && map[k]) { ev.preventDefault(); Audio.init(); tryMove(map[k][0], map[k][1]); return; }
+  if (k === 'c' || k === 'C') { if (G.screen === 'play') setCheckMode(!G.checkMode); }
+  else if (k === 'z' || k === 'Z' || k === 'u' || k === 'U') undo();
+  else if (k === 'r' || k === 'R') restart();
+  else if (k === 'm' || k === 'M') toggleMute();
+  else if (k === 'Escape') { if (G.screen === 'play') { hideAll(); $('ovPause').classList.add('show'); } }
+});
+Array.from(document.querySelectorAll('#dpad button')).forEach(b => b.addEventListener('pointerdown', (e) => { e.preventDefault(); Audio.init(); const [dx, dy] = b.dataset.d.split(',').map(Number); tryMove(dx, dy); }));
+
+function restart() {
+  if (!G.lv || G.screen !== 'play') return;
+  if (G.mode === 'campaign') startRun('campaign', { levelIndex: G.levelIndex, hard: G.hard });
+  else if (G.mode === 'endless') startRun('endless', { round: G.round, hard: G.hard, seedBase: G.seedBase });
+  else if (G.mode === 'daily') startRun('daily', { day: G.day, hard: G.hard });
+  else if (G.mode === 'race') startRun('race', { hard: G.hard });
+}
+function toggleMute() { save.mute = !save.mute; persist(); if (Audio.master) Audio.master.gain.value = save.mute ? 0 : 0.8; updateHud(); const mb = $('mMute'); if (mb) mb.textContent = save.mute ? '🔇 Sound: OFF' : '🔊 Sound: ON'; }
+
+$('btnCheck').addEventListener('click', () => { Audio.init(); Audio.click(); if (G.screen === 'play' && !G.over) setCheckMode(!G.checkMode); });
+$('btnUndo').addEventListener('click', () => { Audio.click(); undo(); });
+$('btnRestart').addEventListener('click', () => { Audio.click(); restart(); });
+$('btnPause').addEventListener('click', () => { Audio.click(); if (G.screen === 'play') { hideAll(); $('ovPause').classList.add('show'); } else showTitle(); });
+$('btnMute').addEventListener('click', () => { Audio.init(); toggleMute(); });
+$('mCampaign').addEventListener('click', () => { Audio.init(); Audio.click(); save.nick = $('nick').value.trim().slice(0, 16); persist(); showLevels(); if (!save.howSeen) { $('ovHow').classList.add('show'); save.howSeen = true; persist(); G.howReturn = 'levels'; } });
+$('mEndless').addEventListener('click', () => { Audio.init(); Audio.click(); save.nick = $('nick').value.trim().slice(0, 16); persist(); G.endlessScore = 0; startRun('endless', { round: 1, hard: save.hard, seedBase: Date.now() }); });
+$('mDaily').addEventListener('click', () => { Audio.init(); Audio.click(); save.nick = $('nick').value.trim().slice(0, 16); persist(); startRun('daily', { hard: save.hard }); });
+$('mRace').addEventListener('click', () => { Audio.init(); Audio.click(); hideAll(); $('ovRace').classList.add('show'); });
+$('mHard').addEventListener('click', () => { Audio.init(); Audio.click(); save.hard = !save.hard; persist(); showTitle(); toast(save.hard ? 'Hard mode: faster drain, dimmer light, more false lanterns' : 'Hard mode off', 2200); });
+$('mHow').addEventListener('click', () => { Audio.init(); G.howReturn = 'title'; hideAll(); $('ovHow').classList.add('show'); });
+$('howClose').addEventListener('click', () => { if (G.howReturn === 'levels') showLevels(); else if (G.howReturn === 'pause') { hideAll(); $('ovPause').classList.add('show'); } else if (G.howReturn === 'play') hideAll(); else showTitle(); G.howReturn = null; });
+$('mSkin').addEventListener('click', () => { if (!goldenUnlocked()) return; save.skin = save.skin === 'golden' ? 'classic' : 'golden'; persist(); showTitle(); Audio.click(); });
+$('mPad').addEventListener('click', () => { save.pad = !save.pad; persist(); showTitle(); });
+$('mMute').addEventListener('click', () => { Audio.init(); toggleMute(); });
+$('lvBack').addEventListener('click', showTitle);
+$('pResume').addEventListener('click', () => hideAll());
+$('pRestart').addEventListener('click', restart);
+$('pHow').addEventListener('click', () => { G.howReturn = 'pause'; hideAll(); $('ovHow').classList.add('show'); });
+$('pMenu').addEventListener('click', showTitle);
+$('rBack').addEventListener('click', showTitle);
+$('rStart').addEventListener('click', () => {
+  Audio.init();
+  const n1 = $('rName1').value.trim().slice(0, 16) || 'Player 1', n2 = $('rName2').value.trim().slice(0, 16) || 'Player 2';
+  G.race = { names: [n1, n2], rounds: parseInt($('rRounds').value, 10) || 3, round: 1, turn: 0, seedBase: Date.now(), results: [[], []] };
+  startRun('race', { hard: save.hard });
+});
+$('nick').addEventListener('change', () => { save.nick = $('nick').value.trim().slice(0, 16); persist(); });
+
+// ======================= particles =======================
+function burst(x, y, n, color, speed) {
+  for (let i = 0; i < n; i++) {
+    if (particles.length > 420) particles.shift();
+    const a = Math.random() * Math.PI * 2, s = (0.4 + Math.random() * 2.2) * (speed || 1) * tile / 40;
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.3, life: 1, decay: 0.012 + Math.random() * 0.02, color, size: (1.5 + Math.random() * 2.5) * tile / 40 });
+  }
+}
+function hearts(x, y) { for (let i = 0; i < 5; i++) particles.push({ x: x + (Math.random() - 0.5) * tile * 0.6, y, vx: (Math.random() - 0.5) * 0.6, vy: -0.8 - Math.random() * 0.6, life: 1, decay: 0.012, color: '#ff7ad9', size: tile * 0.16, heart: true }); }
+function floater(x, y, text, color) { floaters.push({ x, y, text, color, life: 1 }); }
+const cx = (x) => ox + (x + 0.5) * tile, cy = (y) => oy + (y + 0.5) * tile;
+
+// ======================= drawing =======================
+function drawDog(x, y, who, t, happy, alpha) {
+  const s = tile / 40;
+  ctx.save(); ctx.translate(x, y); ctx.globalAlpha = alpha;
+  const bounce = happy ? Math.abs(Math.sin(t / 90)) * 6 * s : Math.sin(t / 500 + x) * 1.2 * s;
+  ctx.translate(0, -bounce);
+  const fur = who === 'Mojo' ? '#b5713c' : '#f1d7a2';
+  const dark = who === 'Mojo' ? '#7a4520' : '#c9a86a';
+  // glow
+  ctx.shadowColor = who === 'Mojo' ? '#ff9a5c' : '#ffe08a'; ctx.shadowBlur = 14 * s;
+  // tail
+  ctx.strokeStyle = fur; ctx.lineWidth = 4 * s; ctx.lineCap = 'round';
+  const wag = Math.sin(t / (happy ? 60 : 180)) * 0.6;
+  ctx.beginPath(); ctx.moveTo(10 * s, 4 * s); ctx.quadraticCurveTo(17 * s, (0 - wag * 8) * s, 15 * s, (-8 - wag * 4) * s); ctx.stroke();
+  // body
+  ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(0, 5 * s, 12 * s, 8 * s, 0, 0, Math.PI * 2); ctx.fill();
+  // legs
+  ctx.fillStyle = dark; ctx.fillRect(-9 * s, 9 * s, 4 * s, 5 * s); ctx.fillRect(5 * s, 9 * s, 4 * s, 5 * s);
+  // head
+  ctx.fillStyle = fur; ctx.beginPath(); ctx.arc(-6 * s, -5 * s, 8.5 * s, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  // ears
+  ctx.fillStyle = dark;
+  ctx.beginPath(); ctx.ellipse(-13 * s, -8 * s, 3.5 * s, 6.5 * s, 0.4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0 * s, -9 * s, 3.5 * s, 6.5 * s, -0.3, 0, Math.PI * 2); ctx.fill();
+  // muzzle
+  ctx.fillStyle = who === 'Mojo' ? '#e8c39a' : '#fff4dc'; ctx.beginPath(); ctx.ellipse(-8 * s, -2 * s, 4.5 * s, 3.2 * s, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#1a1020'; ctx.beginPath(); ctx.arc(-9.5 * s, -3.5 * s, 1.6 * s, 0, Math.PI * 2); ctx.fill();
+  // eyes
+  ctx.fillStyle = '#1a1020';
+  ctx.beginPath(); ctx.arc(-9 * s, -7 * s, 1.5 * s, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(-3.5 * s, -7 * s, 1.5 * s, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-8.6 * s, -7.5 * s, 0.6 * s, 0, Math.PI * 2); ctx.fill();
+  // tongue if happy
+  if (happy) { ctx.fillStyle = '#ff7a9a'; ctx.beginPath(); ctx.ellipse(-8 * s, 0.5 * s, 1.5 * s, 2.5 * s, 0, 0, Math.PI * 2); ctx.fill(); }
+  // collar
+  ctx.strokeStyle = who === 'Mojo' ? '#4ff3ff' : '#ffcc4d'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.moveTo(-12 * s, 1 * s); ctx.lineTo(-1 * s, 2 * s); ctx.stroke();
+  ctx.restore();
+}
+function drawLanternIcon(x, y, s, color, glow, t, alpha) {
+  ctx.save(); ctx.translate(x, y); ctx.globalAlpha = alpha == null ? 1 : alpha;
+  const flick = 1 + Math.sin(t / 120 + x) * 0.06;
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 18 * s * flick);
+  g.addColorStop(0, glow); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 18 * s * flick, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = 1.6 * s;
+  ctx.beginPath(); ctx.arc(0, -9 * s, 3 * s, Math.PI, 0); ctx.stroke();
+  ctx.fillStyle = color; ctx.fillRect(-6 * s, -7 * s, 12 * s, 2 * s); ctx.fillRect(-5 * s, 6 * s, 10 * s, 2 * s);
+  ctx.fillStyle = 'rgba(255,240,200,0.85)'; ctx.beginPath(); ctx.moveTo(-5 * s, -5 * s); ctx.lineTo(5 * s, -5 * s); ctx.lineTo(6 * s, 6 * s); ctx.lineTo(-6 * s, 6 * s); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, 1 * s, 2 * s, 3.5 * s * flick, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function drawKeeper(x, y, t) {
+  const s = tile / 40;
+  const gold = G.skin === 'golden' && goldenUnlocked();
+  ctx.save(); ctx.translate(x, y + Math.sin(t / 300) * 1.2 * s);
+  // cloak
+  ctx.fillStyle = '#1d2a55'; ctx.strokeStyle = '#4ff3ff'; ctx.lineWidth = 1.2 * s;
+  ctx.beginPath(); ctx.moveTo(0, -13 * s); ctx.lineTo(8 * s, 11 * s); ctx.lineTo(-8 * s, 11 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // head
+  ctx.fillStyle = '#f3d7b8'; ctx.beginPath(); ctx.arc(0, -9 * s, 4.5 * s, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#243468'; ctx.beginPath(); ctx.arc(0, -10.5 * s, 5 * s, Math.PI, 0); ctx.fill();
+  ctx.restore();
+  // carried lantern
+  drawLanternIcon(x + 9 * s, y + 2 * s + Math.sin(t / 250) * 1.5 * s, s * 0.7, gold ? '#ffd700' : '#ffcc4d', gold ? 'rgba(255,215,0,0.95)' : 'rgba(255,204,77,0.8)', t, 1);
+}
+
+let lastT = performance.now();
+function frame(t) {
+  const dt = Math.min(50, t - lastT); lastT = t;
+  render(t, dt);
+  requestAnimationFrame(frame);
+}
+
+function render(t, dt) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // background
+  const bg = ctx.createRadialGradient(VW / 2, VH / 2, 10, VW / 2, VH / 2, Math.max(VW, VH) * 0.75);
+  bg.addColorStop(0, '#0c1230'); bg.addColorStop(1, '#03040a');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, VW, VH);
+  for (const s of starsBg) { ctx.globalAlpha = 0.35 + 0.45 * Math.abs(Math.sin(t / 1500 + s[3] * 10)); ctx.fillStyle = s[3] > 0.8 ? '#ffcc4d' : '#bfefff'; ctx.fillRect(s[0], s[1], s[2], s[2]); }
+  ctx.globalAlpha = 1;
+  if (!G.lv || G.screen === 'title') { drawTitleArt(t); return; }
+
+  const lv = G.lv, n = lv.n;
+  let shx = 0, shy = 0;
+  if (G.shake > 0.2) { shx = (Math.random() - 0.5) * G.shake; shy = (Math.random() - 0.5) * G.shake; G.shake *= Math.pow(0.88, dt / 16); } else G.shake = 0;
+  ctx.save(); ctx.translate(shx, shy);
+
+  // smooth keeper motion
+  G.vx += (G.px - G.vx) * Math.min(1, dt / 70); G.vy += (G.py - G.vy) * Math.min(1, dt / 70);
+  const R = lightRadius();
+  const px = cx(G.vx), py = cy(G.vy);
+
+  // floor tiles + walls
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const X = ox + x * tile, Y = oy + y * tile;
+    if (lv.wall[y][x]) {
+      ctx.fillStyle = '#111634'; ctx.fillRect(X, Y, tile, tile);
+      ctx.fillStyle = 'rgba(90,120,220,0.16)'; ctx.fillRect(X + 3, Y + 3, tile - 6, tile - 6);
+      ctx.fillStyle = 'rgba(140,170,255,0.10)'; ctx.fillRect(X + 3, Y + 3, tile - 6, Math.max(2, tile * 0.08));
+    } else {
+      ctx.fillStyle = '#141b42'; ctx.fillRect(X, Y, tile, tile);
+    }
+  }
+  // lattice lines (glowing)
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(79,243,255,0.38)';
+  ctx.beginPath();
+  for (let i = 0; i <= n; i++) { ctx.moveTo(ox + i * tile, oy); ctx.lineTo(ox + i * tile, oy + n * tile); ctx.moveTo(ox, oy + i * tile); ctx.lineTo(ox + n * tile, oy + i * tile); }
+  ctx.stroke();
+  // lattice nodes
+  ctx.fillStyle = 'rgba(79,243,255,0.6)';
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { ctx.beginPath(); ctx.arc(ox + i * tile, oy + j * tile, Math.max(1, tile * 0.035), 0, Math.PI * 2); ctx.fill(); }
+
+  // root marker at start
+  {
+    const x = cx(lv.start[0]), y = cy(lv.start[1]);
+    ctx.strokeStyle = 'rgba(255,204,77,0.8)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, tile * 0.36, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#ffcc4d'; ctx.font = 'bold ' + Math.max(8, tile * 0.2) + 'px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('ROOT', x, y + tile * 0.46);
+  }
+  // goal: relay gate
+  {
+    const [gx, gy] = lv.goal, x = cx(gx), y = cy(gy);
+    const pulse = 1 + Math.sin(t / 300) * 0.08;
+    ctx.save(); ctx.translate(x, y);
+    ctx.shadowColor = '#4ff3ff'; ctx.shadowBlur = 18;
+    ctx.strokeStyle = '#4ff3ff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, tile * 0.05, tile * 0.34 * pulse, Math.PI, 0); ctx.lineTo(tile * 0.34 * pulse, tile * 0.36); ctx.lineTo(-tile * 0.34 * pulse, tile * 0.36); ctx.closePath(); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(79,243,255,0.18)'; ctx.fill();
+    ctx.fillStyle = '#dffcff'; ctx.font = 'bold ' + Math.max(8, tile * 0.17) + 'px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('GATE', 0, tile * 0.2);
+    ctx.restore();
+  }
+  // move hints: adjacent open tiles
+  if (G.screen === 'play' && !G.over && !G.checkMode) {
+    for (const [dx, dy] of DIRS) {
+      const nx = G.px + dx, ny = G.py + dy;
+      if (nx < 0 || ny < 0 || nx >= n || ny >= n || lv.wall[ny][nx]) continue;
+      ctx.strokeStyle = 'rgba(255,204,77,' + (0.35 + 0.2 * Math.sin(t / 250)) + ')'; ctx.lineWidth = 2;
+      ctx.strokeRect(ox + nx * tile + 3, oy + ny * tile + 3, tile - 6, tile - 6);
+    }
+  }
+
+  // trace thread (drawn under fog? we draw then fog, but keep trace visible by redrawing after)
+  // objects
+  for (const d of lv.dogs) {
+    const happy = d.happyUntil && d.happyUntil > t;
+    drawDog(cx(d.x), cy(d.y), d.who, t, happy, d.used ? 0.55 : 1);
+  }
+  for (const L of lv.lanterns) {
+    const x = cx(L.x), y = cy(L.y);
+    drawLanternIcon(x, y - tile * 0.05, tile / 40 * 0.95, '#ffcc4d', 'rgba(255,190,80,0.75)', t, L.stepped && !L.real ? 0.5 : 1);
+    if (L.checked) {
+      ctx.lineWidth = 3;
+      if (L.real) { ctx.strokeStyle = '#ffcc4d'; ctx.shadowColor = '#ffcc4d'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(x, y, tile * 0.42, 0, Math.PI * 2); ctx.stroke(); }
+      else { ctx.strokeStyle = '#ff5b7a'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, tile * 0.42, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
+      ctx.shadowBlur = 0;
+      ctx.font = 'bold ' + Math.max(10, tile * 0.3) + 'px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = L.real ? '#ffcc4d' : '#ff5b7a';
+      ctx.fillText(L.real ? '✔' : '✖', x + tile * 0.32, y - tile * 0.22);
+    }
+  }
+
+  // ---------- fog of war with radial falloff (offscreen mask) ----------
+  {
+    if (!fogCv) { fogCv = document.createElement('canvas'); fogCtx = fogCv.getContext('2d'); }
+    if (fogCv.width !== cv.width || fogCv.height !== cv.height) { fogCv.width = cv.width; fogCv.height = cv.height; }
+    const f = fogCtx;
+    f.setTransform(DPR, 0, 0, DPR, 0, 0);
+    f.globalCompositeOperation = 'source-over';
+    f.clearRect(0, 0, VW, VH);
+    f.fillStyle = 'rgba(2,3,9,0.975)';
+    f.fillRect(ox - 4, oy - 4, n * tile + 8, n * tile + 8);
+    f.globalCompositeOperation = 'destination-out';
+    // memory: explored tiles stay dimly remembered
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const s = G.seen[y][x]; if (!s) continue;
+      f.fillStyle = 'rgba(0,0,0,' + (s >= 1 ? 0.34 : 0.16) + ')';
+      f.fillRect(ox + x * tile, oy + y * tile, tile, tile);
+    }
+    // lanterns glow through darkness a little
+    for (const L of lv.lanterns) {
+      if (G.seen[L.y][L.x] === 0) continue;
+      const g = f.createRadialGradient(cx(L.x), cy(L.y), 0, cx(L.x), cy(L.y), tile * 1.1);
+      g.addColorStop(0, 'rgba(0,0,0,0.7)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      f.fillStyle = g; f.beginPath(); f.arc(cx(L.x), cy(L.y), tile * 1.4, 0, Math.PI * 2); f.fill();
+    }
+    // dogs: faint friendly glow
+    for (const d of lv.dogs) {
+      if (G.seen[d.y][d.x] === 0 || d.used) continue;
+      const g = f.createRadialGradient(cx(d.x), cy(d.y), 0, cx(d.x), cy(d.y), tile * 0.9);
+      g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      f.fillStyle = g; f.beginPath(); f.arc(cx(d.x), cy(d.y), tile * 0.9, 0, Math.PI * 2); f.fill();
+    }
+    // goal beacon glow
+    {
+      const [gx, gy] = lv.goal;
+      if (G.seen[gy][gx] > 0) {
+        const g = f.createRadialGradient(cx(gx), cy(gy), 0, cx(gx), cy(gy), tile * 1.2);
+        g.addColorStop(0, 'rgba(0,0,0,0.7)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        f.fillStyle = g; f.beginPath(); f.arc(cx(gx), cy(gy), tile * 1.2, 0, Math.PI * 2); f.fill();
+      }
+    }
+    // player light: real radial falloff
+    const flick = 1 + Math.sin(t / 90) * 0.015 + Math.sin(t / 37) * 0.01;
+    rr = R * tile * flick;
+    const lg = f.createRadialGradient(px, py, tile * 0.2, px, py, rr);
+    lg.addColorStop(0, 'rgba(0,0,0,1)');
+    lg.addColorStop(0.45, 'rgba(0,0,0,0.94)');
+    lg.addColorStop(0.75, 'rgba(0,0,0,0.6)');
+    lg.addColorStop(1, 'rgba(0,0,0,0)');
+    f.fillStyle = lg; f.beginPath(); f.arc(px, py, rr, 0, Math.PI * 2); f.fill();
+    ctx.drawImage(fogCv, 0, 0, VW, VH);
+  }
+
+  // warm light tint
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const gold = G.skin === 'golden' && goldenUnlocked();
+  const wg = ctx.createRadialGradient(px, py, 0, px, py, rr);
+  wg.addColorStop(0, gold ? 'rgba(255,200,60,0.22)' : 'rgba(255,190,90,0.16)');
+  wg.addColorStop(0.6, 'rgba(255,170,70,0.06)');
+  wg.addColorStop(1, 'rgba(255,160,60,0)');
+  ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(px, py, rr, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  // keeper
+  drawKeeper(px, py, t);
+
+  // trace animation on top
+  if (G.trace) drawTrace(t);
+  if (G.checkMode) {
+    ctx.strokeStyle = 'rgba(255,204,77,' + (0.5 + 0.4 * Math.sin(t / 150)) + ')'; ctx.lineWidth = 3;
+    ctx.strokeRect(ox + G.px * tile + 2, oy + G.py * tile + 2, tile - 4, tile - 4);
+  }
+
+  // particles
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt / 16; p.y += p.vy * dt / 16; p.vy += 0.02 * dt / 16; p.life -= p.decay * dt / 16;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    if (p.heart) { ctx.font = (p.size * 1.6) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('♥', p.x, p.y); }
+    else { ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); }
+  }
+  ctx.restore();
+  // ambient fireflies
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 14; i++) {
+    const fx = ox + ((Math.sin(t / 3000 + i * 1.7) + 1) / 2) * n * tile, fy = oy + ((Math.cos(t / 3700 + i * 2.3) + 1) / 2) * n * tile;
+    ctx.globalAlpha = 0.25 + 0.25 * Math.sin(t / 400 + i);
+    ctx.fillStyle = i % 3 ? '#4ff3ff' : '#ffcc4d'; ctx.beginPath(); ctx.arc(fx, fy, 1.6, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+  // floaters
+  for (let i = floaters.length - 1; i >= 0; i--) {
+    const f = floaters[i]; f.y -= 0.5 * dt / 16; f.life -= 0.012 * dt / 16;
+    if (f.life <= 0) { floaters.splice(i, 1); continue; }
+    ctx.globalAlpha = Math.max(0, f.life); ctx.fillStyle = f.color; ctx.font = 'bold ' + Math.max(12, tile * 0.3) + 'px sans-serif'; ctx.textAlign = 'center';
+    ctx.shadowColor = f.color; ctx.shadowBlur = 8; ctx.fillText(f.text, f.x, f.y); ctx.shadowBlur = 0;
+  }
+  ctx.globalAlpha = 1;
+  if (G.flash > 0.02) { ctx.fillStyle = 'rgba(255,60,100,' + (G.flash * 0.25) + ')'; ctx.fillRect(0, 0, VW, VH); G.flash *= Math.pow(0.9, dt / 16); }
+  ctx.restore();
+
+  // low light warning vignette
+  if (G.light < 25 && !G.over) {
+    const a = (25 - G.light) / 25 * (0.25 + 0.15 * Math.sin(t / 200));
+    const v = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.3, VW / 2, VH / 2, Math.max(VW, VH) * 0.7);
+    v.addColorStop(0, 'rgba(255,40,80,0)'); v.addColorStop(1, 'rgba(255,40,80,' + a + ')');
+    ctx.fillStyle = v; ctx.fillRect(0, 0, VW, VH);
+  }
+}
+
+function drawTrace(t) {
+  const tr = G.trace, L = tr.L, th = L.thread;
+  const prog = clamp((t - tr.t0) / tr.dur, 0, 1);
+  const segs = th.length - 1;
+  const fp = prog * Math.max(1, segs);
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const col = prog >= 1 ? (L.real ? '#ffcc4d' : '#ff5b7a') : '#ffe6a0';
+  ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 14; ctx.lineWidth = Math.max(3, tile * 0.1);
+  ctx.beginPath();
+  ctx.moveTo(cx(th[0][0]), cy(th[0][1]));
+  for (let i = 1; i <= segs; i++) {
+    if (fp >= i) ctx.lineTo(cx(th[i][0]), cy(th[i][1]));
+    else if (fp > i - 1) { const f = fp - (i - 1); ctx.lineTo(cx(th[i - 1][0]) + (cx(th[i][0]) - cx(th[i - 1][0])) * f, cy(th[i - 1][1]) + (cy(th[i][1]) - cy(th[i - 1][1])) * f); break; }
+    else break;
+  }
+  if (segs === 0) ctx.lineTo(cx(th[0][0]) + 1, cy(th[0][1]));
+  ctx.stroke();
+  // receipt nodes
+  ctx.fillStyle = col;
+  for (let i = 0; i < th.length; i++) { if (fp >= i || segs === 0) { ctx.beginPath(); ctx.arc(cx(th[i][0]), cy(th[i][1]), Math.max(2.5, tile * 0.08), 0, Math.PI * 2); ctx.fill(); } }
+  ctx.restore();
+  if (prog >= 1 && !tr.announced) {
+    tr.announced = true;
+    if (L.real) { Audio.real(); toast('✔ Receipt verified: the thread connects to the ROOT. Real lantern!', 2600); burst(cx(L.x), cy(L.y), 18, '#ffcc4d', 1.2); }
+    else { Audio.fake(); toast('✖ Dead end! This thread never reaches the ROOT. False lantern.', 2600); }
+    // reveal thread tiles
+    for (const p of th) if (p[0] >= 0 && p[1] >= 0 && p[0] < G.lv.n && p[1] < G.lv.n) G.seen[p[1]][p[0]] = Math.max(G.seen[p[1]][p[0]], 0.5);
+  }
+  if (t - tr.t0 > tr.dur + 2600) G.trace = null;
+}
+
+function drawTitleArt(t) {
+  // decorative lantern + dogs on title backdrop
+  const s = Math.min(VW, VH) / 300;
+  const x = VW / 2, y = VH * 0.5;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, 260 * s);
+  g.addColorStop(0, 'rgba(255,190,80,0.16)'); g.addColorStop(1, 'rgba(255,190,80,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+}
+
+resize();
+showTitle();
+requestAnimationFrame(frame);
+
+// ======================= test / debug API =======================
+window.LanternRelay = {
+  G, LEVELS, startRun, tryMove, checkLantern, undo, scoreRun, generateLevel, readLog, sha256Hex, goldenUnlocked, showTitle,
+  state() { return { mode: G.mode, screen: G.screen, level: G.levelIndex + 1, px: G.px, py: G.py, light: G.light, steps: G.steps, checks: G.checks, falseHits: G.falseHits, over: G.over, won: G.won, par: G.lv && G.lv.par, n: G.lv && G.lv.n, seed: G.lv && G.lv.seed, radius: lightRadius() }; },
+  level() { const lv = G.lv; return lv && { n: lv.n, wall: lv.wall, start: lv.start, goal: lv.goal, par: lv.par, dogs: lv.dogs.map(d => ({ x: d.x, y: d.y, who: d.who })), lanterns: lv.lanterns.map(L => ({ x: L.x, y: L.y, real: L.real, checked: L.checked, thread: L.thread })), safePath: lv.safePath, shortest: lv.shortest, minLight: lv.lightBudgetNote }; },
+  tileCenter(x, y) { const r = cv.getBoundingClientRect(); return [r.left + cx(x), r.top + cy(y)]; },
+};
+})();
+</script>
+</body>
+</html>

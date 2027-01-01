@@ -1,0 +1,3828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%23070d22%27/%3E%3Ctext x=%2732%27 y=%2746%27 font-size=%2742%27 text-anchor=%27middle%27 fill=%27%234ff3ff%27%3E%E2%99%9B%3C/text%3E%3C/svg%3E" />
+<title>Mate in Receipt — a MASTER NEBULA game</title>
+<style>
+  :root {
+    --bg-deep: #050816;
+    --bg-panel: rgba(10, 18, 40, 0.84);
+    --bg-card: rgba(16, 27, 58, 0.88);
+    --cyan: #4ff3ff;
+    --cyan-dim: rgba(79, 243, 255, 0.22);
+    --gold: #ffcc4d;
+    --gold-dim: rgba(255, 204, 77, 0.22);
+    --mint: #7dffa0;
+    --pink: #ff7ad9;
+    --danger: #ff6b8b;
+    --text: #eef7ff;
+    --muted: #93abc9;
+    --sq-light: #1e355c;
+    --sq-dark: #0e1a34;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    background: radial-gradient(circle at 20% 15%, #102046 0%, #070d22 48%, #040611 100%);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    overflow-x: hidden;
+  }
+  #bgCanvas, #fxCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  }
+  #bgCanvas { z-index: 0; }
+  #fxCanvas { z-index: 40; }
+
+  .app {
+    position: relative; z-index: 2;
+    max-width: 1180px; margin: 0 auto;
+    padding: 12px 16px 24px;
+    display: flex; flex-direction: column; gap: 12px;
+    min-height: 100vh;
+  }
+
+  /* Top Bar */
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 10px 14px;
+    background: var(--bg-panel);
+    border: 1px solid rgba(79, 243, 255, 0.28);
+    border-radius: var(--radius);
+    box-shadow: 0 0 24px rgba(79, 243, 255, 0.10), inset 0 1px 0 rgba(255,255,255,0.06);
+    backdrop-filter: blur(8px);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px; cursor: pointer;
+  }
+  .brand-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, rgba(79,243,255,0.22), rgba(255,204,77,0.24));
+    border: 1px solid rgba(79,243,255,0.5);
+    display: grid; place-items: center; font-size: 20px;
+    box-shadow: 0 0 14px rgba(79,243,255,0.3);
+  }
+  .brand h1 {
+    margin: 0; font-size: 1.15rem; letter-spacing: 0.06em;
+    background: linear-gradient(90deg, var(--cyan), #ffffff 55%, var(--gold));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 18px rgba(79,243,255,0.35);
+  }
+  .brand .sub {
+    font-size: 0.72rem; color: var(--gold); letter-spacing: 0.14em; text-transform: uppercase;
+  }
+  .top-actions {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 11px; border-radius: 999px;
+    background: rgba(12, 24, 52, 0.9);
+    border: 1px solid rgba(79,243,255,0.3);
+    color: var(--text); font-size: 0.84rem; font-weight: 600;
+    text-decoration: none; cursor: pointer; transition: 0.16s ease;
+  }
+  .pill:hover, .pill:focus-visible {
+    border-color: var(--cyan); box-shadow: 0 0 14px rgba(79,243,255,0.35);
+    transform: translateY(-1px); outline: none;
+  }
+  .pill.gold { border-color: rgba(255,204,77,0.45); color: var(--gold); }
+  .pill.gold:hover { border-color: var(--gold); box-shadow: 0 0 14px rgba(255,204,77,0.35); }
+  .pill.active {
+    background: linear-gradient(135deg, rgba(79,243,255,0.22), rgba(255,204,77,0.18));
+    border-color: var(--cyan); color: #fff;
+  }
+  .elo-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px; border-radius: 999px;
+    background: rgba(255,204,77,0.12);
+    border: 1px solid rgba(255,204,77,0.45);
+    color: var(--gold); font-weight: 700; font-size: 0.86rem;
+  }
+
+  /* Title Screen Overlay */
+  .overlay {
+    position: fixed; inset: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: center;
+    padding: 18px;
+    background: radial-gradient(circle at 50% 35%, rgba(12, 26, 62, 0.92), rgba(4, 7, 18, 0.97));
+    backdrop-filter: blur(10px);
+  }
+  .overlay.hidden { display: none; }
+  .title-card {
+    max-width: 680px; width: 100%;
+    padding: 28px 26px 24px;
+    background: linear-gradient(160deg, rgba(14,25,56,0.96), rgba(7,13,30,0.98));
+    border: 1.5px solid rgba(79,243,255,0.45);
+    border-radius: 24px;
+    box-shadow: 0 0 48px rgba(79,243,255,0.22), 0 0 80px rgba(255,204,77,0.09);
+    text-align: center;
+  }
+  .mn-kicker {
+    display: inline-block; padding: 5px 14px; border-radius: 999px;
+    font-size: 0.78rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--gold); background: rgba(255,204,77,0.12);
+    border: 1px solid rgba(255,204,77,0.4); margin-bottom: 12px;
+  }
+  .title-card h2 {
+    margin: 0 0 10px; font-size: clamp(2rem, 6vw, 3.1rem); line-height: 1.05;
+    letter-spacing: 0.05em;
+    background: linear-gradient(90deg, var(--cyan) 0%, #ffffff 48%, var(--gold) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 18px rgba(79,243,255,0.4));
+  }
+  .title-tagline {
+    margin: 0 auto 20px; max-width: 520px;
+    color: #cde3ff; font-size: 1.02rem; line-height: 1.5;
+  }
+  .title-tagline strong { color: var(--cyan); }
+  .title-tagline em { color: var(--gold); font-style: normal; font-weight: 700; }
+  .mode-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px; margin: 18px 0 16px;
+  }
+  .btn-hero {
+    padding: 15px 16px; border-radius: 16px; cursor: pointer;
+    border: 1.5px solid rgba(79,243,255,0.55);
+    background: linear-gradient(135deg, rgba(79,243,255,0.22), rgba(20,44,96,0.9));
+    color: #fff; font-size: 1.02rem; font-weight: 800; letter-spacing: 0.02em;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    box-shadow: 0 0 22px rgba(79,243,255,0.22); transition: 0.16s ease;
+  }
+  .btn-hero small { font-size: 0.76rem; font-weight: 500; color: #bfefff; }
+  .btn-hero:hover, .btn-hero:focus-visible {
+    transform: translateY(-2px) scale(1.01);
+    box-shadow: 0 0 30px rgba(79,243,255,0.45); outline: none;
+  }
+  .btn-hero.gold {
+    border-color: rgba(255,204,77,0.65);
+    background: linear-gradient(135deg, rgba(255,204,77,0.22), rgba(45,32,12,0.88));
+    box-shadow: 0 0 22px rgba(255,204,77,0.18);
+  }
+  .btn-hero.gold small { color: #ffe7a8; }
+  .btn-hero.gold:hover { box-shadow: 0 0 30px rgba(255,204,77,0.45); }
+  .btn-hero.mint {
+    border-color: rgba(125,255,160,0.55);
+    background: linear-gradient(135deg, rgba(125,255,160,0.18), rgba(14,46,38,0.88));
+  }
+  .btn-hero.mint small { color: #c7ffd7; }
+  .title-meta {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 10px; margin-top: 12px; font-size: 0.85rem; color: var(--muted);
+  }
+  .nick-input {
+    background: rgba(6, 13, 30, 0.9); color: var(--text);
+    border: 1px solid rgba(79,243,255,0.35); border-radius: 10px;
+    padding: 7px 10px; font-size: 0.88rem; width: 160px; outline: none;
+  }
+  .nick-input:focus { border-color: var(--cyan); box-shadow: 0 0 10px rgba(79,243,255,0.3); }
+
+  /* Main Game Grid */
+  .main-grid {
+    display: grid; grid-template-columns: minmax(290px, 560px) minmax(290px, 1fr);
+    gap: 16px; align-items: start;
+  }
+  @media (max-width: 880px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Board Wrapper */
+  .board-card {
+    background: var(--bg-panel);
+    border: 1.5px solid rgba(79,243,255,0.32);
+    border-radius: 20px; padding: 12px;
+    box-shadow: 0 0 32px rgba(79,243,255,0.14);
+  }
+  .board-header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .puzzle-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-weight: 800; font-size: 0.98rem;
+  }
+  .tier-chip {
+    padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .tier-beginner { background: rgba(125,255,160,0.18); color: var(--mint); border: 1px solid rgba(125,255,160,0.45); }
+  .tier-club { background: rgba(79,243,255,0.18); color: var(--cyan); border: 1px solid rgba(79,243,255,0.45); }
+  .tier-expert { background: rgba(255,204,77,0.18); color: var(--gold); border: 1px solid rgba(255,204,77,0.5); }
+
+  .turn-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 11px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+    background: rgba(10, 20, 46, 0.95); border: 1px solid rgba(255,204,77,0.4);
+  }
+  .turn-dot {
+    width: 11px; height: 11px; border-radius: 50%; display: inline-block;
+    border: 1.5px solid var(--gold);
+  }
+  .turn-dot.white { background: #ffffff; box-shadow: 0 0 8px #ffffff; }
+  .turn-dot.black { background: #172038; box-shadow: 0 0 8px var(--cyan); }
+
+  .board-stage {
+    position: relative; width: 100%; aspect-ratio: 1 / 1;
+    border-radius: 14px; overflow: hidden;
+    border: 2px solid rgba(79,243,255,0.55);
+    box-shadow: 0 0 28px rgba(79,243,255,0.22), inset 0 0 24px rgba(0,0,0,0.6);
+    user-select: none; touch-action: none;
+  }
+  .board-stage.shake { animation: boardShake 0.28s ease; }
+  @keyframes boardShake {
+    0%,100% { transform: translate(0,0); }
+    20% { transform: translate(-4px, 2px); }
+    40% { transform: translate(4px, -2px); }
+    60% { transform: translate(-3px, -1px); }
+    80% { transform: translate(2px, 1px); }
+  }
+  .board-grid {
+    display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+    width: 100%; height: 100%;
+  }
+  .sq {
+    position: relative; width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: background 0.14s ease;
+  }
+  .sq.light { background: linear-gradient(145deg, #24406e, #1a3056); }
+  .sq.dark  { background: linear-gradient(145deg, #101d3a, #0a142a); }
+  .sq.selected {
+    background: radial-gradient(circle, rgba(79,243,255,0.55), rgba(79,243,255,0.22)) !important;
+    box-shadow: inset 0 0 0 2.5px var(--cyan);
+  }
+  .sq.last-move {
+    box-shadow: inset 0 0 0 2px rgba(255,204,77,0.65);
+    background-blend-mode: screen;
+  }
+  .sq.last-move::before {
+    content: ""; position: absolute; inset: 0;
+    background: rgba(255,204,77,0.18); pointer-events: none;
+  }
+  .sq.hint-thread {
+    animation: hintPulse 1.2s ease-in-out infinite;
+    box-shadow: inset 0 0 0 3px var(--gold), 0 0 18px rgba(255,204,77,0.65);
+  }
+  @keyframes hintPulse {
+    0%, 100% { box-shadow: inset 0 0 0 2.5px var(--cyan), inset 0 0 16px rgba(79,243,255,0.55); }
+    50% { box-shadow: inset 0 0 0 3.5px var(--gold), inset 0 0 24px rgba(255,204,77,0.75); }
+  }
+  .sq.kbd-cursor {
+    outline: 3px solid #ffffff; outline-offset: -3px; z-index: 4;
+  }
+  .sq.in-check {
+    background: radial-gradient(circle, rgba(255, 80, 120, 0.72), rgba(140, 18, 48, 0.65)) !important;
+  }
+  .legal-dot {
+    width: 28%; height: 28%; border-radius: 50%;
+    background: rgba(79,243,255,0.75);
+    box-shadow: 0 0 10px var(--cyan); pointer-events: none;
+  }
+  .legal-ring {
+    position: absolute; inset: 6%; border-radius: 50%;
+    border: 3.5px solid rgba(255,204,77,0.85);
+    box-shadow: 0 0 12px rgba(255,204,77,0.6); pointer-events: none;
+  }
+  .coord-file, .coord-rank {
+    position: absolute; font-size: 10px; font-weight: 700; opacity: 0.65; pointer-events: none;
+    color: var(--cyan);
+  }
+  .coord-file { right: 3px; bottom: 1px; }
+  .coord-rank { left: 3px; top: 1px; }
+
+  .piece-wrap {
+    width: 86%; height: 86%; display: flex; align-items: center; justify-content: center;
+    pointer-events: none; z-index: 3; transition: transform 0.14s ease;
+  }
+  .piece-wrap svg { width: 100%; height: 100%; overflow: visible; }
+  .sq:hover .piece-wrap { transform: scale(1.06); }
+
+  .arrow-layer {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8;
+  }
+  .anim-layer {
+    position: absolute; inset: 0; pointer-events: none; z-index: 9;
+  }
+  .flying-piece {
+    position: absolute; width: 12.5%; height: 12.5%;
+    display: flex; align-items: center; justify-content: center;
+    transition: left 0.22s cubic-bezier(0.22, 1, 0.36, 1), top 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .flying-piece svg { width: 86%; height: 86%; }
+
+  /* Right Side Panel */
+  .side-col {
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid rgba(79,243,255,0.28);
+    border-radius: var(--radius); padding: 14px 16px;
+    box-shadow: 0 0 22px rgba(79,243,255,0.08);
+    backdrop-filter: blur(8px);
+  }
+  .panel h3 {
+    margin: 0 0 8px; font-size: 0.96rem; letter-spacing: 0.05em;
+    text-transform: uppercase; color: var(--cyan);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+
+  /* Rush HUD */
+  .rush-hud {
+    display: none; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 14px; border-radius: 14px;
+    background: linear-gradient(135deg, rgba(255,204,77,0.16), rgba(79,243,255,0.14));
+    border: 1.5px solid rgba(255,204,77,0.55);
+  }
+  .rush-hud.visible { display: flex; }
+  .rush-timer { font-size: 1.45rem; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .rush-shields { font-size: 1.1rem; letter-spacing: 3px; }
+  .rush-score { font-weight: 800; color: var(--cyan); }
+
+  /* Receipt Reason Buttons */
+  .receipt-prompt {
+    font-size: 0.9rem; color: #cde3ff; margin: 0 0 10px; line-height: 1.4;
+  }
+  .reason-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+  }
+  .reason-btn {
+    padding: 11px 10px; border-radius: 12px; cursor: pointer;
+    background: rgba(12, 24, 54, 0.92);
+    border: 1.5px solid rgba(79,243,255,0.34);
+    color: var(--text); text-align: left;
+    display: flex; flex-direction: column; gap: 2px;
+    transition: 0.15s ease;
+  }
+  .reason-btn strong { font-size: 0.94rem; color: #fff; display: flex; align-items: center; gap: 6px; }
+  .reason-btn span { font-size: 0.74rem; color: var(--muted); }
+  .reason-btn:hover:not(:disabled), .reason-btn:focus-visible:not(:disabled) {
+    border-color: var(--cyan); background: rgba(79,243,255,0.16);
+    transform: translateY(-1px); outline: none;
+  }
+  .reason-btn.correct {
+    border-color: var(--mint); background: rgba(125,255,160,0.18);
+    box-shadow: 0 0 16px rgba(125,255,160,0.35);
+  }
+  .reason-btn.wrong {
+    border-color: var(--gold); background: rgba(255,204,77,0.12); opacity: 0.85;
+  }
+  .reason-btn:disabled { cursor: default; }
+
+  .feedback-box {
+    margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+    font-size: 0.88rem; line-height: 1.45; display: none;
+  }
+  .feedback-box.visible { display: block; }
+  .feedback-box.good {
+    background: rgba(125,255,160,0.13); border: 1px solid rgba(125,255,160,0.45); color: #dbffe6;
+  }
+  .feedback-box.gentle {
+    background: rgba(255,204,77,0.12); border: 1px solid rgba(255,204,77,0.45); color: #fff1cc;
+  }
+  .feedback-box.info {
+    background: rgba(79,243,255,0.12); border: 1px solid rgba(79,243,255,0.4); color: #dffbff;
+  }
+
+  /* Why This Works & Replay */
+  .why-card {
+    display: none;
+    background: linear-gradient(155deg, rgba(16,32,68,0.95), rgba(10,20,44,0.95));
+    border: 1.5px solid rgba(255,204,77,0.5);
+    border-radius: 16px; padding: 14px;
+    box-shadow: 0 0 24px rgba(255,204,77,0.14);
+  }
+  .why-card.visible { display: block; }
+  .why-stars { font-size: 1.3rem; color: var(--gold); letter-spacing: 3px; margin-bottom: 4px; }
+  .why-text { margin: 6px 0 12px; font-size: 0.92rem; line-height: 1.5; color: #e6f3ff; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    padding: 9px 14px; border-radius: 11px; cursor: pointer;
+    font-weight: 700; font-size: 0.86rem; border: 1px solid rgba(79,243,255,0.45);
+    background: rgba(16, 34, 72, 0.9); color: #fff; transition: 0.14s ease;
+  }
+  .btn:hover, .btn:focus-visible {
+    border-color: var(--cyan); box-shadow: 0 0 14px rgba(79,243,255,0.35); outline: none;
+  }
+  .btn.primary {
+    background: linear-gradient(135deg, rgba(79,243,255,0.28), rgba(255,204,77,0.22));
+    border-color: var(--cyan);
+  }
+  .btn.gold {
+    background: linear-gradient(135deg, rgba(255,204,77,0.28), rgba(80,55,14,0.85));
+    border-color: var(--gold); color: #fff7df;
+  }
+
+  /* Piece Set & Stats */
+  .skin-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .skin-btn {
+    flex: 1; min-width: 90px; padding: 7px 9px; border-radius: 10px;
+    background: rgba(10, 20, 46, 0.9); border: 1px solid rgba(79,243,255,0.28);
+    color: var(--text); font-size: 0.78rem; font-weight: 700; cursor: pointer;
+  }
+  .skin-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(255,204,77,0.14); }
+  .skin-btn.locked { opacity: 0.62; }
+
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center;
+  }
+  .stat-box {
+    background: rgba(8, 16, 36, 0.85); border: 1px solid rgba(79,243,255,0.2);
+    border-radius: 11px; padding: 8px 6px;
+  }
+  .stat-val { font-size: 1.15rem; font-weight: 900; color: var(--cyan); }
+  .stat-lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+  /* Modals (Ladder, How to Play, Promotion) */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(3, 7, 18, 0.82); backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.hidden { display: none; }
+  .modal-box {
+    max-width: 720px; width: 100%; max-height: 86vh; overflow-y: auto;
+    background: linear-gradient(160deg, #0d1838, #070e24);
+    border: 1.5px solid rgba(79,243,255,0.45); border-radius: 20px;
+    padding: 20px; box-shadow: 0 0 40px rgba(79,243,255,0.24);
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+  }
+  .modal-head h3 { margin: 0; color: var(--cyan); font-size: 1.15rem; }
+  .ladder-tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .ladder-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px;
+  }
+  .ladder-item {
+    padding: 10px; border-radius: 12px; cursor: pointer; text-align: left;
+    background: rgba(12, 24, 54, 0.9); border: 1px solid rgba(79,243,255,0.25);
+    color: var(--text); transition: 0.14s ease;
+  }
+  .ladder-item:hover { border-color: var(--cyan); transform: translateY(-1px); }
+  .ladder-item.solved { border-color: rgba(125,255,160,0.5); background: rgba(16, 48, 42, 0.65); }
+  .ladder-item.current { border-color: var(--gold); box-shadow: 0 0 14px rgba(255,204,77,0.3); }
+  .ladder-item .li-top { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); }
+  .ladder-item .li-title { font-weight: 700; font-size: 0.84rem; margin: 3px 0; color: #fff; }
+  .ladder-item .li-stars { color: var(--gold); font-size: 0.82rem; }
+
+  .promo-choices { display: flex; gap: 12px; justify-content: center; margin-top: 14px; }
+  .promo-btn {
+    width: 68px; height: 68px; border-radius: 14px; cursor: pointer;
+    background: rgba(16, 32, 68, 0.95); border: 2px solid var(--cyan);
+    display: grid; place-items: center;
+  }
+  .promo-btn:hover { background: rgba(79,243,255,0.24); transform: scale(1.06); }
+  .promo-btn svg { width: 52px; height: 52px; }
+
+  footer {
+    margin-top: auto; padding: 10px 4px 4px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; font-size: 0.78rem; color: var(--muted);
+    border-top: 1px solid rgba(79,243,255,0.15);
+  }
+  footer a { color: var(--cyan); text-decoration: none; font-weight: 700; }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<canvas id="fxCanvas"></canvas>
+
+<!-- Title Screen Overlay -->
+<div class="overlay" id="titleOverlay" role="dialog" aria-label="Mate in Receipt Title Screen">
+  <div class="title-card">
+    <div class="mn-kicker">a MASTER NEBULA game</div>
+    <h2>MATE IN RECEIPT</h2>
+    <p class="title-tagline">
+      Every brilliant chess move has a <strong>Receipt</strong> — the <em>reason</em> it works.
+      Pick your tactical reason first to unlock a glowing hint thread and bonus star, then deliver the winning move!
+    </p>
+    <div class="mode-grid">
+      <button class="btn-hero" id="btnStartLadder">
+        <span>♟️ Play Ladder</span>
+        <small>66 verified puzzles · Beginner → Expert</small>
+      </button>
+      <button class="btn-hero gold" id="btnStartRush">
+        <span>⚡ Puzzle Rush</span>
+        <small>3:00 arcade sprint · 3 shields</small>
+      </button>
+      <button class="btn-hero mint" id="btnStartDaily">
+        <span>📅 Daily Puzzle</span>
+        <small id="dailyDateLabel">Today's featured tactic</small>
+      </button>
+    </div>
+    <div class="title-meta">
+      <label for="titleNick">Player name (optional):</label>
+      <input id="titleNick" class="nick-input" type="text" maxlength="20" placeholder="e.g. Brittney or Jay" />
+      <button class="pill" id="btnTitleHowTo">❓ How to Play (20s)</button>
+      <a class="pill gold" href="../living-arcade/">🌳 Living Arcade</a>
+    </div>
+  </div>
+</div>
+
+<!-- Main App -->
+<div class="app">
+  <header class="topbar">
+    <div class="brand" id="brandHome" title="Back to Title Screen">
+      <div class="brand-icon">♛</div>
+      <div>
+        <h1>MATE IN RECEIPT</h1>
+        <div class="sub">a MASTER NEBULA game</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="elo-badge" id="eloBadge" title="Puzzle Elo Rating">★ Elo <span id="eloVal">1000</span></span>
+      <button class="pill active" id="navLadder">♟️ Ladder</button>
+      <button class="pill gold" id="navRush">⚡ Rush 3:00</button>
+      <button class="pill" id="navDaily">📅 Daily</button>
+      <button class="pill" id="btnHowTo">❓ Help</button>
+      <button class="pill" id="btnMute" aria-label="Toggle Sound">🔊</button>
+      <a class="pill" href="../living-arcade/">🌳 Living Arcade</a>
+    </div>
+  </header>
+
+  <main class="main-grid">
+    <!-- Left: Board -->
+    <section class="board-card">
+      <div class="board-header">
+        <div class="puzzle-badge">
+          <span class="tier-chip tier-beginner" id="tierChip">Beginner</span>
+          <span id="puzzleTitle">Back-Rank Beacon</span>
+        </div>
+        <div class="turn-pill" id="turnPill">
+          <span class="turn-dot white" id="turnDot"></span>
+          <span id="turnText">White to move · Mate in 1</span>
+        </div>
+      </div>
+
+      <div class="board-stage" id="boardStage" tabindex="0" aria-label="Chessboard">
+        <div class="board-grid" id="boardGrid"></div>
+        <svg class="arrow-layer" id="arrowLayer" viewBox="0 0 800 800"></svg>
+        <div class="anim-layer" id="animLayer"></div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn" id="btnHint" title="Show move hint (H)">💡 Hint</button>
+          <button class="btn" id="btnResetPuzzle" title="Reset puzzle">↺ Reset</button>
+          <button class="btn" id="btnOpenLadder">🗺️ All 66 Puzzles</button>
+        </div>
+        <span id="puzzleMeta" style="font-size:0.8rem; color:var(--muted);">Puzzle #1 · Elo 600</span>
+      </div>
+    </section>
+
+    <!-- Right: Receipt + Why + Stats -->
+    <section class="side-col">
+      <!-- Rush HUD -->
+      <div class="rush-hud" id="rushHud">
+        <div>
+          <div style="font-size:0.72rem; color:var(--muted); text-transform:uppercase;">Puzzle Rush</div>
+          <div class="rush-timer" id="rushTimer">3:00</div>
+        </div>
+        <div class="rush-shields" id="rushShields" title="Shields remaining">🛡️🛡️🛡️</div>
+        <div style="text-align:right;">
+          <div class="rush-score">Score: <span id="rushScore">0</span></div>
+          <div style="font-size:0.76rem; color:var(--muted);">Best: <span id="rushBest">0</span></div>
+        </div>
+      </div>
+
+      <!-- Step 1: Pick Your Receipt -->
+      <div class="panel" id="receiptPanel">
+        <h3>
+          <span>1. Pick Your Receipt</span>
+          <span style="font-size:0.74rem; color:var(--gold);" id="receiptStatusTag">Bonus ★ Ready</span>
+        </h3>
+        <p class="receipt-prompt" id="receiptPrompt">
+          Before moving, pick <strong>why</strong> your tactic works! Right receipt unlocks a glowing hint thread + bonus star.
+        </p>
+        <div class="reason-grid" id="reasonGrid"></div>
+        <div class="feedback-box" id="feedbackBox"></div>
+      </div>
+
+      <!-- Step 3: Why This Works & Replay -->
+      <div class="why-card" id="whyCard">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="color:var(--mint); font-size:1rem;" id="solvedHeadline">Checkmate! Receipt Verified!</strong>
+          <div class="why-stars" id="whyStars">★★★</div>
+        </div>
+        <div style="font-size:0.8rem; color:var(--cyan); margin-top:4px;" id="solutionLineText"></div>
+        <p class="why-text" id="whyText"></p>
+        <div class="btn-row">
+          <button class="btn primary" id="btnReplay">▶ Replay with Arrows</button>
+          <button class="btn gold" id="btnNextPuzzle">Next Puzzle →</button>
+        </div>
+      </div>
+
+      <!-- Piece Set & Stats -->
+      <div class="panel">
+        <h3>
+          <span>Progress & Piece Sets</span>
+          <span id="lanternStatus" style="font-size:0.72rem; color:var(--muted);"></span>
+        </h3>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val" id="statSolved">0/66</div>
+            <div class="stat-lbl">Solved</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statReceiptAcc">0%</div>
+            <div class="stat-lbl">Receipts</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statStreak">0</div>
+            <div class="stat-lbl">Streak</div>
+          </div>
+        </div>
+        <div class="skin-row" id="skinRow">
+          <button class="skin-btn active" data-skin="cosmic">✨ Cosmic</button>
+          <button class="skin-btn" data-skin="royal">♛ Royal</button>
+          <button class="skin-btn locked" data-skin="lantern" id="btnLanternSkin">🏮 Lantern</button>
+        </div>
+        <div style="margin-top:8px; font-size:0.74rem; color:var(--muted);" id="receiptChainNote">
+          Living Arcade receipts saved locally · 0 entries from this game
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Idea by Jay Vallea &amp; Muse · built with Another Intelligence · MASTER NEBULA</span>
+    <span>
+      <a href="../living-arcade/">🌳 Living Arcade</a> · Offline &amp; private · 66 verified original puzzles
+    </span>
+  </footer>
+</div>
+
+<!-- Ladder Browser Modal -->
+<div class="modal-backdrop hidden" id="ladderModal" role="dialog" aria-label="Puzzle Ladder">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>🗺️ Puzzle Ladder (66 Original Verified Puzzles)</h3>
+      <button class="btn" id="btnCloseLadder">✕ Close</button>
+    </div>
+    <div class="ladder-tabs">
+      <button class="pill active" data-tier="beginner">🌱 Beginner (22)</button>
+      <button class="pill" data-tier="club">⚡ Club (22)</button>
+      <button class="pill" data-tier="expert">👑 Expert (22)</button>
+    </div>
+    <div class="ladder-grid" id="ladderGrid"></div>
+  </div>
+</div>
+
+<!-- How to Play Modal -->
+<div class="modal-backdrop hidden" id="howToModal" role="dialog" aria-label="How to Play">
+  <div class="modal-box" style="max-width:540px;">
+    <div class="modal-head">
+      <h3>❓ How to Play (20 Seconds)</h3>
+      <button class="btn" id="btnCloseHowTo">✕ Got It</button>
+    </div>
+    <ol style="line-height:1.65; color:#d7ebff; padding-left:20px; margin:8px 0 14px;">
+      <li><strong>Pick Your Receipt First:</strong> Choose <em>why</em> the winning move works (Attack, Fork, Pin, Skewer, Deflection, Decoy, Discovery, or Defend). A right receipt lights up a glowing hint thread and earns a bonus star!</li>
+      <li><strong>Make the Winning Move:</strong> Click, drag, or use Arrow keys + Enter to move your piece. Wrong receipts still let you move — there's zero fail-shaming!</li>
+      <li><strong>Watch the Replay &amp; Learn:</strong> Every solved puzzle explodes with fireworks, replays with glowing arrows, and explains <em>why it works</em> in plain English.</li>
+      <li><strong>Try Puzzle Rush &amp; Daily:</strong> Sprint for 3 minutes in Puzzle Rush, climb your Elo rating, and unlock the <strong>🏮 Lantern Piece Set</strong> by playing <em>Lantern Relay</em> in the Living Arcade!</li>
+    </ol>
+    <p style="font-size:0.8rem; color:var(--muted); margin:0;">
+      Keyboard shortcuts: Arrows to move cursor · Enter/Space to select/move · 1–4 pick Receipt · H hint · R replay · M mute.
+    </p>
+  </div>
+</div>
+
+<!-- Promotion Picker Modal -->
+<div class="modal-backdrop hidden" id="promoModal" role="dialog" aria-label="Choose Promotion Piece">
+  <div class="modal-box" style="max-width:380px; text-align:center;">
+    <h3 style="margin:0; color:var(--gold);">Promote Your Pawn!</h3>
+    <p style="font-size:0.86rem; color:var(--muted); margin:6px 0 0;">Hint: Sometimes a Knight beats a Queen!</p>
+    <div class="promo-choices" id="promoChoices"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ==================== FULL-RULES CHESS ENGINE (VERIFIED) ====================
+  // Pure JS full-rules chess engine & puzzle verifier for Mate in Receipt
+// Board: 64-element Int8Array (0=empty, 1..6 = wP,wN,wB,wR,wQ,wK, -1..-6 = bP,bN,bB,bR,bQ,bK)
+// Square 0 = a8, 7 = h8, 56 = a1, 63 = h1
+
+const WP = 1, WN = 2, WB = 3, WR = 4, WQ = 5, WK = 6;
+const BP = -1, BN = -2, BB = -3, BR = -4, BQ = -5, BK = -6;
+
+const CHAR_TO_PIECE = {
+  P: WP, N: WN, B: WB, R: WR, Q: WQ, K: WK,
+  p: BP, n: BN, b: BB, r: BR, q: BQ, k: BK,
+};
+const PIECE_TO_CHAR = {
+  [WP]: 'P', [WN]: 'N', [WB]: 'B', [WR]: 'R', [WQ]: 'Q', [WK]: 'K',
+  [BP]: 'p', [BN]: 'n', [BB]: 'b', [BR]: 'r', [BQ]: 'q', [BK]: 'k',
+};
+
+function sqToAlg(sq) {
+  const f = sq & 7;
+  const r = sq >> 3;
+  return String.fromCharCode(97 + f) + String(8 - r);
+}
+
+function algToSq(alg) {
+  if (!alg || alg.length < 2) return -1;
+  const f = alg.charCodeAt(0) - 97;
+  const r = 8 - parseInt(alg[1], 10);
+  if (f < 0 || f > 7 || r < 0 || r > 7) return -1;
+  return (r << 3) | f;
+}
+
+function parseFEN(fen) {
+  const parts = fen.trim().split(/\s+/);
+  const board = new Int8Array(64);
+  const rows = parts[0].split('/');
+  if (rows.length !== 8) throw new Error('Invalid FEN rows: ' + fen);
+  for (let r = 0; r < 8; r++) {
+    let f = 0;
+    for (const ch of rows[r]) {
+      if (ch >= '1' && ch <= '8') {
+        f += parseInt(ch, 10);
+      } else if (CHAR_TO_PIECE[ch] !== undefined) {
+        board[(r << 3) | f] = CHAR_TO_PIECE[ch];
+        f++;
+      } else {
+        throw new Error('Invalid FEN char: ' + ch);
+      }
+    }
+    if (f !== 8) throw new Error('Invalid FEN row width in: ' + fen);
+  }
+  const turn = parts[1] === 'b' ? -1 : 1;
+  let castling = 0;
+  const cStr = parts[2] || '-';
+  if (cStr.includes('K')) castling |= 1;
+  if (cStr.includes('Q')) castling |= 2;
+  if (cStr.includes('k')) castling |= 4;
+  if (cStr.includes('q')) castling |= 8;
+  const ep = parts[3] && parts[3] !== '-' ? algToSq(parts[3]) : -1;
+  const halfmove = parseInt(parts[4] || '0', 10) || 0;
+  const fullmove = parseInt(parts[5] || '1', 10) || 1;
+  return { board, turn, castling, ep, halfmove, fullmove };
+}
+
+function toFEN(pos) {
+  const rows = [];
+  for (let r = 0; r < 8; r++) {
+    let row = '';
+    let empty = 0;
+    for (let f = 0; f < 8; f++) {
+      const p = pos.board[(r << 3) | f];
+      if (p === 0) empty++;
+      else {
+        if (empty) { row += empty; empty = 0; }
+        row += PIECE_TO_CHAR[p];
+      }
+    }
+    if (empty) row += empty;
+    rows.push(row);
+  }
+  let c = '';
+  if (pos.castling & 1) c += 'K';
+  if (pos.castling & 2) c += 'Q';
+  if (pos.castling & 4) c += 'k';
+  if (pos.castling & 8) c += 'q';
+  if (!c) c = '-';
+  const ep = pos.ep >= 0 ? sqToAlg(pos.ep) : '-';
+  return rows.join('/') + ' ' + (pos.turn === 1 ? 'w' : 'b') + ' ' + c + ' ' + ep + ' ' + pos.halfmove + ' ' + pos.fullmove;
+}
+
+function clonePos(pos) {
+  return {
+    board: new Int8Array(pos.board),
+    turn: pos.turn,
+    castling: pos.castling,
+    ep: pos.ep,
+    halfmove: pos.halfmove,
+    fullmove: pos.fullmove,
+  };
+}
+
+function findKing(board, side) {
+  const target = side === 1 ? WK : BK;
+  for (let i = 0; i < 64; i++) if (board[i] === target) return i;
+  return -1;
+}
+
+const KNIGHT_OFFS = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+const KING_OFFS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const BISHOP_DIRS = [[-1,-1],[-1,1],[1,-1],[1,1]];
+const ROOK_DIRS = [[-1,0],[1,0],[0,-1],[0,1]];
+
+function isSquareAttacked(board, sq, bySide) {
+  const r = sq >> 3, f = sq & 7;
+  // Pawns
+  const pawnDir = bySide === 1 ? 1 : -1; // white pawns attack from r+1 to r
+  const pr = r + pawnDir;
+  if (pr >= 0 && pr < 8) {
+    const pPiece = bySide === 1 ? WP : BP;
+    if (f > 0 && board[(pr << 3) | (f - 1)] === pPiece) return true;
+    if (f < 7 && board[(pr << 3) | (f + 1)] === pPiece) return true;
+  }
+  // Knights
+  const nPiece = bySide === 1 ? WN : BN;
+  for (let i = 0; i < 8; i++) {
+    const nr = r + KNIGHT_OFFS[i][0], nf = f + KNIGHT_OFFS[i][1];
+    if (nr >= 0 && nr < 8 && nf >= 0 && nf < 8 && board[(nr << 3) | nf] === nPiece) return true;
+  }
+  // Kings
+  const kPiece = bySide === 1 ? WK : BK;
+  for (let i = 0; i < 8; i++) {
+    const kr = r + KING_OFFS[i][0], kf = f + KING_OFFS[i][1];
+    if (kr >= 0 && kr < 8 && kf >= 0 && kf < 8 && board[(kr << 3) | kf] === kPiece) return true;
+  }
+  // Bishops / Queens
+  const bPiece = bySide === 1 ? WB : BB;
+  const qPiece = bySide === 1 ? WQ : BQ;
+  for (let d = 0; d < 4; d++) {
+    let nr = r + BISHOP_DIRS[d][0], nf = f + BISHOP_DIRS[d][1];
+    while (nr >= 0 && nr < 8 && nf >= 0 && nf < 8) {
+      const p = board[(nr << 3) | nf];
+      if (p !== 0) {
+        if (p === bPiece || p === qPiece) return true;
+        break;
+      }
+      nr += BISHOP_DIRS[d][0]; nf += BISHOP_DIRS[d][1];
+    }
+  }
+  // Rooks / Queens
+  const rPiece = bySide === 1 ? WR : BR;
+  for (let d = 0; d < 4; d++) {
+    let nr = r + ROOK_DIRS[d][0], nf = f + ROOK_DIRS[d][1];
+    while (nr >= 0 && nr < 8 && nf >= 0 && nf < 8) {
+      const p = board[(nr << 3) | nf];
+      if (p !== 0) {
+        if (p === rPiece || p === qPiece) return true;
+        break;
+      }
+      nr += ROOK_DIRS[d][0]; nf += ROOK_DIRS[d][1];
+    }
+  }
+  return false;
+}
+
+function inCheck(pos, side = pos.turn) {
+  const kSq = findKing(pos.board, side);
+  if (kSq < 0) return false;
+  return isSquareAttacked(pos.board, kSq, -side);
+}
+
+function makeMove(pos, mv) {
+  const next = clonePos(pos);
+  const b = next.board;
+  const side = pos.turn;
+  const piece = b[mv.from];
+  const captured = b[mv.to];
+
+  b[mv.from] = 0;
+  b[mv.to] = mv.promo ? (side === 1 ? mv.promo : -mv.promo) : piece;
+
+  // En passant capture
+  if (mv.ep) {
+    const capSq = side === 1 ? mv.to + 8 : mv.to - 8;
+    b[capSq] = 0;
+  }
+
+  // Castling rook move
+  if (mv.castle === 'K') { b[63] = 0; b[61] = WR; }
+  else if (mv.castle === 'Q') { b[56] = 0; b[59] = WR; }
+  else if (mv.castle === 'k') { b[7] = 0; b[5] = BR; }
+  else if (mv.castle === 'q') { b[0] = 0; b[3] = BR; }
+
+  // Update castling rights
+  let c = pos.castling;
+  if (mv.from === 60 || mv.to === 60) c &= ~(1 | 2);
+  if (mv.from === 63 || mv.to === 63) c &= ~1;
+  if (mv.from === 56 || mv.to === 56) c &= ~2;
+  if (mv.from === 4 || mv.to === 4) c &= ~(4 | 8);
+  if (mv.from === 7 || mv.to === 7) c &= ~4;
+  if (mv.from === 0 || mv.to === 0) c &= ~8;
+  next.castling = c;
+
+  // En passant square
+  if (Math.abs(piece) === 1 && Math.abs(mv.to - mv.from) === 16) {
+    next.ep = (mv.from + mv.to) >> 1;
+  } else {
+    next.ep = -1;
+  }
+
+  next.halfmove = (Math.abs(piece) === 1 || captured !== 0 || mv.ep) ? 0 : pos.halfmove + 1;
+  next.fullmove = side === -1 ? pos.fullmove + 1 : pos.fullmove;
+  next.turn = -side;
+  return next;
+}
+
+function generateLegalMoves(pos) {
+  const b = pos.board;
+  const side = pos.turn;
+  const pseudo = [];
+
+  for (let sq = 0; sq < 64; sq++) {
+    const p = b[sq];
+    if (p === 0 || (side === 1 ? p < 0 : p > 0)) continue;
+    const type = Math.abs(p);
+    const r = sq >> 3, f = sq & 7;
+
+    if (type === 1) {
+      const dir = side === 1 ? -1 : 1;
+      const startRow = side === 1 ? 6 : 1;
+      const promoRow = side === 1 ? 0 : 7;
+      const nr = r + dir;
+      if (nr >= 0 && nr < 8) {
+        const fwd = (nr << 3) | f;
+        if (b[fwd] === 0) {
+          if (nr === promoRow) {
+            for (const pr of [5, 4, 3, 2]) pseudo.push({ from: sq, to: fwd, promo: pr });
+          } else {
+            pseudo.push({ from: sq, to: fwd });
+            if (r === startRow) {
+              const fwd2 = ((r + 2 * dir) << 3) | f;
+              if (b[fwd2] === 0) pseudo.push({ from: sq, to: fwd2 });
+            }
+          }
+        }
+        // Captures
+        for (const df of [-1, 1]) {
+          const nf = f + df;
+          if (nf < 0 || nf > 7) continue;
+          const cap = (nr << 3) | nf;
+          const tp = b[cap];
+          if (tp !== 0 && (side === 1 ? tp < 0 : tp > 0)) {
+            if (nr === promoRow) {
+              for (const pr of [5, 4, 3, 2]) pseudo.push({ from: sq, to: cap, promo: pr, capture: true });
+            } else {
+              pseudo.push({ from: sq, to: cap, capture: true });
+            }
+          } else if (cap === pos.ep) {
+            pseudo.push({ from: sq, to: cap, ep: true, capture: true });
+          }
+        }
+      }
+    } else if (type === 2) {
+      for (const [dr, df] of KNIGHT_OFFS) {
+        const nr = r + dr, nf = f + df;
+        if (nr < 0 || nr > 7 || nf < 0 || nf > 7) continue;
+        const to = (nr << 3) | nf;
+        const tp = b[to];
+        if (tp === 0 || (side === 1 ? tp < 0 : tp > 0)) {
+          pseudo.push({ from: sq, to, capture: tp !== 0 });
+        }
+      }
+    } else if (type === 3 || type === 4 || type === 5) {
+      const dirs = type === 3 ? BISHOP_DIRS : type === 4 ? ROOK_DIRS : [...BISHOP_DIRS, ...ROOK_DIRS];
+      for (const [dr, df] of dirs) {
+        let nr = r + dr, nf = f + df;
+        while (nr >= 0 && nr < 8 && nf >= 0 && nf < 8) {
+          const to = (nr << 3) | nf;
+          const tp = b[to];
+          if (tp === 0) {
+            pseudo.push({ from: sq, to });
+          } else {
+            if (side === 1 ? tp < 0 : tp > 0) pseudo.push({ from: sq, to, capture: true });
+            break;
+          }
+          nr += dr; nf += df;
+        }
+      }
+    } else if (type === 6) {
+      for (const [dr, df] of KING_OFFS) {
+        const nr = r + dr, nf = f + df;
+        if (nr < 0 || nr > 7 || nf < 0 || nf > 7) continue;
+        const to = (nr << 3) | nf;
+        const tp = b[to];
+        if (tp === 0 || (side === 1 ? tp < 0 : tp > 0)) {
+          pseudo.push({ from: sq, to, capture: tp !== 0 });
+        }
+      }
+      // Castling
+      if (side === 1 && sq === 60 && !isSquareAttacked(b, 60, -1)) {
+        if ((pos.castling & 1) && b[61] === 0 && b[62] === 0 && b[63] === WR &&
+            !isSquareAttacked(b, 61, -1) && !isSquareAttacked(b, 62, -1)) {
+          pseudo.push({ from: 60, to: 62, castle: 'K' });
+        }
+        if ((pos.castling & 2) && b[59] === 0 && b[58] === 0 && b[57] === 0 && b[56] === WR &&
+            !isSquareAttacked(b, 59, -1) && !isSquareAttacked(b, 58, -1)) {
+          pseudo.push({ from: 60, to: 58, castle: 'Q' });
+        }
+      } else if (side === -1 && sq === 4 && !isSquareAttacked(b, 4, 1)) {
+        if ((pos.castling & 4) && b[5] === 0 && b[6] === 0 && b[7] === BR &&
+            !isSquareAttacked(b, 5, 1) && !isSquareAttacked(b, 6, 1)) {
+          pseudo.push({ from: 4, to: 6, castle: 'k' });
+        }
+        if ((pos.castling & 8) && b[3] === 0 && b[2] === 0 && b[1] === 0 && b[0] === BR &&
+            !isSquareAttacked(b, 3, 1) && !isSquareAttacked(b, 2, 1)) {
+          pseudo.push({ from: 4, to: 2, castle: 'q' });
+        }
+      }
+    }
+  }
+
+  const legal = [];
+  for (const mv of pseudo) {
+    const next = makeMove(pos, mv);
+    if (!inCheck(next, side)) legal.push(mv);
+  }
+  return legal;
+}
+
+function moveToUCI(mv) {
+  const promoMap = { 5: 'q', 4: 'r', 3: 'b', 2: 'n' };
+  return sqToAlg(mv.from) + sqToAlg(mv.to) + (mv.promo ? promoMap[mv.promo] : '');
+}
+
+function uciToMove(pos, uci) {
+  const legal = generateLegalMoves(pos);
+  return legal.find(m => moveToUCI(m) === uci) || null;
+}
+
+function moveToSAN(pos, mv) {
+  if (mv.castle === 'K' || mv.castle === 'k') {
+    const next = makeMove(pos, mv);
+    return 'O-O' + checkSuffix(next);
+  }
+  if (mv.castle === 'Q' || mv.castle === 'q') {
+    const next = makeMove(pos, mv);
+    return 'O-O-O' + checkSuffix(next);
+  }
+  const piece = Math.abs(pos.board[mv.from]);
+  const letters = ['', '', 'N', 'B', 'R', 'Q', 'K'];
+  let san = '';
+  if (piece === 1) {
+    if (mv.capture) san += sqToAlg(mv.from)[0] + 'x';
+    san += sqToAlg(mv.to);
+    if (mv.promo) san += '=' + letters[mv.promo];
+  } else {
+    san += letters[piece];
+    // Disambiguation
+    const legal = generateLegalMoves(pos).filter(m =>
+      m.to === mv.to && m.from !== mv.from && Math.abs(pos.board[m.from]) === piece
+    );
+    if (legal.length > 0) {
+      const fromAlg = sqToAlg(mv.from);
+      const sameFile = legal.some(m => sqToAlg(m.from)[0] === fromAlg[0]);
+      const sameRank = legal.some(m => sqToAlg(m.from)[1] === fromAlg[1]);
+      if (!sameFile) san += fromAlg[0];
+      else if (!sameRank) san += fromAlg[1];
+      else san += fromAlg;
+    }
+    if (mv.capture) san += 'x';
+    san += sqToAlg(mv.to);
+  }
+  const next = makeMove(pos, mv);
+  return san + checkSuffix(next);
+}
+
+function checkSuffix(nextPos) {
+  if (!inCheck(nextPos)) return '';
+  const replies = generateLegalMoves(nextPos);
+  return replies.length === 0 ? '#' : '+';
+}
+
+function isCheckmate(pos) {
+  return inCheck(pos) && generateLegalMoves(pos).length === 0;
+}
+
+function isStalemate(pos) {
+  return !inCheck(pos) && generateLegalMoves(pos).length === 0;
+}
+
+// Exact forced mate search with check-first ordering & memoization
+function mateKey(pos, maxMoves) {
+  let s = '';
+  for (let i = 0; i < 64; i++) s += String.fromCharCode(pos.board[i] + 70);
+  return s + pos.turn + pos.castling + pos.ep + maxMoves;
+}
+
+function canForceMate(pos, maxMoves, memo = new Map()) {
+  if (maxMoves <= 0) return false;
+  const key = mateKey(pos, maxMoves);
+  if (memo.has(key)) return memo.get(key);
+
+  const moves = generateLegalMoves(pos);
+  // Pre-compute next positions & prioritize checks/captures
+  const entries = [];
+  for (const mv of moves) {
+    const next = makeMove(pos, mv);
+    const givesCheck = inCheck(next);
+    if (givesCheck && generateLegalMoves(next).length === 0) {
+      memo.set(key, true);
+      return true;
+    }
+    if (maxMoves > 1) {
+      entries.push({ mv, next, prio: (givesCheck ? 4 : 0) + (mv.capture ? 2 : 0) + (mv.promo ? 3 : 0) });
+    }
+  }
+  if (maxMoves <= 1) {
+    memo.set(key, false);
+    return false;
+  }
+  entries.sort((a, b) => b.prio - a.prio);
+
+  for (const { next } of entries) {
+    const replies = generateLegalMoves(next);
+    if (replies.length === 0) continue; // stalemate
+    // Order quiet/king escapes first for defender to refute faster!
+    let allLeadToMate = true;
+    for (const rep of replies) {
+      const afterRep = makeMove(next, rep);
+      if (!canForceMate(afterRep, maxMoves - 1, memo)) {
+        allLeadToMate = false;
+        break;
+      }
+    }
+    if (allLeadToMate) {
+      memo.set(key, true);
+      return true;
+    }
+  }
+  memo.set(key, false);
+  return false;
+}
+
+// Returns array of all UCI moves that force mate in <= maxMoves
+function findMateMoves(pos, maxMoves) {
+  const winners = [];
+  const memo = new Map();
+  const moves = generateLegalMoves(pos);
+  for (const mv of moves) {
+    const next = makeMove(pos, mv);
+    if (isCheckmate(next)) {
+      winners.push(moveToUCI(mv));
+      continue;
+    }
+    if (maxMoves <= 1) continue;
+    const replies = generateLegalMoves(next);
+    if (replies.length === 0) continue;
+    let allLeadToMate = true;
+    for (const rep of replies) {
+      const afterRep = makeMove(next, rep);
+      if (!canForceMate(afterRep, maxMoves - 1, memo)) {
+        allLeadToMate = false;
+        break;
+      }
+    }
+    if (allLeadToMate) winners.push(moveToUCI(mv));
+  }
+  return winners;
+}
+
+// Static evaluation from side-to-move perspective (centipawns)
+const PIECE_VAL = [0, 100, 320, 330, 500, 900, 20000];
+function evaluate(pos) {
+  let score = 0;
+  const b = pos.board;
+  for (let sq = 0; sq < 64; sq++) {
+    const p = b[sq];
+    if (p === 0) continue;
+    const val = PIECE_VAL[Math.abs(p)];
+    const r = sq >> 3, f = sq & 7;
+    // Tiny centralization bonus so search prefers active squares
+    const center = (3.5 - Math.abs(f - 3.5)) + (3.5 - Math.abs(r - 3.5));
+    const bonus = Math.abs(p) === 6 ? 0 : Math.round(center * 3);
+    score += p > 0 ? (val + bonus) : -(val + bonus);
+  }
+  return score * pos.turn;
+}
+
+function orderMoves(pos, moves) {
+  return moves.sort((a, b) => {
+    const sa = (a.promo ? 800 : 0) + (a.capture ? 10 * PIECE_VAL[Math.abs(pos.board[a.to])] - PIECE_VAL[Math.abs(pos.board[a.from])] : 0);
+    const sb = (b.promo ? 800 : 0) + (b.capture ? 10 * PIECE_VAL[Math.abs(pos.board[b.to])] - PIECE_VAL[Math.abs(pos.board[b.from])] : 0);
+    return sb - sa;
+  });
+}
+
+function quiesce(pos, alpha, beta, qDepth = 4) {
+  const standPat = evaluate(pos);
+  if (standPat >= beta) return beta;
+  if (standPat > alpha) alpha = standPat;
+  if (qDepth <= 0) return alpha;
+  const moves = orderMoves(pos, generateLegalMoves(pos).filter(m => m.capture || m.promo));
+  for (const mv of moves) {
+    const next = makeMove(pos, mv);
+    const score = -quiesce(next, -beta, -alpha, qDepth - 1);
+    if (score >= beta) return beta;
+    if (score > alpha) alpha = score;
+  }
+  return alpha;
+}
+
+function negamax(pos, depth, alpha, beta) {
+  const moves = generateLegalMoves(pos);
+  if (moves.length === 0) {
+    return inCheck(pos) ? -100000 - depth * 100 : 0;
+  }
+  if (depth <= 0) return quiesce(pos, alpha, beta);
+  orderMoves(pos, moves);
+  let best = -Infinity;
+  for (const mv of moves) {
+    const next = makeMove(pos, mv);
+    const score = -negamax(next, depth - 1, -beta, -alpha);
+    if (score > best) best = score;
+    if (score > alpha) alpha = score;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+
+// Evaluate every legal move at given depth (in plies) and return sorted [{uci, score}]
+function rankMoves(pos, depth = 4) {
+  const moves = generateLegalMoves(pos);
+  const scored = [];
+  for (const mv of moves) {
+    const next = makeMove(pos, mv);
+    const score = -negamax(next, depth - 1, -200000, 200000);
+    scored.push({ uci: moveToUCI(mv), san: moveToSAN(pos, mv), score });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored;
+}
+
+
+  // ==================== 66 VERIFIED ORIGINAL PUZZLES ====================
+  const PUZZLES = [
+  {
+    "id": "beg-01",
+    "tier": "beginner",
+    "rating": 600,
+    "title": "Back-Rank Beacon",
+    "fen": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+    "goal": "mate1",
+    "reason": "Attack",
+    "choices": [
+      "Attack",
+      "Fork",
+      "Pin",
+      "Defend"
+    ],
+    "hintSquare": "d1",
+    "why": "The Black king is trapped behind its own three pawns on f7, g7, and h7. Sliding your Rook to d8 delivers checkmate along the back rank!",
+    "solution": [
+      "d1d8"
+    ]
+  },
+  {
+    "id": "beg-02",
+    "tier": "beginner",
+    "rating": 620,
+    "title": "Diagonal Laser Mate",
+    "fen": "5rk1/5p1p/6pQ/8/8/8/1B3PPP/6K1 w - - 0 1",
+    "goal": "mate1",
+    "reason": "Attack",
+    "choices": [
+      "Attack",
+      "Fork",
+      "Skewer",
+      "Deflection"
+    ],
+    "hintSquare": "b2",
+    "why": "Your Bishop on b2 aims straight down the long diagonal to g7. Stepping your Queen onto g7 right next to the king is unstoppable checkmate!",
+    "solution": [
+      "h6g7"
+    ]
+  },
+  {
+    "id": "beg-03",
+    "tier": "beginner",
+    "rating": 640,
+    "title": "Twin Rook Ladder",
+    "fen": "3k4/R7/8/8/8/8/1R6/6K1 w - - 0 1",
+    "goal": "mate1",
+    "reason": "Attack",
+    "choices": [
+      "Attack",
+      "Pin",
+      "Deflection",
+      "Decoy"
+    ],
+    "hintSquare": "b2",
+    "why": "Your Rook on a7 already slices off the entire 7th rank so the Black king cannot step forward. Bringing the second Rook to b8 finishes the ladder checkmate!",
+    "solution": [
+      "b2b8"
+    ]
+  },
+  {
+    "id": "beg-04",
+    "tier": "beginner",
+    "rating": 660,
+    "title": "Smothered Starlight",
+    "fen": "6rk/6pp/7N/8/8/8/6PP/6K1 w - - 0 1",
+    "goal": "mate1",
+    "reason": "Attack",
+    "choices": [
+      "Attack",
+      "Pin",
+      "Skewer",
+      "Defend"
+    ],
+    "hintSquare": "h6",
+    "why": "Black's own Rook and pawns box their king into the corner. Because Knights jump right over pieces, Nf7# delivers a classic smothered checkmate!",
+    "solution": [
+      "h6f7"
+    ]
+  },
+  {
+    "id": "beg-05",
+    "tier": "beginner",
+    "rating": 680,
+    "title": "Queen & Knight Harmony",
+    "fen": "5rk1/5ppp/8/6N1/7Q/8/5PPP/6K1 w - - 0 1",
+    "goal": "mate1",
+    "reason": "Attack",
+    "choices": [
+      "Attack",
+      "Skewer",
+      "Decoy",
+      "Fork"
+    ],
+    "hintSquare": "g5",
+    "why": "Your Knight on g5 protects the h7 square! When the Queen captures on h7, the Black king cannot take her and has no square to escape.",
+    "solution": [
+      "h4h7"
+    ]
+  },
+  {
+    "id": "beg-06",
+    "tier": "beginner",
+    "rating": 700,
+    "title": "Royal Knight Fork",
+    "fen": "4k3/1q6/8/8/2N5/8/5PPP/6K1 w - - 0 1",
+    "goal": "tactic",
+    "reason": "Fork",
+    "choices": [
+      "Fork",
+      "Pin",
+      "Skewer",
+      "Defend"
+    ],
+    "hintSquare": "c4",
+    "why": "Jumping your Knight to d6 attacks both the Black King on e8 and the Black Queen on b7 at the exact same moment! The king must move, and you win the Queen.",
+    "solution": [
+      "c4d6",
+      "e8d8",
+      "d6b7"
+    ]
+  },
+  {
+    "id": "beg-07",
+    "tier": "beginner",
+    "rating": 720,
+    "title": "Crown the Queen!",
+    "fen": "8/5KPk/7p/8/8/8/8/8 w - - 0 1",
+    "goal": "mate1",
+    "reason": "Attack",
+    "choices": [
+      "Attack",
+      "Pin",
+      "Defend",
+      "Discovery"
+    ],
+    "hintSquare": "g7",
+    "why": "Promoting your pawn to a Queen on g8 gives diagonal check to the Black king on h7 AND guards h8 at the same time—only a Queen can do both for checkmate!",
+    "solution": [
+      "g7g8q"
+    ]
+  },
+  {
+    "id": "beg-08",
+    "tier": "beginner",
+    "rating": 740,
+    "title": "The Absolute Pin",
+    "fen": "4k3/4q3/8/8/8/2B5/5PPP/3R2K1 w - - 0 1",
+    "goal": "tactic",
+    "reason": "Pin",
+    "choices": [
+      "Pin",
+      "Fork",
+      "Decoy",
+      "Defend"
+    ],
+    "hintSquare": "d1",
+    "why": "Guarded by your Bishop on c3, sliding your Rook to e1 pins the Black Queen straight to its King on the e-file! Black cannot move the Queen away.",
+    "solution": [
+      "d1e1",
+      "e7e1",
+      "c3e1"
+    ]
+  },
+  {
+    "id": "beg-09",
+    "tier": "beginner",
+    "rating": 760,
+    "title": "Rook Skewer Express",
+    "fen": "8/8/2k4r/8/8/8/6PP/R5K1 w - - 0 1",
+    "goal": "tactic",
+    "reason": "Skewer",
+    "choices": [
+      "Skewer",
+      "Fork",
+      "Pin",
+      "Defend"
+    ],
+    "hintSquare": "a1",
+    "why": "A skewer is like a backwards pin! Ra6+ checks the Black king on c6, and once the king steps aside, your Rook sweeps up the Black Rook hiding on h6.",
+    "solution": [
+      "a1a6",
+      "c6b7",
+      "a6h6"
+    ]
+  },
+  {
+    "id": "beg-10",
+    "tier": "beginner",
+    "rating": 780,
+    "title": "Arabian Corner Mate",
+    "fen": "7k/6pp/5N2/8/8/8/5PPP/R5K1 w - - 0 1",
+    "goal": "mate1",
+    "reason": "Attack",
+    "choices": [
+      "Attack",
+      "Pin",
+      "Skewer",
+      "Decoy"
+    ],
+    "hintSquare": "f6",
+    "why": "Your Knight on f6 guards g8 while Black's pawns seal the 7th rank. Sliding your Rook to a8 delivers the classic Arabian checkmate!",
+    "solution": [
+      "a1a8"
+    ]
+  },
+  {
+    "id": "beg-11",
+    "tier": "beginner",
+    "rating": 800,
+    "title": "Queen Fork Sweep",
+    "fen": "4k3/8/8/r7/8/8/5PPP/3Q2K1 w - - 0 1",
+    "goal": "tactic",
+    "reason": "Fork",
+    "choices": [
+      "Fork",
+      "Pin",
+      "Skewer",
+      "Deflection"
+    ],
+    "hintSquare": "d1",
+    "why": "Moving your Queen to e1 checks the Black King on e8 AND aims down the diagonal to attack the undefended Rook on a5—two targets at once!",
+    "solution": [
+      "d1e1",
+      "e8d8",
+      "e1a5"
+    ]
+  },
+  {
+    "id": "beg-12",
+    "tier": "beginner",
+    "rating": 820,
+    "title": "Open-File Queen Mate",
+    "fen": "6k1/5ppp/8/8/1B6/8/4Q1PP/6K1 w - - 0 1",
+    "goal": "mate1",
+    "reason": "Attack",
+    "choices": [
+      "Attack",
+      "Fork",
+      "Skewer",
+      "Defend"
+    ],
+    "hintSquare": "e2",
+    "why": "Your Queen zooms up the open e-file to e8, sealing the back rank while Black's own pawns trap their King!",
+    "solution": [
+      "e2e8"
+    ]
+  },
+  {
+    "id": "beg-13",
+    "tier": "beginner",
+    "rating": 840,
+    "title": "Discovered Blocker Mate",
+    "fen": "3rkr2/3p1p2/r7/4B3/8/8/5PPP/4R1K1 w - - 0 1",
+    "goal": "mate1",
+    "reason": "Discovery",
+    "choices": [
+      "Discovery",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "e5",
+    "why": "Moving your Bishop from e5 to d6 uncovers check from the Rook on e1 AND blocks Black's Rook on a6 from stepping onto e6 to save the King!",
+    "solution": [
+      "e5d6"
+    ]
+  },
+  {
+    "id": "beg-14",
+    "tier": "beginner",
+    "rating": 860,
+    "title": "Pawn Fork Surprise",
+    "fen": "4k3/5ppp/8/2r1r3/8/2PP4/5PPP/R3R1K1 w - - 0 1",
+    "goal": "tactic",
+    "reason": "Fork",
+    "choices": [
+      "Fork",
+      "Pin",
+      "Skewer",
+      "Decoy"
+    ],
+    "hintSquare": "d3",
+    "why": "Supported by your c3 pawn, pushing d4 attacks BOTH Black Rooks on c5 and e5 at the exact same moment! Only one Rook can escape.",
+    "solution": [
+      "d3d4",
+      "e8d8",
+      "e1e5"
+    ]
+  },
+  {
+    "id": "beg-15",
+    "tier": "beginner",
+    "rating": 880,
+    "title": "En Passant Checkmate!",
+    "fen": "8/pnp5/Pk6/1Pp4R/4B3/2K5/8/1R3B2 w - c6 0 1",
+    "goal": "mate1",
+    "reason": "Discovery",
+    "choices": [
+      "Discovery",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "b5",
+    "why": "Capturing en passant (bxc6#) opens the b-file for your Rook on b1 to deliver checkmate while your Rook on h5 and Bishop on e4 seal every escape square!",
+    "solution": [
+      "b5c6"
+    ]
+  },
+  {
+    "id": "beg-16",
+    "tier": "beginner",
+    "rating": 900,
+    "title": "Castling Checkmate!",
+    "fen": "8/8/8/8/R7/2N1pk2/7P/4K2R w K - 0 1",
+    "goal": "mate1",
+    "reason": "Attack",
+    "choices": [
+      "Attack",
+      "Fork",
+      "Pin",
+      "Defend"
+    ],
+    "hintSquare": "e1",
+    "why": "If you just play Rf1+, Black's king escapes to g2! Castling kingside (O-O#) swings the Rook to f1 to give check AND steps your King to g1 to seal off g2—checkmate!",
+    "solution": [
+      "e1g1"
+    ]
+  },
+  {
+    "id": "beg-17",
+    "tier": "beginner",
+    "rating": 920,
+    "title": "Counter-Attack Defense",
+    "fen": "6k1/5ppp/2p5/8/8/2r5/5PPP/R5K1 w - - 0 1",
+    "goal": "mate1",
+    "reason": "Defend",
+    "choices": [
+      "Defend",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "a1",
+    "why": "Black is threatening Rc1# checkmate on your back rank, but the best defense is a faster checkmate! Ra8# stops Black cold and wins on the spot.",
+    "solution": [
+      "a1a8"
+    ]
+  },
+  {
+    "id": "beg-18",
+    "tier": "beginner",
+    "rating": 940,
+    "title": "Bishop Skewer Beam",
+    "fen": "7q/8/5k2/8/8/8/3B1PPP/6K1 w - - 0 1",
+    "goal": "tactic",
+    "reason": "Skewer",
+    "choices": [
+      "Skewer",
+      "Fork",
+      "Pin",
+      "Decoy"
+    ],
+    "hintSquare": "d2",
+    "why": "Bc3+ skewers the Black King on f6 and the Black Queen hiding behind it on h8 along the long diagonal! Once the king moves, you capture the Queen.",
+    "solution": [
+      "d2c3",
+      "f6e7",
+      "c3h8"
+    ]
+  },
+  {
+    "id": "beg-19",
+    "tier": "beginner",
+    "rating": 960,
+    "title": "Discovered Queen Snatch",
+    "fen": "4k3/8/8/2q5/8/4B3/5PPP/4R1K1 w - - 0 1",
+    "goal": "tactic",
+    "reason": "Discovery",
+    "choices": [
+      "Discovery",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "e3",
+    "why": "When your Bishop captures on c5, it simultaneously uncovers a discovered check from your Rook on e1—Black cannot even recapture because their King is in check!",
+    "solution": [
+      "e3c5",
+      "e8d8",
+      "f2f4"
+    ]
+  },
+  {
+    "id": "beg-20",
+    "tier": "beginner",
+    "rating": 980,
+    "title": "Swallow's Tail Mate",
+    "fen": "3rkr2/8/5P2/2Q5/8/8/5PPP/6K1 w - - 0 1",
+    "goal": "mate1",
+    "reason": "Attack",
+    "choices": [
+      "Attack",
+      "Pin",
+      "Skewer",
+      "Deflection"
+    ],
+    "hintSquare": "f6",
+    "why": "Black's own two Rooks block their king's side exits like a swallow's tail! Supported by your pawn on f6, Qe7# is instant checkmate.",
+    "solution": [
+      "c5e7"
+    ]
+  },
+  {
+    "id": "beg-21",
+    "tier": "beginner",
+    "rating": 1010,
+    "title": "Pinned Pawn Helpless",
+    "fen": "6kr/5p1p/6p1/8/2B5/5Q2/5PPP/6K1 w - - 0 1",
+    "goal": "mate1",
+    "reason": "Pin",
+    "choices": [
+      "Pin",
+      "Fork",
+      "Skewer",
+      "Decoy"
+    ],
+    "hintSquare": "c4",
+    "why": "Your Bishop on c4 pins the f7 pawn and backs up the f7 square! When your Queen captures on f7, Black's king has zero escape squares.",
+    "solution": [
+      "f3f7"
+    ]
+  },
+  {
+    "id": "beg-22",
+    "tier": "beginner",
+    "rating": 1040,
+    "title": "Black's Back-Rank Strike",
+    "fen": "3r2k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1",
+    "goal": "mate1",
+    "reason": "Attack",
+    "choices": [
+      "Attack",
+      "Fork",
+      "Pin",
+      "Defend"
+    ],
+    "hintSquare": "d8",
+    "why": "Now you are playing Black! White's king is trapped behind its own pawns on f2, g2, and h2, so Rd1# is an instant back-rank checkmate.",
+    "solution": [
+      "d8d1"
+    ]
+  },
+  {
+    "id": "clb-01",
+    "tier": "club",
+    "rating": 1100,
+    "title": "Back-Rank Deflection",
+    "fen": "2r3k1/5ppp/8/8/8/8/3Q1PPP/3R2K1 w - - 0 1",
+    "goal": "mate2",
+    "reason": "Deflection",
+    "choices": [
+      "Deflection",
+      "Fork",
+      "Skewer",
+      "Defend"
+    ],
+    "hintSquare": "d2",
+    "why": "Black's Rook on c8 guards the back rank, so you deflect it by sacrificing your Queen with Qd8+! After Rxd8 is forced, your Rook finishes with Rxd8#.",
+    "solution": [
+      "d2d8",
+      "c8d8",
+      "d1d8"
+    ]
+  },
+  {
+    "id": "clb-02",
+    "tier": "club",
+    "rating": 1125,
+    "title": "Smothered Queen Decoy",
+    "fen": "5r1k/6pp/7N/8/2Q5/8/6PP/6K1 w - - 0 1",
+    "goal": "mate2",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Pin",
+      "Skewer",
+      "Defend"
+    ],
+    "hintSquare": "c4",
+    "why": "Sacrificing your Queen on g8 forces Black's Rook onto g8, sealing the king's last escape square! Then Nf7# delivers a dazzling smothered checkmate.",
+    "solution": [
+      "c4g8",
+      "f8g8",
+      "h6f7"
+    ]
+  },
+  {
+    "id": "clb-03",
+    "tier": "club",
+    "rating": 1150,
+    "title": "Anastasia's Spark",
+    "fen": "5r1k/4N1pp/8/8/8/R2Q4/5PPP/6K1 w - - 0 1",
+    "goal": "mate2",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "d3",
+    "why": "Qxh7+ lures the Black king onto h7 where your Knight on e7 seals off both g8 and g6! Then your Rook swings to h3 for Anastasia's checkmate.",
+    "solution": [
+      "d3h7",
+      "h8h7",
+      "a3h3"
+    ]
+  },
+  {
+    "id": "clb-04",
+    "tier": "club",
+    "rating": 1175,
+    "title": "Black's Smothered Decoy",
+    "fen": "6k1/6pp/8/2q5/8/7n/6PP/5R1K b - - 0 1",
+    "goal": "mate2",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Pin",
+      "Skewer",
+      "Defend"
+    ],
+    "hintSquare": "c5",
+    "why": "Playing Black! Sacrificing your Queen on g1 lures White's own Rook onto g1, boxing the King in so Nf2# delivers a smothered checkmate!",
+    "solution": [
+      "c5g1",
+      "f1g1",
+      "h3f2"
+    ]
+  },
+  {
+    "id": "clb-05",
+    "tier": "club",
+    "rating": 1200,
+    "title": "Opera Mate-in-2",
+    "fen": "4k3/3r1ppp/8/6B1/8/8/3Q1PPP/3R2K1 w - - 0 1",
+    "goal": "mate2",
+    "reason": "Deflection",
+    "choices": [
+      "Deflection",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "d2",
+    "why": "Your Bishop on g5 guards d8! Capturing the Rook with Qxd7+ forces the Black King to f8, and then Qc8# finishes the famous Opera Mate.",
+    "solution": [
+      "d2d7",
+      "e8f8",
+      "d7c8"
+    ]
+  },
+  {
+    "id": "clb-06",
+    "tier": "club",
+    "rating": 1225,
+    "title": "Boden's Crossed Bishops",
+    "fen": "2kr4/pp1n4/2p5/8/5B2/3B4/2Q2PPP/6K1 w - - 0 1",
+    "goal": "mate2",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "c2",
+    "why": "Sacrificing your Queen with Qxc6+ rips open the diagonal! After bxc6 is forced, Ba6# delivers Boden's famous crossed-bishops checkmate.",
+    "solution": [
+      "c2c6",
+      "b7c6",
+      "d3a6"
+    ]
+  },
+  {
+    "id": "clb-07",
+    "tier": "club",
+    "rating": 1250,
+    "title": "Double Rook Deflection",
+    "fen": "3r2k1/2q2ppp/8/8/8/8/3Q1PPP/3RR1K1 w - - 0 1",
+    "goal": "mate2",
+    "reason": "Deflection",
+    "choices": [
+      "Deflection",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "d2",
+    "why": "Both Black's Queen and Rook try to guard the 8th rank, so Qxd8+ deflects the Queen onto d8—and your Rook swoops in for checkmate!",
+    "solution": [
+      "d2d8",
+      "c7d8",
+      "d1d8"
+    ]
+  },
+  {
+    "id": "clb-08",
+    "tier": "club",
+    "rating": 1275,
+    "title": "Defensive Counter-Check",
+    "fen": "6k1/5ppp/8/8/4q3/8/5PPP/3R2K1 w - - 0 1",
+    "goal": "mate2",
+    "reason": "Defend",
+    "choices": [
+      "Defend",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "d1",
+    "why": "Black's Queen on e4 threatens Qe1# checkmate, so you defend by striking first! Rd8+ forces Qe8 to block, and Rxe8# wins immediately.",
+    "solution": [
+      "d1d8",
+      "e4e8",
+      "d8e8"
+    ]
+  },
+  {
+    "id": "clb-09",
+    "tier": "club",
+    "rating": 1300,
+    "title": "Underpromotion Knight Fork!",
+    "fen": "8/4P1k1/5q2/8/8/7b/P4PPP/6K1 w - - 0 1",
+    "goal": "tactic",
+    "reason": "Fork",
+    "choices": [
+      "Fork",
+      "Pin",
+      "Skewer",
+      "Defend"
+    ],
+    "hintSquare": "e7",
+    "why": "Promoting to a Queen lets Black attack your exposed King, but underpromoting to a KNIGHT (e8=N+) forks both the Black King on g7 and the Black Queen on f6 at once!",
+    "solution": [
+      "e7e8n",
+      "g7f7",
+      "e8f6"
+    ]
+  },
+  {
+    "id": "clb-10",
+    "tier": "club",
+    "rating": 1325,
+    "title": "Skewer the Queen Behind the King",
+    "fen": "8/8/8/3k3q/8/8/5PPP/R5K1 w - - 0 1",
+    "goal": "tactic",
+    "reason": "Skewer",
+    "choices": [
+      "Skewer",
+      "Fork",
+      "Pin",
+      "Defend"
+    ],
+    "hintSquare": "a1",
+    "why": "Ra5+ skewers the Black King on d5 and the Black Queen hiding on h5! Once the king steps off the 5th rank, your Rook captures the Queen for free.",
+    "solution": [
+      "a1a5",
+      "d5c6",
+      "a5h5"
+    ]
+  },
+  {
+    "id": "clb-11",
+    "tier": "club",
+    "rating": 1350,
+    "title": "Discovered Check Wins the Queen",
+    "fen": "3qk2r/5ppp/n7/4N3/8/8/5PPP/R3R1K1 w - - 0 1",
+    "goal": "tactic",
+    "reason": "Discovery",
+    "choices": [
+      "Discovery",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "e5",
+    "why": "Jumping your Knight to c6 unleashes a discovered check from your Rook on e1 while attacking the Black Queen on d8! Black must save their King first, losing the Queen.",
+    "solution": [
+      "e5c6",
+      "e8f8",
+      "c6d8"
+    ]
+  },
+  {
+    "id": "clb-12",
+    "tier": "club",
+    "rating": 1375,
+    "title": "Black's Back-Rank Deflection",
+    "fen": "3r2k1/5ppp/8/8/8/8/3q1PPP/2RR2K1 b - - 0 1",
+    "goal": "mate2",
+    "reason": "Deflection",
+    "choices": [
+      "Deflection",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "d2",
+    "why": "Playing Black! Sacrificing your Queen with Qxd1+ deflects White's Rook on c1, and after Rxd1 Rxd1# you deliver a crisp back-rank checkmate!",
+    "solution": [
+      "d2d1",
+      "c1d1",
+      "d8d1"
+    ]
+  },
+  {
+    "id": "clb-13",
+    "tier": "club",
+    "rating": 1400,
+    "title": "Pin the Queen to the King",
+    "fen": "6k1/5qp1/7p/8/8/1P6/3RBPPP/6K1 w - - 0 1",
+    "goal": "tactic",
+    "reason": "Pin",
+    "choices": [
+      "Pin",
+      "Fork",
+      "Skewer",
+      "Decoy"
+    ],
+    "hintSquare": "e2",
+    "why": "Supported by your b3 pawn, sliding your Bishop to c4 pins the Black Queen on f7 straight to the King on g8 along the diagonal! Black cannot save the Queen.",
+    "solution": [
+      "e2c4",
+      "g8f8",
+      "c4f7"
+    ]
+  },
+  {
+    "id": "clb-14",
+    "tier": "club",
+    "rating": 1425,
+    "title": "Bishop Decoy Mate-in-2",
+    "fen": "4k3/4p1pp/7q/6N1/2B5/8/5PPP/3R2K1 w - - 0 1",
+    "goal": "mate2",
+    "expected": "d1d8",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Pin",
+      "Skewer",
+      "Defend"
+    ],
+    "hintSquare": "c4",
+    "why": "Bf7+ forces the Black King onto f8 where it is walled in by its own pawns and your Bishop—then Rd8# finishes a crisp Mate-in-2!",
+    "solution": [
+      "c4f7",
+      "e8f8",
+      "d1d8"
+    ]
+  },
+  {
+    "id": "clb-15",
+    "tier": "club",
+    "rating": 1450,
+    "title": "Queen Sacrifice to Back Rank",
+    "fen": "5rk1/5ppp/3Q4/1B6/8/8/5PPP/4R1K1 w - - 0 1",
+    "goal": "mate2",
+    "reason": "Deflection",
+    "choices": [
+      "Deflection",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "h6",
+    "why": "Qxf8+! deflects the Black King onto f8, where your Rook zooms down to e8—guarded by your Bishop on b5—for checkmate!",
+    "solution": [
+      "d6f8",
+      "g8f8",
+      "e1e8"
+    ]
+  },
+  {
+    "id": "clb-16",
+    "tier": "club",
+    "rating": 1475,
+    "title": "Back-Rank Corridor Mate-in-2",
+    "fen": "2r4k/5ppp/8/8/8/8/4QPPP/4R1K1 w - - 0 1",
+    "goal": "mate2",
+    "reason": "Deflection",
+    "choices": [
+      "Deflection",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "e2",
+    "why": "Qe8+! sacrifices your Queen to pull Black's Rook off c8, allowing Rxe8# for a clean back-rank checkmate.",
+    "solution": [
+      "e2e8",
+      "c8e8",
+      "e1e8"
+    ]
+  },
+  {
+    "id": "clb-17",
+    "tier": "club",
+    "rating": 1500,
+    "title": "Corridor Sacrifice Mate-in-2",
+    "fen": "5rk1/5ppp/8/1B6/8/Q7/5PPP/4R1K1 w - - 0 1",
+    "goal": "mate2",
+    "reason": "Deflection",
+    "choices": [
+      "Deflection",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "f2",
+    "why": "Qxf8+! pulls Black's King onto f8, letting your Rook fly to e8—protected by your Bishop on b5—for a clean back-rank checkmate!",
+    "solution": [
+      "a3f8",
+      "g8f8",
+      "e1e8"
+    ]
+  },
+  {
+    "id": "clb-18",
+    "tier": "club",
+    "rating": 1525,
+    "title": "Black's Corridor Sacrifice",
+    "fen": "4r1k1/5ppp/q7/8/1b6/8/5PPP/5RK1 b - - 0 1",
+    "goal": "mate2",
+    "reason": "Deflection",
+    "choices": [
+      "Deflection",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "f2",
+    "why": "Playing Black! Qxf1+ pulls White's King onto f1, letting your Rook crash down to e1—guarded by your Bishop on b4—for checkmate!",
+    "solution": [
+      "a6f1",
+      "g1f1",
+      "e8e1"
+    ]
+  },
+  {
+    "id": "clb-19",
+    "tier": "club",
+    "rating": 1550,
+    "title": "Defend by Counter-Mate",
+    "fen": "2r3k1/5ppp/8/8/8/1q6/4QPPP/4R1K1 w - - 0 1",
+    "goal": "mate2",
+    "reason": "Defend",
+    "choices": [
+      "Defend",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "e2",
+    "why": "Black's Queen on b3 threatens Qb1, and the Rook on c8 guards the back rank—yet Qe8+! deflects the Rook so Rxe8# wins immediately!",
+    "solution": [
+      "e2e8",
+      "c8e8",
+      "e1e8"
+    ]
+  },
+  {
+    "id": "clb-20",
+    "tier": "club",
+    "rating": 1575,
+    "title": "Black's Anastasia Spark",
+    "fen": "6k1/5ppp/r2q4/8/8/8/4n1PP/5R1K b - - 0 1",
+    "goal": "mate2",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "d6",
+    "why": "Playing Black! Qxh2+ lures White's king onto h2 where your Knight on e2 seals off g1 and g3, and then Rh6# completes Anastasia's Mate!",
+    "solution": [
+      "d6h2",
+      "h1h2",
+      "a6h6"
+    ]
+  },
+  {
+    "id": "clb-21",
+    "tier": "club",
+    "rating": 1590,
+    "title": "Black's Boden Crossfire",
+    "fen": "6k1/2q2ppp/3b4/5b2/8/2P5/PP1N4/2KR4 b - - 0 1",
+    "goal": "mate2",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "c7",
+    "why": "Playing Black! Qxc3+ rips open the castled king's shelter, and after bxc3 is forced, Ba3# finishes Boden's crossed-bishops mate!",
+    "solution": [
+      "c7c3",
+      "b2c3",
+      "d6a3"
+    ]
+  },
+  {
+    "id": "clb-22",
+    "tier": "club",
+    "rating": 1600,
+    "title": "Black's Opera Mate-in-2",
+    "fen": "3r2k1/3q1ppp/8/8/6b1/8/3R1PPP/4K3 b - - 0 1",
+    "goal": "mate2",
+    "reason": "Deflection",
+    "choices": [
+      "Deflection",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "d7",
+    "why": "Playing Black! Your Bishop on g4 guards d1—so Qxd2+ forces Kf1, and Qc1# delivers the Opera Mate!",
+    "solution": [
+      "d7d2",
+      "e1f1",
+      "d2c1"
+    ]
+  },
+  {
+    "id": "exp-01",
+    "tier": "expert",
+    "rating": 1650,
+    "title": "Philidor's Smothered Crown",
+    "fen": "5rk1/5Npp/8/8/2Q5/8/6PP/6K1 w - - 0 1",
+    "goal": "mate3",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Pin",
+      "Skewer",
+      "Defend"
+    ],
+    "hintSquare": "f7",
+    "why": "Nh6+ gives double check (forcing Kh8), then Qg8+! lures the Rook onto g8, and Nf7# completes the legendary Philidor smothered mate-in-3!",
+    "solution": [
+      "f7h6",
+      "g8h8",
+      "c4g8",
+      "f8g8",
+      "h6f7"
+    ]
+  },
+  {
+    "id": "exp-02",
+    "tier": "expert",
+    "rating": 1680,
+    "title": "Black's Philidor Masterpiece",
+    "fen": "6k1/6pp/8/2q5/8/8/5nPP/5RK1 b - - 0 1",
+    "goal": "mate3",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Pin",
+      "Skewer",
+      "Defend"
+    ],
+    "hintSquare": "f2",
+    "why": "Playing Black! Nh3+ delivers double check forcing Kh1, then Qg1+! lures the Rook onto g1, and Nf2# finishes a textbook Philidor mate-in-3!",
+    "solution": [
+      "f2h3",
+      "g1h1",
+      "c5g1",
+      "f1g1",
+      "h3f2"
+    ]
+  },
+  {
+    "id": "exp-03",
+    "tier": "expert",
+    "rating": 1710,
+    "title": "Smothered Prelude (Queenside)",
+    "fen": "1kr5/ppN5/8/8/5Q2/8/PP6/1K6 w - - 0 1",
+    "goal": "mate3",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Pin",
+      "Skewer",
+      "Defend"
+    ],
+    "hintSquare": "c7",
+    "why": "Na6+ delivers double check forcing Ka8, then Qb8+! decoys the Rook onto b8, and Nc7# delivers a mirrored queenside smothered checkmate!",
+    "solution": [
+      "c7a6",
+      "b8a8",
+      "f4b8",
+      "c8b8",
+      "a6c7"
+    ]
+  },
+  {
+    "id": "exp-04",
+    "tier": "expert",
+    "rating": 1740,
+    "title": "Black's Queenside Smothered Mate-in-3",
+    "fen": "1k6/pp6/8/5q2/8/8/PPn5/1KR5 b - - 0 1",
+    "goal": "mate3",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Pin",
+      "Skewer",
+      "Defend"
+    ],
+    "hintSquare": "c2",
+    "why": "Playing Black! Na3+ delivers double check forcing Ka1, then Qb1+! decoys the Rook onto b1, and Nc2# finishes the queenside smothered mate-in-3!",
+    "solution": [
+      "c2a3",
+      "b1a1",
+      "f5b1",
+      "c1b1",
+      "a3c2"
+    ]
+  },
+  {
+    "id": "exp-05",
+    "tier": "expert",
+    "rating": 1770,
+    "title": "Anastasia's 3-Move Setup",
+    "fen": "5rk1/5ppp/2N5/8/8/R2Q4/5PPP/6K1 w - - 0 1",
+    "goal": "mate3",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "c6",
+    "why": "Ne7+ drives Black's King into the corner (Kh8), then Qxh7+ lures the King onto h7 so Rh3# completes a brilliant 3-move Anastasia Mate!",
+    "solution": [
+      "c6e7",
+      "g8h8",
+      "d3h7",
+      "h8h7",
+      "a3h3"
+    ]
+  },
+  {
+    "id": "exp-06",
+    "tier": "expert",
+    "rating": 1800,
+    "title": "Black's 3-Move Anastasia",
+    "fen": "6k1/5ppp/r2q4/8/8/2n5/5PPP/5RK1 b - - 0 1",
+    "goal": "mate3",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "c3",
+    "why": "Playing Black! Ne2+ drives White's King into the corner (Kh1), then Qxh2+ lures it to h2 so Rh6# completes a brilliant 3-move Anastasia Mate!",
+    "solution": [
+      "c3e2",
+      "g1h1",
+      "d6h2",
+      "h1h2",
+      "a6h6"
+    ]
+  },
+  {
+    "id": "exp-07",
+    "tier": "expert",
+    "rating": 1830,
+    "title": "Queenside Anastasia Mate-in-3",
+    "fen": "1kr5/ppp5/5N2/8/8/4Q2R/PPP5/1K6 w - - 0 1",
+    "goal": "mate3",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "f6",
+    "why": "Nd7+ drives Black's King into the a8 corner, then Qxa7+ lures the King onto a7 so Ra3# finishes a mirrored queenside Anastasia Mate-in-3!",
+    "solution": [
+      "f6d7",
+      "b8a8",
+      "e3a7",
+      "a8a7",
+      "h3a3"
+    ]
+  },
+  {
+    "id": "exp-08",
+    "tier": "expert",
+    "rating": 1860,
+    "title": "Black's Queenside Anastasia Mate-in-3",
+    "fen": "1k6/ppp5/4q2r/8/8/5n2/PPP5/1KR5 b - - 0 1",
+    "goal": "mate3",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "f3",
+    "why": "Playing Black! Nd2+ forces Ka1, then Qxa2+ lures White's King onto a2 so Ra6# completes a mirrored queenside Anastasia Mate-in-3!",
+    "solution": [
+      "f3d2",
+      "b1a1",
+      "e6a2",
+      "a1a2",
+      "h6a6"
+    ]
+  },
+  {
+    "id": "exp-09",
+    "tier": "expert",
+    "rating": 1890,
+    "title": "Knight Underpromotion Checkmate!",
+    "fen": "6br/5Ppk/6pp/8/8/8/5PPP/6K1 w - - 0 1",
+    "goal": "mate1",
+    "reason": "Attack",
+    "choices": [
+      "Attack",
+      "Fork",
+      "Pin",
+      "Defend"
+    ],
+    "hintSquare": "f7",
+    "why": "Promoting to a Queen does NOT even give check! Underpromoting to a KNIGHT (f8=N#) delivers an astonishing smothered checkmate on the spot!",
+    "solution": [
+      "f7f8n"
+    ]
+  },
+  {
+    "id": "exp-10",
+    "tier": "expert",
+    "rating": 1915,
+    "title": "Black's Knight Underpromotion Mate!",
+    "fen": "6k1/5ppp/8/8/8/6PP/5pPK/6BR b - - 0 1",
+    "goal": "mate1",
+    "reason": "Attack",
+    "choices": [
+      "Attack",
+      "Fork",
+      "Pin",
+      "Defend"
+    ],
+    "hintSquare": "f2",
+    "why": "Playing Black! Promoting to a Queen misses the King completely—only underpromoting to a KNIGHT (f1=N#) delivers instant smothered checkmate!",
+    "solution": [
+      "f2f1n"
+    ]
+  },
+  {
+    "id": "exp-11",
+    "tier": "expert",
+    "rating": 1940,
+    "title": "Double-Check Corridor Mate-in-3",
+    "fen": "6rk/5p1p/6p1/8/8/1B6/5QPP/5R1K w - - 0 1",
+    "goal": "mate3",
+    "reason": "Attack",
+    "choices": [
+      "Attack",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "f2",
+    "why": "Qxf7 captures the f7 pawn and forces Black's Rook to block on g7, then Qe8+ drives it back to g8, and Qxg8# seals a forced 3-move checkmate!",
+    "solution": [
+      "f2f7",
+      "g8g7",
+      "f7e8",
+      "g7g8",
+      "e8g8"
+    ]
+  },
+  {
+    "id": "exp-12",
+    "tier": "expert",
+    "rating": 1965,
+    "title": "Defend the Center, Win the Back Rank",
+    "fen": "6k1/5ppp/8/1q6/8/8/4RPPP/4R1K1 w - - 0 1",
+    "goal": "mate2",
+    "reason": "Defend",
+    "choices": [
+      "Defend",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "e2",
+    "why": "Black's Queen on b5 guards e8 diagonally, so you deflect her with Re8+! After Qxe8 is forced, your back Rook finishes with Rxe8#!",
+    "solution": [
+      "e2e8",
+      "b5e8",
+      "e1e8"
+    ]
+  },
+  {
+    "id": "exp-13",
+    "tier": "expert",
+    "rating": 1990,
+    "title": "Black's Queen Deflection Mate-in-2",
+    "fen": "4r1k1/4rppp/8/8/1Q6/8/5PPP/6K1 b - - 0 1",
+    "goal": "mate2",
+    "reason": "Defend",
+    "choices": [
+      "Defend",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "e7",
+    "why": "Playing Black! White's Queen on b4 guards e1 diagonally, so you deflect her with Re1+! After Qxe1 is forced, Rxe1# delivers a crisp checkmate!",
+    "solution": [
+      "e7e1",
+      "b4e1",
+      "e8e1"
+    ]
+  },
+  {
+    "id": "exp-14",
+    "tier": "expert",
+    "rating": 2010,
+    "title": "Double Rook Corridor Mate-in-2",
+    "fen": "2r3k1/5ppp/8/8/8/2B5/4RPPP/4R1K1 w - - 0 1",
+    "goal": "mate2",
+    "reason": "Deflection",
+    "choices": [
+      "Deflection",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "e2",
+    "why": "Black's Rook on c8 guards the 8th rank, so you sacrifice your front Rook with Re8+! After Rxe8 is forced, your back Rook zooms down with Rxe8#.",
+    "solution": [
+      "e2e8",
+      "c8e8",
+      "e1e8"
+    ]
+  },
+  {
+    "id": "exp-15",
+    "tier": "expert",
+    "rating": 2030,
+    "title": "Queenside Smothered Decoy",
+    "fen": "k1r5/pp6/N7/8/5Q2/8/PP6/1K6 w - - 0 1",
+    "goal": "mate2",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Pin",
+      "Skewer",
+      "Defend"
+    ],
+    "hintSquare": "f4",
+    "why": "Qb8+! sacrifices your Queen on the corner square, forcing Black's Rook onto b8 so Nc7# delivers a queenside smothered checkmate!",
+    "solution": [
+      "f4b8",
+      "c8b8",
+      "a6c7"
+    ]
+  },
+  {
+    "id": "exp-16",
+    "tier": "expert",
+    "rating": 2050,
+    "title": "Black's Queenside Smothered Decoy",
+    "fen": "1k6/pp6/8/5q2/8/n7/PP6/K1R5 b - - 0 1",
+    "goal": "mate2",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Pin",
+      "Skewer",
+      "Defend"
+    ],
+    "hintSquare": "f5",
+    "why": "Playing Black! Qb1+! sacrifices your Queen so White's own Rook blocks the King's escape, letting Nc2# deliver smothered checkmate!",
+    "solution": [
+      "f5b1",
+      "c1b1",
+      "a3c2"
+    ]
+  },
+  {
+    "id": "exp-17",
+    "tier": "expert",
+    "rating": 2070,
+    "title": "Black's Bishop Decoy Mate-in-2",
+    "fen": "3r2k1/5ppp/8/2b5/6n1/7Q/4P1PP/4K3 b - - 0 1",
+    "goal": "mate2",
+    "expected": "d8d1",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Pin",
+      "Skewer",
+      "Defend"
+    ],
+    "hintSquare": "c5",
+    "why": "Playing Black! Bf2+ forces White's King onto f1 where it is boxed in by its own pawns and your Bishop—then Rd1# delivers a crisp Mate-in-2!",
+    "solution": [
+      "c5f2",
+      "e1f1",
+      "d8d1"
+    ]
+  },
+  {
+    "id": "exp-18",
+    "tier": "expert",
+    "rating": 2090,
+    "title": "Black's Discovered Queen Snatch",
+    "fen": "4r1k1/5ppp/4b3/8/2Q5/8/8/4K3 b - - 0 1",
+    "goal": "tactic",
+    "reason": "Discovery",
+    "choices": [
+      "Discovery",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "e6",
+    "why": "Playing Black! Bxc4 captures White's Queen while uncovering a discovered check from your Rook on e8—White can't even recapture!",
+    "solution": [
+      "e6c4",
+      "e1d2",
+      "e8e4"
+    ]
+  },
+  {
+    "id": "exp-19",
+    "tier": "expert",
+    "rating": 2105,
+    "title": "Black's Bishop Skewer Beam",
+    "fen": "6k1/3b1ppp/8/8/8/5K2/8/7Q b - - 0 1",
+    "goal": "tactic",
+    "reason": "Skewer",
+    "choices": [
+      "Skewer",
+      "Fork",
+      "Pin",
+      "Decoy"
+    ],
+    "hintSquare": "d7",
+    "why": "Playing Black! Bc6+ skewers White's King on f3 and White's Queen hiding behind it on h1 along the long diagonal!",
+    "solution": [
+      "d7c6",
+      "f3f4",
+      "c6h1"
+    ]
+  },
+  {
+    "id": "exp-20",
+    "tier": "expert",
+    "rating": 2120,
+    "title": "Black's Pin to the King",
+    "fen": "6k1/3rbppp/1p6/8/8/7P/5QP1/6K1 b - - 0 1",
+    "goal": "tactic",
+    "reason": "Pin",
+    "choices": [
+      "Pin",
+      "Fork",
+      "Skewer",
+      "Decoy"
+    ],
+    "hintSquare": "e7",
+    "why": "Playing Black! Supported by your b6 pawn, Bc5 pins White's Queen on f2 straight to White's King on g1 along the diagonal—winning the Queen cleanly!",
+    "solution": [
+      "e7c5",
+      "g2g4",
+      "d7d2"
+    ]
+  },
+  {
+    "id": "exp-21",
+    "tier": "expert",
+    "rating": 2135,
+    "title": "Damiano's Queen Finale",
+    "fen": "5r1k/5qpp/1b6/8/8/6P1/5P1P/6RK b - - 0 1",
+    "goal": "mate3",
+    "reason": "Attack",
+    "choices": [
+      "Attack",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "f7",
+    "why": "Playing Black! Qxf2+ captures the f2 pawn and forces White's Rook to block on g2, then Qe1+ drives it back to g1, and Qxg1# seals a forced 3-move checkmate!",
+    "solution": [
+      "f7f2",
+      "g1g2",
+      "f2e1",
+      "g2g1",
+      "e1g1"
+    ]
+  },
+  {
+    "id": "exp-22",
+    "tier": "expert",
+    "rating": 2150,
+    "title": "Philidor's Smothered Crown II",
+    "fen": "4r1k1/5Npp/8/8/2Q5/8/6PP/6K1 w - - 0 1",
+    "goal": "mate3",
+    "reason": "Decoy",
+    "choices": [
+      "Decoy",
+      "Fork",
+      "Pin",
+      "Skewer"
+    ],
+    "hintSquare": "f7",
+    "why": "Nh6+ unleashes a double check forcing Kh8, then Qg8+! lures the Rook from e8 onto g8 so Nf7# delivers a masterwork smothered mate-in-3!",
+    "solution": [
+      "f7h6",
+      "g8h8",
+      "c4g8",
+      "e8g8",
+      "h6f7"
+    ]
+  }
+];
+
+
+  // ==================== REASON DEFINITIONS ====================
+  const REASON_INFO = {
+    Attack:     { icon: '⚔️', blurb: 'Direct mating strike or unstoppable threat' },
+    Fork:       { icon: '🔱', blurb: 'Attack two enemy targets at the same time' },
+    Pin:        { icon: '📌', blurb: 'Freeze a piece shielding its King or Queen' },
+    Skewer:     { icon: '⚡', blurb: 'Pierce through the King to win what\'s behind' },
+    Deflection: { icon: '🧲', blurb: 'Pull a busy defender away from its guard duty' },
+    Decoy:      { icon: '🪤', blurb: 'Lure the King or piece onto a fatal square' },
+    Discovery:  { icon: '✨', blurb: 'Step aside to unleash a hidden attack behind' },
+    Defend:     { icon: '🛡️', blurb: 'Save yourself with a sharper counter-strike' },
+  };
+
+  // ==================== SVG PIECE RENDERER (COSMIC, ROYAL, LANTERN) ====================
+  function pieceSVG(pieceCode, skin = 'cosmic') {
+    const isW = pieceCode > 0;
+    const type = Math.abs(pieceCode);
+    let fill, stroke, glow, accent;
+    if (skin === 'lantern') {
+      fill = isW ? '#fff3cc' : '#2b1810';
+      stroke = isW ? '#ffae2b' : '#ff9838';
+      glow = isW ? 'rgba(255, 204, 77, 0.85)' : 'rgba(255, 130, 40, 0.65)';
+      accent = '#ffdf78';
+    } else if (skin === 'royal') {
+      fill = isW ? '#f8f4e8' : '#1d2233';
+      stroke = isW ? '#c8a24a' : '#d6b668';
+      glow = isW ? 'rgba(255, 232, 170, 0.45)' : 'rgba(0,0,0,0.5)';
+      accent = '#ffcc4d';
+    } else {
+      fill = isW ? '#e9fdff' : '#121c38';
+      stroke = isW ? '#4ff3ff' : '#ffcc4d';
+      glow = isW ? 'rgba(79, 243, 255, 0.7)' : 'rgba(255, 204, 77, 0.55)';
+      accent = isW ? '#4ff3ff' : '#ffcc4d';
+    }
+
+    const lanternHalo = skin === 'lantern'
+      ? `<circle cx="50" cy="48" r="36" fill="url(#lHalo)" opacity="0.55"/>
+         <defs><radialGradient id="lHalo"><stop offset="0%" stop-color="#ffdd66" stop-opacity="0.85"/><stop offset="100%" stop-color="#ff8800" stop-opacity="0"/></radialGradient></defs>`
+      : '';
+
+    const shapes = {
+      1: `<path d="M50 22a11 11 0 1 0 0 22 11 11 0 1 0 0-22zm-10 26h20l6 22H34l6-22zm-12 24h44v8H28v-8z"/>`,
+      2: `<path d="M30 80h40v-8H30v8zm6-10h28c2-14 8-22 4-36-3-10-12-16-22-16l-4 7-12 9 4 8 11-4-7 13-2 19z"/><circle cx="46" cy="31" r="2.6" fill="${accent}"/>`,
+      3: `<path d="M50 15a5 5 0 1 0 0 10 5 5 0 1 0 0-10zm-14 48h28c4-14 2-28-14-36-16 8-18 22-14 36zm-8 9h44v8H28v-8z"/><path d="M44 42l12-10" stroke="${accent}" stroke-width="3.5" stroke-linecap="round"/>`,
+      4: `<path d="M28 20h10v8h7v-8h10v8h7v-8h10v16l-6 6v24l6 6v8H28v-8l6-6V42l-6-6V20z"/>`,
+      5: `<path d="M24 72h52v8H24v-8zm5-4l-9-34 16 14 14-24 14 24 16-14-9 34H29z"/><circle cx="20" cy="30" r="4" fill="${accent}"/><circle cx="50" cy="19" r="4.5" fill="${accent}"/><circle cx="80" cy="30" r="4" fill="${accent}"/>`,
+      6: `<path d="M47 12h6v14h-6V12zm-7 6h20v5H40v-5zm-12 54h44v8H28v-8zm4-6c-10-14-8-32 8-34 5-1 8 3 10 7 2-4 5-8 10-7 16 2 18 20 8 34H32z"/>`,
+    };
+    const lanternFlame = skin === 'lantern'
+      ? `<circle cx="50" cy="52" r="5" fill="#fff6b8" opacity="0.9"/>`
+      : '';
+
+    return `<svg viewBox="0 0 100 100" style="filter:drop-shadow(0 3px 6px ${glow})">
+      ${lanternHalo}
+      <g fill="${fill}" stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round">${shapes[type]}</g>
+      ${lanternFlame}
+    </svg>`;
+  }
+
+  // ==================== WEBAUDIO SYNTHESIZER ====================
+  const AudioFX = {
+    ctx: null,
+    muted: false,
+    ensure() {
+      if (this.muted) return null;
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return this.ctx;
+    },
+    tone(freq, dur, type = 'sine', vol = 0.14, delay = 0, slideTo = null) {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t + dur + 0.02);
+    },
+    move() { this.tone(240, 0.08, 'triangle', 0.11, 0, 170); },
+    capture() {
+      this.tone(180, 0.14, 'sawtooth', 0.12, 0, 80);
+      this.tone(540, 0.12, 'triangle', 0.1, 0.02, 320);
+    },
+    check() {
+      this.tone(660, 0.16, 'sine', 0.12, 0);
+      this.tone(880, 0.2, 'triangle', 0.1, 0.06);
+    },
+    receiptGood() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.22, 'sine', 0.11, i * 0.06));
+    },
+    receiptGentle() {
+      this.tone(330, 0.14, 'sine', 0.08, 0);
+      this.tone(293.66, 0.18, 'sine', 0.08, 0.09);
+    },
+    wrongMove() {
+      this.tone(220, 0.12, 'triangle', 0.09, 0, 185);
+    },
+    fireworks() {
+      const chord = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+      chord.forEach((f, i) => this.tone(f, 0.45, 'triangle', 0.11, i * 0.055));
+      for (let i = 0; i < 6; i++) {
+        this.tone(800 + Math.random() * 900, 0.12, 'sine', 0.05, 0.22 + i * 0.08, 400);
+      }
+    }
+  };
+
+  // ==================== LIVING ARCADE RECEIPT LAYER ====================
+  const ARCADE_KEY = 'masterNebula.livingArcade.v1';
+  const GAME_SLUG = 'mate-in-receipt';
+  const THREAD_COLOR = '#4ff3ff';
+  const ZERO_HASH = '0'.repeat(64);
+  let lastReceiptTs = 0;
+
+  async function sha256Hex(str) {
+    const bytes = new TextEncoder().encode(str);
+    if (window.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', bytes);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    // Fallback deterministic 64-hex if non-secure context lacks crypto.subtle
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < bytes.length; i++) {
+      h1 = Math.imul(h1 ^ bytes[i], 2654435761);
+      h2 = Math.imul(h2 ^ bytes[i], 1597334677);
+    }
+    return ((h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0')).repeat(4);
+  }
+
+  function loadArcadeLedger() {
+    const raw = localStorage.getItem(ARCADE_KEY);
+    if (!raw) return { version: 1, entries: [] };
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.version === 1 && Array.isArray(parsed.entries)) return parsed;
+      throw new Error('Bad schema');
+    } catch {
+      localStorage.setItem(ARCADE_KEY + '.corrupt-' + Date.now(), raw);
+      const fresh = { version: 1, entries: [] };
+      localStorage.setItem(ARCADE_KEY, JSON.stringify(fresh));
+      return fresh;
+    }
+  }
+
+  function hasLanternUnlock() {
+    const ledger = loadArcadeLedger();
+    return ledger.entries.some(e => e && e.game === 'lantern-relay');
+  }
+
+  async function recordArcadeReceipt(event, detail, force = false) {
+    const now = Date.now();
+    if (!force && now - lastReceiptTs < 10000) return false;
+    lastReceiptTs = now;
+    const ledger = loadArcadeLedger();
+    const prev = ledger.entries.length ? ledger.entries[ledger.entries.length - 1].hash : ZERO_HASH;
+    const cleanDetail = String(detail || '').slice(0, 80);
+    const player = String(state.nickname || '').trim().slice(0, 20);
+    const payload = JSON.stringify([GAME_SLUG, event, cleanDetail, player, THREAD_COLOR, now, prev]);
+    const hash = await sha256Hex(payload);
+    ledger.entries.push({
+      game: GAME_SLUG,
+      event,
+      detail: cleanDetail,
+      player,
+      thread: THREAD_COLOR,
+      ts: now,
+      prev,
+      hash
+    });
+    if (ledger.entries.length > 2000) {
+      ledger.entries = ledger.entries.slice(ledger.entries.length - 2000);
+    }
+    localStorage.setItem(ARCADE_KEY, JSON.stringify(ledger));
+    updateReceiptNote();
+    return true;
+  }
+
+  // ==================== GAME STATE & PERSISTENCE ====================
+  const SAVE_KEY = 'masterNebula.mateInReceipt.v1';
+  const defaultSave = {
+    elo: 1000,
+    ratedCount: 0,
+    solved: {},          // id -> stars (1..3)
+    receiptRight: 0,
+    receiptTotal: 0,
+    streak: 0,
+    bestStreak: 0,
+    rushBest: 0,
+    dailySolvedDate: '',
+    dailyStreak: 0,
+    skin: 'cosmic',
+    muted: false,
+    nickname: '',
+    lastPuzzleId: 'beg-01',
+  };
+
+  let state = { ...defaultSave };
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (saved && typeof saved === 'object') state = { ...defaultSave, ...saved };
+  } catch {}
+  AudioFX.muted = !!state.muted;
+
+  function saveState() {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  }
+
+  // Active Puzzle Runtime
+  let mode = 'ladder'; // 'ladder' | 'rush' | 'daily'
+  let currentPuzzle = PUZZLES[0];
+  let pos = parseFEN(currentPuzzle.fen);
+  let flipped = pos.turn === -1;
+  let stepIdx = 0;
+  let selectedSq = -1;
+  let kbdSq = 52;
+  let lastMove = null;
+  let receiptPicked = false;
+  let receiptCorrect = false;
+  let usedFullHint = false;
+  let puzzleSolved = false;
+  let isBusy = false;
+  let pendingPromo = null;
+
+  // Rush Runtime
+  let rushTimerId = null;
+  let rushSecondsLeft = 180;
+  let rushShields = 3;
+  let rushScore = 0;
+  let rushPool = [];
+
+  // ==================== DOM REFS ====================
+  const $ = id => document.getElementById(id);
+  const boardGrid = $('boardGrid');
+  const arrowLayer = $('arrowLayer');
+  const animLayer = $('animLayer');
+  const boardStage = $('boardStage');
+
+  // ==================== BACKGROUND STARFIELD & FIREWORKS ====================
+  const bgCanvas = $('bgCanvas');
+  const bgCtx = bgCanvas.getContext('2d');
+  const fxCanvas = $('fxCanvas');
+  const fxCtx = fxCanvas.getContext('2d');
+  let stars = [];
+  let particles = [];
+
+  function resizeCanvases() {
+    bgCanvas.width = fxCanvas.width = window.innerWidth;
+    bgCanvas.height = fxCanvas.height = window.innerHeight;
+    stars = Array.from({ length: 70 }, () => ({
+      x: Math.random() * bgCanvas.width,
+      y: Math.random() * bgCanvas.height,
+      r: Math.random() * 1.6 + 0.4,
+      a: Math.random() * Math.PI * 2,
+      s: Math.random() * 0.015 + 0.005,
+      color: Math.random() > 0.35 ? '#4ff3ff' : '#ffcc4d',
+    }));
+  }
+  window.addEventListener('resize', resizeCanvases);
+  resizeCanvases();
+
+  function spawnFireworks(isMate = true) {
+    const rect = boardStage.getBoundingClientRect();
+    const bursts = isMate ? 5 : 2;
+    const colors = ['#4ff3ff', '#ffcc4d', '#7dffa0', '#ff7ad9', '#ffffff'];
+    for (let b = 0; b < bursts; b++) {
+      const cx = rect.left + rect.width * (0.2 + Math.random() * 0.6);
+      const cy = rect.top + rect.height * (0.2 + Math.random() * 0.55);
+      const count = isMate ? 34 : 20;
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.25;
+        const spd = 2.2 + Math.random() * 5.2;
+        particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 1.2,
+          life: 1,
+          decay: 0.014 + Math.random() * 0.014,
+          size: 2.2 + Math.random() * 3.2,
+          color: colors[Math.floor(Math.random() * colors.length)],
+        });
+      }
+    }
+  }
+
+  function animateLoop() {
+    bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+    for (const s of stars) {
+      s.a += s.s;
+      const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(s.a));
+      bgCtx.globalAlpha = alpha;
+      bgCtx.fillStyle = s.color;
+      bgCtx.beginPath();
+      bgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      bgCtx.fill();
+    }
+    bgCtx.globalAlpha = 1;
+
+    if (particles.length) {
+      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.09;
+        p.life -= p.decay;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        fxCtx.globalAlpha = Math.max(0, p.life);
+        fxCtx.fillStyle = p.color;
+        fxCtx.shadowBlur = 10; fxCtx.shadowColor = p.color;
+        fxCtx.beginPath();
+        fxCtx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        fxCtx.fill();
+      }
+      fxCtx.shadowBlur = 0; fxCtx.globalAlpha = 1;
+      if (!particles.length) fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+    }
+    requestAnimationFrame(animateLoop);
+  }
+  requestAnimationFrame(animateLoop);
+
+  // ==================== DAILY PUZZLE HELPER ====================
+  function getTodayKey() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function getDailyPuzzle() {
+    const key = getTodayKey();
+    let h = 2166136261;
+    for (let i = 0; i < key.length; i++) {
+      h ^= key.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return PUZZLES[(h >>> 0) % PUZZLES.length];
+  }
+
+  // ==================== BOARD COORDINATES & ARROWS ====================
+  function visualToSq(vr, vf) {
+    return flipped ? ((7 - vr) << 3) | (7 - vf) : (vr << 3) | vf;
+  }
+  function sqToVisual(sq) {
+    const r = sq >> 3, f = sq & 7;
+    return flipped ? { vr: 7 - r, vf: 7 - f } : { vr: r, vf: f };
+  }
+
+  function clearArrows() { arrowLayer.innerHTML = ''; }
+  function drawArrow(fromSq, toSq, color = '#4ff3ff') {
+    const a = sqToVisual(fromSq), b = sqToVisual(toSq);
+    const x1 = a.vf * 100 + 50, y1 = a.vr * 100 + 50;
+    const x2 = b.vf * 100 + 50, y2 = b.vr * 100 + 50;
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    const sx = x1 + ux * 16, sy = y1 + uy * 16;
+    const ex = x2 - ux * 24, ey = y2 - uy * 24;
+    const headLen = 28, headW = 16;
+    const px = -uy, py = ux;
+    const p1x = ex + ux * headLen, p1y = ey + uy * headLen;
+    const p2x = ex + px * headW, p2y = ey + py * headW;
+    const p3x = ex - px * headW, p3y = ey - py * headW;
+
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('opacity', '0.9');
+    g.innerHTML = `
+      <line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${color}" stroke-width="14" stroke-linecap="round" style="filter:drop-shadow(0 0 8px ${color})"/>
+      <polygon points="${p1x},${p1y} ${p2x},${p2y} ${p3x},${p3y}" fill="${color}" style="filter:drop-shadow(0 0 8px ${color})"/>
+    `;
+    arrowLayer.appendChild(g);
+  }
+
+  function animatePieceFlight(pieceCode, fromSq, toSq) {
+    return new Promise(resolve => {
+      const a = sqToVisual(fromSq), b = sqToVisual(toSq);
+      const el = document.createElement('div');
+      el.className = 'flying-piece';
+      el.style.left = (a.vf * 12.5) + '%';
+      el.style.top = (a.vr * 12.5) + '%';
+      el.innerHTML = pieceSVG(pieceCode, state.skin);
+      animLayer.appendChild(el);
+      requestAnimationFrame(() => {
+        el.style.left = (b.vf * 12.5) + '%';
+        el.style.top = (b.vr * 12.5) + '%';
+      });
+      setTimeout(() => { el.remove(); resolve(); }, 230);
+    });
+  }
+
+  // ==================== RENDER BOARD ====================
+  function renderBoard(showHintSq = -1) {
+    boardGrid.innerHTML = '';
+    const legalMoves = selectedSq >= 0 ? generateLegalMoves(pos).filter(m => m.from === selectedSq) : [];
+    const legalTargets = new Map();
+    for (const m of legalMoves) legalTargets.set(m.to, m);
+
+    const kingInCheckSq = inCheck(pos) ? findKing(pos.board, pos.turn) : -1;
+    const activeHintSq = showHintSq >= 0
+      ? showHintSq
+      : (receiptCorrect && !puzzleSolved && stepIdx === 0 ? algToSq(currentPuzzle.hintSquare) : -1);
+
+    for (let vr = 0; vr < 8; vr++) {
+      for (let vf = 0; vf < 8; vf++) {
+        const sq = visualToSq(vr, vf);
+        const r = sq >> 3, f = sq & 7;
+        const isLight = ((r + f) & 1) === 0;
+        const cell = document.createElement('div');
+        cell.className = 'sq ' + (isLight ? 'light' : 'dark');
+        cell.dataset.sq = String(sq);
+        cell.dataset.alg = sqToAlg(sq);
+
+        if (sq === selectedSq) cell.classList.add('selected');
+        if (lastMove && (sq === lastMove.from || sq === lastMove.to)) cell.classList.add('last-move');
+        if (sq === activeHintSq) cell.classList.add('hint-thread');
+        if (sq === kingInCheckSq) cell.classList.add('in-check');
+        if (document.activeElement === boardStage && sq === kbdSq) cell.classList.add('kbd-cursor');
+
+        if (vr === 7) {
+          const cf = document.createElement('span');
+          cf.className = 'coord-file';
+          cf.textContent = String.fromCharCode(97 + f);
+          cell.appendChild(cf);
+        }
+        if (vf === 0) {
+          const cr = document.createElement('span');
+          cr.className = 'coord-rank';
+          cr.textContent = String(8 - r);
+          cell.appendChild(cr);
+        }
+
+        const p = pos.board[sq];
+        if (p !== 0) {
+          const pw = document.createElement('div');
+          pw.className = 'piece-wrap';
+          pw.innerHTML = pieceSVG(p, state.skin);
+          cell.appendChild(pw);
+        }
+
+        if (legalTargets.has(sq)) {
+          const ind = document.createElement('div');
+          ind.className = p !== 0 ? 'legal-ring' : 'legal-dot';
+          cell.appendChild(ind);
+        }
+
+        cell.addEventListener('pointerdown', e => onSquarePointerDown(sq, e));
+        boardGrid.appendChild(cell);
+      }
+    }
+  }
+
+  // ==================== POINTER & DRAG-AND-DROP ====================
+  let dragFromSq = -1;
+  let dragGhost = null;
+
+  function onSquarePointerDown(sq, e) {
+    if (isBusy || puzzleSolved) return;
+    kbdSq = sq;
+    const p = pos.board[sq];
+    const isOwnPiece = p !== 0 && (pos.turn === 1 ? p > 0 : p < 0);
+
+    // If clicking a legal target from selectedSq, move immediately!
+    if (selectedSq >= 0 && sq !== selectedSq) {
+      const legal = generateLegalMoves(pos).filter(m => m.from === selectedSq && m.to === sq);
+      if (legal.length > 0) {
+        attemptPlayerMove(legal);
+        return;
+      }
+    }
+
+    if (isOwnPiece) {
+      selectedSq = sq;
+      dragFromSq = sq;
+      renderBoard();
+      if (e.pointerType === 'mouse' || e.pointerType === 'touch') {
+        startDragGhost(p, e.clientX, e.clientY);
+      }
+    } else {
+      selectedSq = -1;
+      renderBoard();
+    }
+  }
+
+  function startDragGhost(pieceCode, cx, cy) {
+    removeDragGhost();
+    const rect = boardStage.getBoundingClientRect();
+    const size = rect.width / 8;
+    dragGhost = document.createElement('div');
+    dragGhost.style.cssText = `position:fixed;width:${size}px;height:${size}px;pointer-events:none;z-index:60;transform:translate(-50%,-50%) scale(1.12);left:${cx}px;top:${cy}px;`;
+    dragGhost.innerHTML = pieceSVG(pieceCode, state.skin);
+    document.body.appendChild(dragGhost);
+  }
+  function removeDragGhost() {
+    if (dragGhost) { dragGhost.remove(); dragGhost = null; }
+  }
+
+  window.addEventListener('pointermove', e => {
+    if (!dragGhost) return;
+    dragGhost.style.left = e.clientX + 'px';
+    dragGhost.style.top = e.clientY + 'px';
+  });
+
+  window.addEventListener('pointerup', e => {
+    if (dragFromSq < 0) return;
+    const from = dragFromSq;
+    dragFromSq = -1;
+    removeDragGhost();
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const sqEl = el && el.closest ? el.closest('.sq') : null;
+    if (!sqEl) return;
+    const to = parseInt(sqEl.dataset.sq, 10);
+    if (to !== from) {
+      const legal = generateLegalMoves(pos).filter(m => m.from === from && m.to === to);
+      if (legal.length > 0) attemptPlayerMove(legal);
+    }
+  });
+
+  // ==================== RECEIPT PICKER ====================
+  function renderReceipts() {
+    const grid = $('reasonGrid');
+    grid.innerHTML = '';
+    currentPuzzle.choices.forEach((reason, idx) => {
+      const info = REASON_INFO[reason] || { icon: '★', blurb: '' };
+      const btn = document.createElement('button');
+      btn.className = 'reason-btn';
+      btn.dataset.reason = reason;
+      btn.innerHTML = `<strong><span>${info.icon}</span> ${reason} <small style="margin-left:auto;opacity:0.55;">[${idx+1}]</small></strong><span>${info.blurb}</span>`;
+      btn.addEventListener('click', () => pickReceipt(reason));
+      grid.appendChild(btn);
+    });
+    $('feedbackBox').className = 'feedback-box';
+    $('feedbackBox').textContent = '';
+    $('receiptStatusTag').textContent = 'Bonus ★ Ready';
+    $('receiptStatusTag').style.color = 'var(--gold)';
+  }
+
+  function pickReceipt(reason) {
+    if (receiptPicked || puzzleSolved) return;
+    receiptPicked = true;
+    state.receiptTotal++;
+    const buttons = $('reasonGrid').querySelectorAll('.reason-btn');
+    buttons.forEach(b => {
+      b.disabled = true;
+      if (b.dataset.reason === currentPuzzle.reason) b.classList.add('correct');
+      else if (b.dataset.reason === reason) b.classList.add('wrong');
+    });
+
+    const fb = $('feedbackBox');
+    if (reason === currentPuzzle.reason) {
+      receiptCorrect = true;
+      state.receiptRight++;
+      AudioFX.receiptGood();
+      $('receiptStatusTag').textContent = '★ Receipt Verified!';
+      $('receiptStatusTag').style.color = 'var(--mint)';
+      fb.className = 'feedback-box visible good';
+      fb.innerHTML = `<strong>Spot on!</strong> This is a <strong>${reason}</strong>. A glowing hint thread is now lit on the board — make the winning move for your bonus star!`;
+      renderBoard();
+    } else {
+      receiptCorrect = false;
+      AudioFX.receiptGentle();
+      $('receiptStatusTag').textContent = 'No Bonus ★';
+      $('receiptStatusTag').style.color = 'var(--muted)';
+      fb.className = 'feedback-box visible gentle';
+      const info = REASON_INFO[currentPuzzle.reason];
+      fb.innerHTML = `<strong>Close!</strong> You can still solve the move — the real idea here is <strong>${currentPuzzle.reason}</strong> (${info ? info.blurb.toLowerCase() : ''}).`;
+    }
+    saveState();
+    updateStatsUI();
+  }
+
+  // ==================== MOVE EXECUTION & VERIFICATION ====================
+  function attemptPlayerMove(matchingLegalMoves) {
+    if (matchingLegalMoves.length > 1 && matchingLegalMoves[0].promo) {
+      // Show promotion picker
+      pendingPromo = matchingLegalMoves;
+      const box = $('promoChoices');
+      box.innerHTML = '';
+      for (const mv of matchingLegalMoves) {
+        const btn = document.createElement('button');
+        btn.className = 'promo-btn';
+        btn.dataset.promo = String(mv.promo);
+        btn.innerHTML = pieceSVG(pos.turn === 1 ? mv.promo : -mv.promo, state.skin);
+        btn.addEventListener('click', () => {
+          $('promoModal').classList.add('hidden');
+          const chosen = mv;
+          pendingPromo = null;
+          executePlayerMove(chosen);
+        });
+        box.appendChild(btn);
+      }
+      $('promoModal').classList.remove('hidden');
+      return;
+    }
+    executePlayerMove(matchingLegalMoves[0]);
+  }
+
+  async function executePlayerMove(mv) {
+    if (!receiptPicked && stepIdx === 0) {
+      selectedSq = -1;
+      const fb = $('feedbackBox');
+      fb.className = 'feedback-box visible info';
+      fb.innerHTML = '<strong>Pick your Receipt first!</strong> Choose the reason you think wins — a correct Receipt lights up a glowing hint thread and earns a bonus star.';
+      $('receiptPanel').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 260 });
+      renderBoard();
+      return;
+    }
+    isBusy = true;
+    selectedSq = -1;
+    const uci = moveToUCI(mv);
+    const expectedUci = currentPuzzle.solution[stepIdx];
+
+    // Check if move matches scripted solution OR also achieves immediate checkmate on final move
+    const afterTest = makeMove(pos, mv);
+    let isCorrectMove = (uci === expectedUci);
+    if (!isCorrectMove && currentPuzzle.goal.startsWith('mate')) {
+      const remainingMoves = Math.ceil((currentPuzzle.solution.length - stepIdx) / 2);
+      if (isCheckmate(afterTest)) isCorrectMove = true;
+      else if (remainingMoves > 1 && canForceMate(afterTest, remainingMoves - 1) === false) {
+        // Check if afterTest leaves defender with all replies losing in remainingMoves - 1
+        const reps = generateLegalMoves(afterTest);
+        if (reps.length > 0 && reps.every(r => canForceMate(makeMove(afterTest, r), remainingMoves - 1))) {
+          isCorrectMove = true;
+        }
+      }
+    }
+
+    if (!isCorrectMove) {
+      AudioFX.wrongMove();
+      boardStage.classList.remove('shake');
+      void boardStage.offsetWidth;
+      boardStage.classList.add('shake');
+
+      const fb = $('feedbackBox');
+      fb.className = 'feedback-box visible gentle';
+      fb.innerHTML = `<strong>Not quite that move!</strong> Look closely for the <strong>${receiptPicked ? currentPuzzle.reason : 'tactical receipt'}</strong> and try again.`;
+
+      if (mode === 'rush') {
+        rushShields--;
+        updateRushHUD();
+        if (rushShields <= 0) {
+          endRush('Out of shields!');
+          isBusy = false;
+          return;
+        }
+      } else {
+        // Mild Elo adjustment only once per puzzle if not yet solved
+        if (!state.solved[currentPuzzle.id]) {
+          state.streak = 0;
+          saveState();
+          updateStatsUI();
+        }
+      }
+      isBusy = false;
+      renderBoard();
+      return;
+    }
+
+    // Correct move! Animate smoothly
+    const movingPiece = pos.board[mv.from];
+    await animatePieceFlight(movingPiece, mv.from, mv.to);
+    pos = afterTest;
+    lastMove = { from: mv.from, to: mv.to };
+    if (mv.capture) {
+      AudioFX.capture();
+      boardStage.classList.remove('shake');
+      void boardStage.offsetWidth;
+      boardStage.classList.add('shake');
+    } else if (inCheck(pos)) {
+      AudioFX.check();
+    } else {
+      AudioFX.move();
+    }
+    stepIdx++;
+    renderBoard();
+
+    // Check if puzzle is finished
+    if (isCheckmate(pos) || stepIdx >= currentPuzzle.solution.length) {
+      await onPuzzleSolved();
+      isBusy = false;
+      return;
+    }
+
+    // Opponent auto-reply
+    setTimeout(async () => {
+      let oppUci = currentPuzzle.solution[stepIdx];
+      let oppMv = oppUci ? uciToMove(pos, oppUci) : null;
+      if (!oppMv) {
+        const legal = generateLegalMoves(pos);
+        oppMv = legal[0];
+      }
+      if (oppMv) {
+        const opPiece = pos.board[oppMv.from];
+        await animatePieceFlight(opPiece, oppMv.from, oppMv.to);
+        pos = makeMove(pos, oppMv);
+        lastMove = { from: oppMv.from, to: oppMv.to };
+        if (oppMv.capture) AudioFX.capture();
+        else AudioFX.move();
+        stepIdx++;
+        renderBoard();
+      }
+      isBusy = false;
+    }, 360);
+  }
+
+  // ==================== ON PUZZLE SOLVED ====================
+  async function onPuzzleSolved() {
+    puzzleSolved = true;
+    const isMate = isCheckmate(pos);
+    AudioFX.fireworks();
+    spawnFireworks(isMate);
+
+    // Stars: 1 for solving, +1 for right receipt, +1 for no full hint
+    let starsEarned = 1;
+    if (receiptCorrect) starsEarned++;
+    if (!usedFullHint) starsEarned++;
+
+    // Update Elo (first solve or daily)
+    const firstTime = !state.solved[currentPuzzle.id];
+    if (mode !== 'rush' && firstTime) {
+      const K = state.ratedCount < 15 ? 32 : 20;
+      const expected = 1 / (1 + Math.pow(10, (currentPuzzle.rating - state.elo) / 400));
+      const bonus = receiptCorrect ? 4 : 0;
+      const delta = Math.max(4, Math.round(K * (1 - expected)) + bonus);
+      state.elo = Math.min(2600, state.elo + delta);
+      state.ratedCount++;
+    }
+    state.solved[currentPuzzle.id] = Math.max(state.solved[currentPuzzle.id] || 0, starsEarned);
+    state.streak++;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+    if (mode === 'daily') {
+      const today = getTodayKey();
+      if (state.dailySolvedDate !== today) {
+        state.dailySolvedDate = today;
+        state.dailyStreak++;
+      }
+    }
+
+    if (mode === 'rush') {
+      rushScore++;
+      if (receiptCorrect) rushSecondsLeft = Math.min(180, rushSecondsLeft + 5);
+      if (rushScore > state.rushBest) state.rushBest = rushScore;
+      updateRushHUD();
+    }
+
+    saveState();
+    updateStatsUI();
+
+    // Format SAN solution line
+    let tmp = parseFEN(currentPuzzle.fen);
+    const sans = [];
+    for (const uci of currentPuzzle.solution) {
+      const m = uciToMove(tmp, uci);
+      if (!m) break;
+      sans.push(moveToSAN(tmp, m));
+      tmp = makeMove(tmp, m);
+    }
+
+    $('solvedHeadline').textContent = isMate ? 'Checkmate! Receipt Verified!' : 'Winning Tactic Solved!';
+    $('whyStars').textContent = '★'.repeat(starsEarned) + '☆'.repeat(3 - starsEarned);
+    $('solutionLineText').textContent = `Receipt: ${currentPuzzle.reason} · Line: ${sans.join('  →  ')}`;
+    $('whyText').textContent = currentPuzzle.why;
+    $('whyCard').classList.add('visible');
+
+    // Draw final arrow
+    if (lastMove) drawArrow(lastMove.from, lastMove.to, '#ffcc4d');
+
+    // Living Arcade receipt
+    const ev = mode === 'daily' ? 'daily-solved' : 'puzzle-solved';
+    const detail = `${currentPuzzle.title} (${currentPuzzle.reason}, ${starsEarned}★, Elo ${state.elo})`;
+    await recordArcadeReceipt(ev, detail, mode === 'daily' || firstTime);
+
+    // Check tier clear milestone
+    const tierPuzzles = PUZZLES.filter(p => p.tier === currentPuzzle.tier);
+    if (tierPuzzles.every(p => state.solved[p.id])) {
+      await recordArcadeReceipt('tier-cleared', `Cleared all 22 ${currentPuzzle.tier} puzzles!`, false);
+    }
+
+    // In Rush mode, auto-advance smoothly after 1.1s
+    if (mode === 'rush') {
+      setTimeout(() => {
+        if (mode === 'rush' && rushShields > 0 && rushSecondsLeft > 0) loadNextRushPuzzle();
+      }, 1100);
+    }
+  }
+
+  // ==================== REPLAY WITH ARROWS ====================
+  async function replaySolution() {
+    if (isBusy) return;
+    isBusy = true;
+    clearArrows();
+    pos = parseFEN(currentPuzzle.fen);
+    lastMove = null;
+    renderBoard();
+
+    const fb = $('feedbackBox');
+    fb.className = 'feedback-box visible info';
+
+    for (let i = 0; i < currentPuzzle.solution.length; i++) {
+      const uci = currentPuzzle.solution[i];
+      const mv = uciToMove(pos, uci);
+      if (!mv) break;
+      const san = moveToSAN(pos, mv);
+      const isPlayer = (i % 2 === 0);
+      clearArrows();
+      drawArrow(mv.from, mv.to, isPlayer ? '#4ff3ff' : '#ffcc4d');
+      fb.innerHTML = isPlayer
+        ? `<strong>Replay (${currentPuzzle.reason}):</strong> ${san}`
+        : `<strong>Opponent defense:</strong> ${san}`;
+      await new Promise(r => setTimeout(r, 420));
+      const pCode = pos.board[mv.from];
+      await animatePieceFlight(pCode, mv.from, mv.to);
+      pos = makeMove(pos, mv);
+      lastMove = { from: mv.from, to: mv.to };
+      if (mv.capture) AudioFX.capture(); else AudioFX.move();
+      renderBoard();
+      drawArrow(mv.from, mv.to, isPlayer ? '#4ff3ff' : '#ffcc4d');
+      await new Promise(r => setTimeout(r, 420));
+    }
+    AudioFX.fireworks();
+    isBusy = false;
+  }
+
+  // ==================== LOAD PUZZLE ====================
+  function loadPuzzle(puzzle) {
+    currentPuzzle = puzzle;
+    pos = parseFEN(puzzle.fen);
+    flipped = pos.turn === -1;
+    stepIdx = 0;
+    selectedSq = -1;
+    lastMove = null;
+    receiptPicked = false;
+    receiptCorrect = false;
+    usedFullHint = false;
+    puzzleSolved = false;
+    isBusy = false;
+    clearArrows();
+
+    const tierChip = $('tierChip');
+    tierChip.textContent = puzzle.tier[0].toUpperCase() + puzzle.tier.slice(1);
+    tierChip.className = 'tier-chip tier-' + puzzle.tier;
+    $('puzzleTitle').textContent = puzzle.title;
+
+    const goalMap = { mate1: 'Mate in 1', mate2: 'Mate in 2', mate3: 'Mate in 3', tactic: 'Win Material' };
+    const sideStr = pos.turn === 1 ? 'White to move' : 'Black to move';
+    $('turnDot').className = 'turn-dot ' + (pos.turn === 1 ? 'white' : 'black');
+    $('turnText').textContent = `${sideStr} · ${goalMap[puzzle.goal]}`;
+
+    const idx = PUZZLES.findIndex(p => p.id === puzzle.id) + 1;
+    $('puzzleMeta').textContent = `Puzzle #${idx}/66 · Rating ${puzzle.rating}`;
+    $('whyCard').classList.remove('visible');
+
+    if (mode === 'ladder') {
+      state.lastPuzzleId = puzzle.id;
+      saveState();
+    }
+
+    renderReceipts();
+    renderBoard();
+  }
+
+  // ==================== PUZZLE RUSH ====================
+  function startRush() {
+    stopRushTimer();
+    mode = 'rush';
+    setNavActive('navRush');
+    rushSecondsLeft = 180;
+    rushShields = 3;
+    rushScore = 0;
+    // Escalating order: shuffled Beginner -> Club -> Expert
+    const shuf = arr => [...arr].sort(() => Math.random() - 0.5);
+    rushPool = [
+      ...shuf(PUZZLES.filter(p => p.tier === 'beginner')),
+      ...shuf(PUZZLES.filter(p => p.tier === 'club')),
+      ...shuf(PUZZLES.filter(p => p.tier === 'expert')),
+    ];
+    $('rushHud').classList.add('visible');
+    updateRushHUD();
+    loadNextRushPuzzle();
+    rushTimerId = setInterval(() => {
+      rushSecondsLeft--;
+      updateRushHUD();
+      if (rushSecondsLeft <= 0) endRush('Time\'s up!');
+    }, 1000);
+  }
+
+  function loadNextRushPuzzle() {
+    if (!rushPool.length) {
+      endRush('Cleared all 66 puzzles!');
+      return;
+    }
+    loadPuzzle(rushPool.shift());
+  }
+
+  function stopRushTimer() {
+    if (rushTimerId) { clearInterval(rushTimerId); rushTimerId = null; }
+  }
+
+  function updateRushHUD() {
+    const m = Math.floor(Math.max(0, rushSecondsLeft) / 60);
+    const s = Math.max(0, rushSecondsLeft) % 60;
+    $('rushTimer').textContent = `${m}:${String(s).padStart(2, '0')}`;
+    $('rushShields').textContent = '🛡️'.repeat(Math.max(0, rushShields)) + '·'.repeat(Math.max(0, 3 - rushShields));
+    $('rushScore').textContent = String(rushScore);
+    $('rushBest').textContent = String(state.rushBest);
+  }
+
+  async function endRush(reasonText) {
+    stopRushTimer();
+    puzzleSolved = true;
+    const fb = $('feedbackBox');
+    fb.className = 'feedback-box visible info';
+    fb.innerHTML = `<strong>⚡ Puzzle Rush Finished!</strong> ${reasonText} Final score: <strong>${rushScore}</strong> (Best: ${state.rushBest}). Click <strong>⚡ Rush 3:00</strong> to go again!`;
+    await recordArcadeReceipt('rush-finished', `Puzzle Rush score ${rushScore} (best ${state.rushBest})`, true);
+  }
+
+  // ==================== LADDER MODAL & UI UPDATES ====================
+  let ladderTab = 'beginner';
+  function renderLadderModal() {
+    const grid = $('ladderGrid');
+    grid.innerHTML = '';
+    const list = PUZZLES.filter(p => p.tier === ladderTab);
+    list.forEach((p, idx) => {
+      const stars = state.solved[p.id] || 0;
+      const item = document.createElement('button');
+      item.className = 'ladder-item' + (stars ? ' solved' : '') + (p.id === currentPuzzle.id ? ' current' : '');
+      const goalLbl = p.goal === 'tactic' ? 'Tactic' : p.goal.replace('mate', 'M');
+      item.innerHTML = `
+        <div class="li-top"><span>#${idx + 1} · ${goalLbl}</span><span>${p.rating}</span></div>
+        <div class="li-title">${p.title}</div>
+        <div class="li-stars">${stars ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '☆☆☆'}</div>
+      `;
+      item.addEventListener('click', () => {
+        stopRushTimer();
+        mode = 'ladder';
+        $('rushHud').classList.remove('visible');
+        setNavActive('navLadder');
+        loadPuzzle(p);
+        $('ladderModal').classList.add('hidden');
+      });
+      grid.appendChild(item);
+    });
+  }
+
+  function updateStatsUI() {
+    $('eloVal').textContent = String(state.elo);
+    const solvedCount = Object.keys(state.solved).length;
+    $('statSolved').textContent = `${solvedCount}/${PUZZLES.length}`;
+    const acc = state.receiptTotal ? Math.round((state.receiptRight / state.receiptTotal) * 100) : 0;
+    $('statReceiptAcc').textContent = acc + '%';
+    $('statStreak').textContent = String(state.streak);
+    $('rushBest').textContent = String(state.rushBest);
+    $('btnMute').textContent = state.muted ? '🔇' : '🔊';
+    updateSkinUI();
+    updateReceiptNote();
+  }
+
+  function updateSkinUI() {
+    const unlocked = hasLanternUnlock();
+    const lanternBtn = $('btnLanternSkin');
+    lanternBtn.classList.toggle('locked', !unlocked);
+    lanternBtn.textContent = unlocked ? '🏮 Lantern' : '🔒 Lantern';
+    $('lanternStatus').textContent = unlocked ? '🏮 Lantern Set Unlocked!' : 'Play Lantern Relay to unlock 🏮';
+    $('lanternStatus').style.color = unlocked ? 'var(--gold)' : 'var(--muted)';
+    if (!unlocked && state.skin === 'lantern') state.skin = 'cosmic';
+    $('skinRow').querySelectorAll('.skin-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.skin === state.skin);
+    });
+  }
+
+  function updateReceiptNote() {
+    const ledger = loadArcadeLedger();
+    const mine = ledger.entries.filter(e => e.game === GAME_SLUG).length;
+    $('receiptChainNote').textContent = `Living Arcade receipts saved locally · ${mine} from Mate in Receipt (${ledger.entries.length} total)`;
+  }
+
+  function setNavActive(id) {
+    ['navLadder', 'navRush', 'navDaily'].forEach(k => $(k).classList.toggle('active', k === id));
+  }
+
+  // ==================== BUTTON & KEYBOARD WIRING ====================
+  $('dailyDateLabel').textContent = `Today (${getTodayKey()}) · ${getDailyPuzzle().title}`;
+  $('titleNick').value = state.nickname || '';
+  $('titleNick').addEventListener('input', e => {
+    state.nickname = e.target.value.slice(0, 20);
+    saveState();
+  });
+
+  function closeTitle() { $('titleOverlay').classList.add('hidden'); }
+
+  $('btnStartLadder').addEventListener('click', () => {
+    closeTitle();
+    stopRushTimer();
+    mode = 'ladder';
+    $('rushHud').classList.remove('visible');
+    setNavActive('navLadder');
+    const saved = PUZZLES.find(p => p.id === state.lastPuzzleId) || PUZZLES[0];
+    loadPuzzle(saved);
+  });
+  $('btnStartRush').addEventListener('click', () => { closeTitle(); startRush(); });
+  $('btnStartDaily').addEventListener('click', () => {
+    closeTitle();
+    stopRushTimer();
+    mode = 'daily';
+    $('rushHud').classList.remove('visible');
+    setNavActive('navDaily');
+    loadPuzzle(getDailyPuzzle());
+  });
+  $('btnTitleHowTo').addEventListener('click', () => $('howToModal').classList.remove('hidden'));
+  $('brandHome').addEventListener('click', () => {
+    stopRushTimer();
+    $('titleOverlay').classList.remove('hidden');
+  });
+
+  $('navLadder').addEventListener('click', () => {
+    stopRushTimer();
+    mode = 'ladder';
+    $('rushHud').classList.remove('visible');
+    setNavActive('navLadder');
+    const saved = PUZZLES.find(p => p.id === state.lastPuzzleId) || PUZZLES[0];
+    loadPuzzle(saved);
+  });
+  $('navRush').addEventListener('click', () => startRush());
+  $('navDaily').addEventListener('click', () => {
+    stopRushTimer();
+    mode = 'daily';
+    $('rushHud').classList.remove('visible');
+    setNavActive('navDaily');
+    loadPuzzle(getDailyPuzzle());
+  });
+
+  $('btnHowTo').addEventListener('click', () => $('howToModal').classList.remove('hidden'));
+  $('btnCloseHowTo').addEventListener('click', () => $('howToModal').classList.add('hidden'));
+  $('btnOpenLadder').addEventListener('click', () => {
+    ladderTab = currentPuzzle.tier;
+    document.querySelectorAll('.ladder-tabs .pill').forEach(b => b.classList.toggle('active', b.dataset.tier === ladderTab));
+    renderLadderModal();
+    $('ladderModal').classList.remove('hidden');
+  });
+  $('btnCloseLadder').addEventListener('click', () => $('ladderModal').classList.add('hidden'));
+  document.querySelectorAll('.ladder-tabs .pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ladderTab = btn.dataset.tier;
+      document.querySelectorAll('.ladder-tabs .pill').forEach(b => b.classList.toggle('active', b === btn));
+      renderLadderModal();
+    });
+  });
+
+  $('btnMute').addEventListener('click', () => {
+    state.muted = !state.muted;
+    AudioFX.muted = state.muted;
+    saveState();
+    updateStatsUI();
+  });
+
+  $('btnHint').addEventListener('click', () => {
+    if (puzzleSolved || isBusy) return;
+    usedFullHint = true;
+    const uci = currentPuzzle.solution[stepIdx];
+    const mv = uciToMove(pos, uci);
+    if (!mv) return;
+    clearArrows();
+    drawArrow(mv.from, mv.to, '#ffcc4d');
+    renderBoard(mv.from);
+    const fb = $('feedbackBox');
+    fb.className = 'feedback-box visible info';
+    fb.innerHTML = `<strong>💡 Move Hint:</strong> Look at moving from <strong>${sqToAlg(mv.from)}</strong> to <strong>${sqToAlg(mv.to)}</strong>!`;
+  });
+
+  $('btnResetPuzzle').addEventListener('click', () => loadPuzzle(currentPuzzle));
+  $('btnReplay').addEventListener('click', () => replaySolution());
+  $('btnNextPuzzle').addEventListener('click', () => {
+    if (mode === 'rush') { loadNextRushPuzzle(); return; }
+    const idx = PUZZLES.findIndex(p => p.id === currentPuzzle.id);
+    const next = PUZZLES[(idx + 1) % PUZZLES.length];
+    mode = 'ladder';
+    setNavActive('navLadder');
+    loadPuzzle(next);
+  });
+
+  $('skinRow').querySelectorAll('.skin-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sk = btn.dataset.skin;
+      if (sk === 'lantern' && !hasLanternUnlock()) {
+        const fb = $('feedbackBox');
+        fb.className = 'feedback-box visible info';
+        fb.innerHTML = `<strong>🏮 Lantern Piece Set:</strong> Complete a run in <em>Lantern Relay</em> (via 🌳 Living Arcade) to unlock the glowing golden Lantern pieces!`;
+        return;
+      }
+      state.skin = sk;
+      saveState();
+      updateSkinUI();
+      renderBoard();
+    });
+  });
+
+  // Keyboard support
+  window.addEventListener('keydown', e => {
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    if (!$('titleOverlay').classList.contains('hidden')) {
+      if (e.key === 'Enter') $('btnStartLadder').click();
+      return;
+    }
+    if (e.key === 'm' || e.key === 'M') { $('btnMute').click(); return; }
+    if (e.key === 'h' || e.key === 'H') { $('btnHint').click(); return; }
+    if (e.key === 'r' || e.key === 'R') { if (puzzleSolved) replaySolution(); return; }
+    if (e.key === 'n' || e.key === 'N') { if (puzzleSolved) $('btnNextPuzzle').click(); return; }
+    if (['1','2','3','4'].includes(e.key) && !receiptPicked && !puzzleSolved) {
+      const c = currentPuzzle.choices[parseInt(e.key, 10) - 1];
+      if (c) pickReceipt(c);
+      return;
+    }
+    if (document.activeElement === boardStage && !puzzleSolved && !isBusy) {
+      const v = sqToVisual(kbdSq);
+      if (e.key === 'ArrowUp') { e.preventDefault(); kbdSq = visualToSq(Math.max(0, v.vr - 1), v.vf); renderBoard(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); kbdSq = visualToSq(Math.min(7, v.vr + 1), v.vf); renderBoard(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); kbdSq = visualToSq(v.vr, Math.max(0, v.vf - 1)); renderBoard(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); kbdSq = visualToSq(v.vr, Math.min(7, v.vf + 1)); renderBoard(); }
+      else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onSquarePointerDown(kbdSq, { pointerType: 'keyboard' });
+      }
+    }
+  });
+
+  // Initial render behind title overlay
+  updateStatsUI();
+  loadPuzzle(PUZZLES.find(p => p.id === state.lastPuzzleId) || PUZZLES[0]);
+})();
+</script>
+</body>
+</html>
