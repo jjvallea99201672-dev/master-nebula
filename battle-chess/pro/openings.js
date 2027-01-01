@@ -1,0 +1,141 @@
+// Embedded ECO Opening Table (UCI prefix -> { eco, name })
+// Longest matching prefix wins. Pure client-side, zero network calls.
+export const OPENINGS = [
+  // A00-A99 Flank & Uncommon
+  ["g2g4", "A00", "Grob Opening"],
+  ["b2b4", "A00", "Polish (Orangutan) Opening"],
+  ["b1c3", "A00", "Dunst Opening"],
+  ["g2g3", "A00", "King's Fianchetto Opening"],
+  ["b2b3", "A01", "Nimzo-Larsen Attack"],
+  ["f2f4", "A02", "Bird's Opening"],
+  ["f2f4 d7d5", "A03", "Bird's Opening: Dutch Variation"],
+  ["g1f3", "A04", "Réti Opening"],
+  ["g1f3 g8f6", "A05", "Réti Opening: King's Indian Attack"],
+  ["g1f3 d7d5", "A06", "Réti Opening"],
+  ["g1f3 d7d5 c2c4", "A09", "Réti Opening: Advance"],
+  ["c2c4", "A10", "English Opening"],
+  ["c2c4 c7c6", "A11", "English Opening: Caro-Kann Defensive System"],
+  ["c2c4 g8f6", "A15", "English Opening: Anglo-Indian Defense"],
+  ["c2c4 e7e5", "A20", "English Opening: King's English"],
+  ["c2c4 e7e5 b1c3", "A21", "English Opening: Reversed Sicilian"],
+  ["c2c4 e7e5 b1c3 g8f6 g1f3 b8c6", "A28", "English Opening: Four Knights"],
+  ["c2c4 c7c5", "A30", "English Opening: Symmetrical Variation"],
+  ["d2d4 g8f6 c2c4 c7c5 d4d5", "A56", "Benoni Defense"],
+  ["d2d4 g8f6 c2c4 c7c5 d4d5 b7b5", "A57", "Benko Gambit"],
+  ["d2d4 f7f5", "A80", "Dutch Defense"],
+  ["d2d4 f7f5 c2c4 g8f6 g2g3 e7e6 f1g2", "A85", "Dutch Defense: Classical"],
+  // B00-B99 Semi-Open Games
+  ["e2e4", "B00", "King's Pawn Opening"],
+  ["e2e4 b7b6", "B00", "Owen's Defense"],
+  ["e2e4 b8c6", "B00", "Nimzowitsch Defense"],
+  ["e2e4 d7d5", "B01", "Scandinavian Defense"],
+  ["e2e4 d7d5 e4d5 d8d5", "B01", "Scandinavian Defense: Mieses-Kotroc"],
+  ["e2e4 d7d5 e4d5 g8f6", "B01", "Scandinavian Defense: Modern"],
+  ["e2e4 g8f6", "B02", "Alekhine's Defense"],
+  ["e2e4 g8f6 e4e5 f6d5", "B02", "Alekhine's Defense: Chase"],
+  ["e2e4 g7g6", "B06", "Modern Defense"],
+  ["e2e4 d7d6 d2d4 g8f6 b1c3 g7g6", "B07", "Pirc Defense"],
+  ["e2e4 c7c6", "B10", "Caro-Kann Defense"],
+  ["e2e4 c7c6 d2d4 d7d5", "B12", "Caro-Kann Defense: Main Line"],
+  ["e2e4 c7c6 d2d4 d7d5 e4e5", "B12", "Caro-Kann Defense: Advance Variation"],
+  ["e2e4 c7c6 d2d4 d7d5 e4d5 c6d5", "B13", "Caro-Kann Defense: Exchange Variation"],
+  ["e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 c8f5", "B18", "Caro-Kann Defense: Classical"],
+  ["e2e4 c7c5", "B20", "Sicilian Defense"],
+  ["e2e4 c7c5 f2f4", "B21", "Sicilian Defense: Grand Prix Attack"],
+  ["e2e4 c7c5 d2d4 c5d4 c2c3", "B21", "Sicilian Defense: Smith-Morra Gambit"],
+  ["e2e4 c7c5 c2c3", "B22", "Sicilian Defense: Alapin Variation"],
+  ["e2e4 c7c5 b1c3", "B23", "Sicilian Defense: Closed"],
+  ["e2e4 c7c5 g1f3", "B27", "Sicilian Defense: Open Setup"],
+  ["e2e4 c7c5 g1f3 b8c6", "B30", "Sicilian Defense: Old Sicilian"],
+  ["e2e4 c7c5 g1f3 b8c6 f1b5", "B30", "Sicilian Defense: Rossolimo"],
+  ["e2e4 c7c5 g1f3 b8c6 d2d4 c5d4 f3d4", "B32", "Sicilian Defense: Open"],
+  ["e2e4 c7c5 g1f3 b8c6 d2d4 c5d4 f3d4 g8f6 b1c3 e7e5", "B33", "Sicilian Defense: Sveshnikov"],
+  ["e2e4 c7c5 g1f3 b8c6 d2d4 c5d4 f3d4 g7g6", "B34", "Sicilian Defense: Accelerated Dragon"],
+  ["e2e4 c7c5 g1f3 e7e6", "B40", "Sicilian Defense: French Variation"],
+  ["e2e4 c7c5 g1f3 d7d6", "B50", "Sicilian Defense"],
+  ["e2e4 c7c5 g1f3 d7d6 f1b5", "B51", "Sicilian Defense: Moscow Variation"],
+  ["e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3", "B56", "Sicilian Defense: Classical"],
+  ["e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 g7g6", "B70", "Sicilian Defense: Dragon Variation"],
+  ["e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6", "B90", "Sicilian Defense: Najdorf Variation"],
+  // C00-C99 Open Games & French
+  ["e2e4 e7e6", "C00", "French Defense"],
+  ["e2e4 e7e6 d2d4 d7d5", "C00", "French Defense: Main Line"],
+  ["e2e4 e7e6 d2d4 d7d5 e4d5 e6d5", "C01", "French Defense: Exchange Variation"],
+  ["e2e4 e7e6 d2d4 d7d5 e4e5", "C02", "French Defense: Advance Variation"],
+  ["e2e4 e7e6 d2d4 d7d5 b1d2", "C03", "French Defense: Tarrasch Variation"],
+  ["e2e4 e7e6 d2d4 d7d5 b1c3 f8b4", "C15", "French Defense: Winawer Variation"],
+  ["e2e4 e7e5", "C20", "King's Pawn Game"],
+  ["e2e4 e7e5 d1h5", "C20", "Wayward Queen Attack"],
+  ["e2e4 e7e5 d2d4 e5d4", "C21", "Center Game"],
+  ["e2e4 e7e5 f1c4", "C23", "Bishop's Opening"],
+  ["e2e4 e7e5 b1c3", "C25", "Vienna Game"],
+  ["e2e4 e7e5 f2f4", "C30", "King's Gambit"],
+  ["e2e4 e7e5 f2f4 e5f4", "C33", "King's Gambit Accepted"],
+  ["e2e4 e7e5 g1f3", "C40", "King's Knight Opening"],
+  ["e2e4 e7e5 g1f3 d7d6", "C41", "Philidor Defense"],
+  ["e2e4 e7e5 g1f3 g8f6", "C42", "Petrov's Defense"],
+  ["e2e4 e7e5 g1f3 b8c6", "C44", "King's Pawn: Two Knights / Open"],
+  ["e2e4 e7e5 g1f3 b8c6 d2d4 e5d4", "C44", "Scotch Game"],
+  ["e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f3d4", "C45", "Scotch Game: Main Line"],
+  ["e2e4 e7e5 g1f3 b8c6 b1c3", "C46", "Three Knights Opening"],
+  ["e2e4 e7e5 g1f3 b8c6 b1c3 g8f6", "C47", "Four Knights Game"],
+  ["e2e4 e7e5 g1f3 b8c6 f1c4", "C50", "Italian Game"],
+  ["e2e4 e7e5 g1f3 b8c6 f1c4 f8c5", "C50", "Italian Game: Giuoco Piano"],
+  ["e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 b2b4", "C51", "Italian Game: Evans Gambit"],
+  ["e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3", "C53", "Italian Game: Giuoco Piano Main"],
+  ["e2e4 e7e5 g1f3 b8c6 f1c4 g8f6", "C55", "Italian Game: Two Knights Defense"],
+  ["e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5", "C57", "Italian Game: Fried Liver Attack"],
+  ["e2e4 e7e5 g1f3 b8c6 f1b5", "C60", "Ruy Lopez (Spanish Opening)"],
+  ["e2e4 e7e5 g1f3 b8c6 f1b5 g8f6", "C65", "Ruy Lopez: Berlin Defense"],
+  ["e2e4 e7e5 g1f3 b8c6 f1b5 a7a6", "C70", "Ruy Lopez: Morphy Defense"],
+  ["e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5c6", "C68", "Ruy Lopez: Exchange Variation"],
+  ["e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1", "C78", "Ruy Lopez: Closed"],
+  // D00-D99 Closed Games
+  ["d2d4", "D00", "Queen's Pawn Opening"],
+  ["d2d4 d7d5", "D00", "Queen's Pawn Game"],
+  ["d2d4 d7d5 c1f4", "D00", "London System"],
+  ["d2d4 g8f6 c1f4", "D00", "London System"],
+  ["d2d4 d7d5 g1f3 g8f6 c1f4", "D02", "London System"],
+  ["d2d4 d7d5 b1c3 g8f6 c1g5", "D01", "Richter-Veresov Attack"],
+  ["d2d4 d7d5 c2c4", "D06", "Queen's Gambit"],
+  ["d2d4 d7d5 c2c4 b8c6", "D07", "Chigorin Defense"],
+  ["d2d4 d7d5 c2c4 e7e5", "D08", "Albin Countergambit"],
+  ["d2d4 d7d5 c2c4 c7c6", "D10", "Slav Defense"],
+  ["d2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3", "D15", "Slav Defense: Main Line"],
+  ["d2d4 d7d5 c2c4 d5c4", "D20", "Queen's Gambit Accepted"],
+  ["d2d4 d7d5 c2c4 e7e6", "D30", "Queen's Gambit Declined"],
+  ["d2d4 d7d5 c2c4 e7e6 b1c3 c7c5", "D32", "Tarrasch Defense"],
+  ["d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c4d5 e6d5", "D35", "Queen's Gambit Declined: Exchange"],
+  ["d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5", "D37", "Queen's Gambit Declined: Classical"],
+  ["d2d4 d7d5 c2c4 e7e6 g1f3 g8f6 b1c3 c7c6", "D43", "Semi-Slav Defense"],
+  ["d2d4 g8f6 c2c4 g7g6 b1c3 d7d5", "D80", "Grünfeld Defense"],
+  ["d2d4 g8f6 c2c4 g7g6 b1c3 d7d5 c4d5 f6d5 e2e4", "D85", "Grünfeld Defense: Exchange"],
+  // E00-E99 Indian Defenses
+  ["d2d4 g8f6", "E00", "Indian Defense"],
+  ["d2d4 g8f6 c2c4 e7e6 g2g3", "E01", "Catalan Opening"],
+  ["d2d4 g8f6 c2c4 e7e6 g1f3 f8b4", "E11", "Bogo-Indian Defense"],
+  ["d2d4 g8f6 c2c4 e7e6 g1f3 b7b6", "E12", "Queen's Indian Defense"],
+  ["d2d4 g8f6 c2c4 e7e6 b1c3 f8b4", "E20", "Nimzo-Indian Defense"],
+  ["d2d4 g8f6 c2c4 e7e6 b1c3 f8b4 e2e3", "E40", "Nimzo-Indian Defense: Rubinstein"],
+  ["d2d4 g8f6 c2c4 g7g6", "E60", "King's Indian Defense"],
+  ["d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6", "E61", "King's Indian Defense: Main Line"],
+  ["d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 f2f3", "E80", "King's Indian Defense: Sämisch"],
+  ["d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 g1f3 e8g8 f1e2 e7e5", "E92", "King's Indian Defense: Classical"]
+];
+
+const MAP = new Map();
+for (const [uciStr, eco, name] of OPENINGS) {
+  MAP.set(uciStr, { eco, name, len: uciStr.split(" ").length });
+}
+
+export function detectOpening(uciMoves) {
+  if (!uciMoves || !uciMoves.length) return null;
+  let best = null;
+  const maxN = Math.min(uciMoves.length, 16);
+  for (let n = maxN; n >= 1; n--) {
+    const key = uciMoves.slice(0, n).join(" ");
+    const hit = MAP.get(key);
+    if (hit) { best = hit; break; }
+  }
+  return best;
+}
