@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05060f">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 fill=%22%2305060f%22/><polygon points=%2216,3 20,12 29,12 22,18 25,28 16,22 7,28 10,18 3,12 12,12%22 fill=%22%23ffd36a%22/></svg>">
+<title>Nebula Walker — Master Nebula</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1280" height="720" aria-label="Nebula Walker game"></canvas>
+
+
+</div>
+  <div id="touch" class="touch hidden" aria-hidden="true">
+    <div id="dpad" class="dpad">
+      <button class="dbtn up" data-btn="up" aria-label="Up">▲</button>
+      <button class="dbtn left" data-btn="left" aria-label="Left">◀</button>
+      <button class="dbtn right" data-btn="right" aria-label="Right">▶</button>
+      <button class="dbtn down" data-btn="down" aria-label="Down">▼</button>
+      <div class="dcenter"></div>
+    </div>
+    <div class="actions">
+      <button class="abtn dance" data-btn="dance" aria-label="Nebula Dance">DANCE</button>
+      <button class="abtn spin" data-btn="spin" aria-label="Spin attack">SPIN</button>
+      <button class="abtn kick" data-btn="kick" aria-label="Kick">KICK</button>
+      <button class="abtn jump" data-btn="jump" aria-label="Jump">JUMP</button>
+    </div>
+    <button id="touchPause" class="tpause" data-btn="pause" aria-label="Pause">❚❚</button>
+  </div>
+<noscript>Nebula Walker needs JavaScript.</noscript>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
