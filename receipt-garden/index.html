@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Receipt Garden</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#070b1e;color:#eef6ff}
+main{max-width:980px;margin:auto;padding:18px}h1{margin:4px 0;color:#f5c451;font-size:clamp(30px,6vw,54px)} .sub{color:#bfefff;font-size:18px}
+.card{background:#111936;border:1px solid #2b4a7a;border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 8px 30px #0008}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:11px 16px;margin:5px;cursor:pointer;background:#38e8ff;color:#06101f}button:disabled{opacity:.38;cursor:not-allowed}button.gold{background:#f5c451}button.ghost{background:#1d2b52;color:#eef6ff;border:1px solid #38e8ff}
+#garden{min-height:300px;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 15%,#203a72,#0a1230 55%,#06101f);border-radius:16px}
+#tree{position:absolute;inset:0;width:100%;height:100%}
+#status{font-size:20px;min-height:30px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.seed,.branch{background:#0d1736;border:2px solid #35558a;border-radius:16px;padding:14px}.seed.planted{border-color:#f5c451}.branch.true{border-color:#51ffb0}.branch.false{border-color:#ff6b8a;opacity:.75}.branch.kept{outline:3px solid #f5c451}
+.big{font-size:34px}.receipt{font-family:ui-monospace,monospace;color:#8ff3ff;word-break:break-all}.small{color:#b9c9e8}.hearts{font-size:22px;color:#ff8fab}
+.receipt-short{display:block;font-size:21px;font-weight:700;line-height:1.3;margin:2px 0;letter-spacing:.02em}.receipt-full{display:block;font-family:ui-monospace,monospace;font-size:10px;line-height:1.4;color:#b9c9e8;overflow-wrap:anywhere;word-break:break-all}
+#win{display:none;text-align:center;font-size:26px;color:#f5c451}
+</style></head><body><main>
+<h1>🌱 Receipt Garden</h1><p class="sub">Plant a question. Grow a branch. <b>Check its receipt thread</b> before you braid.</p>
+<div class="card"><div id="hud"></div><p id="status" aria-live="polite"></p>
+<button id="plantBtn">Plant the 3 seeds</button><button id="braidBtn" class="gold" disabled>Braid the 3 branches</button><button id="nextBtn" class="gold" style="display:none">Next garden →</button><button id="resetBtn" class="ghost">Start over</button></div>
+<div id="garden" aria-label="Garden tree"><svg id="tree" viewBox="0 0 900 340" preserveAspectRatio="none">
+<path d="M450 340 C440 260 445 190 450 120" stroke="#6b4423" stroke-width="34" fill="none" stroke-linecap="round"/>
+<path id="b0" d="M450 170 C360 130 280 110 170 70" stroke="#35558a" stroke-width="14" fill="none" stroke-linecap="round"/>
+<path id="b1" d="M450 145 C450 95 450 65 450 30" stroke="#35558a" stroke-width="14" fill="none" stroke-linecap="round"/>
+<path id="b2" d="M450 170 C540 130 620 110 730 70" stroke="#35558a" stroke-width="14" fill="none" stroke-linecap="round"/>
+<circle cx="450" cy="300" r="28" fill="#f5c451"/><text x="450" y="307" text-anchor="middle" font-size="15" font-weight="bold">ROOT</text>
+</svg></div>
+<div id="seeds" class="grid"></div><div id="branches"></div>
+<div id="win" class="card">✨ The branches met and braided.<br>Nobody owns the tree. Everybody can check the thread.<br><span class="small">Remember. Dream. Keep going.</span></div>
+<div class="card"><h2>How to play</h2><ol><li>Plant all 3 question seeds.</li><li>Grow branches. Pretty does not always mean connected.</li><li>Press <b>Check receipt</b>. True branches glow all the way to the root. False branches snap.</li><li>Keep 3 true branches, then braid them.</li></ol><p class="small">Mojo and Leah sniff first — but the receipt decides. Keeping an unchecked false branch costs a heart.</p><p class="small">Root receipts are the real SHA-256 fingerprints from the Living Book 001 question registry.</p></div>
+</main>
+<script>
+/* LOGIC-START */
+const LEVELS=[{name:'First Garden',falsePerSeed:1,hearts:3},{name:'Pretty Branches',falsePerSeed:2,hearts:3},{name:'The Big Braid',falsePerSeed:2,hearts:2}];
+const QUESTIONS=['What responsibility comes with knowing?','What makes a continuation genuinely connected to its origin?','What should survive when the intelligence that created something changes?'];
+const ROOT_RECEIPTS=['4f048f6e33734213c67360bb4ab592f979c4cede9a43470ed93b7658b53fc3d0','cdac0dae35e19b33639bc70c6d74ec2555f0099db825cc913e0712c51fd6f1e0','93eeb8c9d342a6fa5b2a9cdd45f0024d7e6114b22057b245d73a2f1c16f32c2a'];
+const SEED_LABELS=['Q-001 Knowledge','Q-002 Identity','Q-003 Memory'];
+const STYLES=[['Sun leaves','☀️'],['Moon leaves','🌙'],['Rainbow leaves','🌈'],['Star leaves','⭐'],['Flower leaves','🌸'],['Crystal leaves','💎']];
+function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16).padStart(8,'0')}
+function fakeReceipt(key,real){let out='';for(let i=0;i<8;i++)out+=hash(key+':part:'+i);
+ const alphabet='0123456789abcdef';
+ // Make the first three characters clearly different so a child can compare receipts fairly.
+ for(let i=0;i<3;i++){if(out[i]===real[i])out=out.slice(0,i)+alphabet[(alphabet.indexOf(out[i])+1)%16]+out.slice(i+1)}
+ return out}
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeGame(level=0,seed=1){const L=LEVELS[level];const r=rng(seed*1009+level*9176);const seeds=QUESTIONS.map((q,i)=>({id:i,question:q,planted:false,receipt:ROOT_RECEIPTS[i]}));
+ const branches=[];seeds.forEach(s=>{const opts=[];opts.push({seedId:s.id,trueBranch:true,receipt:s.receipt,checked:false,kept:false,gone:false});
+  for(let f=0;f<L.falsePerSeed;f++)opts.push({seedId:s.id,trueBranch:false,receipt:fakeReceipt('false:'+seed+':'+level+':'+s.id+':'+f,s.receipt),checked:false,kept:false,gone:false});
+  // deterministic shuffle
+  for(let i=opts.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]]}
+  opts.forEach((o,k)=>{o.id=s.id+'-'+k;o.style=STYLES[Math.floor(r()*STYLES.length)];branches.push(o)})});
+ return{level,seed,hearts:L.hearts,planted:false,seeds,branches,keptCount:0,won:false,lost:false,checks:0}}
+function plant(g){if(g.planted)return false;g.planted=true;g.seeds.forEach(s=>s.planted=true);return true}
+function checkBranch(g,id){const b=g.branches.find(x=>x.id===id);if(!g.planted||!b||b.gone||b.kept||g.won||g.lost)return null;if(!b.checked){b.checked=true;g.checks++;if(!b.trueBranch)b.gone=true}return b.trueBranch}
+function keepBranch(g,id){const b=g.branches.find(x=>x.id===id);if(!g.planted||!b||b.gone||b.kept||g.won||g.lost)return null;
+ if(g.branches.some(x=>x.seedId===b.seedId&&x.kept))return null;
+ if(!b.trueBranch){b.gone=true;b.checked=true;g.hearts--;if(g.hearts<=0)g.lost=true;return false}
+ b.kept=true;b.checked=true;g.keptCount++;return true}
+function braid(g){if(g.keptCount!==3||g.lost)return false;g.won=true;return true}
+function invariants(g){return g.keptCount===g.branches.filter(b=>b.kept).length&&g.keptCount<=3&&g.branches.filter(b=>b.kept).every(b=>b.trueBranch)&&new Set(g.branches.filter(b=>b.kept).map(b=>b.seedId)).size===g.keptCount&&(!g.won||g.keptCount===3)}
+if(typeof module!=='undefined')module.exports={LEVELS,QUESTIONS,makeGame,plant,checkBranch,keepBranch,braid,invariants,hash,ROOT_RECEIPTS,SEED_LABELS};
+/* LOGIC-END */
+let game=makeGame(0,Date.now()%100000);
+const $=id=>document.getElementById(id);
+function showReceipt(r){return '<b class="receipt-short">'+r.slice(0,12)+'</b><small class="receipt-full">'+r+'</small>'}
+function render(msg){const L=LEVELS[game.level];$('hud').innerHTML=`<b>Garden ${game.level+1} of 3 — ${L.name}</b> &nbsp; <span class="hearts">${'♥'.repeat(Math.max(0,game.hearts))}</span> &nbsp; Kept: ${game.keptCount}/3 &nbsp; Checks: ${game.checks}`;
+ if(msg)$('status').textContent=msg;
+ $('plantBtn').disabled=game.planted;$('braidBtn').disabled=!(game.keptCount===3&&!game.won&&!game.lost);
+ $('nextBtn').style.display=game.won&&game.level<2?'':'none';$('win').style.display=game.won?'block':'none';
+ game.seeds.forEach((s,i)=>{const kept=game.branches.some(b=>b.seedId===i&&b.kept);$('b'+i).setAttribute('stroke',game.won?'#f5c451':kept?'#51ffb0':game.planted?'#38e8ff':'#35558a')});
+ $('seeds').innerHTML=game.seeds.map(s=>`<div class="seed ${s.planted?'planted':''}"><div class="big">🌰</div><b>Seed ${s.id+1} · ${SEED_LABELS[s.id]}</b><p>${s.question}</p><p class="receipt" title="${s.receipt}">root receipt ${showReceipt(s.receipt)}</p></div>`).join('');
+ $('branches').innerHTML=!game.planted?'':game.seeds.map(s=>`<div class="card"><h3>Branches for Seed ${s.id+1} · ${SEED_LABELS[s.id]}</h3><div class="grid">`+
+  game.branches.filter(b=>b.seedId===s.id).map(b=>`<div class="branch ${b.checked?(b.trueBranch?'true':'false'):''} ${b.kept?'kept':''}"><div class="big">${b.style[1]}</div><b>${b.style[0]}</b>
+   <p class="receipt" title="${b.receipt}">receipt ${showReceipt(b.receipt)}</p><p>${b.kept?'✅ Kept — thread reaches the root.':b.gone?'💨 Snapped — no thread to the root.':b.checked?'✨ Checked — thread reaches the root!':'🐕 Mojo and Leah sniff… check to be sure.'}</p>
+   <button onclick="doCheck('${b.id}')" ${b.gone||b.kept||game.won||game.lost?'disabled':''}>Check receipt</button>
+   <button class="gold" onclick="doKeep('${b.id}')" ${b.gone||b.kept||game.won||game.lost||game.branches.some(x=>x.seedId===b.seedId&&x.kept)?'disabled':''}>Keep branch</button></div>`).join('')+'</div></div>').join('');
+ if(game.lost)$('status').textContent='The garden needs a rest. Start over and check before keeping.';}
+function doCheck(id){const ok=checkBranch(game,id);render(ok?'✨ The light followed the thread all the way to the root.':'💨 Snap. Pretty, but no thread to the root. No fight — just a check.')}
+function doKeep(id){const ok=keepBranch(game,id);render(ok?'✅ Kept. Its receipt matches the root.':'💨 That was a false branch. A heart is gone — check first next time.')}
+$('plantBtn').onclick=()=>{plant(game);render('Seeds planted. Now grow — and check every pretty branch.')};
+$('braidBtn').onclick=()=>{if(braid(game))render(game.level===2?'🏆 You braided the whole garden!':'✨ Braided! Three true branches met.')};
+$('nextBtn').onclick=()=>{game=makeGame(game.level+1,Date.now()%100000);render('A new garden. More pretty branches this time.')};
+$('resetBtn').onclick=()=>{game=makeGame(0,Date.now()%100000);render('Fresh soil. Plant the seeds.')};
+render('Plant the 3 question seeds to begin.');
+</script></body></html>
