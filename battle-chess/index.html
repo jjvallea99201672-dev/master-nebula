@@ -122,6 +122,7 @@ body.battling #orPanel{opacity:0;pointer-events:none}
 #pfMsg{min-height:1em;color:var(--gold)!important;font-size:12px}
 @media (max-width:600px){#orPanel{top:auto;bottom:150px;max-height:50vh}}
 </style>
+<link rel="stylesheet" href="./pro/pro-styles.css">
 </head>
 <body>
 <canvas id="gl" aria-label="3D battle chess board"></canvas>
@@ -159,7 +160,7 @@ body.battling #orPanel{opacity:0;pointer-events:none}
     <h3>New battle</h3>
     <div class="field"><span class="t">Opponent</span><div class="seg" id="segMode"><button data-v="cpu">Another Intelligence</button><button data-v="two">2 players, one device</button></div></div>
     <div class="field cpuonly"><span class="t">You command</span><div class="seg" id="segColor"><button data-v="0">Starlight (White)</button><button data-v="1">Eclipse (Black)</button><button data-v="r">Random</button></div></div>
-    <div class="field cpuonly"><span class="t">Level</span><div class="seg" id="segLevel"><button data-v="1">Beginner</button><button data-v="2">Casual</button><button data-v="3">Club</button><button data-v="4">Strong</button></div></div>
+    <div class="field cpuonly"><span class="t">Engine Strength (Elo)</span><div class="seg" id="segLevel" style="flex-wrap:wrap"><button data-v="1">600</button><button data-v="2">900</button><button data-v="3">1200</button><button data-v="4">1500</button><button data-v="5">1800</button><button data-v="6">2100</button><button data-v="7">2400</button><button data-v="8">Max</button></div></div>
     <div class="row" style="margin-top:16px"><button class="btn gold" id="dlgStart">Start</button><button class="btn" id="dlgCancel">Cancel</button></div>
   </div>
 </div>
@@ -188,7 +189,7 @@ var KN = [-33, -31, -18, -14, 14, 18, 31, 33];
 var KG = [-17, -16, -15, -1, 1, 15, 16, 17];
 var BD = [-17, -15, 15, 17];
 var RD = [-16, -1, 1, 16];
-var F_EP = 1, F_CASTLE = 2, F_DOUBLE = 4, F_CAP = 8;
+var F_EP = 1, F_CASTLE = 2, F_DOUBLE = 4, F_CAP = 8, F_CASTLE_Q = 16;
 var MATE = 30000;
 var VAL = [0, 100, 320, 330, 500, 900, 0];
 var LETTER = ['', '', 'N', 'B', 'R', 'Q', 'K'];
@@ -235,9 +236,12 @@ var KING_EG = [-50,-40,-30,-20,-20,-30,-40,-50, -30,-20,-10,0,0,-10,-20,-30, -30
 
 var MAXPLY = 8192;
 
-function Position(fen) {
+function Position(fen, is960) {
   this.b = new Int8Array(128);
   this.kingSq = [0, 0];
+  this.chess960 = !!is960;
+  this.cRook = [7, 0, 7, 0]; // [wK, wQ, bK, bQ]
+  this.cMask = new Int8Array(128);
   this.turn = 0; this.castle = 0; this.ep = -1; this.half = 0; this.full = 1;
   this.hi = 0; this.lo = 0; this.ply = 0;
   this.sMove = new Int32Array(MAXPLY); this.sCap = new Int8Array(MAXPLY);
@@ -270,9 +274,24 @@ PP.load = function (fen) {
     }
   }
   this.turn = (parts[1] || 'w') === 'b' ? 1 : 0;
-  var c = parts[2] || '-'; this.castle = 0;
-  if (c.indexOf('K') >= 0) this.castle |= 1; if (c.indexOf('Q') >= 0) this.castle |= 2;
-  if (c.indexOf('k') >= 0) this.castle |= 4; if (c.indexOf('q') >= 0) this.castle |= 8;
+  var c = parts[2] || '-'; this.castle = 0; this.cRook = [7, 0, 7, 0];
+  for (var ci = 0; ci < c.length; ci++) {
+    var cc = c.charAt(ci);
+    if (cc === 'K') { this.castle |= 1; if (this.chess960) { for (var rf = 7; rf > (this.kingSq[0] & 7); rf--) if (this.b[rf] === R) { this.cRook[0] = rf; break; } } }
+    else if (cc === 'Q') { this.castle |= 2; if (this.chess960) { for (var rf = 0; rf < (this.kingSq[0] & 7); rf++) if (this.b[rf] === R) { this.cRook[1] = rf; break; } } }
+    else if (cc === 'k') { this.castle |= 4; if (this.chess960) { for (var rf = 7; rf > (this.kingSq[1] & 7); rf--) if (this.b[0x70 + rf] === (R | 8)) { this.cRook[2] = rf; break; } } }
+    else if (cc === 'q') { this.castle |= 8; if (this.chess960) { for (var rf = 0; rf < (this.kingSq[1] & 7); rf++) if (this.b[0x70 + rf] === (R | 8)) { this.cRook[3] = rf; break; } } }
+    else if (cc >= 'A' && cc <= 'H') {
+      this.chess960 = true; var wf = cc.charCodeAt(0) - 65;
+      if (wf > (this.kingSq[0] & 7)) { this.castle |= 1; this.cRook[0] = wf; } else { this.castle |= 2; this.cRook[1] = wf; }
+    } else if (cc >= 'a' && cc <= 'h') {
+      this.chess960 = true; var bf = cc.charCodeAt(0) - 97;
+      if (bf > (this.kingSq[1] & 7)) { this.castle |= 4; this.cRook[2] = bf; } else { this.castle |= 8; this.cRook[3] = bf; }
+    }
+  }
+  this.cMask.fill(15);
+  this.cMask[this.kingSq[0]] &= ~3; this.cMask[this.cRook[0]] &= ~1; this.cMask[this.cRook[1]] &= ~2;
+  this.cMask[this.kingSq[1]] &= ~12; this.cMask[0x70 + this.cRook[2]] &= ~4; this.cMask[0x70 + this.cRook[3]] &= ~8;
   this.ep = (parts[3] && parts[3] !== '-') ? nameSq(parts[3]) : -1;
   this.half = parseInt(parts[4] || '0', 10) || 0;
   this.full = parseInt(parts[5] || '1', 10) || 1;
@@ -389,14 +408,39 @@ PP.gen = function (caps) {
         else if ((cp & 8) !== cu) moves.push(mk(from, to, 0, F_CAP));
       }
       if (t === K && !caps) {
-        var home = us ? 0x74 : 0x04;
-        if (from === home && !this.isAttacked(from, them)) {
-          if ((this.castle & (us ? 4 : 1)) && b[home + 3] === (R | cu) && !b[home + 1] && !b[home + 2] &&
-              !this.isAttacked(home + 1, them) && !this.isAttacked(home + 2, them))
-            moves.push(mk(from, home + 2, 0, F_CASTLE));
-          if ((this.castle & (us ? 8 : 2)) && b[home - 4] === (R | cu) && !b[home - 1] && !b[home - 2] && !b[home - 3] &&
-              !this.isAttacked(home - 1, them) && !this.isAttacked(home - 2, them))
-            moves.push(mk(from, home - 2, 0, F_CASTLE));
+        if (!this.chess960) {
+          var home = us ? 0x74 : 0x04;
+          if (from === home && !this.isAttacked(from, them)) {
+            if ((this.castle & (us ? 4 : 1)) && b[home + 3] === (R | cu) && !b[home + 1] && !b[home + 2] &&
+                !this.isAttacked(home + 1, them) && !this.isAttacked(home + 2, them))
+              moves.push(mk(from, home + 2, 0, F_CASTLE));
+            if ((this.castle & (us ? 8 : 2)) && b[home - 4] === (R | cu) && !b[home - 1] && !b[home - 2] && !b[home - 3] &&
+                !this.isAttacked(home - 1, them) && !this.isAttacked(home - 2, them))
+              moves.push(mk(from, home - 2, 0, F_CASTLE | F_CASTLE_Q));
+          }
+        } else {
+          var rankBase = us ? 0x70 : 0x00;
+          if ((from & 0x70) === rankBase && !this.isAttacked(from, them)) {
+            for (var isQ = 0; isQ < 2; isQ++) {
+              var bit = us ? (isQ ? 8 : 4) : (isQ ? 2 : 1);
+              if (!(this.castle & bit)) continue;
+              var rSq = rankBase + this.cRook[us * 2 + isQ];
+              if (b[rSq] !== (R | cu)) continue;
+              var kDst = rankBase + (isQ ? 2 : 6);
+              var rDst = rankBase + (isQ ? 3 : 5);
+              var loSq = Math.min(from, kDst, rSq, rDst), hiSq = Math.max(from, kDst, rSq, rDst);
+              var blocked = false;
+              for (var s = loSq; s <= hiSq; s++) {
+                if (s !== from && s !== rSq && b[s]) { blocked = true; break; }
+              }
+              if (blocked) continue;
+              var kLo = Math.min(from, kDst), kHi = Math.max(from, kDst), atk = false;
+              for (var s = kLo; s <= kHi; s++) {
+                if (this.isAttacked(s, them)) { atk = true; break; }
+              }
+              if (!atk) moves.push(mk(from, kDst, 0, F_CASTLE | (isQ ? F_CASTLE_Q : 0)));
+            }
+          }
         }
       }
     } else {
@@ -424,18 +468,23 @@ PP.make = function (m) {
     capSq = to + (us ? 16 : -16); cap = b[capSq]; b[capSq] = 0;
     hi ^= ZP_HI[cap * 128 + capSq]; lo ^= ZP_LO[cap * 128 + capSq];
   } else if (cap) { hi ^= ZP_HI[cap * 128 + to]; lo ^= ZP_LO[cap * 128 + to]; }
-  b[from] = 0;
-  var np = promo ? (promo | (us << 3)) : pc;
-  b[to] = np;
-  hi ^= ZP_HI[np * 128 + to]; lo ^= ZP_LO[np * 128 + to];
-  if ((pc & 7) === K) this.kingSq[us] = to;
   if (fl & F_CASTLE) {
-    var rf, rt, rp = R | (us << 3);
-    if (to > from) { rf = to + 1; rt = to - 1; } else { rf = to - 2; rt = to + 1; }
-    b[rf] = 0; b[rt] = rp;
-    hi ^= ZP_HI[rp * 128 + rf] ^ ZP_HI[rp * 128 + rt]; lo ^= ZP_LO[rp * 128 + rf] ^ ZP_LO[rp * 128 + rt];
+    var isQ = (fl & F_CASTLE_Q) ? 1 : (to < from ? 1 : 0);
+    var rf = (us ? 0x70 : 0) + this.cRook[us * 2 + isQ];
+    var rt = (us ? 0x70 : 0) + (isQ ? 3 : 5);
+    var rp = R | (us << 3);
+    b[from] = 0; b[rf] = 0; b[to] = pc; b[rt] = rp;
+    hi ^= ZP_HI[pc * 128 + to] ^ ZP_HI[rp * 128 + rf] ^ ZP_HI[rp * 128 + rt];
+    lo ^= ZP_LO[pc * 128 + to] ^ ZP_LO[rp * 128 + rf] ^ ZP_LO[rp * 128 + rt];
+    this.kingSq[us] = to;
+  } else {
+    b[from] = 0;
+    var np = promo ? (promo | (us << 3)) : pc;
+    b[to] = np;
+    hi ^= ZP_HI[np * 128 + to]; lo ^= ZP_LO[np * 128 + to];
+    if ((pc & 7) === K) this.kingSq[us] = to;
   }
-  var oc = this.castle, nc = oc & CMASK[from] & CMASK[to];
+  var oc = this.castle, nc = oc & (this.chess960 ? this.cMask[from] & this.cMask[to] : CMASK[from] & CMASK[to]);
   hi ^= ZC_HI[oc] ^ ZC_HI[nc]; lo ^= ZC_LO[oc] ^ ZC_LO[nc];
   hi ^= ZS_HI; lo ^= ZS_LO;
   ix = ++this.ply;
@@ -453,15 +502,19 @@ PP.unmake = function () {
   var ix = this.ply, m = this.sMove[ix], b = this.b;
   var from = m & 127, to = (m >> 7) & 127, promo = (m >> 14) & 7, fl = m >> 17;
   var us = this.turn ^ 1, cap = this.sCap[ix];
-  var pc = promo ? (P | (us << 3)) : b[to];
-  b[from] = pc;
-  if (fl & F_EP) { b[to] = 0; b[to + (us ? 16 : -16)] = cap; }
-  else b[to] = cap;
-  if ((pc & 7) === K) this.kingSq[us] = from;
   if (fl & F_CASTLE) {
-    var rf, rt, rp = R | (us << 3);
-    if (to > from) { rf = to + 1; rt = to - 1; } else { rf = to - 2; rt = to + 1; }
-    b[rt] = 0; b[rf] = rp;
+    var isQ = (fl & F_CASTLE_Q) ? 1 : (to < from ? 1 : 0);
+    var rf = (us ? 0x70 : 0) + this.cRook[us * 2 + isQ];
+    var rt = (us ? 0x70 : 0) + (isQ ? 3 : 5);
+    b[to] = 0; b[rt] = 0;
+    b[from] = K | (us << 3); b[rf] = R | (us << 3);
+    this.kingSq[us] = from;
+  } else {
+    var pc = promo ? (P | (us << 3)) : b[to];
+    b[from] = pc;
+    if (fl & F_EP) { b[to] = 0; b[to + (us ? 16 : -16)] = cap; }
+    else b[to] = cap;
+    if ((pc & 7) === K) this.kingSq[us] = from;
   }
   if (us) this.full--;
   this.turn = us;
@@ -544,7 +597,7 @@ PP.status = function () {
 
 PP.san = function (m, legal) {
   var b = this.b, from = mFrom(m), to = mTo(m), fl = mFlags(m), promo = mPromo(m), pc = b[from], t = pc & 7, s, i;
-  if (fl & F_CASTLE) s = to > from ? 'O-O' : 'O-O-O';
+  if (fl & F_CASTLE) s = (fl & F_CASTLE_Q) ? 'O-O-O' : (to >= from ? 'O-O' : 'O-O-O');
   else {
     s = '';
     if (t === P) { if (fl & F_CAP) s += String.fromCharCode(97 + (from & 7)) + 'x'; s += sqName(to); if (promo) s += '=' + LETTER[promo]; }
@@ -582,9 +635,32 @@ PP.moveFromTo = function (from, to, promo, legal) {
   }
   return 0;
 };
+PP.uci = function (m) {
+  var fl = mFlags(m);
+  if (this.chess960 && (fl & F_CASTLE)) {
+    var from = mFrom(m), us = (this.b[from] & 8) ? 1 : 0;
+    var isQ = (fl & F_CASTLE_Q) ? 1 : 0;
+    var rSq = (us ? 0x70 : 0) + this.cRook[us * 2 + isQ];
+    return sqName(from) + sqName(rSq);
+  }
+  return toUCI(m);
+};
 PP.moveFromUCI = function (u) {
+  if (!u || u.length < 4) return 0;
   var from = nameSq(u.substr(0, 2)), to = nameSq(u.substr(2, 2)), pr = u.length > 4 ? 'nbrq'.indexOf(u.charAt(4)) + 2 : 0;
-  return this.moveFromTo(from, to, pr);
+  var legal = this.legalMoves();
+  if (this.chess960) {
+    // Stockfish UCI_Chess960 encodes castling as kingSq + rookSq
+    for (var i = 0; i < legal.length; i++) {
+      var m = legal[i];
+      if ((mFlags(m) & F_CASTLE) && mFrom(m) === from) {
+        var isQ = (mFlags(m) & F_CASTLE_Q) ? 1 : 0;
+        var rSq = (this.turn ? 0x70 : 0) + this.cRook[this.turn * 2 + isQ];
+        if (to === rSq || to === mTo(m)) return m;
+      }
+    }
+  }
+  return this.moveFromTo(from, to, pr, legal);
 };
 
 // ---- Evaluation (centipawns, side to move) ----
@@ -799,7 +875,7 @@ return {
   START: START, Position: Position, search: search, LEVELS: LEVELS, MATE: MATE,
   P: P, N: N, B: B, R: R, Q: Q, K: K,
   mFrom: mFrom, mTo: mTo, mPromo: mPromo, mFlags: mFlags, sqName: sqName, nameSq: nameSq, toUCI: toUCI,
-  F_EP: F_EP, F_CASTLE: F_CASTLE, F_CAP: F_CAP, F_DOUBLE: F_DOUBLE, VAL: VAL
+  F_EP: F_EP, F_CASTLE: F_CASTLE, F_CASTLE_Q: F_CASTLE_Q, F_CAP: F_CAP, F_DOUBLE: F_DOUBLE, VAL: VAL
 };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Chess;
@@ -814,6 +890,8 @@ onmessage = function (e) {
 </script>
 <script type="module">
 import * as THREE from './three.module.min.js';
+import { initBattleChessPro } from './pro/pro-ui.js';
+import { ELO_LEVELS } from './pro/stockfish-bridge.js';
 'use strict';
 const $ = id => document.getElementById(id);
 const C = Chess, V3 = THREE.Vector3;
@@ -1453,7 +1531,7 @@ async function animateMove(info) {
 function capturedBy() { const cw = [], cb = []; for (let i = 1; i <= pos.ply; i++) { const c = pos.sCap[i]; if (!c) continue; if (c & 8) cw.push(c & 7); else cb.push(c & 7); } const s = (a, b) => b - a; cw.sort(s); cb.sort(s); return [cw, cb]; }
 function matBalance() { const v = [0, 1, 3, 3, 5, 9, 0]; let sc = 0; for (let s = 0; s < 128; s++) { if (s & 0x88) { s += 7; continue; } const p = pos.b[s]; if (p) sc += (p & 8 ? -1 : 1) * v[p & 7]; } return sc; }
 let viewSide = 0;
-function playerLabel(c) { const nm = SIDE[c] + (c ? ' · Black' : ' · White'); if (G.mode === 'cpu') return c === G.human ? 'You · ' + nm : 'Another Intelligence · ' + C.LEVELS[G.level].name + ' · ' + nm; return 'Player ' + (c + 1) + ' · ' + nm; }
+function playerLabel(c) { const nm = SIDE[c] + (c ? ' · Black' : ' · White'); if (G.mode === 'cpu') return c === G.human ? 'You · ' + nm : 'Another Intelligence · ' + (ELO_LEVELS[G.level] ? ELO_LEVELS[G.level].label : (C.LEVELS[G.level] ? C.LEVELS[G.level].name : 'Club')) + ' · ' + nm; return 'Player ' + (c + 1) + ' · ' + nm; }
 function renderBars() {
   const bal = matBalance(), cap = capturedBy(), bottom = viewSide, top = bottom ^ 1;
   for (const [el, c] of [[$('pTop'), top], [$('pBot'), bottom]]) {
@@ -1474,28 +1552,46 @@ function renderStatus() {
   else el.textContent = (chk ? 'Check! ' : '') + who + ' to move';
 }
 function renderButtons() {
-  $('bUndo').disabled = busy || !history.length || (G.mode === 'cpu' && history.length === 1 && G.human === 1);
+  $('bUndo').disabled = busy || !history.length || (window.__PRO && window.__PRO.isUndoBlocked()) || (G.mode === 'cpu' && history.length === 1 && G.human === 1);
   const set = (id, on, txt) => { const b = $(id); b.textContent = txt; b.classList.toggle('off', !on); b.setAttribute('aria-pressed', String(on)); };
   set('bBattle', G.battles, 'Battles: ' + (G.battles ? 'On' : 'Off')); set('bSound', G.sound, 'Sound: ' + (G.sound ? 'On' : 'Off'));
   { const be = $('bEpic'); if (be) { be.textContent = 'Battles: ' + (G.epic ? 'Epic' : 'Quick'); be.classList.toggle('off', !G.epic); be.setAttribute('aria-pressed', String(!!G.epic)); } }
   const pc = $('bPieces'); if (pc) pc.textContent = 'Pieces: ' + (G.pieces === 'cosmic' ? 'Cosmic' : 'Warriors');
   const f = $('bFx'); f.textContent = 'Effects: ' + (G.lowfx ? 'Low' : 'High'); f.classList.toggle('off', G.lowfx);
 }
-function renderAll() { paintMarks(); renderBars(); renderStatus(); renderButtons(); }
+function renderAll() { paintMarks(); renderBars(); renderStatus(); renderButtons(); if (window.__PRO) window.__PRO.onRender(); }
 function refreshState() { legal = pos.legalMoves(); const st = pos.status(); over = st.over ? st : null; renderAll(); }
 function humanCanMove() { return !over && !busy && !thinking && (G.mode === 'two' || pos.turn === G.human); }
 function ownPiece(s) { const p = pos.b[s]; return p && ((p & 8) >> 3) === pos.turn; }
 
-async function doMove(m) {
+async function doMove(m, opts = {}) {
   if (busy) return; const from = C.mFrom(m), to = C.mTo(m), fl = C.mFlags(m), pc = pos.b[from], white = !(pc & 8);
+  const fenBefore = pos.fen();
   const info = { from, to, type: pc & 7, promo: C.mPromo(m), victimSq: (fl & C.F_EP) ? to + (white ? -16 : 16) : to, rookFrom: -1, rookTo: -1 };
-  info.victim = pos.b[info.victimSq];
-  if (fl & C.F_CASTLE) { if (to > from) { info.rookFrom = from + 3; info.rookTo = from + 1; } else { info.rookFrom = from - 4; info.rookTo = from - 1; } }
+  info.victim = (fl & C.F_CASTLE) ? 0 : pos.b[info.victimSq];
+  if (fl & C.F_CASTLE) {
+    const isQ = (fl & C.F_CASTLE_Q) ? 1 : (to < from ? 1 : 0);
+    const rBase = white ? 0 : 0x70;
+    info.rookFrom = rBase + (pos.cRook ? pos.cRook[(white ? 0 : 2) + isQ] : (isQ ? 0 : 7));
+    info.rookTo = rBase + (isQ ? 3 : 5);
+  }
+  if (window.__PRO) window.__PRO.onBeforeMove(m, fenBefore);
   const san = pos.san(m, legal); pos.make(m); history.push(m); sans.push(san); selected = -1; busy = true; save();
   paintMarks(); renderButtons(); renderBars();
-  curAnim = animateMove(info); try { await curAnim; } catch (e) { console.error(e); syncPieces(); }
+  if (window.__PRO && window.__PRO.isInstantMove()) {
+    syncPieces(); if (info.victim) SFX.capture(); else SFX.move();
+  } else {
+    curAnim = animateMove(info); try { await curAnim; } catch (e) { console.error(e); syncPieces(); }
+  }
   busy = false; curAnim = null; refreshState();
-  if (over) gameOver(); else { if (pos.inCheck()) SFX.check(); maybeCpu(); }
+  if (window.__PRO) window.__PRO.onAfterMove(m, san, opts);
+  if (over) gameOver();
+  else {
+    if (pos.inCheck()) SFX.check();
+    if (!(window.__PRO && window.__PRO.isAnalysisBoard()) && !(window.__PRO && humanCanMove() && window.__PRO.consumePremoveIfLegal())) {
+      maybeCpu();
+    }
+  }
 }
 async function gameOver() {
   if (overShown) return; overShown = true;
@@ -1518,11 +1614,28 @@ function getWorker() {
 }
 function maybeCpu() {
   if (G.mode !== 'cpu' || over || busy || thinking || pos.turn === G.human) return;
+  if (window.__PRO && window.__PRO.isAnalysisBoard()) return;
   thinking = true; const id = ++thinkId; renderStatus();
-  const cfg = Object.assign({}, C.LEVELS[G.level]); cfg.time = Math.min(cfg.time, 1800); cfg.depth = Math.min(cfg.depth, 8);
+  if (window.__PRO) {
+    window.__PRO.playStockfishMove(pos.fen(), G.level, !!pos.chess960).then(res => {
+      if (id !== thinkId) return;
+      if (res && res.uci) {
+        const m = pos.moveFromUCI(res.uci);
+        if (m) { onResult({ id, move: m }); return; }
+      }
+      // Fallback to built-in JS engine if Stockfish not ready
+      const fbLvl = Math.max(1, Math.min(4, Math.ceil(G.level / 2)));
+      const cfg = Object.assign({}, C.LEVELS[fbLvl]); cfg.time = Math.min(cfg.time, 1800); cfg.depth = Math.min(cfg.depth, 8);
+      const r = C.search(new C.Position(pos.fen(), !!pos.chess960), cfg);
+      onResult({ id, move: r.move });
+    });
+    return;
+  }
+  const fbLvl = Math.max(1, Math.min(4, Math.ceil(G.level / 2)));
+  const cfg = Object.assign({}, C.LEVELS[fbLvl]); cfg.time = Math.min(cfg.time, 1800); cfg.depth = Math.min(cfg.depth, 8);
   const w = getWorker();
   if (w) w.postMessage({ id, fen: C.START, moves: history.slice(), level: cfg });
-  else setTimeout(() => { const p = new C.Position(); history.forEach(m => p.make(m)); const r = C.search(p, cfg); onResult({ id, move: r.move }); }, 30);
+  else setTimeout(() => { const p = new C.Position(pos.fen(), !!pos.chess960); const r = C.search(p, cfg); onResult({ id, move: r.move }); }, 30);
 }
 function onResult(r) {
   if (r.id !== thinkId) return; thinking = false; renderStatus();
@@ -1531,14 +1644,19 @@ function onResult(r) {
 }
 async function waitIdle() { if (busy) { skipBattle(); while (busy) await new Promise(r => setTimeout(r, 30)); } }
 async function undo() {
-  if (busy || !history.length) return; thinkId++; thinking = false;
-  let n = G.mode === 'cpu' ? (pos.turn === G.human ? 2 : 1) : 1; n = Math.min(n, history.length);
+  if (busy || !history.length) return;
+  if (window.__PRO && window.__PRO.isUndoBlocked()) return;
+  thinkId++; thinking = false;
+  let n = (G.mode === 'cpu' && !(window.__PRO && window.__PRO.isAnalysisBoard())) ? (pos.turn === G.human ? 2 : 1) : 1; n = Math.min(n, history.length);
   for (let i = 0; i < n; i++) { pos.unmake(); history.pop(); sans.pop(); }
-  over = null; overShown = false; selected = -1; $('overDlg').hidden = true; syncPieces(); refreshState(); save(); maybeCpu();
+  over = null; overShown = false; selected = -1; $('overDlg').hidden = true; syncPieces(); refreshState(); save();
+  if (window.__PRO) window.__PRO.onUndo();
+  maybeCpu();
 }
 async function newGame(o) {
   thinkId++; thinking = false; await waitIdle();
   G.mode = o.mode; G.level = o.level; G.human = o.color === 'r' ? (Math.random() < .5 ? 0 : 1) : +o.color;
+  if (window.__PRO) window.__PRO.onNewGame(o);
   pos = new C.Position(); history = []; sans = []; over = null; overShown = false; selected = -1; $('overDlg').hidden = true;
   syncPieces(); viewSide = G.mode === 'cpu' ? G.human : 0; setCamera(viewSide, true); refreshState(); save(); maybeCpu();
 }
@@ -1556,9 +1674,36 @@ function setCamera(side, animate) {
 
 // ===================== input =====================
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-let downP = null;
-canvas.addEventListener('pointerdown', e => { SFX.init(); downP = { x: e.clientX, y: e.clientY, id: e.pointerId, t: performance.now() }; });
-canvas.addEventListener('pointerup', e => { if (!downP || downP.id !== e.pointerId) return; const d = downP; downP = null; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (dx * dx + dy * dy > 120 || performance.now() - d.t > 800) return; onTap(e.clientX, e.clientY); });
+let downP = null, dragFrom = -1;
+canvas.addEventListener('pointerdown', e => {
+  SFX.init();
+  const sq = pickSquare(e.clientX, e.clientY);
+  downP = { x: e.clientX, y: e.clientY, id: e.pointerId, t: performance.now(), sq };
+  dragFrom = (humanCanMove() && sq >= 0 && ownPiece(sq)) ? sq : -1;
+});
+canvas.addEventListener('pointerup', e => {
+  if (!downP || downP.id !== e.pointerId) return;
+  const d = downP; downP = null;
+  const dx = e.clientX - d.x, dy = e.clientY - d.y;
+  const dist2 = dx * dx + dy * dy;
+  if (dist2 <= 120 && performance.now() - d.t <= 800) {
+    dragFrom = -1;
+    onTap(e.clientX, e.clientY);
+    return;
+  }
+  // Drag-to-move onto a legal destination square
+  if (dragFrom >= 0 && humanCanMove()) {
+    const targetSq = pickSquare(e.clientX, e.clientY);
+    const fromSq = dragFrom; dragFrom = -1;
+    if (targetSq >= 0 && targetSq !== fromSq) {
+      selected = fromSq;
+      if (tryMove(fromSq, targetSq)) return;
+      selected = -1; paintMarks();
+    }
+  } else {
+    dragFrom = -1;
+  }
+});
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 function pickSquare(x, y) {
   ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
@@ -1572,15 +1717,63 @@ function pickSquare(x, y) {
   for (const s of cand) if (ownPiece(s)) return s;
   return tileSq >= 0 ? tileSq : (cand.length ? cand[0] : -1);
 }
-function onTap(x, y) { if (!humanCanMove()) return; const s = pickSquare(x, y); if (s >= 0) handleSquare(s); }
+let premoveSel = -1;
+function onTap(x, y) {
+  const s = pickSquare(x, y);
+  if (s < 0) return;
+  // Support premove when waiting on opponent (Another Intelligence or Online)
+  if (!humanCanMove()) {
+    if (!over && G.mode === 'cpu' && window.__PRO) {
+      const p = pos.b[s];
+      const isMyPiece = p && ((p & 8) >> 3) === G.human;
+      if (premoveSel >= 0 && s !== premoveSel) {
+        window.__PRO.setPremove(premoveSel, s);
+        premoveSel = -1;
+      } else if (isMyPiece) {
+        premoveSel = s;
+        window.__PRO.clearPremove();
+      } else {
+        premoveSel = -1;
+        window.__PRO.clearPremove();
+      }
+    }
+    return;
+  }
+  premoveSel = -1;
+  handleSquare(s);
+}
 function handleSquare(s) {
-  if (selected >= 0 && legal.some(m => C.mFrom(m) === selected && C.mTo(m) === s)) { tryMove(selected, s); return; }
+  if (selected >= 0) {
+    if (window.__PRO && window.__PRO.isViewingHistory() && window.__PRO.isAnalysisBoard()) {
+      if (window.__PRO.tryVariationMove(selected, s)) { selected = -1; paintMarks(); return; }
+    }
+    if (tryMove(selected, s)) return;
+  }
   if (ownPiece(s)) { selected = selected === s ? -1 : s; SFX.select(); } else selected = -1;
   paintMarks();
 }
 function tryMove(from, to) {
-  const c = legal.filter(m => C.mFrom(m) === from && C.mTo(m) === to); if (!c.length) return;
-  if (c.length > 1) { askPromotion(c); return; } doMove(c[0]);
+  let c = legal.filter(m => C.mFrom(m) === from && C.mTo(m) === to);
+  // In Chess960, clicking King then own Rook triggers that castling move
+  if (!c.length && pos.chess960 && (pos.b[from] & 7) === C.K) {
+    c = legal.filter(m => {
+      if (!(C.mFlags(m) & C.F_CASTLE) || C.mFrom(m) !== from) return false;
+      const isQ = (C.mFlags(m) & C.F_CASTLE_Q) ? 1 : 0;
+      const rSq = (pos.turn ? 0x70 : 0) + pos.cRook[pos.turn * 2 + isQ];
+      return to === rSq;
+    });
+  }
+  if (!c.length) return false;
+  if (c.length > 1) {
+    if (window.__PRO && window.__PRO.isAutoQueen()) {
+      doMove(c.find(m => C.mPromo(m) === C.Q) || c[0]);
+      return true;
+    }
+    askPromotion(c);
+    return true;
+  }
+  doMove(c[0]);
+  return true;
 }
 function askPromotion(c) {
   const box = $('promoBtns'); box.innerHTML = '';
@@ -2204,6 +2397,7 @@ function receive(s, env, via) {
   }
 
   if (!s.other || env.from !== s.other) return;
+  if (d.t === 'train') { s.trainReq = s.trainReq || { 0: false, 1: false }; s.trainReq[d.side ? 1 : 0] = !!d.on; if (window.__PRO) window.__PRO.onRender(); return; }
   if (d.t === 'bye') {
     if (s.role === 'host') { s.other = null; s.pending = null; }
     disconnected(s, 'Your opponent left the room.'); saveRoom(s); return;
@@ -2590,7 +2784,8 @@ addEventListener('online', () => { const s = active(); if (s && !s.offline) reco
 document.addEventListener('visibilitychange', () => { const s = active(); if (!document.hidden && s && !s.offline) hello(s); });
 
 window.BC_room = {
-  info: () => { const s = active(); return s ? { role: s.role, code: s.code, gid: s.gid, side: shownSide(s), connected: s.connected, manual: s.manual, offline: s.offline, events: s.events.map(e => e.k === 'm' ? e.u : e.k), applied: s.applied, pending: !!s.pending, ready: s.ready, round: s.viewRound, canPlay: canPlay(s), over: over && over.reason } : { selected: ROOM.selected }; },
+  info: () => { const s = active(); return s ? { role: s.role, code: s.code, gid: s.gid, side: shownSide(s), connected: s.connected, manual: s.manual, offline: s.offline, events: s.events.map(e => e.k === 'm' ? e.u : e.k), applied: s.applied, pending: !!s.pending, ready: s.ready, round: s.viewRound, canPlay: canPlay(s), over: over && over.reason, training: !!(s.trainReq && s.trainReq[0] && s.trainReq[1]) } : { selected: ROOM.selected, training: false }; },
+  toggleTraining: () => { const s = active(); if (!s) return false; s.trainReq = s.trainReq || { 0: false, 1: false }; const my = shownSide(s); s.trainReq[my] = !s.trainReq[my]; send(s, { t: 'train', side: my, on: s.trainReq[my] }); return !!(s.trainReq[0] && s.trainReq[1]); },
   encode: async () => { const s = active(); return s ? encode(s) : null; },
   importCode,
   profile: () => clone(PROF),
@@ -2614,6 +2809,53 @@ setTimeout(() => {
   else join(code);
 }, 400);
 })();
+
+// ===================== Pro Coach & Magnus-Level Analysis Bridge =====================
+let _livePosBackup = null;
+initBattleChessPro({
+  THREE, scene, sqPos, Chess: C, G, SFX,
+  boardMats: { light: matLight, dark: matDark },
+  getPos: () => pos,
+  getHistory: () => history,
+  getSans: () => sans,
+  getLegal: () => legal,
+  getOver: () => over,
+  getViewSide: () => viewSide,
+  doMove, undo, newGame, save, renderButtons, renderBars,
+  undoSingleSilent: () => {
+    if (!history.length) return;
+    pos.unmake(); history.pop(); sans.pop();
+    over = null; overShown = false; selected = -1;
+    syncPieces(); refreshState(); save();
+  },
+  displaySnapshotPosition: (snapPos) => {
+    if (!_livePosBackup) _livePosBackup = pos;
+    pos = snapPos; selected = -1;
+    syncPieces(); legal = pos.legalMoves(); renderAll();
+  },
+  restoreLivePosition: () => {
+    if (_livePosBackup) { pos = _livePosBackup; _livePosBackup = null; }
+    selected = -1; syncPieces(); refreshState();
+  },
+  loadGameState: (newPos, newHist, newSans, opts = {}) => {
+    _livePosBackup = null;
+    thinkId++; thinking = false;
+    pos = newPos; history = newHist.slice(); sans = newSans.slice();
+    if (opts.mode) G.mode = opts.mode;
+    if (opts.human !== undefined) G.human = opts.human;
+    over = null; overShown = false; selected = -1; $('overDlg').hidden = true;
+    syncPieces(); refreshState(); save();
+    maybeCpu();
+  },
+  triggerTimeout: (result) => {
+    over = { over: true, result, reason: 'time', check: pos.inCheck(), moves: 0 };
+    renderAll();
+    $('overTitle').textContent = 'Time Out';
+    $('overMsg').textContent = (result === '1-0' ? 'Starlight (White)' : 'Eclipse (Black)') + ' wins on time.';
+    $('overDlg').hidden = false;
+  }
+});
+
 </script>
 </body>
 </html>
