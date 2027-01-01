@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three Questions, One Tree · MASTER NEBULA</title>
+<style>
+:root{
+  --cyan:#4ff3ff; --gold:#ffcc4d; --green:#7dffa0; --pink:#ff7ad9; --violet:#8a7dff;
+  --ink:#eaf6ff; --panel:rgba(8,12,34,.78);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#03040f;color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;overflow:hidden}
+body{position:fixed;inset:0}
+#sky{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column}
+#ui>*{pointer-events:auto}
+#ui>.screen{pointer-events:none}
+.glow-c{color:var(--cyan);text-shadow:0 0 10px rgba(79,243,255,.8),0 0 26px rgba(79,243,255,.35)}
+.glow-g{color:var(--gold);text-shadow:0 0 10px rgba(255,204,77,.85),0 0 28px rgba(255,204,77,.4)}
+.glow-n{color:var(--green);text-shadow:0 0 10px rgba(125,255,160,.8),0 0 26px rgba(125,255,160,.35)}
+button{font:inherit;color:var(--ink);cursor:pointer;border:1px solid rgba(79,243,255,.45);background:rgba(10,18,48,.82);border-radius:14px;padding:10px 16px;transition:transform .12s,box-shadow .2s,border-color .2s}
+button:hover{border-color:var(--gold);box-shadow:0 0 18px rgba(255,204,77,.35)}
+button:active{transform:scale(.96)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;pointer-events:none!important}
+.topbar>*{pointer-events:auto}
+.brand{font-size:13px;letter-spacing:.12em;text-transform:uppercase;opacity:.9;padding:4px 8px}
+.tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tools button,.tools a{font-size:14px;padding:8px 11px;border-radius:12px;min-height:40px;display:inline-flex;align-items:center;text-decoration:none;color:var(--ink);border:1px solid rgba(125,255,160,.45);background:rgba(10,18,48,.82)}
+.tools a:hover{border-color:var(--green);box-shadow:0 0 16px rgba(125,255,160,.35)}
+.spacer{flex:1}
+/* screens */
+.screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:60px 14px 40px;overflow:auto}.screen .card{pointer-events:auto}
+  @media (min-width:760px){ #scrTitle{justify-content:flex-start;padding-left:5vw} #scrTitle .card{max-width:600px} #scrSeed{justify-content:flex-start;padding-left:4vw} #scrSeed .card{max-width:640px} }
+.screen.on{display:flex}
+.card{background:var(--panel);border:1px solid rgba(79,243,255,.3);border-radius:22px;padding:22px 24px;max-width:720px;width:100%;box-shadow:0 0 40px rgba(79,243,255,.12),inset 0 0 30px rgba(125,255,160,.04);backdrop-filter:blur(6px);text-align:center}
+h1.title{font-size:clamp(30px,6.5vw,62px);margin:.1em 0;line-height:1.05;letter-spacing:.02em;background:linear-gradient(90deg,#7dffa0,#4ff3ff 45%,#ffcc4d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(79,243,255,.45))}
+.tag{font-size:clamp(13px,2.4vw,17px);letter-spacing:.25em;text-transform:uppercase}
+.sub{opacity:.9;font-size:clamp(15px,2.4vw,18px);margin:.6em auto 1em;max-width:560px;line-height:1.45}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:12px}
+.big{font-size:clamp(17px,2.6vw,21px);padding:14px 26px;border-radius:18px;min-height:54px;font-weight:bold}
+.primary{border-color:var(--gold);background:linear-gradient(180deg,rgba(255,204,77,.22),rgba(10,18,48,.85));box-shadow:0 0 22px rgba(255,204,77,.25)}
+input[type=text]{font:inherit;font-size:18px;padding:12px 14px;border-radius:14px;border:1px solid rgba(125,255,160,.5);background:rgba(4,8,26,.9);color:var(--ink);width:min(260px,70vw);text-align:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.chip{font-size:14px;padding:6px 12px;border-radius:999px;min-height:36px}
+.chip.sel{border-color:var(--green);box-shadow:0 0 14px rgba(125,255,160,.5);color:var(--green)}
+.small{font-size:13px;opacity:.75}
+.credit{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:12px;opacity:.7;pointer-events:none;padding:0 8px}
+/* seed cards */
+.seeds{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+.seed{text-align:left;padding:16px;border-radius:18px;min-height:150px;display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden}
+.seed .qid{font-weight:bold;letter-spacing:.1em}
+.seed .qt{font-size:12px;letter-spacing:.2em;text-transform:uppercase;opacity:.8}
+.seed .qq{font-size:clamp(15px,2.2vw,18px);line-height:1.35}
+.seed .k{position:absolute;right:10px;top:8px;font-size:12px;opacity:.6;border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:1px 6px}
+.seed.s0{border-color:rgba(255,204,77,.6)} .seed.s1{border-color:rgba(79,243,255,.6)} .seed.s2{border-color:rgba(125,255,160,.6)}
+/* story */
+#story{position:absolute;left:0;right:0;bottom:0;display:none;justify-content:center;padding:0 10px 26px;pointer-events:none!important}
+#story.on{display:flex}
+.storycard{pointer-events:auto;width:min(860px,100%);background:var(--panel);border:1px solid rgba(79,243,255,.3);border-radius:20px;padding:14px 16px 12px;backdrop-filter:blur(6px);box-shadow:0 0 34px rgba(79,243,255,.12);max-height:62vh;overflow:auto}
+.meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;opacity:.9;flex-wrap:wrap}
+.dots{display:flex;gap:5px;align-items:center}
+.dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(255,255,255,.35)}
+.dot.f{background:var(--green);box-shadow:0 0 8px var(--green);border-color:var(--green)}
+.scene{font-size:clamp(16px,2.3vw,20px);line-height:1.45;margin:8px 0 10px;font-family:Georgia,"Palatino Linotype",serif}
+.dogline{font-size:clamp(14px,2vw,16px);color:#ffe3a3;margin:-2px 0 10px;font-style:italic;text-shadow:0 0 8px rgba(255,204,77,.35)}
+.choices{display:grid;grid-template-columns:1fr;gap:8px}
+.choice{display:flex;align-items:center;gap:12px;text-align:left;font-size:clamp(15px,2.2vw,18px);padding:12px 14px;min-height:52px;border-radius:14px;line-height:1.3}
+.choice .k{flex:none;width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(255,204,77,.6);color:var(--gold);font-size:14px;font-weight:bold}
+.choice.letter{border-color:rgba(138,125,255,.8);box-shadow:0 0 16px rgba(138,125,255,.25)}
+/* ending */
+.endtitle{font-size:clamp(26px,5vw,44px);margin:.1em 0 .3em}
+.trail{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.pip{padding:4px 9px;border-radius:999px;font-size:13px;border:1px solid currentColor}
+.endtext{font-family:Georgia,serif;font-size:clamp(16px,2.3vw,19px);line-height:1.5;max-width:620px;margin:0 auto}
+.receipt{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;opacity:.8;margin-top:10px;word-break:break-all}
+/* gallery */
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:12px;text-align:left}
+.gitem{border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px 12px;background:rgba(4,8,26,.6);min-height:92px}
+.gitem.got{border-color:rgba(125,255,160,.55);box-shadow:0 0 14px rgba(125,255,160,.15)}
+.gitem h3{margin:0 0 4px;font-size:16px}
+.gitem p{margin:0;font-size:13px;opacity:.85;line-height:1.35}
+.gitem.locked h3{opacity:.6}
+.players{margin-top:12px;font-size:14px;text-align:left}
+.players table{width:100%;border-collapse:collapse}
+.players td,.players th{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.08)}
+.legend{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:13px;margin-top:8px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px;box-shadow:0 0 8px currentColor}
+/* modal */
+.modal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,3,12,.6);padding:14px;z-index:5}
+.modal.on{display:flex}
+.toast{position:absolute;top:58px;left:50%;transform:translateX(-50%);background:rgba(8,12,34,.9);border:1px solid rgba(125,255,160,.5);padding:8px 14px;border-radius:12px;font-size:14px;display:none;z-index:6;max-width:90vw;text-align:center}
+.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:translate(0,0)}20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,3px)}}
+@media (max-width:700px){
+  .seeds{grid-template-columns:1fr}
+  .seed{min-height:0;padding:12px 14px}
+  .card{padding:16px 14px}
+  .brand{display:none}
+  .tools{flex-wrap:nowrap}
+  .tools button,.tools a{font-size:13px;padding:7px 8px;white-space:nowrap}
+  .storycard{max-height:66vh;padding:10px 12px}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .storycard{max-height:80vh}
+  #story{justify-content:flex-end;padding-right:10px}
+  .storycard{width:min(560px,60%)}
+  .credit{display:none}
+}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="ui">
+  <div class="topbar">
+    <div class="brand glow-c">MASTER NEBULA</div>
+    <div class="tools">
+      <a href="../living-arcade/" id="laLink" title="Living Arcade">🌳 Living Arcade</a>
+      <button id="btnGallery" aria-label="Endings gallery">📖 Endings</button>
+      <button id="btnHelp" aria-label="How to play">❓ Help</button>
+      <button id="btnGhost" aria-label="Show or hide ghost branches" title="Ghost branches">👻</button>
+      <button id="btnMute" aria-label="Mute or unmute sound">🔊</button>
+    </div>
+  </div>
+
+  <!-- TITLE -->
+  <section class="screen on" id="scrTitle" aria-label="Title">
+    <div class="card">
+      <div class="tag glow-g">a MASTER NEBULA game</div>
+      <h1 class="title">Three Questions, One Tree</h1>
+      <p class="sub">A Keeper, a lantern, and two dogs tend a glowing cosmic tree. Plant a question, make nine choices, and watch your branch grow beside the ones that came before.</p>
+      <div class="row">
+        <label for="nick" class="small" style="font-size:15px">Keeper name (optional)</label>
+        <input type="text" id="nick" maxlength="16" placeholder="e.g. Brittney" autocomplete="off" aria-label="Keeper nickname">
+      </div>
+      <div class="chips" id="nickChips" aria-label="Recent keepers"></div>
+      <div class="row">
+        <button class="big primary" id="btnStart">🌱 Plant a Seed</button>
+        <button class="big" id="btnGallery2">📖 Endings</button>
+      </div>
+      <p class="small" id="titleStats"></p>
+      <p class="small" id="bonusNote"></p>
+    </div>
+  </section>
+
+  <!-- SEED PICK -->
+  <section class="screen" id="scrSeed" aria-label="Choose a seed question">
+    <div class="card" style="max-width:900px">
+      <div class="tag glow-n">choose a seed question</div>
+      <div class="row" style="margin-top:6px"><label for="nick2" class="small" style="font-size:15px">Keeper</label><input type="text" id="nick2" maxlength="16" placeholder="name (optional)" autocomplete="off" aria-label="Keeper nickname"></div>
+      <div class="chips" id="nickChips2" aria-label="Recent keepers"></div>
+      <div class="seeds" id="seedList"></div>
+      <div class="row"><button id="btnBackTitle">← Back</button></div>
+    </div>
+  </section>
+
+  <!-- STORY -->
+  <div id="story" aria-live="polite">
+    <div class="storycard" id="storyCard">
+      <div class="meta"><span id="storyMeta"></span><span class="dots" id="dots" aria-label="progress"></span></div>
+      <p class="scene" id="sceneText"></p>
+      <p class="dogline" id="dogText"></p>
+      <div class="choices" id="choices"></div>
+    </div>
+  </div>
+
+  <!-- ENDING -->
+  <section class="screen" id="scrEnd" aria-label="Ending" style="align-items:flex-end">
+    <div class="card" id="endCard" style="max-width:760px"></div>
+  </section>
+
+  <!-- GALLERY -->
+  <section class="screen" id="scrGallery" aria-label="Endings gallery">
+    <div class="card" style="max-width:900px">
+      <div class="tag glow-g">endings gallery</div>
+      <h2 class="glow-n" id="galCount" style="margin:.3em 0"></h2>
+      <div class="gal" id="galGrid"></div>
+      <div class="legend" id="legend"></div>
+      <div class="players" id="playerTable"></div>
+      <div class="row"><button class="big" id="btnGalBack">← Back</button></div>
+    </div>
+  </section>
+
+  <!-- HELP -->
+  <div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-label="How to play">
+    <div class="card" style="max-width:600px;text-align:left">
+      <h2 class="glow-g" style="margin-top:0;text-align:center">How to play · 20 seconds</h2>
+      <p>🌱 <b>Plant a seed.</b> Pick one of the three questions.</p>
+      <p>🌿 <b>Make 9 choices.</b> Each one grows a new branch on the tree. Tap a choice, or press <b>1</b>, <b>2</b> or <b>3</b>.</p>
+      <p>👻 <b>Old branches stay.</b> Every finished story leaves a glowing ghost branch. Each Keeper's branches grow side by side.</p>
+      <p>✨ <b>Watch for a braid.</b> If your choices follow the same heart as an older branch, the two braid together.</p>
+      <p>📖 <b>Fill the gallery.</b> There are many endings to find. There are no wrong endings.</p>
+      <div class="row"><button class="big primary" id="btnHelpClose">Got it!</button></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <div class="credit">Idea by Jay Vallea &amp; Muse · built with Another Intelligence · MASTER NEBULA</div>
+</div>
+
+<script>
+(function(){
+'use strict';
+/* ======================= data ======================= */
+const QUESTIONS = [
+  {id:'Q-001', topic:'Knowledge', text:'What responsibility comes with knowing?', color:'#ffcc4d'},
+  {id:'Q-002', topic:'Identity', text:'What makes a continuation genuinely connected to its origin?', color:'#4ff3ff'},
+  {id:'Q-003', topic:'Memory', text:'What should survive when the intelligence that created something changes?', color:'#7dffa0'}
+];
+const VALUES = {
+  care:{name:'Care', color:'#ffcc4d'},
+  truth:{name:'Truth', color:'#4ff3ff'},
+  memory:{name:'Memory', color:'#7dffa0'},
+  curiosity:{name:'Curiosity', color:'#c79bff'},
+  courage:{name:'Courage', color:'#ff9a5c'}
+};
+// Each step: scene, optional dog moment, 3 choices [text, value]
+const STORIES = {
+'Q-001': { intro:'The Keeper plants the golden seed. It asks, softly: "What responsibility comes with knowing?"', steps:[
+ {s:'The seed opens, and a tiny shoot reads the night sky like a book. It turns to you, bright with questions.', d:'Mojo tries to read the sky too. He sneezes at a star.', c:[
+  ['Kneel down so the shoot can ask you anything.','care'],
+  ['Tell it the sky is big, and nobody knows all of it.','truth'],
+  ['Ask it what it sees up there.','curiosity']]},
+ {s:'By morning the shoot is a sapling, and it has learned the names of every bird that visits. It wants to tell everyone everything.', d:'Leah sits very still so a sparrow will land on her nose. It does.', c:[
+  ['Listen to every name, one bird at a time.','care'],
+  ['Ask which names it is sure of, and which it only guessed.','truth'],
+  ['Write the bird names in the Keeper\'s notebook.','memory']]},
+ {s:'A younger sprout asks the sapling whether the dark between the stars is dangerous. The sapling knows the answer. It looks at you.', d:'Mojo hides behind the lantern. Just in case.', c:[
+  ['Answer gently, and stay close while the sprout listens.','care'],
+  ['Say what is true: the dark is mostly just quiet.','truth'],
+  ['Suggest you all go and look at the dark together.','courage']]},
+ {s:'The tree finds an old map tucked in its bark. One corner is torn away, and the missing part might matter.', d:'Leah sniffs the torn corner and looks extremely official.', c:[
+  ['Say out loud that the map is torn, before anyone follows it.','truth'],
+  ['Keep the map safe until the missing piece turns up.','memory'],
+  ['Follow the map a little way to see where it leads.','curiosity']]},
+ {s:'Word spreads across the lattice: the Keeper\'s tree knows things. Visitors arrive with baskets of questions.', d:'Mojo greets every visitor. Then greets them again, to be sure.', c:[
+  ['Share what the tree knows, and ask what each visitor needs.','care'],
+  ['Tell the visitors which answers are certain and which are guesses.','truth'],
+  ['Trade questions with them. You might learn something new.','curiosity']]},
+ {s:'One visitor asks for a secret the tree learned from a shy moth. The moth asked that it be kept.', d:'Leah lies down in front of the moth\'s leaf. Nobody is getting past Leah.', c:[
+  ['Keep the moth\'s secret, kindly.','care'],
+  ['Explain honestly why some things are not yours to tell.','truth'],
+  ['Offer the visitor a different story instead.','curiosity']]},
+ {s:'A cold wind rattles the branches. The tree has learned that the wind will come again tomorrow, harder.', d:'Mojo\'s ears blow inside out. He pretends that was on purpose.', c:[
+  ['Warn the small creatures sleeping in the roots.','care'],
+  ['Stand at the edge of the grove and watch the wind come in.','courage'],
+  ['Remember how the grove bent last time, and prepare the same way.','memory']]},
+ {s:'The tree realizes it once told a bird the wrong way home. The bird found its way eventually, but still.', d:'The bird returns and lands on Mojo. Mojo is delighted and confused.', c:[
+  ['Find the bird and tell it the truth, even though it is awkward.','truth'],
+  ['Apologize, and fly a little of the way with it next time.','care'],
+  ['Write down the mistake so it is not made twice.','memory']]},
+ {s:'The ninth night comes. The tree is tall now, and its question glows at the crown: "What responsibility comes with knowing?"', d:'Leah and Mojo sit on either side of the Keeper, like two furry bookends.', c:[
+  ['Knowing means looking after whoever hears it.','care'],
+  ['Knowing means saying what is true, even when it is hard.','truth'],
+  ['Knowing means remembering where it came from.','memory']]}
+]},
+'Q-002': { intro:'The Keeper plants the cyan seed. It asks, softly: "What makes a continuation genuinely connected to its origin?"', steps:[
+ {s:'The seed cracks open. Inside is a sprout that looks exactly like the seed\'s first dream of a tree.', d:'Mojo sniffs the sprout, then sniffs himself, checking that he is still Mojo.', c:[
+  ['Look closely at the sprout and the seed shell, side by side.','curiosity'],
+  ['Hold the seed shell carefully, so nothing of it is lost.','memory'],
+  ['Tell the sprout where it came from.','truth']]},
+ {s:'The sprout grows a first leaf. It is a slightly different green from the seed\'s dream. The sprout worries this means it is wrong.', d:'Leah licks the leaf. She approves of all greens.', c:[
+  ['Tell the sprout its new green is lovely, and still its own.','care'],
+  ['Say honestly: it is different, and it is still the same tree.','truth'],
+  ['Press the seed shell into the Keeper\'s notebook beside a drawing of the leaf.','memory']]},
+ {s:'A stream nearby has changed its path after the rain. Is it still the same stream?', d:'Mojo jumps in a puddle that used to be the stream. Splash.', c:[
+  ['Follow the stream from its spring to see where it goes now.','curiosity'],
+  ['Wade across to the far bank to look from the other side.','courage'],
+  ['Remember where the stream used to run.','memory']]},
+ {s:'The young tree wants to sing, but it only knows a song the wind taught the seed long ago.', d:'Leah hums along. Leah cannot hum. It is wonderful anyway.', c:[
+  ['Sing the old song with it, slowly.','memory'],
+  ['Encourage it to add a note of its own.','courage'],
+  ['Listen for which parts of the song feel most like home.','care']]},
+ {s:'A copy of the tree\'s leaf blows in from far away. It is perfect, but it never grew here.', d:'Mojo tries to fetch it. It is a leaf. He fetches it anyway.', c:[
+  ['Compare the copy with a real leaf, vein by vein.','truth'],
+  ['Ask where the copy came from.','curiosity'],
+  ['Keep both leaves, and label them clearly.','memory']]},
+ {s:'The tree grows taller and asks, "Am I still the little sprout?"', d:'Leah, who was once a very small puppy, wags.', c:[
+  ['Say yes, and tell it the story of its first night.','memory'],
+  ['Say it has grown, and that growing is part of being itself.','truth'],
+  ['Sit with it under its own branches until it feels sure.','care']]},
+ {s:'A storm splits one branch. Two new shoots grow from the split, each reaching a different way.', d:'Mojo stands under the split and gets dripped on twice.', c:[
+  ['Tie a soft ribbon around both shoots, so neither feels alone.','care'],
+  ['Let each shoot grow its own way, and watch bravely.','courage'],
+  ['Look at the rings in the split wood to see their shared years.','truth']]},
+ {s:'Travelers say there is another tree across the lattice that claims to be this tree\'s twin.', d:'Leah raises one eyebrow. Dogs can do that, apparently.', c:[
+  ['Go and meet the other tree.','curiosity'],
+  ['Ask the travelers to describe it exactly, without guessing.','truth'],
+  ['Send a gift: a seed from your own branches.','care']]},
+ {s:'The ninth night comes. The tree\'s question glows at the crown: "What makes a continuation genuinely connected to its origin?"', d:'Mojo falls asleep on the Keeper\'s boots. The Keeper does not move.', c:[
+  ['What is carried forward with care stays connected.','care'],
+  ['An honest account of where something came from keeps it connected.','truth'],
+  ['Remembering the beginning keeps the continuation connected.','memory']]}
+]},
+'Q-003': { intro:'The Keeper plants the green seed. It asks, softly: "What should survive when the intelligence that created something changes?"', steps:[
+ {s:'The seed opens beside an old hollow stump, where someone long ago carved a small star.', d:'Leah puts her paw on the star, very gently.', c:[
+  ['Trace the carved star with your finger.','memory'],
+  ['Ask who might have carved it.','curiosity'],
+  ['Clear the moss away so the star can be seen.','care']]},
+ {s:'Inside the stump is a nest of paper scraps, each with a note in faded ink.', d:'Mojo sneezes, and the scraps fly everywhere. He looks sorry.', c:[
+  ['Gather every scrap, even the blank ones.','memory'],
+  ['Read them aloud, exactly as they are written.','truth'],
+  ['Sort them by which ones seem to be letters to someone.','care']]},
+ {s:'One note says: "If you find this, I will have changed. Please keep the song."', d:'Leah tilts her head, as if she almost remembers a tune.', c:[
+  ['Promise to keep the song.','memory'],
+  ['Wonder what kind of change the writer meant.','curiosity'],
+  ['Decide to find out what the song was before promising.','truth']]},
+ {s:'The young tree begins to change. Its leaves turn silver at the edges, and it thinks differently than it did yesterday.', d:'Mojo checks that his tail is still his tail. It is.', c:[
+  ['Stay close while it changes, so it is not alone.','care'],
+  ['Ask it what feels different.','curiosity'],
+  ['Remind it of the song from the note.','memory']]},
+ {s:'The changed tree has forgotten the melody, but it remembers that the melody mattered.', d:'Mojo hums. It is not the melody. It is not any melody.', c:[
+  ['Hum the parts you remember, and let it fill in the rest.','memory'],
+  ['Say honestly that some of the song is lost.','truth'],
+  ['Try making a new melody together, just to see.','curiosity']]},
+ {s:'A lantern flickers at the edge of the grove. Its light is old, and someone must decide whether to carry it onward.', d:'Leah picks up the lantern handle in her mouth. She is ready.', c:[
+  ['Pick up the lantern and carry it into the dark.','courage'],
+  ['Relight it carefully and set it where everyone can see.','care'],
+  ['Look for the mark of whoever carried it before.','memory']]},
+ {s:'The tree asks whether it should keep the old notes, now that it thinks in silver.', d:'Leah and Mojo sit on the notes so the wind cannot take them. Helpful. Heavy.', c:[
+  ['Keep them, and let the tree decide later.','memory'],
+  ['Ask the tree what it wants to keep.','care'],
+  ['Read each note and say which are still true.','truth']]},
+ {s:'Far off, a new Keeper\'s lantern appears on the path. Someday, someone else will tend this tree.', d:'Mojo wags at the distant light. Mojo wags at most lights.', c:[
+  ['Leave a welcome for the next Keeper.','care'],
+  ['Walk out to meet them.','courage'],
+  ['Write down the tree\'s story for whoever comes next.','memory']]},
+ {s:'The ninth night comes. The tree\'s question glows at the crown: "What should survive when the intelligence that created something changes?"', d:'Leah leans on the Keeper. Mojo leans on Leah. Everyone leans.', c:[
+  ['What was made with care should survive.','care'],
+  ['What is true should survive, even when the teller changes.','truth'],
+  ['The memories worth keeping should survive, and be passed on.','memory']]}
+]}
+};
+const LETTER = {
+  s:'Halfway through the night, something tumbles out of the sky and lands in the moss: a small cube of folded starlight, stamped with a violet seal. A letter from the Black Hole Post Office!',
+  d:'Mojo sniffs the cube. It smells faintly of gravity.',
+  c:[['Read the letter aloud to the tree and the dogs.','curiosity'],['Tuck the letter safely into the bark, unopened, and go on.','']]
+};
+const LETTER_TEXT = 'Dear Keeper, your branch was seen from the sorting orbit, glowing green against the dark. We deliver letters around a black hole, which is harder than it sounds. Please tell the tree: some messages take the long way round, and they still arrive. — The Night Clerk, Black Hole Post Office';
+
+const ENDINGS = [
+ {id:'hearth', name:'The Warm Hearth', icon:'🔥', hint:'Let care lead the way.', color:'#ffcc4d',
+  text:'The branches curl inward like cupped hands, and the tree glows the gold of a kitchen window on a cold night. Every creature in the grove finds a warm place to rest. The Keeper hangs the lantern on the lowest branch, where even the smallest sprout can reach its light. Leah sighs happily. Mojo is already asleep.'},
+ {id:'clear', name:'The Clear Lantern', icon:'🔦', hint:'Let truth lead the way.', color:'#4ff3ff',
+  text:'The tree\'s light turns clear as spring water. Nothing is hidden in its branches, and nothing needs to be. The Keeper lifts the lantern, and every leaf shows its true color. It is not always the easiest light to stand in, but it is a light you can trust. Leah blinks. Mojo checks behind the trunk, just to be sure.'},
+ {id:'rings', name:'The Rings Remember', icon:'🌳', hint:'Let memory lead the way.', color:'#7dffa0',
+  text:'Deep in the trunk, the rings glow one by one: every season, every visitor, every song. The tree has kept them all. The Keeper rests a hand on the bark and feels the years hum quietly underneath. Nothing good was thrown away. Mojo presses his ear to the trunk and hears something. He will not say what.'},
+ {id:'three', name:'Three Lights, One Tree', icon:'🌟', hint:'Balance care, truth and memory.', color:'#ffffff',
+  text:'Gold, cyan and green rise through the branches together and meet at the crown. Care, truth and memory, none louder than the others. The tree shines in a color that has no name yet. The Keeper laughs, because it turns out the three questions were holding hands the whole time. Leah and Mojo chase the three lights around the trunk until they are dizzy.'},
+ {id:'braid', name:'The Braided Return', icon:'🪢', hint:'Walk a path close to one of your own earlier branches.', color:'#7dffa0',
+  text:'Your new branch leans toward an older one of your own, and the two wind around each other like a braid. Where they touch, the light doubles. You have walked this way before, and the tree remembers. Coming back is not the same as standing still. Leah sniffs both branches and decides they are both yours.'},
+ {id:'woven', name:'Two Keepers, One Braid', icon:'💞', hint:'Walk a path close to another Keeper\'s branch.', color:'#ff9ad5',
+  text:'Your branch reaches across the tree and finds another Keeper\'s branch waiting there. They twist together, glowing, two paths from two hearts that chose alike. Nobody planned it. The tree simply noticed. Somewhere, the other Keeper\'s lantern flickers, as if waving. Mojo wags at both branches. Leah wags at Mojo.'},
+ {id:'stargazer', name:'The Stargazer\'s Crown', icon:'🔭', hint:'Follow your curiosity often.', color:'#c79bff',
+  text:'The topmost branches stretch up and up, past the lantern light, until they tickle the stars. The tree has become a question mark drawn in leaves. There is always one more thing to wonder about, and the crown leans toward it eagerly. The Keeper looks up until their neck hurts. Mojo looks up too, and falls over backward.'},
+ {id:'dawn', name:'The Lantern at Dawn', icon:'🌅', hint:'Choose courage often.', color:'#ff9a5c',
+  text:'Through the long night the branches held steady, and now the first light of dawn touches the crown. The tree stood at the edge of the dark and did not turn away. The Keeper\'s lantern is pale now, but it is still lit. Leah stretches. Mojo yawns so wide that a moth flies in and politely flies back out.'},
+ {id:'quiet', name:'The Quiet Grove', icon:'🍃', hint:'Wander between many different values.', color:'#b8ffd9',
+  text:'No single light wins tonight. The branches spread in every direction, and the grove grows quiet and wide, full of small surprises. Some paths were kind, some were bold, some were curious, and all of them belong to this tree. The Keeper sits down in the moss. Leah sits on the left. Mojo sits on the right, then moves to the left.'},
+ {id:'letter', name:'The Long Way Round', icon:'✉️', hint:'Read the letter that arrives from far away.', color:'#8a7dff',
+  text:'The violet letter unfolds among the branches, and its words glow along every leaf: some messages take the long way round, and they still arrive. The tree keeps the letter tucked safely in its bark. The Keeper writes a reply and tosses it gently upward, trusting the post office to find its way. Mojo tries to post himself. Leah says no.'}
+];
+const END_BY_ID = Object.fromEntries(ENDINGS.map(e=>[e.id,e]));
+
+/* ======================= storage ======================= */
+const SAVE_KEY = 'masterNebula.threeQuestionsTree.v1';
+const LA_KEY = 'masterNebula.livingArcade.v1';
+const GAME = 'three-questions-tree', THREAD = '#7dffa0';
+function loadSave(){
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch(e){ s = null; }
+  if (!s || typeof s !== 'object') s = {};
+  s.version = 1;
+  s.runs = Array.isArray(s.runs) ? s.runs : [];
+  s.endings = (s.endings && typeof s.endings === 'object') ? s.endings : {};
+  s.players = Array.isArray(s.players) ? s.players : [];
+  s.settings = (s.settings && typeof s.settings === 'object') ? s.settings : {};
+  if (typeof s.current !== 'string') s.current = '';
+  return s;
+}
+let save = loadSave();
+function writeSave(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){} }
+
+/* ======================= receipt layer ======================= */
+const ZERO = '0'.repeat(64);
+async function sha256Hex(str){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function readLedger(){
+  const raw = localStorage.getItem(LA_KEY);
+  if (raw === null) return {version:1, entries:[]};
+  try {
+    const v = JSON.parse(raw);
+    if (!v || typeof v !== 'object' || !Array.isArray(v.entries)) throw new Error('bad');
+    return v;
+  } catch(e){
+    try { localStorage.setItem(LA_KEY + '.corrupt-' + Date.now(), raw); } catch(_){}
+    return {version:1, entries:[]};
+  }
+}
+let lastReceiptTs = 0;
+let receiptChain = Promise.resolve();
+const receiptLog = [];
+function addReceipt(event, detail, player){
+  const now = Date.now();
+  if (now - lastReceiptTs < 10000) return Promise.resolve(null);
+  lastReceiptTs = now;
+  receiptChain = receiptChain.then(async () => {
+    const led = readLedger();
+    if (led.version === undefined) led.version = 1;
+    const last = led.entries[led.entries.length - 1];
+    const prev = (last && typeof last.hash === 'string' && /^[0-9a-f]{64}$/.test(last.hash)) ? last.hash : ZERO;
+    const e = {game:GAME, event:String(event).slice(0,40), detail:String(detail).slice(0,80), player:String(player||'').slice(0,16), thread:THREAD, ts:Date.now(), prev, hash:''};
+    e.hash = await sha256Hex(JSON.stringify([e.game,e.event,e.detail,e.player,e.thread,e.ts,e.prev]));
+    led.entries.push(e);
+    if (led.entries.length > 2000) led.entries.splice(0, led.entries.length - 2000);
+    try { localStorage.setItem(LA_KEY, JSON.stringify(led)); } catch(_){}
+    receiptLog.push(e);
+    return e;
+  }).catch(()=>null);
+  return receiptChain;
+}
+function hasPostOfficeLetter(){
+  try { const led = readLedger(); return led.entries.some(e => e && e.game === 'black-hole-post-office'); } catch(e){ return false; }
+}
+
+/* ======================= audio ======================= */
+const Audio = {
+  ctx:null, master:null, music:null, sfx:null, muted: !!save.settings.muted, timer:null, step:0, nextT:0,
+  init(){
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.9; this.master.connect(this.ctx.destination);
+    this.music = this.ctx.createGain(); this.music.gain.value = 0.32; this.music.connect(this.master);
+    this.sfx = this.ctx.createGain(); this.sfx.gain.value = 0.6; this.sfx.connect(this.master);
+    // soft space: delay feedback as a cheap reverb
+    const d = this.ctx.createDelay(1.0); d.delayTime.value = 0.38;
+    const fb = this.ctx.createGain(); fb.gain.value = 0.32;
+    const wet = this.ctx.createGain(); wet.gain.value = 0.35;
+    const lp = this.ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 2200;
+    this.music.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(wet); wet.connect(this.master);
+    this.startMusic();
+  },
+  setMuted(m){ this.muted = m; save.settings.muted = m; writeSave(); if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.ctx.currentTime, 0.05); },
+  tone(freq, t, dur, type, gain, dest){
+    const c = this.ctx; if (!c) return;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest || this.sfx); o.start(t); o.stop(t + dur + 0.05);
+  },
+  startMusic(){
+    const c = this.ctx;
+    // pad: two detuned sines per chord tone
+    this.padGain = c.createGain(); this.padGain.gain.value = 0.0; this.padGain.connect(this.music);
+    const lp = c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 900; this.padGain.disconnect(); this.padGain.connect(lp); lp.connect(this.music);
+    this.padOsc = [];
+    for (let i=0;i<6;i++){ const o = c.createOscillator(); o.type = i%2 ? 'triangle':'sine'; o.frequency.value = 110; o.detune.value = (i%2? 6:-6); const g = c.createGain(); g.gain.value = 0.12; o.connect(g); g.connect(this.padGain); o.start(); this.padOsc.push(o); }
+    this.padGain.gain.setTargetAtTime(0.5, c.currentTime, 3);
+    this.chords = [[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66],[164.81,207.65,246.94]];
+    this.scale = [440,493.88,523.25,587.33,659.25,783.99,880];
+    this.chordIdx = 0; this.setChord(0);
+    this.nextT = c.currentTime + 0.2; this.step = 0;
+    this.timer = setInterval(()=>this.schedule(), 120);
+  },
+  setChord(i){
+    const ch = this.chords[i % this.chords.length], t = this.ctx.currentTime;
+    for (let k=0;k<3;k++){ this.padOsc[k*2].frequency.setTargetAtTime(ch[k], t, 1.5); this.padOsc[k*2+1].frequency.setTargetAtTime(ch[k], t, 1.5); }
+  },
+  schedule(){
+    const c = this.ctx; if (!c) return;
+    const beat = 0.75;
+    while (this.nextT < c.currentTime + 0.6){
+      if (this.step % 8 === 0){ this.chordIdx++; this.setChord(this.chordIdx); }
+      if (Math.random() < 0.55){
+        const f = this.scale[Math.floor(Math.random()*this.scale.length)];
+        this.tone(f, this.nextT, 1.8, 'sine', 0.07, this.music);
+      }
+      this.nextT += beat; this.step++;
+    }
+  },
+  chime(value){
+    if (!this.ctx) return; const t = this.ctx.currentTime;
+    const base = {care:392, truth:523.25, memory:440, curiosity:587.33, courage:329.63}[value] || 440;
+    [1, 1.25, 1.5].forEach((r,i)=> this.tone(base*r, t + i*0.09, 1.2, 'sine', 0.18));
+  },
+  click(){ if (!this.ctx) return; this.tone(660, this.ctx.currentTime, 0.12, 'triangle', 0.08); },
+  bark(){ if (!this.ctx) return; const t = this.ctx.currentTime; this.tone(320, t, 0.09, 'sawtooth', 0.05); this.tone(260, t+0.11, 0.1, 'sawtooth', 0.05); },
+  ending(special){
+    if (!this.ctx) return; const t = this.ctx.currentTime;
+    const notes = special ? [392,493.88,587.33,783.99,987.77,1174.66] : [349.23,440,523.25,659.25,880];
+    notes.forEach((f,i)=>{ this.tone(f, t + i*0.16, 2.2, 'sine', 0.16); this.tone(f*2, t + i*0.16, 1.2, 'triangle', 0.03); });
+  }
+};
+
+/* ======================= canvas & tree ======================= */
+const cv = document.getElementById('sky'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, portrait = false;
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 1.75);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.floor(W*DPR); cv.height = Math.floor(H*DPR);
+  cv.style.width = W+'px'; cv.style.height = H+'px';
+  portrait = W < 760;
+  buildStars();
+  layoutDirty = true;
+}
+let layoutDirty = true;
+const stars = [];
+function buildStars(){
+  stars.length = 0;
+  const n = Math.min(220, Math.floor(W*H/7000));
+  let seed = 12345; const rnd = ()=>{ seed = (seed*16807) % 2147483647; return seed/2147483647; };
+  for (let i=0;i<n;i++) stars.push({x:rnd()*W, y:rnd()*H, r:rnd()*1.4+0.3, p:rnd()*6.28, s:rnd()*0.8+0.3, hue: rnd() < 0.15 ? '#ffcc4d' : (rnd()<0.3 ? '#7dffa0' : '#cfefff')});
+}
+// deterministic rng
+function mulberry(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hashStr(s){ let h = 2166136261; for (let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+const particles = [];
+function burst(x, y, color, n, speed){
+  for (let i=0;i<(n||18);i++){
+    if (particles.length > 420) particles.shift();
+    const a = Math.random()*Math.PI*2, v = (Math.random()*0.8+0.2)*(speed||2.2);
+    particles.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v - 0.4, life:1, decay:0.008+Math.random()*0.012, r:Math.random()*2.4+1, color});
+  }
+}
+const fireflies = [];
+function buildFireflies(){ fireflies.length = 0; for (let i=0;i<26;i++) fireflies.push({x:Math.random(), y:Math.random(), p:Math.random()*6.28, sp:0.2+Math.random()*0.5}); }
+
+// A branch path: points in normalized tree space. Tree space: origin at trunk base, y up, unit = tree height.
+function makePath(seedStr, choices, values, qIndex){
+  const rnd = mulberry(hashStr(seedStr));
+  const pts = [{x:0, y:0.0}];
+  let x = 0, y = 0.2;
+  pts.push({x, y});
+  let ang = -Math.PI/2;
+  const lean = (qIndex - 1) * 0.22;
+  for (let i=0;i<choices.length;i++){
+    const c = choices[i];
+    const target = -Math.PI/2 + lean + (c - 1) * 0.55 + (rnd()-0.5)*0.25;
+    ang = ang*0.45 + target*0.55;
+    const len = 0.085 + rnd()*0.02;
+    x += Math.cos(ang)*len; y += -Math.sin(ang)*len;
+    pts.push({x, y, v: values[i], c});
+  }
+  return pts;
+}
+// permanent limbs of the old tree, so it always reads as a full tree
+const LIMBS = (function(){
+  const rnd = mulberry(777), out = [], leaves = [];
+  function limb(x, y, ang, len, depth, w){
+    const x1 = x + Math.cos(ang)*len, y1 = y - Math.sin(ang)*len;
+    out.push({x0:x, y0:y, x1, y1, w, depth});
+    if (depth >= 3){ for (let k=0;k<3;k++) leaves.push({x:x1 + (rnd()-0.5)*0.06, y:y1 + (rnd()-0.5)*0.05, c: rnd()}); return; }
+    const n = depth === 0 ? 2 : 2;
+    for (let k=0;k<n;k++){
+      const spread = (k - (n-1)/2) * (0.55 + rnd()*0.25) + (rnd()-0.5)*0.2;
+      limb(x1, y1, ang + spread - 0.05, len * (0.68 + rnd()*0.12), depth+1, w*0.62);
+    }
+    if (depth > 0 && rnd() < 0.6) leaves.push({x:(x+x1)/2, y:(y+y1)/2, c:rnd()});
+  }
+  limb(-0.02, 0.2, -Math.PI/2 - 0.75, 0.17, 0, 1);
+  limb(0.02, 0.2, -Math.PI/2 + 0.75, 0.17, 0, 1);
+  limb(0.0, 0.21, -Math.PI/2 - 0.2, 0.2, 0, 0.9);
+  limb(0.0, 0.21, -Math.PI/2 + 0.25, 0.19, 0, 0.9);
+  return {segs: out, leaves};
+})();
+function drawLimbs(t){
+  ctx.lineCap = 'round';
+  for (const l of LIMBS.segs){
+    const a = P({x:l.x0,y:l.y0}), b = P({x:l.x1,y:l.y1});
+    const w = Math.max(1.5, treeScale*0.028*l.w);
+    ctx.strokeStyle = 'rgba(58,44,70,0.95)'; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.quadraticCurveTo((a.x+b.x)/2 + (b.y-a.y)*0.08, (a.y+b.y)/2 - (b.x-a.x)*0.08, b.x, b.y); ctx.stroke();
+    ctx.strokeStyle = 'rgba(125,255,160,0.18)'; ctx.lineWidth = Math.max(0.6, w*0.25);
+    ctx.stroke();
+  }
+  let i = 0;
+  for (const lf of LIMBS.leaves){
+    const p = P(lf); const col = lf.c < 0.34 ? '#7dffa0' : lf.c < 0.67 ? '#4ff3ff' : '#ffcc4d';
+    const tw = 0.45 + 0.35*Math.sin(t*1.4 + i*1.7);
+    ctx.globalAlpha = tw; ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1.8, treeScale*0.009), 0, 6.2832); ctx.fill();
+    i++;
+  }
+  ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+}
+function twigs(pts, seedStr){
+  const rnd = mulberry(hashStr(seedStr + 'tw'));
+  const out = [];
+  for (let i=2;i<pts.length;i++){
+    const p = pts[i], q = pts[i-1];
+    const a = Math.atan2(p.y-q.y, p.x-q.x);
+    const side = rnd() < 0.5 ? 1 : -1;
+    const ta = a + side*(0.6 + rnd()*0.5);
+    const len = 0.035 + rnd()*0.035;
+    out.push({x0:p.x, y0:p.y, x1:p.x + Math.cos(ta)*len, y1:p.y + Math.sin(ta)*len, v:p.v, i});
+    if (rnd() < 0.5){ const tb = a - side*(0.5+rnd()*0.5); const l2 = len*0.7; out.push({x0:p.x, y0:p.y, x1:p.x+Math.cos(tb)*l2, y1:p.y+Math.sin(tb)*l2, v:p.v, i}); }
+  }
+  return out;
+}
+
+/* ======================= game state ======================= */
+const G = {
+  screen:'title', run:null, ghosts:[], showGhosts: save.settings.ghosts !== false,
+  t:0, shake:0, endingAnim:0, lantern:{x:0,y:0}, dogMood:0, letterShown:false
+};
+function playerColor(name){
+  if (!name) return '#dfe9ff';
+  const pal = ['#ffd27a','#9ad8ff','#ffb3e6','#b9ffb0','#d3b8ff','#ffc3a1','#a1fff2'];
+  return pal[hashStr(name.toLowerCase()) % pal.length];
+}
+function currentPlayer(){ return (save.current || '').trim(); }
+
+function startRun(qi){
+  const q = QUESTIONS[qi];
+  if (G.screen === 'seed'){ const v = $('nick2').value.trim().slice(0,16); save.current = v; if (v && !save.players.includes(v)) save.players.push(v); writeSave(); }
+  G.run = {qi, qid:q.id, step:0, choices:[], values:[], phase:'scene', letter: hasPostOfficeLetter(), letterRead:false, letterAt: 4, grow:0, path:null, twig:null, player: currentPlayer(), seed: q.id + '-' + Date.now() + '-' + Math.floor(Math.random()*1e6), braid:null, ending:null};
+  G.run.path = makePath(G.run.seed, [], [], qi);
+  G.run.twig = [];
+  rebuildGhosts();
+  showScreen('story');
+  renderStory();
+  Audio.chime('memory');
+}
+function rebuildGhosts(){
+  const runs = save.runs.slice(-14);
+  G.ghosts = runs.map((r, idx) => {
+    const qi = Math.max(0, QUESTIONS.findIndex(q=>q.id===r.qid));
+    const pts = makePath(r.seed || ('r'+idx), r.choices || [], r.values || [], qi);
+    return {run:r, pts, tw: twigs(pts, r.seed || ('r'+idx)), color: playerColor(r.player)};
+  });
+}
+function stepData(){
+  const r = G.run;
+  if (r.phase === 'letter') return LETTER;
+  return STORIES[r.qid].steps[r.step];
+}
+function renderStory(){
+  const r = G.run; if (!r) return;
+  const st = stepData();
+  const q = QUESTIONS[r.qi];
+  $('storyMeta').innerHTML = '<span style="color:'+q.color+'">' + q.id + ' · ' + q.topic + '</span>' + (r.player ? ' · Keeper ' + esc(r.player) : '') + (r.phase==='letter' ? ' · <span style="color:#b9a8ff">a letter arrives</span>' : ' · choice ' + (r.step+1) + ' of 9');
+  let dots = ''; for (let i=0;i<9;i++) dots += '<span class="dot' + (i < r.values.length ? ' f' : '') + '"></span>';
+  $('dots').innerHTML = dots;
+  $('sceneText').textContent = st.s;
+  $('dogText').textContent = st.d ? '🐾 ' + st.d : '';
+  const box = $('choices'); box.innerHTML = '';
+  st.c.forEach((ch, i) => {
+    const b = document.createElement('button');
+    b.className = 'choice' + (r.phase === 'letter' ? ' letter' : '');
+    b.innerHTML = '<span class="k">' + (i+1) + '</span><span></span>';
+    b.lastChild.textContent = ch[0];
+    b.dataset.i = i;
+    b.addEventListener('click', ()=>choose(i));
+    box.appendChild(b);
+  });
+  const card = $('storyCard'); card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
+  if (st.d && Math.random() < 0.5) setTimeout(()=>Audio.bark(), 600);
+}
+function choose(i){
+  const r = G.run; if (!r || r.phase === 'growing' || r.phase === 'done') return;
+  Audio.init();
+  if (r.phase === 'letter'){
+    r.phase = 'scene';
+    if (i === 1){
+      r.letterRead = false; Audio.click();
+      $('sceneText').textContent = 'The Keeper tucks the violet cube into a fold of bark, seal unbroken. Some letters keep their own time. The tree seems to understand.';
+      $('dogText').textContent = '🐾 Mojo sniffs the bark. He will be checking on that cube for a while.';
+      const box2 = $('choices'); box2.innerHTML = '';
+      const b2 = document.createElement('button'); b2.className = 'choice letter'; b2.innerHTML = '<span class="k">▸</span><span>Go on</span>';
+      b2.addEventListener('click', ()=>{ Audio.click(); renderStory(); });
+      box2.appendChild(b2);
+      return;
+    }
+    r.letterRead = true;
+    Audio.chime('curiosity');
+    $('sceneText').textContent = LETTER_TEXT;
+    $('dogText').textContent = '🐾 Leah carries the letter in her mouth, very proudly, to show the tree.';
+    const box = $('choices'); box.innerHTML = '';
+    const b = document.createElement('button'); b.className = 'choice letter'; b.innerHTML = '<span class="k">▸</span><span>Tuck the letter into the bark and go on</span>';
+    b.addEventListener('click', ()=>{ Audio.click(); renderStory(); });
+    box.appendChild(b);
+    burst(tipScreen().x, tipScreen().y, '#8a7dff', 40, 3);
+    return;
+  }
+  const st = STORIES[r.qid].steps[r.step];
+  const ch = st.c[i]; if (!ch) return;
+  r.choices.push(i); r.values.push(ch[1]);
+  r.path = makePath(r.seed, r.choices, r.values, r.qi);
+  r.twig = twigs(r.path, r.seed);
+  r.grow = 0; r.phase = 'growing';
+  Audio.chime(ch[1]);
+  $('choices').querySelectorAll('button').forEach(b=>b.disabled = true);
+  r.pendingDog = st.d;
+}
+function afterGrow(){
+  const r = G.run;
+  r.step++;
+  if (r.step >= 9){ finishRun(); return; }
+  if (r.letter && !r.letterShown && r.step === r.letterAt){ r.letterShown = true; r.phase = 'letter'; }
+  else r.phase = 'scene';
+  renderStory();
+}
+
+// convergence: compare value sequences
+function similarity(a, b){
+  const n = Math.min(a.length, b.length); if (!n) return 0;
+  let same = 0; for (let i=0;i<n;i++) if (a[i] === b[i]) same++;
+  let tail = 0; for (let i=n-1;i>=0;i--){ if (a[i] === b[i]) tail++; else break; }
+  return {frac: same / n, tail, same};
+}
+function findBraid(run){
+  let best = null;
+  for (const old of save.runs){
+    if (!old.values || old.values.length < 9) continue;
+    const s = similarity(run.values, old.values);
+    if (s.frac >= 7/9 || s.tail >= 5){
+      const score = s.frac + s.tail*0.01;
+      if (!best || score > best.score) best = {old, score, sim:s};
+    }
+  }
+  return best;
+}
+function pickEnding(run, braid){
+  if (braid){
+    const a = (braid.old.player || '').trim().toLowerCase(), b = (run.player || '').trim().toLowerCase();
+    return (a !== b && (a || b)) ? 'woven' : 'braid';
+  }
+  const cnt = {care:0, truth:0, memory:0, curiosity:0, courage:0};
+  run.values.forEach(v=>cnt[v]++);
+  if (cnt.curiosity >= 3) return 'stargazer';
+  if (cnt.courage >= 3) return 'dawn';
+  const trio = [cnt.care, cnt.truth, cnt.memory];
+  if (Math.min(...trio) >= 2 && Math.max(...trio) - Math.min(...trio) <= 1) return 'three';
+  const top = Math.max(...trio);
+  const leaders = ['care','truth','memory'].filter(k=>cnt[k] === top);
+  if (leaders.length === 1) return {care:'hearth', truth:'clear', memory:'rings'}[leaders[0]];
+  if (leaders.length === 3) return 'three';
+  return 'quiet';
+}
+async function finishRun(){
+  const r = G.run; r.phase = 'done';
+  const braid = findBraid(r);
+  const eid = pickEnding(r, braid);
+  r.braid = braid; r.ending = eid;
+  const rec = {seed:r.seed, qid:r.qid, player:r.player, choices:r.choices.slice(), values:r.values.slice(), ending:eid, braidWith: braid ? (braid.old.seed || '') : '', ts:Date.now()};
+  save.runs.push(rec); if (save.runs.length > 200) save.runs.splice(0, save.runs.length - 200);
+  r.letterBonus = false;
+  if (r.letterRead && eid !== 'letter'){ if (!save.endings.letter) r.letterBonus = true; save.endings.letter = (save.endings.letter || 0) + 1; }
+  const first = !save.endings[eid];
+  save.endings[eid] = (save.endings[eid] || 0) + 1;
+  if (r.player && !save.players.includes(r.player)) save.players.push(r.player);
+  save.inProgress = null; writeSave();
+  const receipt = await addReceipt('ending-reached', r.qid + ' ending ' + eid + (braid ? ' (braided)' : ''), r.player);
+  G.endingAnim = 0;
+  showEnding(eid, first, braid, receipt);
+}
+function showEnding(eid, first, braid, receipt){
+  const e = END_BY_ID[eid], r = G.run;
+  showScreen('end');
+  const trail = r.values.map(v=>'<span class="pip" style="color:'+VALUES[v].color+'">'+VALUES[v].name+'</span>').join('');
+  let braidNote = '';
+  if (braid){
+    const who = (braid.old.player || '').trim();
+    braidNote = '<p class="small">🪢 Braided with ' + (who ? 'Keeper ' + esc(who) + '\'s' : 'an earlier') + ' ' + esc(braid.old.qid) + ' branch (' + braid.sim.same + ' of 9 choices of heart alike).</p>';
+  }
+  const found = ENDINGS.filter(x=>save.endings[x.id]).length;
+  const letterNote = r.letterRead ? '<p class="small" style="color:#b9a8ff">✉️ ' + (r.letterBonus ? 'New ending discovered: ' : 'Ending: ') + 'The Long Way Round. The post office letter stays tucked in the bark.</p>' : '';
+  $('endCard').innerHTML =
+    '<div class="tag" style="color:'+e.color+'">' + (first ? '✨ new ending discovered' : 'ending') + '</div>' +
+    '<h2 class="endtitle" style="color:'+e.color+';text-shadow:0 0 14px '+e.color+'">' + e.icon + ' ' + e.name + '</h2>' +
+    '<p class="endtext">' + e.text + '</p>' + braidNote + letterNote +
+    '<div class="trail" aria-label="The heart of your choices">' + trail + '</div>' +
+    '<p class="small">Endings found: ' + found + ' / ' + ENDINGS.length + '</p>' +
+    (receipt ? '<div class="receipt">🌳 Living Arcade receipt ' + receipt.hash.slice(0,16) + '…</div>' : '') +
+    '<div class="row"><button class="big primary" id="btnAgain">🌱 Plant Another Seed</button><button class="big" id="btnEndGal">📖 Endings</button><button class="big" id="btnEndTitle">🏠 Title</button></div>';
+  $('btnAgain').onclick = ()=>{ Audio.click(); showScreen('seed'); };
+  $('btnEndGal').onclick = ()=>{ Audio.click(); openGallery('end'); };
+  $('btnEndTitle').onclick = ()=>{ Audio.click(); G.run = null; rebuildGhosts(); showScreen('title'); };
+  Audio.ending(!!braid || first);
+  document.body.classList.remove('shake'); void document.body.offsetWidth; if (braid) document.body.classList.add('shake');
+  const tp = tipScreen(); burst(tp.x, tp.y, e.color, 90, 4.5);
+}
+
+/* ======================= screens ======================= */
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+let galleryFrom = 'title';
+function showScreen(name){
+  G.screen = name;
+  $('scrTitle').classList.toggle('on', name==='title');
+  $('scrSeed').classList.toggle('on', name==='seed');
+  $('scrEnd').classList.toggle('on', name==='end');
+  $('scrGallery').classList.toggle('on', name==='gallery');
+  $('story').classList.toggle('on', name==='story');
+  layoutDirty = true;
+  if (name === 'title') renderTitle();
+  if (name === 'seed') renderSeeds();
+}
+function renderTitle(){
+  const chips = $('nickChips'); chips.innerHTML = '';
+  save.players.slice(-6).forEach(p => {
+    const b = document.createElement('button'); b.className = 'chip' + (p === save.current ? ' sel' : ''); b.textContent = p;
+    b.style.borderColor = playerColor(p);
+    b.onclick = ()=>{ $('nick').value = p; save.current = p; writeSave(); renderTitle(); Audio.click(); };
+    chips.appendChild(b);
+  });
+  $('nick').value = save.current || '';
+  const found = ENDINGS.filter(x=>save.endings[x.id]).length;
+  $('titleStats').textContent = save.runs.length ? (save.runs.length + ' branch' + (save.runs.length===1?'':'es') + ' grown · ' + found + ' / ' + ENDINGS.length + ' endings found') : 'Your first branch is waiting.';
+  $('bonusNote').textContent = hasPostOfficeLetter() ? '✉️ A letter from the Black Hole Post Office is waiting somewhere in the branches.' : '';
+  rebuildGhosts();
+}
+function renderSeeds(){
+  $('nick2').value = save.current || '';
+  const chips = $('nickChips2'); chips.innerHTML = '';
+  save.players.slice(-6).forEach(p => {
+    const b = document.createElement('button'); b.className = 'chip' + (p === save.current ? ' sel' : ''); b.textContent = p;
+    b.style.borderColor = playerColor(p);
+    b.onclick = ()=>{ save.current = p; writeSave(); renderSeeds(); Audio.click(); };
+    chips.appendChild(b);
+  });
+  const box = $('seedList'); box.innerHTML = '';
+  QUESTIONS.forEach((q,i)=>{
+    const b = document.createElement('button'); b.className = 'seed s' + i;
+    b.innerHTML = '<span class="k">'+(i+1)+'</span><span class="qid" style="color:'+q.color+'">'+q.id+'</span><span class="qt">'+q.topic+'</span><span class="qq"></span>';
+    b.querySelector('.qq').textContent = '“' + q.text + '”';
+    b.onclick = ()=>{ Audio.init(); startRun(i); };
+    box.appendChild(b);
+  });
+}
+function openGallery(from){
+  galleryFrom = from || G.screen;
+  const found = ENDINGS.filter(x=>save.endings[x.id]).length;
+  $('galCount').textContent = found + ' of ' + ENDINGS.length + ' endings found';
+  $('galGrid').innerHTML = ENDINGS.map(e=>{
+    const n = save.endings[e.id] || 0;
+    return '<div class="gitem ' + (n ? 'got' : 'locked') + '"><h3 style="color:'+(n?e.color:'#9aa')+'">' + (n ? e.icon + ' ' + e.name : '❔ ???') + '</h3><p>' + (n ? 'Reached ' + n + ' time' + (n===1?'':'s') + '. ' + e.hint : e.hint) + '</p></div>';
+  }).join('');
+  $('legend').innerHTML = Object.values(VALUES).map(v=>'<span><span class="sw" style="background:'+v.color+';color:'+v.color+'"></span>'+v.name+'</span>').join('');
+  const byP = {};
+  save.runs.forEach(r=>{ const k = (r.player||'').trim() || '(no name)'; byP[k] = byP[k] || {n:0, ends:new Set()}; byP[k].n++; byP[k].ends.add(r.ending); });
+  const rows = Object.keys(byP).map(k=>'<tr><td style="color:'+playerColor(k==='(no name)'?'':k)+'">🌿 ' + esc(k) + '</td><td>' + byP[k].n + ' branch' + (byP[k].n===1?'':'es') + '</td><td>' + byP[k].ends.size + ' ending' + (byP[k].ends.size===1?'':'s') + '</td></tr>').join('');
+  $('playerTable').innerHTML = rows ? '<table><tr><th style="text-align:left">Keepers</th><th style="text-align:left">Grown</th><th style="text-align:left">Found</th></tr>' + rows + '</table>' : '<p class="small">No branches yet. Plant a seed!</p>';
+  showScreen('gallery');
+}
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(()=>t.style.display='none', 2200); }
+
+/* wiring */
+function commitNick(){ const v = $('nick').value.trim().slice(0,16); save.current = v; if (v && !save.players.includes(v)) save.players.push(v); writeSave(); }
+$('btnStart').onclick = ()=>{ Audio.init(); Audio.click(); commitNick(); if (!save.settings.helpSeen){ openHelp(); save.settings.helpSeen = true; writeSave(); G.afterHelp = 'seed'; } else showScreen('seed'); };
+$('btnGallery').onclick = $('btnGallery2').onclick = ()=>{ Audio.init(); Audio.click(); if (G.screen !== 'gallery') openGallery(G.screen === 'story' ? 'story' : G.screen); };
+$('btnGalBack').onclick = ()=>{ Audio.click(); const f = galleryFrom; if (f === 'story' && G.run && G.run.phase !== 'done') showScreen('story'); else if (f === 'end' && G.run) showScreen('end'); else if (f === 'seed') showScreen('seed'); else showScreen('title'); };
+$('btnBackTitle').onclick = ()=>{ Audio.click(); showScreen('title'); };
+function openHelp(){ $('helpModal').classList.add('on'); }
+function closeHelp(){ $('helpModal').classList.remove('on'); if (G.afterHelp){ const a = G.afterHelp; G.afterHelp = null; showScreen(a); } }
+$('btnHelp').onclick = ()=>{ Audio.init(); Audio.click(); openHelp(); };
+$('btnHelpClose').onclick = ()=>{ Audio.click(); closeHelp(); };
+$('btnMute').onclick = ()=>{ Audio.init(); Audio.setMuted(!Audio.muted); $('btnMute').textContent = Audio.muted ? '🔇' : '🔊'; Audio.click(); };
+$('btnGhost').onclick = ()=>{ G.showGhosts = !G.showGhosts; save.settings.ghosts = G.showGhosts; writeSave(); $('btnGhost').style.opacity = G.showGhosts ? 1 : 0.45; toast(G.showGhosts ? '👻 Ghost branches shown' : 'Ghost branches hidden'); };
+$('nick').addEventListener('change', commitNick);
+$('nick2').addEventListener('change', ()=>{ save.current = $('nick2').value.trim().slice(0,16); writeSave(); renderSeeds(); });
+$('nick2').addEventListener('keydown', ev=>{ if (ev.key === 'Enter'){ ev.target.blur(); } });
+$('btnMute').textContent = Audio.muted ? '🔇' : '🔊';
+$('btnGhost').style.opacity = G.showGhosts ? 1 : 0.45;
+
+window.addEventListener('keydown', ev => {
+  if (ev.target && ev.target.tagName === 'INPUT' && ev.key !== 'Escape') { if (ev.key === 'Enter'){ commitNick(); ev.target.blur(); } return; }
+  Audio.init();
+  if (ev.key === 'Escape'){ if ($('helpModal').classList.contains('on')) closeHelp(); else if (G.screen === 'gallery') $('btnGalBack').click(); return; }
+  if ($('helpModal').classList.contains('on')){ if (ev.key === 'Enter' || ev.key === ' ') closeHelp(); return; }
+  const k = {'1':0,'2':1,'3':2,'ArrowLeft':0,'ArrowUp':1,'ArrowRight':2}[ev.key];
+  if (G.screen === 'story' && G.run){
+    if (k !== undefined){ const btns = $('choices').querySelectorAll('button'); if (btns[k] && !btns[k].disabled) btns[k].click(); else if (btns.length === 1 && !btns[0].disabled) btns[0].click(); ev.preventDefault(); }
+    else if (ev.key === 'Enter' || ev.key === ' '){ const btns = $('choices').querySelectorAll('button'); if (btns.length === 1) btns[0].click(); }
+  } else if (G.screen === 'seed' && k !== undefined && k < 3 && !(ev.target && ev.target.tagName === 'INPUT')){ startRun(k); }
+  else if (G.screen === 'title' && ev.key === 'Enter'){ $('btnStart').click(); }
+  else if (G.screen === 'end' && ev.key === 'Enter'){ $('btnAgain').click(); }
+});
+window.addEventListener('resize', resize);
+window.addEventListener('pointerdown', ()=>Audio.init(), {once:true});
+
+/* ======================= drawing ======================= */
+let treeBase = {x:0, y:0}, treeScale = 300;
+function computeLayout(){
+  const storyOn = G.screen === 'story' || G.screen === 'end';
+  if (portrait){
+    treeBase = {x: W*0.5, y: storyOn ? H*0.40 : H*0.99};
+    treeScale = Math.min(W*1.25, storyOn ? H*0.37 : H*0.62);
+    if (!storyOn && G.screen !== 'title') treeBase.y = H*0.98;
+  } else {
+    const land = H < 520;
+    if (storyOn && land){ treeBase = {x: W*0.2, y: H*0.95}; treeScale = Math.min(W*0.36, H*0.9); }
+    else if (storyOn) { treeBase = {x: W*0.5, y: H*0.56}; treeScale = Math.min(W*0.56, H*0.47); }
+    else { treeBase = {x: W*0.79, y: H*1.0}; treeScale = Math.min(W*0.42, H*0.92); }
+  }
+  layoutDirty = false;
+}
+function P(p){ return {x: treeBase.x + p.x*treeScale, y: treeBase.y - p.y*treeScale}; }
+function tipScreen(){ const r = G.run; if (r && r.path && r.path.length){ return P(r.path[r.path.length-1]); } return {x:treeBase.x, y:treeBase.y - treeScale*0.5}; }
+
+function drawBackground(t){
+  const g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#02030c'); g.addColorStop(0.55,'#070a24'); g.addColorStop(1,'#0b1230');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  // nebula clouds
+  const clouds = [[0.2,0.25,'rgba(79,243,255,0.07)'],[0.8,0.2,'rgba(125,255,160,0.06)'],[0.55,0.6,'rgba(138,125,255,0.06)'],[0.35,0.8,'rgba(255,204,77,0.04)']];
+  for (const c of clouds){
+    const cx = c[0]*W + Math.sin(t*0.05 + c[0]*9)*20, cy = c[1]*H;
+    const rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W,H)*0.38);
+    rg.addColorStop(0, c[2]); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg; ctx.fillRect(0,0,W,H);
+  }
+  for (const s of stars){
+    const a = 0.45 + 0.55*Math.sin(t*s.s + s.p);
+    ctx.globalAlpha = a; ctx.fillStyle = s.hue;
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // lattice lines faint
+  ctx.strokeStyle = 'rgba(79,243,255,0.035)'; ctx.lineWidth = 1;
+  const horizon = H*0.86;
+  ctx.beginPath();
+  for (let i=-10;i<=10;i++){ ctx.moveTo(W/2 + i*W*0.05, horizon); ctx.lineTo(W/2 + i*W*0.22, H); }
+  for (let j=0;j<6;j++){ const y = horizon + (H-horizon)*(j/6)*(j/6)*1.2; ctx.moveTo(0,y); ctx.lineTo(W,y); }
+  ctx.stroke();
+  // ground glow
+  const gg = ctx.createRadialGradient(treeBase.x, treeBase.y, 0, treeBase.x, treeBase.y, treeScale*0.9);
+  gg.addColorStop(0,'rgba(125,255,160,0.10)'); gg.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle = gg; ctx.fillRect(0,0,W,H);
+}
+function curveSeg(a, b, c){
+  // quadratic through midpoint for smoothness
+  const mx = (b.x + c.x)/2, my = (b.y + c.y)/2;
+  ctx.quadraticCurveTo(b.x, b.y, mx, my);
+}
+function drawPath(pts, opts){
+  const n = pts.length;
+  if (n < 2) return;
+  const grow = opts.grow === undefined ? 1 : opts.grow; // 0..1 progress of last segment
+  const S = pts.map(P);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const lastFull = n - 2; // segments 0..n-2
+  for (let pass=0; pass<2; pass++){
+    for (let i=0;i<n-1;i++){
+      let a = S[i], b = S[i+1];
+      if (i === n-2 && grow < 1){ b = {x:a.x + (b.x-a.x)*grow, y:a.y + (b.y-a.y)*grow}; }
+      const v = pts[i+1].v; const col = opts.color || (v ? VALUES[v].color : '#9fffd0');
+      const w = Math.max(1.2, (opts.width || 7) * (1 - i/(n+3)));
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+      if (pass === 0){ ctx.strokeStyle = col; ctx.globalAlpha = (opts.alpha||1) * 0.22; ctx.lineWidth = w*3.2; ctx.shadowBlur = 0; }
+      else { ctx.strokeStyle = col; ctx.globalAlpha = opts.alpha || 1; ctx.lineWidth = w; }
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  // leaves at nodes
+  for (let i=2;i<n;i++){
+    if (i === n-1 && grow < 0.95) continue;
+    const v = pts[i].v; const col = opts.color || (v ? VALUES[v].color : '#9fffd0');
+    const p = S[i];
+    ctx.globalAlpha = (opts.alpha || 1) * 0.9;
+    ctx.fillStyle = col;
+    if (!opts.ghost){ ctx.shadowColor = col; ctx.shadowBlur = 12; }
+    ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(2, 4.5 - i*0.2) * (opts.leafScale||1), 0, 6.2832); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+  ctx.globalAlpha = 1;
+}
+function drawTwigs(tw, opts, growCount){
+  ctx.lineCap = 'round';
+  for (const w of tw){
+    if (growCount !== undefined && w.i > growCount) continue;
+    const a = P({x:w.x0,y:w.y0}), b = P({x:w.x1,y:w.y1});
+    const col = opts.color || (w.v ? VALUES[w.v].color : '#9fffd0');
+    ctx.globalAlpha = (opts.alpha || 1) * 0.8;
+    ctx.strokeStyle = col; ctx.lineWidth = opts.ghost ? 1 : 2;
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.quadraticCurveTo((a.x+b.x)/2 + 4, (a.y+b.y)/2, b.x, b.y); ctx.stroke();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(b.x, b.y, opts.ghost ? 2.2 : 4, opts.ghost ? 1.3 : 2.2, Math.atan2(b.y-a.y,b.x-a.x), 0, 6.2832); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+function drawTrunk(t){
+  const base = P({x:0,y:0}), top = P({x:0,y:0.2});
+  const w = treeScale*0.05;
+  ctx.save();
+  ctx.shadowColor = '#7dffa0'; ctx.shadowBlur = 18;
+  const g = ctx.createLinearGradient(base.x - w, 0, base.x + w, 0);
+  g.addColorStop(0,'#2a1d3d'); g.addColorStop(0.5,'#4a3a2a'); g.addColorStop(1,'#1d1530');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(base.x - w*1.8, base.y + 4);
+  ctx.quadraticCurveTo(base.x - w*0.9, (base.y+top.y)/2, top.x - w*0.55, top.y);
+  ctx.lineTo(top.x + w*0.55, top.y);
+  ctx.quadraticCurveTo(base.x + w*0.9, (base.y+top.y)/2, base.x + w*1.8, base.y + 4);
+  ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  // glowing veins
+  ctx.strokeStyle = 'rgba(125,255,160,' + (0.35 + 0.15*Math.sin(t*1.3)) + ')'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.quadraticCurveTo(base.x + w*0.3, (base.y+top.y)/2, top.x, top.y); ctx.stroke();
+  // roots
+  ctx.strokeStyle = '#3a2c40'; ctx.lineWidth = Math.max(2, w*0.35);
+  for (const s of [-1, 1]){ ctx.beginPath(); ctx.moveTo(base.x, base.y - 2); ctx.quadraticCurveTo(base.x + s*w*2, base.y + 2, base.x + s*w*4.2, base.y + 6); ctx.stroke(); }
+  ctx.restore();
+}
+function drawDog(x, y, s, kind, t, face){
+  // cute stylized dog: Leah = golden, floppy ears; Mojo = cream with dark patches, perky ears
+  const bob = Math.sin(t*2 + (kind==='mojo'?1.7:0)) * s*0.03;
+  y += bob;
+  const fur = kind === 'leah' ? '#e8b865' : '#f3ead2';
+  const dark = kind === 'leah' ? '#b9853a' : '#4a3b36';
+  ctx.save(); ctx.translate(x, y); ctx.scale(face || 1, 1);
+  // tail
+  const wag = Math.sin(t* (G.dogMood>0 ? 14 : 6)) * 0.6;
+  ctx.strokeStyle = fur; ctx.lineWidth = s*0.12; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-s*0.42, -s*0.05); ctx.quadraticCurveTo(-s*0.75, -s*0.3 + wag*s*0.2, -s*0.62, -s*0.55 - wag*s*0.25); ctx.stroke();
+  // body
+  ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(0, 0, s*0.5, s*0.32, 0, 0, 6.2832); ctx.fill();
+  if (kind === 'mojo'){ ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(-s*0.15, -s*0.08, s*0.18, s*0.13, 0.3, 0, 6.2832); ctx.fill(); }
+  // legs
+  ctx.fillStyle = fur; for (const lx of [-0.28, 0.25]){ ctx.fillRect(s*lx - s*0.07, s*0.15, s*0.14, s*0.25); }
+  // head
+  const hx = s*0.42, hy = -s*0.36;
+  ctx.fillStyle = fur; ctx.beginPath(); ctx.arc(hx, hy, s*0.27, 0, 6.2832); ctx.fill();
+  // ears
+  if (kind === 'leah'){ ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(hx - s*0.2, hy + s*0.05, s*0.1, s*0.24, 0.25, 0, 6.2832); ctx.fill(); ctx.beginPath(); ctx.ellipse(hx + s*0.2, hy + s*0.05, s*0.1, s*0.24, -0.25, 0, 6.2832); ctx.fill(); }
+  else { ctx.fillStyle = dark; ctx.beginPath(); ctx.moveTo(hx - s*0.22, hy - s*0.12); ctx.lineTo(hx - s*0.3, hy - s*0.46); ctx.lineTo(hx - s*0.02, hy - s*0.24); ctx.fill(); ctx.beginPath(); ctx.moveTo(hx + s*0.22, hy - s*0.12); ctx.lineTo(hx + s*0.3, hy - s*0.46); ctx.lineTo(hx + s*0.02, hy - s*0.24); ctx.fill();
+    ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(hx + s*0.1, hy - s*0.05, s*0.1, s*0.09, 0, 0, 6.2832); ctx.fill(); }
+  // snout
+  ctx.fillStyle = kind==='leah' ? '#f6d79a' : '#fffaf0'; ctx.beginPath(); ctx.ellipse(hx + s*0.2, hy + s*0.1, s*0.14, s*0.1, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#1a1020'; ctx.beginPath(); ctx.arc(hx + s*0.31, hy + s*0.07, s*0.045, 0, 6.2832); ctx.fill();
+  // eyes (blink)
+  const blink = (Math.sin(t*0.7 + (kind==='mojo'?2:0)) > 0.985);
+  ctx.fillStyle = '#1a1020';
+  if (blink){ ctx.fillRect(hx + s*0.05, hy - s*0.04, s*0.09, s*0.02); }
+  else { ctx.beginPath(); ctx.arc(hx + s*0.1, hy - s*0.04, s*0.045, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx + s*0.115, hy - s*0.055, s*0.015, 0, 6.2832); ctx.fill(); }
+  // tongue sometimes
+  if (G.dogMood > 0 || Math.sin(t*0.5 + (kind==='mojo'?3:0)) > 0.6){ ctx.fillStyle = '#ff7a9a'; ctx.beginPath(); ctx.ellipse(hx + s*0.24, hy + s*0.22, s*0.04, s*0.08, 0, 0, 6.2832); ctx.fill(); }
+  ctx.restore();
+}
+function drawKeeper(x, y, s, t, lanternTarget){
+  const sway = Math.sin(t*1.1)*s*0.02;
+  ctx.save(); ctx.translate(x + sway, y);
+  // cloak
+  const g = ctx.createLinearGradient(0, -s*1.2, 0, 0);
+  g.addColorStop(0, '#1d3b5c'); g.addColorStop(1, '#0b1a33');
+  ctx.fillStyle = g; ctx.strokeStyle = 'rgba(79,243,255,0.55)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(0, -s*1.05); ctx.quadraticCurveTo(-s*0.42, -s*0.5, -s*0.36, 0); ctx.lineTo(s*0.36, 0); ctx.quadraticCurveTo(s*0.42, -s*0.5, 0, -s*1.05); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // hood
+  ctx.fillStyle = '#16304d'; ctx.beginPath(); ctx.arc(0, -s*1.12, s*0.25, 0, 6.2832); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,220,160,0.85)'; ctx.beginPath(); ctx.ellipse(s*0.03, -s*1.1, s*0.13, s*0.15, 0, 0, 6.2832); ctx.fill();
+  // arm to lantern
+  const lx = s*0.5, ly = -s*0.62 + Math.sin(t*1.7)*s*0.04;
+  ctx.strokeStyle = '#1d3b5c'; ctx.lineWidth = s*0.1; ctx.beginPath(); ctx.moveTo(s*0.15, -s*0.75); ctx.lineTo(lx, ly); ctx.stroke();
+  // lantern
+  const flick = 0.85 + 0.15*Math.sin(t*9) * Math.sin(t*5.3);
+  const R = s*1.9*flick;
+  const lg = ctx.createRadialGradient(lx, ly + s*0.15, 0, lx, ly + s*0.15, R);
+  lg.addColorStop(0, 'rgba(255,214,120,0.55)'); lg.addColorStop(0.4, 'rgba(255,204,77,0.16)'); lg.addColorStop(1, 'rgba(255,204,77,0)');
+  ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly + s*0.15, R, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = '#ffcc4d'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(lx, ly, s*0.08, Math.PI, 0); ctx.stroke();
+  ctx.fillStyle = '#ffe6a0'; ctx.shadowColor = '#ffcc4d'; ctx.shadowBlur = 20;
+  ctx.fillRect(lx - s*0.09, ly, s*0.18, s*0.26); ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#a8741a'; ctx.strokeRect(lx - s*0.09, ly, s*0.18, s*0.26);
+  ctx.restore();
+  return {x: x + s*0.5, y: y - s*0.5};
+}
+function drawBraid(t){
+  const r = G.run; if (!r || !r.braid || G.screen !== 'end') return;
+  const gh = G.ghosts.find(g => g.run.seed === r.braid.old.seed);
+  if (!gh) return;
+  const A = r.path.map(P), B = gh.pts.map(P);
+  const prog = Math.min(1, G.endingAnim / 2.5);
+  ctx.save();
+  ctx.lineWidth = 3; ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 16;
+  const n = Math.min(A.length, B.length);
+  for (let i=1;i<n;i++){
+    if (i/n > prog) break;
+    const k = (i/n);
+    const ax = A[i].x + (B[i].x - A[i].x) * (0.5 + 0.5*Math.sin(t*3 + i*1.3)) * k;
+    const ay = A[i].y + (B[i].y - A[i].y) * (0.5 + 0.5*Math.sin(t*3 + i*1.3)) * k;
+    const bx = A[i].x + (B[i].x - A[i].x) * (0.5 - 0.5*Math.sin(t*3 + i*1.3)) * k;
+    const by = A[i].y + (B[i].y - A[i].y) * (0.5 - 0.5*Math.sin(t*3 + i*1.3)) * k;
+    ctx.strokeStyle = 'rgba(125,255,160,0.9)'; ctx.beginPath(); ctx.moveTo(A[i-1].x, A[i-1].y); ctx.lineTo(ax, ay); ctx.stroke();
+    ctx.strokeStyle = gh.color; ctx.beginPath(); ctx.moveTo(B[i-1].x, B[i-1].y); ctx.lineTo(bx, by); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawFireflies(t){
+  for (const f of fireflies){
+    const x = (f.x + Math.sin(t*0.2*f.sp + f.p)*0.05) * W, y = (f.y + Math.cos(t*0.17*f.sp + f.p)*0.04) * H;
+    const a = 0.3 + 0.7*Math.max(0, Math.sin(t*1.5 + f.p));
+    ctx.globalAlpha = a*0.8; ctx.fillStyle = '#d8ffb0'; ctx.shadowColor = '#b8ff80'; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 6.2832); ctx.fill();
+  }
+  ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+}
+function drawParticles(dt){
+  for (let i=particles.length-1;i>=0;i--){
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy; p.vy += 0.01; p.vx *= 0.99; p.life -= p.decay;
+    if (p.life <= 0){ particles.splice(i,1); continue; }
+    ctx.globalAlpha = p.life; ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill();
+  }
+  ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+}
+
+let last = performance.now(), fpsAcc = 0, fpsN = 0;
+function frame(now){
+  const dt = Math.min(0.05, (now - last)/1000); last = now;
+  G.t += dt;
+  if (layoutDirty) computeLayout();
+  const t = G.t;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawBackground(t);
+  // ghosts
+  if (G.showGhosts){
+    for (const gh of G.ghosts){
+      const isBraid = G.run && G.run.braid && G.screen === 'end' && gh.run.seed === G.run.braid.old.seed;
+      drawPath(gh.pts, {color: gh.color, alpha: isBraid ? 0.8 : 0.42, width: 5, ghost:true, leafScale:0.8});
+      drawTwigs(gh.tw, {color: gh.color, alpha: isBraid ? 0.65 : 0.34, ghost:true});
+    }
+  }
+  drawTrunk(t);
+  drawLimbs(t);
+  // current run
+  const r = G.run;
+  if (r && (G.screen === 'story' || G.screen === 'end' || G.screen === 'gallery')){
+    if (r.phase === 'growing'){
+      r.grow += dt / 0.9;
+      if (r.grow >= 1){ r.grow = 1; const tp = tipScreen(); const v = r.values[r.values.length-1]; burst(tp.x, tp.y, VALUES[v].color, 26, 2.6); G.dogMood = 2; r.phase = 'grown'; setTimeout(afterGrow, 350); }
+    }
+    const shown = r.path;
+    drawPath(shown, {grow: r.phase === 'growing' ? ease(r.grow) : 1, width: 8});
+    drawTwigs(r.twig || [], {}, r.phase === 'growing' ? r.choices.length : undefined);
+    // glowing tip
+    if (shown.length > 1 && r.phase !== 'growing'){ const tp = tipScreen(); const pulse = 6 + Math.sin(t*3)*2; ctx.fillStyle = '#fff'; ctx.shadowColor = '#7dffa0'; ctx.shadowBlur = 20; ctx.beginPath(); ctx.arc(tp.x, tp.y, pulse*0.5, 0, 6.2832); ctx.fill(); ctx.shadowBlur = 0; }
+    if (G.screen === 'end'){
+      G.endingAnim += dt;
+      // crown glow
+      const tp = tipScreen(); const e = END_BY_ID[r.ending];
+      const rad = treeScale * (0.12 + 0.03*Math.sin(t*2)) * Math.min(1, G.endingAnim/1.5);
+      const cg = ctx.createRadialGradient(tp.x, tp.y, 0, tp.x, tp.y, rad*2.2);
+      cg.addColorStop(0, hexA(e.color, 0.55)); cg.addColorStop(1, hexA(e.color, 0));
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(tp.x, tp.y, rad*2.2, 0, 6.2832); ctx.fill();
+      if (Math.random() < 0.25) burst(tp.x + (Math.random()-0.5)*rad*2, tp.y + (Math.random()-0.5)*rad*2, e.color, 1, 0.6);
+      drawBraid(t);
+    }
+  } else if (G.screen === 'title' || G.screen === 'seed') {
+    // idle crown shimmer at trunk top
+  }
+  G.dogMood = Math.max(0, G.dogMood - dt);
+  // characters
+  const ds = Math.max(34, Math.min(70, treeScale*0.16));
+  const baseY = treeBase.y + ds*0.05;
+  drawKeeper(treeBase.x - ds*2.3, baseY + ds*0.3, ds*1.25, t);
+  drawDog(treeBase.x + ds*1.9, baseY + ds*0.1, ds, 'leah', t, -1);
+  drawDog(treeBase.x + ds*3.2, baseY + ds*0.15, ds*0.92, 'mojo', t, -1);
+  drawFireflies(t);
+  drawParticles(dt);
+  requestAnimationFrame(frame);
+}
+function ease(x){ x = Math.max(0, Math.min(1, x)); return 1 - Math.pow(1-x, 3); }
+function hexA(hex, a){ const h = hex.replace('#',''); const n = parseInt(h.length===3 ? h.split('').map(c=>c+c).join('') : h, 16); return 'rgba(' + ((n>>16)&255) + ',' + ((n>>8)&255) + ',' + (n&255) + ',' + a + ')'; }
+
+/* ======================= boot ======================= */
+resize(); buildFireflies(); computeLayout();
+renderSeeds(); renderTitle();
+requestAnimationFrame(frame);
+
+// Debug/test hook (read-only helpers for automated tests)
+window.TQT = {
+  get state(){ return {screen:G.screen, run: G.run ? {qid:G.run.qid, step:G.run.step, phase:G.run.phase, values:G.run.values.slice(), letter:G.run.letter, ending:G.run.ending} : null, ghosts:G.ghosts.length}; },
+  save: () => loadSave(),
+  endings: ENDINGS.map(e=>({id:e.id, name:e.name})),
+  questions: QUESTIONS,
+  pickEnding, similarity,
+  startRun
+};
+})();
+</script>
+</body>
+</html>

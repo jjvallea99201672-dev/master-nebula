@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>The Living Arcade · MASTER NEBULA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2303071a'/%3E%3Cpath d='M32 56V30M32 40l-12-10M32 36l12-12M32 30l-6-12M32 26l7-10' stroke='%234ff3ff' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='29' r='4' fill='%23ffcc4d'/%3E%3Ccircle cx='45' cy='23' r='4' fill='%23ff7ad9'/%3E%3Ccircle cx='26' cy='17' r='4' fill='%237dffa0'/%3E%3Ccircle cx='39' cy='15' r='4' fill='%238a7dff'/%3E%3C/svg%3E">
+<style>
+:root{
+  --cyan:#4ff3ff; --gold:#ffcc4d; --pink:#ff7ad9; --violet:#8a7dff; --green:#7dffa0;
+  --ink:#eaf6ff; --muted:#9fb3d9; --panel:rgba(8,12,34,.72); --line:rgba(120,200,255,.22);
+  --font:"Trebuchet MS","Segoe UI",Verdana,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#030514;color:var(--ink);font-family:var(--font);overflow:hidden}
+button,input{font-family:inherit}
+#sky{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,8,.55) 100%)}
+
+/* ---------- header ---------- */
+header{position:fixed;top:0;left:0;right:0;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 18px 0;pointer-events:none;z-index:5}
+header>*{pointer-events:auto}
+.brand h1{margin:0;font-size:clamp(24px,3.4vw,44px);letter-spacing:.04em;line-height:1.05;
+  background:linear-gradient(90deg,var(--cyan),#fff 45%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 10px rgba(79,243,255,.55)) drop-shadow(0 0 22px rgba(255,204,77,.25))}
+.brand .sub{margin-top:4px;font-size:clamp(12px,1.2vw,15px);color:var(--gold);text-shadow:0 0 8px rgba(255,204,77,.6);letter-spacing:.12em;text-transform:uppercase}
+.brand .tag{margin-top:2px;font-size:13px;color:var(--muted)}
+.topbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.iconbtn{min-width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:20px;cursor:pointer;backdrop-filter:blur(6px);padding:0 12px}
+.iconbtn:hover,.iconbtn:focus-visible{border-color:var(--cyan);box-shadow:0 0 14px rgba(79,243,255,.45);outline:none}
+.iconbtn.wide{font-size:15px;font-weight:bold}
+
+#demoBanner{position:fixed;top:96px;left:50%;transform:translateX(-50%);z-index:6;display:none;align-items:center;gap:10px;
+  padding:8px 14px;border-radius:999px;border:1px dashed var(--gold);background:rgba(40,28,4,.82);color:#ffe7a3;font-weight:bold;letter-spacing:.04em;
+  box-shadow:0 0 22px rgba(255,204,77,.35);max-width:92vw;text-align:center;font-size:14px}
+#demoBanner.on{display:flex}
+#demoBanner button{border:1px solid var(--gold);background:transparent;color:#ffe7a3;border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:bold}
+
+/* ---------- status pill ---------- */
+#status{position:fixed;left:18px;bottom:calc(var(--dock) + 14px);z-index:5;max-width:min(440px,calc(100vw - 36px));
+  padding:10px 14px;border-radius:16px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px);font-size:14px;line-height:1.35;transition:bottom .3s}
+#status .big{font-size:18px;font-weight:bold;letter-spacing:.06em}
+#status.unchecked .big{color:var(--muted)}
+#status.valid{border-color:rgba(125,255,160,.6);box-shadow:0 0 20px rgba(125,255,160,.25)}
+#status.valid .big{color:var(--green);text-shadow:0 0 10px rgba(125,255,160,.8)}
+#status.trimmed{border-color:rgba(255,204,77,.6);box-shadow:0 0 20px rgba(255,204,77,.25)}
+#status.trimmed .big{color:var(--gold);text-shadow:0 0 10px rgba(255,204,77,.8)}
+#status.broken{border-color:rgba(255,70,90,.8);box-shadow:0 0 24px rgba(255,50,70,.45)}
+#status.broken .big{color:#ff5a6e;text-shadow:0 0 12px rgba(255,60,80,.9)}
+#status .small{color:var(--muted);font-size:12.5px;margin-top:3px}
+#status .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:#cfe6ff;word-break:break-all}
+
+/* ---------- tooltip ---------- */
+#tip{position:fixed;z-index:8;display:none;min-width:230px;max-width:min(340px,calc(100vw - 20px));padding:12px 14px;border-radius:14px;
+  background:rgba(5,8,26,.92);border:1px solid var(--cyan);box-shadow:0 0 24px rgba(79,243,255,.35);font-size:13.5px;pointer-events:none}
+#tip.on{display:block}
+#tip h3{margin:0 0 6px;font-size:16px;display:flex;align-items:center;gap:8px}
+#tip .dot{width:12px;height:12px;border-radius:50%;display:inline-block;box-shadow:0 0 10px currentColor}
+#tip dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px}
+#tip dt{color:var(--muted)}
+#tip dd{margin:0;word-break:break-word}
+#tip .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px}
+#tip .bad{color:#ff5a6e;font-weight:bold}
+
+/* ---------- dock ---------- */
+:root{--dock:250px}
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:6;background:linear-gradient(180deg,rgba(3,5,20,0) 0%,rgba(3,5,20,.82) 22%,rgba(3,5,20,.95) 100%);padding:26px 14px 8px;transition:transform .35s}
+#dock.collapsed{transform:translateY(calc(100% - 44px))}
+#dockToggle{position:absolute;top:0;left:50%;transform:translateX(-50%);border:1px solid var(--line);border-bottom:none;background:rgba(8,12,34,.9);color:var(--cyan);
+  border-radius:12px 12px 0 0;padding:4px 18px;cursor:pointer;font-weight:bold;font-size:13px;min-height:40px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin-bottom:10px}
+.btn{min-height:44px;padding:8px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(12,18,48,.85);color:var(--ink);font-size:15px;font-weight:bold;cursor:pointer;transition:transform .12s,box-shadow .2s}
+.btn:hover,.btn:focus-visible{transform:translateY(-1px);border-color:var(--cyan);box-shadow:0 0 16px rgba(79,243,255,.4);outline:none}
+.btn:active{transform:translateY(1px) scale(.98)}
+.btn.primary{border-color:rgba(255,204,77,.7);color:#fff3cf;background:linear-gradient(180deg,rgba(90,64,10,.75),rgba(40,28,6,.85));box-shadow:0 0 18px rgba(255,204,77,.25)}
+.btn.primary:hover{box-shadow:0 0 24px rgba(255,204,77,.55)}
+.btn.demo{border-style:dashed}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;max-width:1500px;margin:0 auto}
+.card{position:relative;display:flex;flex-direction:column;gap:4px;padding:10px 12px 10px 16px;border-radius:16px;text-decoration:none;color:var(--ink);
+  background:linear-gradient(160deg,rgba(14,20,52,.9),rgba(6,9,28,.92));border:1px solid color-mix(in srgb,var(--c) 45%,transparent);overflow:hidden;
+  transition:transform .15s,box-shadow .2s;min-height:44px}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c);box-shadow:0 0 14px var(--c)}
+.card:hover,.card:focus-visible{transform:translateY(-3px);box-shadow:0 0 26px color-mix(in srgb,var(--c) 45%,transparent);outline:none}
+.card .nm{font-weight:bold;font-size:16px;color:var(--c);text-shadow:0 0 10px color-mix(in srgb,var(--c) 70%,transparent)}
+.card .cnt{font-size:13px;color:#d6e4ff}
+.card .cnt b{font-size:17px;color:#fff}
+.card .bonus{font-size:12.5px;line-height:1.3;color:var(--muted)}
+.card .bonus.on{color:#ffe7a3;text-shadow:0 0 8px rgba(255,204,77,.5)}
+.card .play{position:absolute;right:10px;top:9px;font-size:12px;color:var(--c);opacity:.85}
+footer{max-width:1500px;margin:8px auto 0;display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center;text-align:center;font-size:12px;color:var(--muted)}
+footer .priv{color:#bfefff}
+
+/* ---------- overlays ---------- */
+.overlay{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(1,2,10,.72);backdrop-filter:blur(6px);padding:16px}
+.overlay.on{display:flex}
+.modal{width:min(640px,100%);max-height:90vh;overflow:auto;border-radius:22px;padding:22px 24px;background:linear-gradient(160deg,rgba(12,18,50,.98),rgba(5,7,24,.98));
+  border:1px solid rgba(79,243,255,.45);box-shadow:0 0 50px rgba(79,243,255,.25)}
+.modal h2{margin:0 0 10px;font-size:26px;background:linear-gradient(90deg,var(--cyan),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px rgba(79,243,255,.4))}
+.modal p,.modal li{line-height:1.5;font-size:15.5px}
+.modal ol{padding-left:22px}
+.modal .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.q{border-left:3px solid var(--gold);padding:2px 0 2px 10px;margin:6px 0;color:#ffe7a3;font-style:italic}
+.toast{position:fixed;left:50%;top:150px;transform:translateX(-50%);z-index:30;padding:10px 18px;border-radius:14px;background:rgba(6,10,30,.94);border:1px solid var(--cyan);
+  box-shadow:0 0 24px rgba(79,243,255,.4);display:none;max-width:92vw;text-align:center}
+.toast.on{display:block}
+.toast.bad{border-color:#ff5a6e;box-shadow:0 0 24px rgba(255,60,80,.45)}
+
+@media (max-width:1100px){
+  .cards{grid-template-columns:repeat(5,minmax(150px,1fr));overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}
+  .card{scroll-snap-align:start}
+}
+@media (max-width:760px){
+  :root{--dock:236px}
+  header{padding:10px 10px 0}
+  .brand .tag{display:none}
+  #demoBanner{top:78px;font-size:12.5px}
+  #status{left:10px;font-size:13px;padding:8px 10px}
+  #status .big{font-size:16px}
+  .cards{grid-template-columns:repeat(5,minmax(168px,1fr))}
+  .toolbar .btn{padding:8px 11px;font-size:14px}
+  footer{font-size:11px}
+  #status{top:70px;bottom:auto;left:10px;right:10px;max-width:none;padding:6px 10px}
+  #status .small{font-size:12px}
+  .card{padding:8px 8px 8px 12px}
+}
+@media (prefers-reduced-motion:reduce){ #dock,.btn,.card{transition:none} }
+</style>
+</head>
+<body>
+<canvas id="sky" aria-label="Living family tree of arcade memories"></canvas>
+<div id="vignette"></div>
+
+<header>
+  <div class="brand">
+    <h1>The Living Arcade</h1>
+    <div class="sub">That Remembers You</div>
+    <div class="tag">a MASTER NEBULA game · your family's cosmic tree</div>
+  </div>
+  <div class="topbtns">
+    <button class="iconbtn wide" id="btnHelp" aria-label="How to play">? How</button>
+    <button class="iconbtn" id="btnSound" aria-label="Mute sound" aria-pressed="false">🔊</button>
+  </div>
+</header>
+
+<div id="demoBanner" role="status"><span>DEMO TREE · sample memories, not your family's</span><button id="btnClearDemoTop">Clear demo</button></div>
+
+<div id="status" class="unchecked" aria-live="polite"></div>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<div id="dock">
+  <button id="dockToggle" aria-expanded="true">▾ Hide games</button>
+  <div class="toolbar">
+    <button class="btn primary" id="btnCheck">✦ Check the tree</button>
+    <button class="btn" id="btnExport">⤓ Export tree</button>
+    <button class="btn" id="btnImport">⤒ Import tree</button>
+    <input type="file" id="fileImport" accept="application/json,.json" hidden>
+    <button class="btn demo" id="btnDemo">🌱 Plant demo tree</button>
+    <button class="btn demo" id="btnClearDemo" hidden>🧹 Clear demo</button>
+  </div>
+  <nav class="cards" id="cards" aria-label="Games"></nav>
+  <footer>
+    <span class="priv">🔒 Private: everything stays on this device. No accounts, no uploads, nothing leaves your browser.</span>
+    <span>Idea by Jay Vallea &amp; Muse · built with Another Intelligence · MASTER NEBULA</span>
+  </footer>
+</div>
+
+<div class="overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal">
+    <h2 id="helpTitle">How the Living Arcade works</h2>
+    <p>Every game you play in the Master Nebula arcade leaves a small <b>receipt</b> here. Each receipt grows one glowing leaf on your family's tree, in its game's color:</p>
+    <div class="legend" id="helpLegend"></div>
+    <ol>
+      <li><b>Play any game.</b> Come back and watch the tree grow. Each player's nickname gets its own braid, and the braids twist together over days and weeks.</li>
+      <li><b>Hover or tap a leaf</b> to see what happened, which game, when, and its fingerprint (hash). Use ← → to step through leaves with a keyboard.</li>
+      <li><b>Press “Check the tree”</b> to re-verify every fingerprint. Without that check, the tree is just pretty points.</li>
+      <li><b>Unlock bonuses</b> across games: playing one game can unlock a cosmetic in another.</li>
+      <li><b>Export</b> your tree to keep a backup, and <b>Import</b> it on another device. Imports are checked before anything changes.</li>
+    </ol>
+    <p>New here? Press <b>Plant demo tree</b> to see a sample family. The three Living Book questions the arcade grows around:</p>
+    <div class="q">Q-001 Knowledge: “What responsibility comes with knowing?”</div>
+    <div class="q">Q-002 Identity: “What makes a continuation genuinely connected to its origin?”</div>
+    <div class="q">Q-003 Memory: “What should survive when the intelligence that created something changes?”</div>
+    <p>🔒 Everything stays on this device, with no accounts.</p>
+    <div class="row"><button class="btn primary" id="btnHelpClose">Let's grow!</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="askOverlay" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+  <div class="modal">
+    <h2 id="askTitle">Are you sure?</h2>
+    <p id="askText"></p>
+    <div class="row"><button class="btn" id="askNo">Cancel</button><button class="btn primary" id="askYes">Yes</button></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   The Living Arcade hub — reads masterNebula.livingArcade.v1 (shared
+   with the five games on the same origin) and grows a family tree.
+   ===================================================================== */
+const KEY = "masterNebula.livingArcade.v1";
+const DEMO_KEY = "masterNebula.livingArcade.hub.demo";
+const BACKUP_KEY = "masterNebula.livingArcade.hub.beforeDemo";
+const PREDEMO_KEY = "masterNebula.livingArcade.hub.preDemo";
+const SOUND_KEY = "masterNebula.livingArcade.hub.sound";
+const SEEN_KEY = "masterNebula.livingArcade.hub.seenHelp";
+const ZERO = "0".repeat(64);
+const HEX64 = /^[0-9a-f]{64}$/;
+const MAX_ENTRIES = 2000;
+
+const GAMES = [
+  { slug:"lantern-relay", name:"Lantern Relay", color:"#ffcc4d", icon:"🏮", bonus:"Golden lantern skin", needs:"mate-in-receipt" },
+  { slug:"sing-the-branch", name:"Sing the Branch", color:"#ff7ad9", icon:"🎶", bonus:"Lantern fruit", needs:"lantern-relay" },
+  { slug:"black-hole-post-office", name:"Black Hole Post Office", color:"#8a7dff", icon:"✉️", bonus:"Note trails", needs:"sing-the-branch" },
+  { slug:"mate-in-receipt", name:"Mate in Receipt", color:"#4ff3ff", icon:"♟️", bonus:"Lantern piece set", needs:"lantern-relay" },
+  { slug:"three-questions-tree", name:"Three Questions, One Tree", color:"#7dffa0", icon:"🌳", bonus:"Post office letter", needs:"black-hole-post-office" },
+];
+const GAME_BY = Object.fromEntries(GAMES.map(g => [g.slug, g]));
+const gameName = s => GAME_BY[s] ? GAME_BY[s].name : (s ? String(s) : "Unknown game");
+const safeColor = (c, slug) => (typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c)) ? c : (GAME_BY[slug] ? GAME_BY[slug].color : "#cfd8ff");
+
+/* ---------------- storage ---------------- */
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); return true; } catch(e){ return false; } },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} },
+};
+let log = { version:1, entries:[] };
+let storageNote = "";
+
+function readLog(){
+  storageNote = "";
+  const raw = store.get(KEY);
+  if (raw === null) return { version:1, entries:[] };
+  let obj = null;
+  try { obj = JSON.parse(raw); } catch(e){ obj = null; }
+  if (!obj || typeof obj !== "object" || !Array.isArray(obj.entries)) {
+    store.set(KEY + ".corrupt-" + Date.now(), raw);
+    store.set(KEY, JSON.stringify({ version:1, entries:[] }));
+    storageNote = "The saved tree couldn't be read, so a backup copy was kept and a fresh tree started.";
+    return { version:1, entries:[] };
+  }
+  return obj;
+}
+function writeLog(obj){ return store.set(KEY, JSON.stringify(obj)); }
+
+/* ---------------- hashing & verification ---------------- */
+async function sha256Hex(str){
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,"0")).join("");
+}
+function preimage(e){ return JSON.stringify([e.game, e.event, e.detail, e.player, e.thread, e.ts, e.prev]); }
+async function entryHash(e){ return sha256Hex(preimage(e)); }
+
+// Returns {status:'EMPTY'|'VALID'|'TRIMMED'|'BROKEN', at:1-based|null, reason, count, root}
+async function verifyEntries(entries){
+  const n = entries.length;
+  if (n === 0) return { status:"EMPTY", at:null, reason:"", count:0, root:null };
+  let trimmed = false;
+  for (let i = 0; i < n; i++){
+    const e = entries[i];
+    if (!e || typeof e !== "object") return { status:"BROKEN", at:i+1, reason:"entry is not an object", count:n };
+    const h = await entryHash(e);
+    if (typeof e.hash !== "string" || e.hash.toLowerCase() !== h)
+      return { status:"BROKEN", at:i+1, reason:"its fingerprint doesn't match its contents (the entry was changed)", count:n };
+    if (i === 0){
+      if (e.prev !== ZERO){
+        if (typeof e.prev === "string" && HEX64.test(e.prev)) trimmed = true;
+        else return { status:"BROKEN", at:1, reason:"its link to the previous entry is malformed", count:n };
+      }
+    } else if (e.prev !== entries[i-1].hash){
+      return { status:"BROKEN", at:i+1, reason:"it doesn't link to entry " + i + " (an entry was changed, removed or reordered)", count:n };
+    }
+  }
+  return { status: trimmed ? "TRIMMED" : "VALID", at:null, reason:"", count:n, root: entries[n-1].hash };
+}
+
+/* ---------------- demo flag ---------------- */
+function demoInfo(){ try { const d = JSON.parse(store.get(DEMO_KEY) || "null"); return d && typeof d === "object" ? d : null; } catch(e){ return null; } }
+function isDemo(){
+  const d = demoInfo();
+  if (!d) return false;
+  const es = log.entries;
+  // still the demo if the chain still contains the demo root we planted
+  return es.some(e => e && e.hash === d.root) || es.length === 0;
+}
+
+/* ---------------- state ---------------- */
+let check = null;          // last verification result, or null if unchecked / stale
+let checkedRaw = null;
+let layout = null;         // computed tree layout
+let selected = -1, hovered = -1;
+const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------------- layout: seeded from chain hashes ---------------- */
+function hbytes(hex, k){ const v = parseInt(String(hex || "").slice(k*2, k*2+2), 16); return isNaN(v) ? 0.5 : v / 255; }
+function playerKey(e){ const p = (e && typeof e.player === "string") ? e.player.trim() : ""; return p || "(family)"; }
+
+function buildLayout(entries){
+  const n = entries.length;
+  const players = [];
+  const pIndex = new Map();
+  entries.forEach(e => { const k = playerKey(e); if (!pIndex.has(k)) { pIndex.set(k, players.length); players.push({ key:k, name: k === "(family)" ? "Family" : k, count:0, first:players.length }); } players[pIndex.get(k)].count++; });
+  const P = Math.max(1, players.length);
+  const seedHex = n ? String(entries[n-1].hash || "") + String(entries[0].hash || "") : "5eed".repeat(16);
+  const seedA = hbytes(seedHex, 0), seedB = hbytes(seedHex, 3), seedC = hbytes(seedHex, 7);
+
+  // vertical placement: one unit per entry, with gaps for new days and bigger gaps for new weeks
+  const ys = new Array(n);
+  const dayMarks = [];
+  let y = 0, prevDay = null, weekStart = null;
+  const dayKey = ts => { const d = new Date(Number(ts) || 0); return d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate(); };
+  for (let i = 0; i < n; i++){
+    const dk = dayKey(entries[i].ts);
+    if (prevDay !== null && dk !== prevDay){
+      const gapDays = Math.max(1, Math.round((Number(entries[i].ts) - Number(entries[i-1].ts)) / 86400000));
+      y += 0.9 + Math.min(1.6, gapDays * 0.25);
+      const wk = weekStart === null || (Number(entries[i].ts) - weekStart) >= 7*86400000;
+      if (wk) { y += 1.2; weekStart = Number(entries[i].ts); }
+      dayMarks.push({ y: y - 0.5, ts: entries[i].ts, week: wk });
+    }
+    if (prevDay === null) weekStart = Number(entries[i].ts);
+    prevDay = dk;
+    y += 1;
+    ys[i] = y;
+  }
+  const H = Math.max(y, 6);
+  const spread = 26 + 9 * P;                 // half-width of the braid area
+  const leaves = new Array(n);
+  const strands = players.map(() => []);
+  const perPlayerSeen = players.map(() => 0);
+  for (let i = 0; i < n; i++){
+    const e = entries[i] || {};
+    const pi = pIndex.get(playerKey(e));
+    const k = perPlayerSeen[pi]++;
+    const hx = String(e.hash || "");
+    const t = ys[i] / H;                                   // 0..1 up the tree
+    const phase = (pi / P) * Math.PI * 2 + seedA * Math.PI * 2;
+    const turns = 1.6 + seedB * 1.8 + (P > 1 ? 0.6 : 0);    // braiding twists
+    const amp = spread * (P > 1 ? 0.62 : 0.42) * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, t * 1.05)));
+    const cx = (P > 1 ? (pi - (P-1)/2) * (spread * 0.22) : 0);
+    const wob = (hbytes(hx, 2) - 0.5) * 10;
+    const x = cx + Math.sin(t * turns * Math.PI * 2 + phase) * amp + wob + Math.sin(t * 5.0 + seedC * 6) * 6;
+    // side twig with a leaf at its tip, alternating sides, angle from hash
+    const side = (hbytes(hx, 5) > 0.5 ? 1 : -1) * (k % 2 === 0 ? 1 : -1);
+    const len = 18 + hbytes(hx, 9) * 22;
+    const ang = (-Math.PI/2) + side * (0.55 + hbytes(hx, 11) * 0.7);
+    const leaf = { i, x, y: ys[i], tl: len * 0.8, ang, side, pi, color: safeColor(e.thread, e.game), r: 5.5 + hbytes(hx, 13) * 3.5, rot: hbytes(hx, 15) * Math.PI };
+    leaves[i] = leaf;
+    strands[pi].push(leaf);
+  }
+  // crown: a few decorative twigs from the top, seeded by the chain head
+  return { n, H, players, leaves, strands, dayMarks, spread, seedHex, crownSeed: seedC };
+}
+
+/* ---------------- rendering ---------------- */
+const cv = document.getElementById("sky");
+const mainCtx = cv.getContext("2d");
+let ctx = mainCtx;
+let W = 0, Hh = 0, DPR = 1;
+let stars = [], dust = [], sparks = [];
+let sprites = {};
+const t0 = performance.now();
+
+function makeSprite(color){
+  const s = 64, c = document.createElement("canvas"); c.width = c.height = s;
+  const g = c.getContext("2d");
+  const grd = g.createRadialGradient(s/2, s/2, 0, s/2, s/2, s/2);
+  grd.addColorStop(0, "#ffffff");
+  grd.addColorStop(0.18, color);
+  grd.addColorStop(0.45, hexA(color, 0.45));
+  grd.addColorStop(1, hexA(color, 0));
+  g.fillStyle = grd; g.fillRect(0, 0, s, s);
+  return c;
+}
+function hexA(hex, a){ const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16); return "rgba("+r+","+g+","+b+","+a+")"; }
+function sprite(color){ if (!sprites[color]) sprites[color] = makeSprite(color); return sprites[color]; }
+
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+  W = window.innerWidth; Hh = window.innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(Hh * DPR);
+  cv.style.width = W + "px"; cv.style.height = Hh + "px";
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const count = Math.round(Math.min(260, W * Hh / 6500));
+  stars = Array.from({ length: count }, (_, i) => ({ x: Math.random()*W, y: Math.random()*Hh, r: Math.random()*1.4 + 0.3, p: Math.random()*6.28, s: 0.4 + Math.random()*1.2, c: Math.random() < 0.15 ? "#ffe6a8" : (Math.random() < 0.2 ? "#bff8ff" : "#ffffff") }));
+  dust = Array.from({ length: Math.round(Math.min(90, W / 14)) }, () => ({ x: Math.random()*W, y: Math.random()*Hh, vx: (Math.random()-0.5)*8, vy: -6 - Math.random()*14, r: 1 + Math.random()*2.2, c: [ "#4ff3ff", "#ffcc4d", "#ff7ad9", "#7dffa0", "#8a7dff" ][Math.floor(Math.random()*5)], p: Math.random()*6.28 }));
+  measureDock();
+}
+function measureDock(){
+  const dock = document.getElementById("dock");
+  const h = dock.classList.contains("collapsed") ? 44 : dock.offsetHeight;
+  document.documentElement.style.setProperty("--dock", h + "px");
+  dockH = h;
+}
+let dockH = 250;
+
+// camera: maps tree coords to screen, with slow sway
+function camera(time, noSway){
+  const mobile = W < 760;
+  const st = document.getElementById("status");
+  const topPad = mobile ? 78 + st.offsetHeight + 10 : 120;
+  const bannerOn = document.getElementById("demoBanner").classList.contains("on");
+  const top = topPad + (bannerOn ? 40 : 0);
+  const bottom = Hh - dockH - (mobile ? 64 : 70);
+  const availH = Math.max(160, bottom - top);
+  const railW = 0;
+  const availW = Math.max(200, W - (mobile ? 24 : 80) - railW);
+  const L = layout;
+  const treeW = (L ? L.spread * 2 + 150 : 400);
+  const treeH = (L ? L.H : 10) + 9;
+  const scale = Math.min(availH / treeH, 14);
+  const scaleX = Math.min(availW / treeW, Math.max(scale, 1) * 2.2, 14);
+  const ds = Math.max(0.7, Math.min(1.25, Math.min(W, Hh * 1.4) / 1000)) * (L && L.n > 600 ? 0.7 : L && L.n > 250 ? 0.85 : 1);
+  const sway = (reduceMotion || noSway) ? 0 : 1;
+  const rot = sway * Math.sin(time * 0.11) * 0.018;
+  const dx = sway * Math.sin(time * 0.07) * 10;
+  const dy = sway * Math.cos(time * 0.09) * 4;
+  const cx = W / 2 + dx;
+  const baseY = top + availH - 1.2 * scale + dy;
+  return { scale, scaleX, ds, rot, cx, baseY, top, availH };
+}
+function toScreen(cam, x, y){
+  const px = x * cam.scaleX, py = -y * cam.scale;
+  const c = Math.cos(cam.rot), s = Math.sin(cam.rot);
+  return [ cam.cx + px * c - py * s, cam.baseY + px * s + py * c ];
+}
+
+let nebula = null;
+function drawBackground(time){
+  const g = ctx.createLinearGradient(0, 0, 0, Hh);
+  g.addColorStop(0, "#02030d"); g.addColorStop(0.55, "#070a24"); g.addColorStop(1, "#0b0820");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
+  // nebula clouds
+  ctx.globalCompositeOperation = "lighter";
+  const clouds = [ [0.22, 0.35, "#1d2f7a", 0.55], [0.78, 0.3, "#4a1d6e", 0.45], [0.55, 0.75, "#0f4a5e", 0.4], [0.35, 0.8, "#5a3a10", 0.22] ];
+  for (let k = 0; k < clouds.length; k++){
+    const [fx, fy, col, a] = clouds[k];
+    const x = fx * W + Math.sin(time * 0.03 + k) * 30, y = fy * Hh + Math.cos(time * 0.025 + k) * 20;
+    const r = Math.max(W, Hh) * 0.42;
+    const rg = ctx.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, hexA(col, a)); rg.addColorStop(1, hexA(col, 0));
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, Hh);
+  }
+  for (const s of stars){
+    const tw = 0.55 + 0.45 * Math.sin(time * s.s + s.p);
+    ctx.globalAlpha = tw;
+    ctx.fillStyle = s.c;
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
+}
+
+function drawDust(dt, time){
+  ctx.globalCompositeOperation = "lighter";
+  for (const d of dust){
+    d.x += (d.vx + Math.sin(time * 0.5 + d.p) * 6) * dt; d.y += d.vy * dt;
+    if (d.y < -10) { d.y = Hh + 10; d.x = Math.random() * W; }
+    if (d.x < -10) d.x = W + 10; if (d.x > W + 10) d.x = -10;
+    const a = 0.35 + 0.35 * Math.sin(time * 1.3 + d.p);
+    ctx.globalAlpha = a;
+    ctx.drawImage(sprite(d.c), d.x - d.r * 4, d.y - d.r * 4, d.r * 8, d.r * 8);
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
+}
+
+function curve(cam, pts){
+  // smooth polyline through points using quadratic midpoints
+  if (pts.length === 0) return;
+  const s = pts.map(p => toScreen(cam, p[0], p[1]));
+  ctx.moveTo(s[0][0], s[0][1]);
+  if (s.length === 2){ ctx.lineTo(s[1][0], s[1][1]); return; }
+  for (let i = 1; i < s.length - 1; i++){
+    const mx = (s[i][0] + s[i+1][0]) / 2, my = (s[i][1] + s[i+1][1]) / 2;
+    ctx.quadraticCurveTo(s[i][0], s[i][1], mx, my);
+  }
+  ctx.lineTo(s[s.length-1][0], s[s.length-1][1]);
+}
+
+function drawTree(cam, time, layer){
+  const ctx = layer ? layerCtx : mainCtx;
+  const L = layout;
+  ctx.save();
+  // ground glow / roots
+  const [rx, ry] = toScreen(cam, 0, 0);
+  ctx.globalCompositeOperation = "lighter";
+  const gg = ctx.createRadialGradient(rx, ry, 0, rx, ry, Math.min(260, 150 * cam.ds + 60));
+  gg.addColorStop(0, "rgba(255,204,77,.28)"); gg.addColorStop(0.4, "rgba(79,243,255,.10)"); gg.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(rx, ry, Math.min(260, 150 * cam.ds + 60), 0, 6.2832); ctx.fill();
+  // roots
+  ctx.lineCap = "round";
+  for (let k = -3; k <= 3; k++){
+    if (k === 0) continue;
+    const ex = (k * 22 + Math.sin(k * 2.3 + L.crownSeed * 5) * 8) * cam.ds / cam.scaleX, ey = (-3 - Math.abs(k) * 0.9) * cam.ds / cam.scale;
+    const [ax, ay] = toScreen(cam, 0, 0.6), [bx, by] = toScreen(cam, ex, ey);
+    ctx.strokeStyle = "rgba(255,204,77," + (0.35 - Math.abs(k) * 0.06) + ")";
+    ctx.lineWidth = Math.max(1, (4 - Math.abs(k) * 0.7) * cam.ds);
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo((ax+bx)/2, ay + 6, bx, by); ctx.stroke();
+  }
+  ctx.globalCompositeOperation = "source-over";
+
+  if (L.n === 0){ drawSeedling(cam, time); ctx.restore(); return; }
+
+  // day / week rings
+  ctx.globalCompositeOperation = "lighter";
+  const weeks = L.dayMarks.filter(m => m.week).length;
+  const weekStep = Math.max(1, Math.ceil(weeks / 8));
+  let wk = -1;
+  for (const m of L.dayMarks){
+    if (m.week) wk++;
+    if (L.dayMarks.length > 60 && !m.week) continue;
+    if (m.week && wk % weekStep !== 0) continue;
+    const [mx, my] = toScreen(cam, 0, m.y);
+    const rw = Math.min(W * 0.46, (L.spread + 60) * cam.scaleX);
+    ctx.strokeStyle = m.week ? "rgba(255,204,77,.22)" : "rgba(120,200,255,.10)";
+    ctx.lineWidth = m.week ? 1.5 : 1;
+    ctx.setLineDash(m.week ? [6, 8] : [2, 10]);
+    ctx.beginPath(); ctx.ellipse(mx, my, rw, rw * 0.08, cam.rot, 0, 6.2832); ctx.stroke();
+    if (m.week && cam.scale > 0.45 && W >= 760){
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(255,220,140,.7)"; ctx.font = "12px Trebuchet MS, sans-serif"; ctx.textAlign = "left";
+      ctx.fillText("week of " + new Date(m.ts).toLocaleDateString(undefined, { month:"short", day:"numeric" }), mx + rw + 6, my + 4);
+    }
+  }
+  ctx.setLineDash([]);
+
+  const broken = check && check.status === "BROKEN" ? check.at - 1 : -1;
+  const pulse = 0.6 + 0.4 * Math.sin(time * 5);
+
+  // trunk from roots to first points of each strand
+  // strands: glow pass then core pass
+  const passes = [ { w: 11, a: 0.16, blur: 0 }, { w: 5.5, a: 0.35 }, { w: 2.2, a: 0.95 } ];
+  for (const pass of passes){
+    L.strands.forEach((strand, pi) => {
+      if (!strand.length) return;
+      const pts = [[ (pi - (L.players.length-1)/2) * 6, 0 ]];
+      strand.forEach(lf => pts.push([lf.x, lf.y]));
+      for (let j = 1; j < pts.length + 0; j++){
+        // draw segment by segment so each segment takes the color of its entry
+        if (j >= pts.length) break;
+        const lf = strand[j-1];
+        const a = toScreen(cam, pts[j-1][0], pts[j-1][1]), b = toScreen(cam, pts[j][0], pts[j][1]);
+        const isBrokenSeg = lf.i === broken;
+        const col = isBrokenSeg ? "#ff2a44" : lf.color;
+        ctx.strokeStyle = hexA(col, isBrokenSeg ? Math.min(1, pass.a + 0.3 * pulse) : pass.a);
+        ctx.lineWidth = Math.max(0.8, pass.w * cam.ds * (isBrokenSeg ? 1.6 : 1) * (0.7 + 0.5 * (1 - lf.y / L.H)));
+        const prev = j >= 2 ? toScreen(cam, pts[j-2][0], pts[j-2][1]) : a;
+        const next = j + 1 < pts.length ? toScreen(cam, pts[j+1][0], pts[j+1][1]) : b;
+        ctx.beginPath();
+        ctx.moveTo(a[0], a[1]);
+        ctx.bezierCurveTo(a[0] + (b[0]-prev[0]) * 0.25, a[1] + (b[1]-prev[1]) * 0.25, b[0] - (next[0]-a[0]) * 0.25, b[1] - (next[1]-a[1]) * 0.25, b[0], b[1]);
+        ctx.stroke();
+      }
+    });
+  }
+
+  // twigs + leaves
+  const dense = L.n > 150 ? Math.max(0.35, Math.sqrt(150 / L.n)) : 1;
+  L.leaves.forEach(lf => {
+    const isBroken = lf.i === broken;
+    const col = isBroken ? "#ff2a44" : lf.color;
+    const a = toScreen(cam, lf.x, lf.y);
+    const tl = lf.tl * cam.ds;
+    const tbx = a[0] + Math.cos(lf.ang + cam.rot) * tl, tby = a[1] + Math.sin(lf.ang + cam.rot) * tl;
+    const b = [tbx, tby];
+    ctx.strokeStyle = hexA(col, isBroken ? 0.95 : 0.55);
+    ctx.lineWidth = Math.max(0.7, 1.6 * cam.ds);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo((a[0]+b[0])/2 + lf.side * 4, (a[1]+b[1])/2 + 3, b[0], b[1]); ctx.stroke();
+    const sel = !layer && (lf.i === selected || lf.i === hovered);
+    const breathe = 1 + 0.12 * Math.sin(time * 1.7 + lf.i * 0.9);
+    const size = lf.r * cam.ds * dense * (sel ? 1.6 / Math.max(dense, 0.6) : 1) * breathe * (isBroken ? 1.3 + 0.4 * pulse : 1);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = isBroken ? 0.75 + 0.25 * pulse : 0.9 * Math.max(dense, 0.45);
+    ctx.drawImage(sprite(col), b[0] - size * 3.2, b[1] - size * 3.2, size * 6.4, size * 6.4);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    // leaf body
+    ctx.save();
+    ctx.translate(b[0], b[1]); ctx.rotate(lf.rot + cam.rot);
+    ctx.fillStyle = isBroken ? "#ffd0d6" : "#ffffff";
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath(); ctx.ellipse(0, 0, size * 0.55, size * 0.32, 0, 0, 6.2832); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    if (sel){
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(b[0], b[1], size * 2.1 + 3, 0, 6.2832); ctx.stroke();
+    }
+    if (isBroken){
+      ctx.strokeStyle = "rgba(255,60,80," + (0.5 + 0.5 * pulse) + ")"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(b[0], b[1], size * 2.6 + 6 + pulse * 6, 0, 6.2832); ctx.stroke();
+    }
+    lf.sx = b[0]; lf.sy = b[1]; lf.sr = Math.max(12, size * 2.2);
+  });
+
+  // player name tags at the top of each strand
+  if (cam.scale > 0.3){
+    ctx.font = "bold 13px Trebuchet MS, sans-serif"; ctx.textAlign = "center";
+    L.strands.forEach((strand, pi) => {
+      if (!strand.length) return;
+      const top = strand[strand.length - 1];
+      const [tx0, ty0] = toScreen(cam, top.x, top.y);
+      const tx = tx0 + (pi - (L.players.length - 1) / 2) * 64, ty = ty0 - 24 - (pi % 2) * 18;
+      const label = L.players[pi].name;
+      ctx.fillStyle = "rgba(235,246,255,.9)";
+      ctx.shadowColor = "rgba(79,243,255,.8)"; ctx.shadowBlur = 8;
+      ctx.fillText(label, tx, ty);
+      ctx.strokeStyle = 'rgba(200,230,255,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tx, ty + 4); ctx.lineTo(tx0, ty0 - 6); ctx.stroke();
+      ctx.shadowBlur = 0;
+    });
+  }
+  ctx.restore();
+}
+
+function drawSeedling(cam, time){
+  const [x, y] = toScreen(cam, 0, 0);
+  const h = 120;
+  const sway = Math.sin(time * 0.8) * 4;
+  ctx.globalCompositeOperation = "lighter";
+  ctx.strokeStyle = "rgba(125,255,160,.85)"; ctx.lineWidth = 3; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sway, y - h * 0.6, x + sway * 1.5, y - h); ctx.stroke();
+  const lx = x + sway * 1.5, ly = y - h;
+  [[-1, "#7dffa0"], [1, "#4ff3ff"]].forEach(([s, c]) => {
+    ctx.save(); ctx.translate(lx + s * 12, ly + 4); ctx.rotate(s * 0.6 + Math.sin(time + s) * 0.08);
+    ctx.fillStyle = hexA(c, 0.8); ctx.beginPath(); ctx.ellipse(0, 0, 14, 6, 0, 0, 6.2832); ctx.fill(); ctx.restore();
+  });
+  const size = 10 + Math.sin(time * 2) * 2;
+  ctx.drawImage(sprite("#ffcc4d"), lx - size * 3, ly - size * 3 - 8, size * 6, size * 6);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = "rgba(220,240,255,.9)"; ctx.font = "bold 17px Trebuchet MS, sans-serif"; ctx.textAlign = "center";
+  ctx.shadowColor = "rgba(79,243,255,.7)"; ctx.shadowBlur = 10;
+  ctx.fillText("Your tree is waiting for its first memory.", x, y - h - 44);
+  ctx.font = "14px Trebuchet MS, sans-serif"; ctx.fillStyle = "rgba(190,210,245,.85)";
+  ctx.fillText("Play any game below, or plant the demo tree.", x, y - h - 22);
+  ctx.shadowBlur = 0;
+}
+
+function drawSparks(dt){
+  for (let i = sparks.length - 1; i >= 0; i--){
+    const s = sparks[i];
+    s.life -= dt; if (s.life <= 0){ sparks.splice(i, 1); continue; }
+    s.vy += 60 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = Math.max(0, s.life / s.max);
+    const r = s.r * (0.5 + s.life / s.max);
+    ctx.drawImage(sprite(s.c), s.x - r * 3, s.y - r * 3, r * 6, r * 6);
+  }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+}
+function burst(x, y, colors, n){
+  if (reduceMotion) n = Math.min(n, 12);
+  for (let i = 0; i < n; i++){
+    const a = Math.random() * 6.2832, sp = 60 + Math.random() * 260;
+    const life = 0.8 + Math.random() * 1.2;
+    sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, r: 2 + Math.random() * 3, c: colors[i % colors.length], life, max: life });
+  }
+}
+
+let last = performance.now();
+let frames = 0, fpsT = performance.now(), fps = 0;
+// The static tree is cached on an offscreen layer (drawn without sway) and
+// re-drawn only when the log, check result, demo state or size changes.
+const layerCv = document.createElement("canvas");
+const layerCtx = layerCv.getContext("2d");
+let layerKey = "", layerCam = null, layerLeaves = [];
+let hl = -1; // highlighted leaf (hover or selection), drawn live on top
+function currentLayerKey(){
+  const es = log.entries;
+  return [W, Hh, DPR, dockH, es.length, es.length ? es[es.length - 1].hash : "", es.length ? es[0].hash : "", check ? check.status + ":" + check.at : "", isDemo() ? 1 : 0].join("|");
+}
+function renderLayer(){
+  layerCv.width = cv.width; layerCv.height = cv.height;
+  layerCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  layerCtx.clearRect(0, 0, W, Hh);
+  const cam = camera(0, true);
+  ctx = layerCtx;
+  drawTree(cam, 1.0, true);
+  ctx = mainCtx;
+  layerCam = cam;
+  layerLeaves = layout.leaves.map(lf => ({ x: lf.sx, y: lf.sy, r: lf.sr, color: lf.color }));
+  layerKey = currentLayerKey();
+}
+function swayPoint(cam, x, y){
+  // map a point drawn with the unswayed layer camera into the swayed camera
+  const ux = x - layerCam.cx, uy = y - layerCam.baseY;
+  const c = Math.cos(cam.rot), sn = Math.sin(cam.rot);
+  return [cam.cx + ux * c - uy * sn, cam.baseY + ux * sn + uy * c];
+}
+function unswayPoint(cam, x, y){
+  const ux = x - cam.cx, uy = y - cam.baseY;
+  const c = Math.cos(-cam.rot), sn = Math.sin(-cam.rot);
+  return [layerCam.cx + ux * c - uy * sn, layerCam.baseY + ux * sn + uy * c];
+}
+function frame(now){
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const time = (now - t0) / 1000;
+  drawBackground(time);
+  drawDust(dt, time);
+  if (!layout) layout = buildLayout(log.entries);
+  if (layerKey !== currentLayerKey() || !layerCam) renderLayer();
+  const cam = camera(time);
+  ctx.save();
+  ctx.translate(cam.cx, cam.baseY); ctx.rotate(cam.rot); ctx.translate(-layerCam.cx, -layerCam.baseY);
+  ctx.drawImage(layerCv, 0, 0, W, Hh);
+  ctx.restore();
+  // live highlight + broken pulse ring
+  const broken = check && check.status === "BROKEN" ? check.at - 1 : -1;
+  hl = hovered >= 0 ? hovered : selected;
+  [hl, broken].forEach((idx, k) => {
+    if (idx < 0 || !layerLeaves[idx] || layerLeaves[idx].x === undefined) return;
+    if (k === 0 && idx === broken) return;
+    const L0 = layerLeaves[idx];
+    const [x, y] = swayPoint(cam, L0.x, L0.y);
+    const pulse = 0.6 + 0.4 * Math.sin(time * 5);
+    ctx.save();
+    if (k === 0){
+      ctx.globalCompositeOperation = "lighter";
+      ctx.drawImage(sprite("#ffffff"), x - 34, y - 34, 68, 68);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, (L0.r || 14) + 4, 0, 6.2832); ctx.stroke();
+    } else {
+      ctx.strokeStyle = "rgba(255,60,80," + (0.5 + 0.5 * pulse) + ")"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(x, y, (L0.r || 14) + 8 + pulse * 6, 0, 6.2832); ctx.stroke();
+    }
+    ctx.restore();
+  });
+  // expose swayed positions for hit-testing and tests
+  layout.leaves.forEach((lf, i) => {
+    const L0 = layerLeaves[i];
+    if (!L0 || L0.x === undefined) return;
+    const [x, y] = swayPoint(cam, L0.x, L0.y);
+    lf.sx = x; lf.sy = y; lf.sr = L0.r;
+  });
+  drawSparks(dt);
+  frames++;
+  if (now - fpsT > 1000){ fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now; }
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- interaction ---------------- */
+function leafAt(px, py){
+  if (!layout) return -1;
+  let best = -1, bd = 1e9;
+  for (const lf of layout.leaves){
+    if (lf.sx === undefined) continue;
+    const d = Math.hypot(lf.sx - px, lf.sy - py);
+    if (d < lf.sr + 4 && d < bd){ bd = d; best = lf.i; }
+  }
+  return best;
+}
+const tip = document.getElementById("tip");
+function esc(s){ return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
+function fmtTime(ts){
+  const d = new Date(Number(ts));
+  if (isNaN(d.getTime())) return "unknown time";
+  return d.toLocaleString(undefined, { weekday:"short", year:"numeric", month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZoneName:"short" });
+}
+function showTip(i, px, py){
+  const e = log.entries[i];
+  if (!e){ hideTip(); return; }
+  const col = safeColor(e.thread, e.game);
+  const broken = check && check.status === "BROKEN" && check.at - 1 === i;
+  const who = playerKey(e) === "(family)" ? "Family (no nickname)" : e.player;
+  tip.innerHTML = "<h3><span class='dot' style='background:" + col + ";color:" + col + "'></span>" + esc(gameName(e.game)) + "</h3>" +
+    "<dl><dt>Event</dt><dd>" + esc(e.event) + "</dd>" +
+    (e.detail ? "<dt>Detail</dt><dd>" + esc(e.detail) + "</dd>" : "") +
+    "<dt>Player</dt><dd>" + esc(who) + "</dd>" +
+    "<dt>When</dt><dd>" + esc(fmtTime(e.ts)) + "</dd>" +
+    "<dt>Leaf</dt><dd>#" + (i+1) + " of " + log.entries.length + "</dd>" +
+    "<dt>Hash</dt><dd class='mono'>" + esc(e.hash) + "</dd></dl>" +
+    (broken ? "<div class='bad'>✖ Broken link: " + esc(check.reason) + "</div>" : "") +
+    (isDemo() ? "<div style='color:#ffe7a3;margin-top:4px'>DEMO entry</div>" : "");
+  tip.classList.add("on");
+  const r = tip.getBoundingClientRect();
+  let x = px + 16, y = py + 16;
+  if (x + r.width > W - 8) x = px - r.width - 16;
+  if (x < 8) x = 8;
+  const limit = Hh - dockH - 8;
+  if (y + r.height > limit) y = py - r.height - 16;
+  if (y < 8) y = 8;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip(){ tip.classList.remove("on"); }
+
+let pointerDownAt = null;
+cv.addEventListener("pointermove", ev => {
+  if (ev.pointerType === "touch") return;
+  const i = leafAt(ev.clientX, ev.clientY);
+  hovered = i;
+  cv.style.cursor = i >= 0 ? "pointer" : "crosshair";
+  if (i >= 0) showTip(i, ev.clientX, ev.clientY);
+  else if (selected >= 0 && layout && layout.leaves[selected]) { const lf = layout.leaves[selected]; showTip(selected, lf.sx, lf.sy); }
+  else hideTip();
+});
+cv.addEventListener("pointerleave", () => { hovered = -1; if (selected < 0) hideTip(); });
+cv.addEventListener("pointerdown", ev => { pointerDownAt = [ev.clientX, ev.clientY]; });
+cv.addEventListener("pointerup", ev => {
+  if (!pointerDownAt) return;
+  const moved = Math.hypot(ev.clientX - pointerDownAt[0], ev.clientY - pointerDownAt[1]);
+  pointerDownAt = null;
+  if (moved > 12) return;
+  const i = leafAt(ev.clientX, ev.clientY);
+  if (i >= 0){ selected = i; showTip(i, ev.clientX, ev.clientY); blip(660, 0.08, "sine", 0.05); }
+  else { selected = -1; hideTip(); }
+});
+
+window.addEventListener("keydown", ev => {
+  const tag = (ev.target && ev.target.tagName) || "";
+  if (tag === "INPUT" || tag === "TEXTAREA") return;
+  if (document.querySelector(".overlay.on")){
+    if (ev.key === "Escape"){ closeOverlays(); }
+    return;
+  }
+  const n = log.entries.length;
+  if (!n) return;
+  if (ev.key === "ArrowRight" || ev.key === "ArrowDown"){ selected = (selected + 1) % n; ev.preventDefault(); }
+  else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp"){ selected = (selected - 1 + n) % n; ev.preventDefault(); }
+  else if (ev.key === "Home"){ selected = 0; }
+  else if (ev.key === "End"){ selected = n - 1; }
+  else if (ev.key === "Escape"){ selected = -1; hideTip(); return; }
+  else return;
+  if (selected >= 0){
+    requestAnimationFrame(() => { const lf = layout.leaves[selected]; if (lf) showTip(selected, lf.sx, lf.sy); });
+    blip(520 + (selected % 8) * 40, 0.06, "sine", 0.04);
+  }
+});
+
+/* ---------------- sound ---------------- */
+let audio = null, muted = store.get(SOUND_KEY) === "off";
+function ac(){
+  if (!audio){ try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ audio = null; } }
+  if (audio && audio.state === "suspended") audio.resume().catch(() => {});
+  return audio;
+}
+function blip(freq, dur, type, vol, when){
+  if (muted) return;
+  const a = ac(); if (!a) return;
+  const t = a.currentTime + (when || 0);
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.08, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+function chord(notes, type){ notes.forEach((f, i) => blip(f, 0.9, type || "triangle", 0.07, i * 0.11)); }
+function updateSoundBtn(){
+  const b = document.getElementById("btnSound");
+  b.textContent = muted ? "🔇" : "🔊";
+  b.setAttribute("aria-pressed", muted ? "true" : "false");
+  b.setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
+}
+document.getElementById("btnSound").addEventListener("click", () => { muted = !muted; store.set(SOUND_KEY, muted ? "off" : "on"); updateSoundBtn(); if (!muted) blip(880, 0.15); });
+window.addEventListener("pointerdown", () => ac(), { once:true });
+
+/* ---------------- UI: status, cards ---------------- */
+const statusEl = document.getElementById("status");
+function renderStatus(extra){
+  const n = log.entries.length;
+  const demo = isDemo();
+  let cls = "unchecked", big = "", small = "";
+  if (!check){
+    big = n ? "Not checked yet" : "Empty tree";
+    small = n ? n + " memor" + (n === 1 ? "y" : "ies") + " · " + layout.players.length + " braid" + (layout.players.length === 1 ? "" : "s") + ". Press “Check the tree” to verify every fingerprint. Without that check, the tree is just points."
+              : "Play a game or plant the demo tree to begin.";
+  } else if (check.status === "EMPTY"){
+    cls = "valid"; big = "EMPTY"; small = "There are no memories to check yet.";
+  } else if (check.status === "VALID"){
+    cls = "valid"; big = "✔ VALID"; small = "All " + n + " entries verified: every fingerprint matches and every link holds, back to the very first memory.";
+  } else if (check.status === "TRIMMED"){
+    cls = "trimmed"; big = "✂ TRIMMED"; small = "The " + n + " entries kept here all verify, but the oldest memories were dropped (the log keeps at most " + MAX_ENTRIES + "), so the chain starts partway.";
+  } else {
+    cls = "broken"; big = "✖ BROKEN at entry " + check.at; small = "Entry " + check.at + " failed: " + check.reason + ". It glows red on the tree.";
+  }
+  statusEl.className = cls;
+  statusEl.innerHTML = "<div class='big'>" + big + (demo && n ? " · DEMO" : "") + "</div><div class='small'>" + esc(small) + "</div>" +
+    (check && check.root ? "<div class='mono'>chain head " + esc(check.root.slice(0, 16)) + "…" + esc(check.root.slice(-8)) + "</div>" : "") +
+    (extra ? "<div class='small'>" + esc(extra) + "</div>" : "") +
+    (storageNote ? "<div class='small'>" + esc(storageNote) + "</div>" : "");
+}
+
+function renderCards(){
+  const counts = {};
+  log.entries.forEach(e => { if (e && e.game) counts[e.game] = (counts[e.game] || 0) + 1; });
+  const nav = document.getElementById("cards");
+  nav.innerHTML = GAMES.map(g => {
+    const c = counts[g.slug] || 0;
+    const unlocked = (counts[g.needs] || 0) > 0;
+    const need = GAME_BY[g.needs].name;
+    return "<a class='card' style='--c:" + g.color + "' href='../" + g.slug + "/' data-game='" + g.slug + "'>" +
+      "<span class='play'>Play ▸</span>" +
+      "<span class='nm'>" + g.icon + " " + esc(g.name) + "</span>" +
+      "<span class='cnt'><b>" + c + "</b> thread" + (c === 1 ? "" : "s") + "</span>" +
+      "<span class='bonus " + (unlocked ? "on" : "") + "' data-bonus='" + g.slug + "' data-unlocked='" + unlocked + "'>" +
+        (unlocked ? "★ Unlocked: " : "☆ Locked: ") + esc(g.bonus) + (unlocked ? "" : " · play " + esc(need)) + "</span>" +
+      "</a>";
+  }).join("");
+  nav.querySelectorAll(".card").forEach(a => a.addEventListener("click", () => blip(740, 0.12, "triangle", 0.06)));
+}
+
+function renderDemoUI(){
+  const demo = isDemo();
+  document.getElementById("demoBanner").classList.toggle("on", demo);
+  document.getElementById("btnClearDemo").hidden = !demo;
+  document.getElementById("btnDemo").hidden = demo;
+  measureDock();
+}
+
+function refresh(keepCheck){
+  log = readLog();
+  if (demoInfo() && !isDemo()) store.del(DEMO_KEY); // games or an import replaced the demo
+  layout = buildLayout(log.entries);
+  if (!keepCheck){ check = null; }
+  if (selected >= log.entries.length) selected = -1;
+  hovered = -1;
+  renderCards(); renderDemoUI(); renderStatus();
+  hideTip();
+}
+
+/* ---------------- actions ---------------- */
+let toastTimer = null;
+function toast(msg, bad){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.toggle("bad", !!bad); t.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 4200);
+}
+
+async function runCheck(){
+  const raw = store.get(KEY);
+  log = readLog(); layout = buildLayout(log.entries);
+  check = await verifyEntries(log.entries);
+  checkedRaw = raw;
+  renderCards(); renderDemoUI(); renderStatus();
+  const cam = camera((performance.now() - t0) / 1000);
+  if (check.status === "VALID" || check.status === "EMPTY"){
+    chord([523.25, 659.25, 783.99, 1046.5]);
+    layout.leaves.forEach(lf => lf.sx !== undefined && Math.random() < 0.35 && burst(lf.sx, lf.sy, [lf.color, "#ffffff"], 2));
+  } else if (check.status === "TRIMMED"){
+    chord([440, 554.37, 659.25]);
+  } else {
+    blip(160, 0.5, "sawtooth", 0.06); blip(120, 0.6, "sawtooth", 0.05, 0.15);
+    selected = check.at - 1;
+    setTimeout(() => { const lf = layout.leaves[selected]; if (lf && lf.sx !== undefined) showTip(selected, lf.sx, lf.sy); }, 60);
+  }
+  return check;
+}
+
+function exportTree(){
+  log = readLog();
+  const demo = isDemo();
+  const data = JSON.stringify({ version: 1, entries: log.entries }, null, 1);
+  const blob = new Blob([data], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const d = new Date(); const stamp = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  a.href = url; a.download = (demo ? "living-arcade-DEMO-tree-" : "living-arcade-tree-") + stamp + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  blip(700, 0.1, "triangle"); blip(1050, 0.14, "triangle", 0.06, 0.1);
+  toast("Exported " + log.entries.length + " memor" + (log.entries.length === 1 ? "y" : "ies") + " to a JSON file.");
+  return data;
+}
+
+async function importText(text){
+  let obj;
+  try { obj = JSON.parse(text); } catch(e){ toast("That file isn't readable JSON. Nothing was changed.", true); blip(150, 0.4, "sawtooth", 0.05); return { ok:false, reason:"json" }; }
+  if (Array.isArray(obj)) obj = { version:1, entries: obj };
+  if (!obj || typeof obj !== "object" || !Array.isArray(obj.entries)){ toast("That file isn't a Living Arcade tree. Nothing was changed.", true); return { ok:false, reason:"shape" }; }
+  const res = await verifyEntries(obj.entries);
+  if (res.status === "BROKEN"){
+    check = res; renderStatus("Import refused: the file's chain is broken, so your tree was not changed.");
+    selected = res.at - 1;
+    toast("Import refused: BROKEN at entry " + res.at + ". Your tree was not changed.", true);
+    blip(150, 0.5, "sawtooth", 0.06);
+    return { ok:false, reason:"broken", result:res };
+  }
+  const current = readLog();
+  if (current.entries.length && !isDemo()){
+    const yes = await ask("Replace this device's tree?", "This device already has " + current.entries.length + " memor" + (current.entries.length === 1 ? "y" : "ies") + ". Importing will replace them with the " + obj.entries.length + " in the file. Tip: export your current tree first to keep a backup.");
+    if (!yes) return { ok:false, reason:"cancelled" };
+    store.set(BACKUP_KEY, JSON.stringify(current));
+  }
+  const clean = { version: 1, entries: obj.entries };
+  if (!writeLog(clean)){ toast("Couldn't save the imported tree (storage full or blocked).", true); return { ok:false, reason:"storage" }; }
+  store.del(DEMO_KEY);
+  refresh();
+  check = res; renderStatus("Imported " + obj.entries.length + " entries. Chain checked on import: " + res.status + ".");
+  chord([587.33, 739.99, 880]);
+  toast("Imported " + obj.entries.length + " memories. Chain: " + res.status + ".");
+  return { ok:true, result:res };
+}
+
+/* demo tree */
+async function buildDemo(){
+  const players = ["Jay", "Brittney", "Jay", "Brittney", ""];
+  const script = [
+    ["lantern-relay", "maze-cleared", "DEMO · cleared the moonlit lattice"],
+    ["sing-the-branch", "phrase-sung", "DEMO · sang a phrase to the tree"],
+    ["mate-in-receipt", "puzzle-solved", "DEMO · mate in 2 with a decoy"],
+    ["black-hole-post-office", "delivery-made", "DEMO · letter delivered past the horizon"],
+    ["three-questions-tree", "story-ending", "DEMO · Q-003 Memory ending reached"],
+    ["lantern-relay", "lantern-refilled", "DEMO · Leah and Mojo refilled the lantern"],
+    ["sing-the-branch", "duet-complete", "DEMO · duet branch grown"],
+    ["three-questions-tree", "branch-grown", "DEMO · Q-001 Knowledge branch"],
+    ["mate-in-receipt", "puzzle-solved", "DEMO · mate in 3, reason: attack"],
+    ["black-hole-post-office", "slingshot", "DEMO · gravity slingshot bonus"],
+    ["lantern-relay", "maze-cleared", "DEMO · daily seed maze cleared"],
+    ["sing-the-branch", "branch-grown", "DEMO · Q-002 Identity branch"],
+  ];
+  const entries = [];
+  let prev = ZERO;
+  // spread over ~24 days ending yesterday, a few per day
+  const end = Date.now() - 86400000;
+  const total = 46;
+  const start = end - 24 * 86400000;
+  for (let i = 0; i < total; i++){
+    const s = script[i % script.length];
+    const g = GAME_BY[s[0]];
+    const dayFrac = i / (total - 1);
+    const ts = Math.round(start + dayFrac * (end - start) + ((i * 37) % 11) * 60000 * (i % 3 === 0 ? 1 : -1) * 0.3);
+    const e = { game: g.slug, event: s[1], detail: s[2], player: players[(i + Math.floor(i / 4)) % players.length], thread: g.color, ts: Math.min(ts, end), prev };
+    if (i > 0 && e.ts < entries[i-1].ts) e.ts = entries[i-1].ts + 60000;
+    e.hash = await entryHash(e);
+    prev = e.hash;
+    entries.push(e);
+  }
+  return { version:1, entries };
+}
+
+async function plantDemo(){
+  const current = readLog();
+  if (isDemo()){ toast("The demo tree is already planted."); return; }
+  if (current.entries.length){
+    const yes = await ask("Plant the demo tree?", "This device already has a family tree with " + current.entries.length + " memor" + (current.entries.length === 1 ? "y" : "ies") + ". The demo will replace it on screen, but your real tree is kept safe and comes back when you clear the demo.");
+    if (!yes) return;
+  }
+  store.set(PREDEMO_KEY, JSON.stringify(current));
+  const demo = await buildDemo();
+  writeLog(demo);
+  store.set(DEMO_KEY, JSON.stringify({ root: demo.entries[0].hash, planted: Date.now() }));
+  refresh();
+  chord([392, 523.25, 659.25, 783.99]);
+  toast("Demo tree planted. It's only a sample; clear it any time.");
+}
+
+async function clearDemo(){
+  if (!isDemo()){ toast("There's no demo tree to clear."); return; }
+  let restore = { version:1, entries:[] };
+  try { const p = JSON.parse(store.get(PREDEMO_KEY) || "null"); if (p && Array.isArray(p.entries)) restore = p; } catch(e){}
+  writeLog(restore);
+  store.del(DEMO_KEY); store.del(PREDEMO_KEY);
+  refresh();
+  blip(500, 0.2, "sine");
+  toast(restore.entries.length ? "Demo cleared. Your family's tree is back." : "Demo cleared.");
+}
+
+/* ---------------- dialogs ---------------- */
+function closeOverlays(){ document.querySelectorAll(".overlay.on").forEach(o => o.classList.remove("on")); }
+let askResolve = null;
+function ask(title, text){
+  document.getElementById("askTitle").textContent = title;
+  document.getElementById("askText").textContent = text;
+  document.getElementById("askOverlay").classList.add("on");
+  document.getElementById("askYes").focus();
+  return new Promise(res => { askResolve = res; });
+}
+function answerAsk(v){ document.getElementById("askOverlay").classList.remove("on"); if (askResolve){ askResolve(v); askResolve = null; } }
+document.getElementById("askYes").addEventListener("click", () => answerAsk(true));
+document.getElementById("askNo").addEventListener("click", () => answerAsk(false));
+
+function openHelp(){ document.getElementById("helpOverlay").classList.add("on"); document.getElementById("btnHelpClose").focus(); }
+document.getElementById("btnHelp").addEventListener("click", openHelp);
+document.getElementById("btnHelpClose").addEventListener("click", () => { closeOverlays(); store.set(SEEN_KEY, "1"); blip(660, 0.1); });
+document.getElementById("helpOverlay").addEventListener("click", ev => { if (ev.target.id === "helpOverlay") closeOverlays(); });
+document.getElementById("helpLegend").innerHTML = GAMES.map(g => "<span><i style='background:" + g.color + ";box-shadow:0 0 8px " + g.color + "'></i>" + esc(g.name) + "</span>").join("");
+
+/* ---------------- buttons ---------------- */
+document.getElementById("btnCheck").addEventListener("click", runCheck);
+document.getElementById("btnExport").addEventListener("click", exportTree);
+document.getElementById("btnImport").addEventListener("click", () => document.getElementById("fileImport").click());
+document.getElementById("fileImport").addEventListener("change", async ev => {
+  const f = ev.target.files && ev.target.files[0];
+  ev.target.value = "";
+  if (!f) return;
+  if (f.size > 8 * 1024 * 1024){ toast("That file is too big to be a Living Arcade tree.", true); return; }
+  await importText(await f.text());
+});
+document.getElementById("btnDemo").addEventListener("click", plantDemo);
+document.getElementById("btnClearDemo").addEventListener("click", clearDemo);
+document.getElementById("btnClearDemoTop").addEventListener("click", clearDemo);
+document.getElementById("dockToggle").addEventListener("click", () => {
+  const d = document.getElementById("dock");
+  const c = d.classList.toggle("collapsed");
+  document.getElementById("dockToggle").textContent = c ? "▴ Show games" : "▾ Hide games";
+  document.getElementById("dockToggle").setAttribute("aria-expanded", c ? "false" : "true");
+  setTimeout(measureDock, 380); measureDock();
+});
+
+// refresh when a game writes to the log in another tab
+window.addEventListener("storage", ev => { if (!ev.key || ev.key === KEY) refresh(); });
+window.addEventListener("focus", () => { const raw = store.get(KEY); if (raw !== lastRaw){ lastRaw = raw; refresh(); } });
+let lastRaw = null;
+window.addEventListener("resize", () => { resize(); });
+
+/* ---------------- boot ---------------- */
+updateSoundBtn();
+resize();
+refresh();
+lastRaw = store.get(KEY);
+if (!store.get(SEEN_KEY)) setTimeout(openHelp, 600);
+requestAnimationFrame(frame);
+
+// test hook (read-only helpers for automated checks)
+window.LivingArcade = {
+  verifyEntries, entryHash, buildDemo, importText, exportTree, runCheck, plantDemo, clearDemo,
+  getState: () => ({ log, check, demo: isDemo(), layoutPlayers: layout ? layout.players.map(p => p.name) : [], leaves: layout ? layout.leaves.map(l => ({ i:l.i, sx:l.sx, sy:l.sy })) : [], fps }),
+  KEY
+};
+</script>
+</body>
+</html>
