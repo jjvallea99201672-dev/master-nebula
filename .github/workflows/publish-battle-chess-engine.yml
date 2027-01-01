@@ -1,0 +1,59 @@
+name: Publish Battle Chess Stockfish engine
+
+# Temporary transfer branch only. Downloads the tested Stockfish 18.0.8 lite
+# single-threaded build, verifies its exact bytes, and commits only that binary to main.
+on:
+  push:
+    branches:
+      - battle-chess-engine-transfer
+    paths:
+      - ".github/workflows/publish-battle-chess-engine.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: battle-chess-engine-transfer
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/battle-chess-engine-transfer'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify engine and commit to main
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/battle-chess-engine-transfer"
+          OUT=/tmp/stockfish-18-lite-single.wasm
+          curl -fsSL --retry 3 https://unpkg.com/stockfish@18.0.8/bin/stockfish-18-lite-single.wasm -o "$OUT" || true
+          EXPECTED=a8fbc05ec6920b56d7485826dcb02c5ffd2826bcbf751cf973046f237a9096f1
+          if ! echo "$EXPECTED  $OUT" | sha256sum -c -; then
+            curl -fsSL --retry 3 https://registry.npmjs.org/stockfish/-/stockfish-18.0.8.tgz -o /tmp/stockfish.tgz
+            tar -xOzf /tmp/stockfish.tgz package/bin/stockfish-18-lite-single.wasm > "$OUT"
+          fi
+          echo "$EXPECTED  $OUT" | sha256sum -c -
+          test "$(stat -c %s "$OUT")" = "7295411"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          DEST=battle-chess/engine/stockfish-18-lite-single.wasm
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git checkout -B battle-chess-main-publish origin/main
+            echo "00620c7513cf5b817066fff2f0502187  battle-chess/index.html" | md5sum -c -
+            echo "190482fbbd63929bfbfb85e20e10574d  battle-chess/three.module.min.js" | md5sum -c -
+            mkdir -p battle-chess/engine
+            cp "$OUT" "$DEST"
+            chmod 644 "$DEST"
+            git add "$DEST"
+            if git diff --cached --quiet; then echo "main already has this file"; break; fi
+            git commit -m "Battle Chess Pro: Stockfish coach, Chess960, tournament mode, clocks, analysis (engine binary)"
+            if git push origin HEAD:main; then echo "pushed to main"; break; fi
+            echo "push failed, retrying ($attempt)"; sleep 5
+            if [ "$attempt" = 5 ]; then exit 1; fi
+          done
+          git fetch origin main
+          git log -1 --format='%H %s' origin/main || true
