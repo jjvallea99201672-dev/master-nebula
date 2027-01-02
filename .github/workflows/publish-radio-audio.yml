@@ -1,0 +1,75 @@
+name: Publish JJVallea99 Radio audio
+
+# Temporary transfer branch only. The radio's MP3s (tracks/ and intros/) travel on
+# this branch as base64 parts of one tar, the same method as the Kids A.I. video
+# publish. When every part listed in MANIFEST is present, this workflow rebuilds
+# the tar, checks its exact size and SHA-256, and commits the MP3s to main under
+# radio/. It never runs on main and touches no other file.
+on:
+  push:
+    branches:
+      - radio-transfer
+    paths:
+      - "radio-transfer/**"
+      - ".github/workflows/publish-radio-audio.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: radio-transfer
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/radio-transfer'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Rebuild audio and commit to main
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/radio-transfer" ]; then echo "not the transfer branch; nothing to do"; exit 0; fi
+          D=radio-transfer
+          if [ ! -f "$D/MANIFEST" ]; then echo "waiting for MANIFEST"; exit 0; fi
+          N=$(sed -n 's/^N=//p' "$D/MANIFEST")
+          SIZE=$(sed -n 's/^SIZE=//p' "$D/MANIFEST")
+          SHA=$(sed -n 's/^SHA256=//p' "$D/MANIFEST")
+          HAVE=$(ls "$D"/radio.p*.b64 2>/dev/null | wc -l)
+          echo "parts: $HAVE expect $N"
+          if [ "$HAVE" -lt "$N" ]; then echo "waiting for parts"; exit 0; fi
+          if [ "$HAVE" -gt "$N" ]; then echo "too many parts"; exit 1; fi
+
+          mkdir -p /tmp/radio
+          cat $(ls "$D"/radio.p*.b64 | sort) | base64 -d > /tmp/radio/radio_audio.tar
+          GOT=$(stat -c %s /tmp/radio/radio_audio.tar)
+          echo "size $GOT expect $SIZE"
+          test "$GOT" = "$SIZE"
+          echo "$SHA  /tmp/radio/radio_audio.tar" | sha256sum -c -
+          tar -xf /tmp/radio/radio_audio.tar -C /tmp/radio
+          NT=$(ls /tmp/radio/tracks/*.mp3 | wc -l)
+          NI=$(ls /tmp/radio/intros/*.mp3 | wc -l)
+          echo "tracks $NT intros $NI"
+          test "$NT" = "14"
+          test "$NI" = "12"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git checkout -B radio-main-publish origin/main
+            mkdir -p radio/tracks radio/intros
+            cp /tmp/radio/tracks/*.mp3 radio/tracks/
+            cp /tmp/radio/intros/*.mp3 radio/intros/
+            git add radio/tracks radio/intros
+            if git diff --cached --quiet; then echo "main already has these files"; break; fi
+            git commit -m "Add JJVallea99 Radio audio: 14 tracks and 12 DJ intros"
+            if git push origin HEAD:main; then echo "pushed to main"; break; fi
+            echo "push failed, retrying ($attempt)"; sleep 5
+            if [ "$attempt" = 5 ]; then exit 1; fi
+          done
+          git fetch origin main
+          git log -1 --format='%H %s' origin/main || true
