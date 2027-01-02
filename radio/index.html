@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2244%22 fill=%22%2305060f%22 stroke=%22%233ee6ff%22 stroke-width=%228%22/><circle cx=%2250%22 cy=%2250%22 r=%2222%22 fill=%22none%22 stroke=%22%23ffc857%22 stroke-width=%226%22/></svg>">
+<meta name="theme-color" content="#05060f">
+<title>JJVallea99 Radio</title>
+<meta name="description" content="JJVallea99 Radio: endless shuffle of music by Jay Vallea (JJVallea99), with themed stations and DJ intros in many languages.">
+<style>
+  :root{
+    --bg:#05060f; --panel:rgba(12,16,36,.72); --cyan:#3ee6ff; --gold:#ffc857;
+    --text:#e8f4ff; --muted:#8fa3c7; --line:rgba(62,230,255,.22);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    min-height:100vh; color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:
+      radial-gradient(1200px 700px at 50% -10%, rgba(62,230,255,.16), transparent 60%),
+      radial-gradient(900px 600px at 90% 110%, rgba(255,200,87,.12), transparent 60%),
+      radial-gradient(700px 500px at 0% 80%, rgba(140,80,255,.12), transparent 60%),
+      var(--bg);
+    overflow-x:hidden;
+  }
+  #stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:22px 16px 28px}
+  header{text-align:center;margin-bottom:14px}
+  .brand{font-size:clamp(26px,5vw,44px);font-weight:800;letter-spacing:.06em;margin:0;
+    background:linear-gradient(90deg,var(--cyan),#fff 45%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 14px rgba(62,230,255,.45))}
+  .tagline{color:var(--muted);margin:4px 0 0;font-size:14px;letter-spacing:.12em;text-transform:uppercase}
+  .live{display:inline-flex;align-items:center;gap:6px;margin-left:8px;color:var(--gold);font-weight:700}
+  .live i{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold);animation:pulse 1.6s infinite}
+  @keyframes pulse{50%{opacity:.35}}
+
+  .stations{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:16px 0 18px}
+  .station{
+    appearance:none;border:1px solid var(--line);background:rgba(10,14,32,.7);color:var(--text);
+    padding:10px 16px;border-radius:999px;font-size:15px;font-weight:600;cursor:pointer;
+    transition:transform .15s, box-shadow .2s, border-color .2s; min-height:44px;
+  }
+  .station:hover{transform:translateY(-1px);border-color:var(--cyan)}
+  .station[aria-pressed="true"]{
+    border-color:var(--gold); color:#fff;
+    background:linear-gradient(135deg,rgba(62,230,255,.22),rgba(255,200,87,.22));
+    box-shadow:0 0 18px rgba(62,230,255,.45), inset 0 0 12px rgba(255,200,87,.25);
+  }
+  .station small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;
+    backdrop-filter:blur(10px);box-shadow:0 10px 40px rgba(0,0,0,.45), inset 0 0 30px rgba(62,230,255,.04)}
+
+  .stage{position:relative;display:flex;justify-content:center;align-items:center}
+  #viz{width:min(100%,420px);aspect-ratio:1/1;display:block}
+  .stage .badge{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);
+    font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);text-shadow:0 0 10px var(--cyan);white-space:nowrap}
+
+  .label{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+  #npTitle{font-size:clamp(22px,3.4vw,32px);font-weight:800;margin:0;line-height:1.15;
+    text-shadow:0 0 16px rgba(62,230,255,.35)}
+  #npArtist{margin:4px 0 0;color:var(--gold);font-weight:600}
+  #npBlurb{margin:10px 0 0;color:#c4d3ee;font-size:14.5px;line-height:1.45;min-height:2.6em}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .chip{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--cyan)}
+  .chip.lang{border-color:rgba(255,200,87,.5);color:var(--gold)}
+
+  .progress{margin:14px 0 6px}
+  .bar{position:relative;height:8px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;cursor:pointer}
+  .bar .fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:6px;
+    background:linear-gradient(90deg,var(--cyan),var(--gold));box-shadow:0 0 12px var(--cyan)}
+  .times{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+
+  .controls{display:flex;align-items:center;gap:14px;margin-top:12px;flex-wrap:wrap}
+  .btn{appearance:none;border:1px solid var(--line);background:rgba(10,14,32,.8);color:var(--text);
+    width:52px;height:52px;border-radius:50%;font-size:20px;cursor:pointer;display:grid;place-items:center}
+  .btn:hover{border-color:var(--cyan)}
+  #playBtn{width:84px;height:84px;font-size:34px;border:none;color:#041018;
+    background:radial-gradient(circle at 35% 30%, #fff6d8, var(--gold) 45%, #ff9f1c);
+    box-shadow:0 0 0 6px rgba(255,200,87,.15), 0 0 34px rgba(255,200,87,.65), 0 0 70px rgba(62,230,255,.35);
+    transition:transform .15s}
+  #playBtn:hover{transform:scale(1.04)}
+  #playBtn.playing{background:radial-gradient(circle at 35% 30%, #e8fdff, var(--cyan) 50%, #1f9fd1);
+    box-shadow:0 0 0 6px rgba(62,230,255,.18), 0 0 38px rgba(62,230,255,.75), 0 0 70px rgba(255,200,87,.3)}
+  .vol{display:flex;align-items:center;gap:8px;margin-left:auto;color:var(--muted)}
+  input[type=range]{accent-color:var(--cyan);width:120px}
+
+  .upnext{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+  #upList{list-style:none;margin:6px 0 0;padding:0}
+  #upList li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.06);font-size:14.5px}
+  #upList li .n{color:var(--muted);width:18px;font-variant-numeric:tabular-nums}
+  #upList li.intro{color:var(--gold)}
+  #upList li .sub{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap}
+
+  .links{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .link{flex:1 1 180px;text-align:center;text-decoration:none;padding:12px 14px;border-radius:14px;font-weight:700;
+    border:1px solid var(--line);color:var(--text);background:rgba(10,14,32,.7);min-height:44px}
+  .link.spotify{border-color:rgba(30,215,96,.55);box-shadow:0 0 14px rgba(30,215,96,.18)}
+  .link.spotify:hover{box-shadow:0 0 22px rgba(30,215,96,.4)}
+  .link.support{border-color:rgba(255,200,87,.45);color:var(--gold);cursor:pointer}
+  .link.support small{display:block;font-weight:500;color:var(--muted);font-size:11px;margin-top:2px}
+  .stationDesc{text-align:center;color:var(--muted);font-size:13.5px;margin:-8px 0 14px;min-height:1.2em}
+
+  footer{margin-top:22px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+  footer .credit{color:#d7e6ff;font-weight:600}
+  #status{color:var(--gold);min-height:1.2em}
+  .hint{font-size:12px;color:var(--muted)}
+
+  @media (max-width:760px){
+    .grid{grid-template-columns:1fr}
+    #viz{width:min(100%,320px)}
+    .controls{justify-content:center}
+    .vol{margin-left:0;width:100%;justify-content:center}
+    .station{padding:9px 13px;font-size:14px}
+  }
+  @media (prefers-reduced-motion:reduce){ .live i{animation:none} }
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header>
+    <h1 class="brand">JJVallea99 Radio</h1>
+    <p class="tagline">Endless shuffle · DJ intros in many languages <span class="live"><i></i><span id="liveTxt">READY</span></span></p>
+  </header>
+
+  <nav class="stations" id="stations" aria-label="Stations"></nav>
+  <p class="stationDesc" id="stationDesc"></p>
+
+  <main class="grid">
+    <section class="card stage" aria-label="Visualizer">
+      <canvas id="viz"></canvas>
+      <div class="badge" id="vizBadge">JJVallea99 Radio</div>
+    </section>
+
+    <section class="card" aria-label="Player">
+      <p class="label" id="npLabel">Now Playing</p>
+      <h2 id="npTitle">Pick a station and press play</h2>
+      <p id="npArtist">JJVallea99</p>
+      <div class="chips" id="npChips"></div>
+      <p id="npBlurb">Audio starts only when you press play.</p>
+
+      <div class="progress">
+        <div class="bar" id="bar" role="progressbar" aria-label="Track progress"><div class="fill" id="fill"></div></div>
+        <div class="times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+      </div>
+
+      <div class="controls">
+        <button class="btn" id="prevBtn" aria-label="Previous" title="Previous"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2.5v14H6zM19 5v14l-9.5-7z"/></svg></button>
+        <button id="playBtn" aria-label="Play" title="Play">▶</button>
+        <button class="btn" id="nextBtn" aria-label="Next" title="Next"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.5 5H18v14h-2.5zM5 5l9.5 7L5 19z"/></svg></button>
+        <label class="vol" for="vol">🔊 <input id="vol" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="Volume"></label>
+      </div>
+      <p class="hint" id="status"></p>
+
+      <div class="upnext">
+        <p class="label">Up Next</p>
+        <ul id="upList"><li><span class="n">·</span> The shuffle starts when you press play.</li></ul>
+      </div>
+
+      <div class="links">
+        <a class="link spotify" id="spotify" href="https://open.spotify.com/artist/3fO3TAZOikgmZgSEUBCIjr" target="_blank" rel="noopener">Listen on Spotify</a>
+        <a class="link support" id="support" href="#" role="button" aria-disabled="true" title="Support shop coming soon">♥ Support <small>Coming soon · Ko-fi / Gumroad shop</small></a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="credit">Music by Jay Vallea (JJVallea99) · made with Another Intelligence</div>
+    <div>DJ voices are computer-generated placeholders. Stations: All · Physics · Lattice Keeper · Chill · Kids.</div>
+  </footer>
+</div>
+
+<audio id="a0" preload="auto" crossorigin="anonymous"></audio>
+<audio id="a1" preload="auto" crossorigin="anonymous"></audio>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------------- state ---------------- */
+const S = {
+  manifest:null, station:"all",
+  bag:[], history:[], playedSinceIntro:0, nextIntroAfter:2,
+  langIdx:0, lastIntroId:null,
+  current:null,          // {kind:'song'|'intro', ref, deck}
+  upcoming:null,         // planned next item {kind, ref}
+  started:false, paused:true, transitioning:false,
+  log:[]
+};
+const XFADE_DEFAULT = 4;
+const decks = [document.getElementById("a0"), document.getElementById("a1")];
+let active = 0;
+const $ = id => document.getElementById(id);
+
+function logEvent(type, data){
+  const e = Object.assign({type, t: Math.round(performance.now())/1000}, data||{});
+  S.log.push(e);
+  if (S.log.length > 500) S.log.shift();
+}
+
+/* ---------------- audio graph ---------------- */
+let ctx=null, analyser=null, master=null, gains=[null,null], freq=null, wave=null;
+function ensureAudioGraph(){
+  if (ctx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try{
+    ctx = new AC();
+    master = ctx.createGain();
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    analyser.smoothingTimeConstant = 0.82;
+    master.connect(analyser);
+    analyser.connect(ctx.destination);
+    decks.forEach((d,i)=>{
+      const src = ctx.createMediaElementSource(d);
+      const g = ctx.createGain();
+      g.gain.value = i===0 ? 1 : 0;
+      src.connect(g); g.connect(master);
+      gains[i]=g;
+    });
+    freq = new Uint8Array(analyser.frequencyBinCount);
+    wave = new Uint8Array(analyser.fftSize);
+  }catch(err){ console.warn("WebAudio unavailable, playing without visualizer", err); ctx=null; }
+}
+function setGain(i, v, when, ramp){
+  if (gains[i]){
+    const g = gains[i].gain, now = ctx.currentTime;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    if (ramp>0) g.linearRampToValueAtTime(v, now + ramp); else g.setValueAtTime(v, now);
+  } else {
+    decks[i].volume = Math.max(0, Math.min(1, v));
+  }
+}
+
+/* ---------------- helpers ---------------- */
+const fmt = s => { if(!isFinite(s)||s<0) s=0; s=Math.floor(s); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function stationTracks(id){
+  const all = S.manifest.tracks;
+  if (id==="all") return all.slice();
+  return all.filter(t => (t.stations||[]).includes(id));
+}
+function stationInfo(id){ return S.manifest.stations.find(s=>s.id===id) || {id, name:id}; }
+function settings(){ return S.manifest.settings || {}; }
+function xfadeFor(item){ const x = settings().crossfade_seconds || XFADE_DEFAULT; return item && item.kind==="intro" ? Math.min(2, x) : x; }
+
+/* True shuffle: every track of the station plays once before any repeats. */
+function refillBag(avoidFirst){
+  const pool = stationTracks(S.station);
+  S.bag = shuffle(pool.slice());
+  if (avoidFirst && S.bag.length>1 && S.bag[0].id===avoidFirst){
+    const k = 1 + Math.floor(Math.random()*(S.bag.length-1));
+    [S.bag[0],S.bag[k]]=[S.bag[k],S.bag[0]];
+  }
+  logEvent("bag_refilled", {station:S.station, size:S.bag.length});
+}
+function drawSong(){
+  if (!S.bag.length){
+    const last = [...S.history].reverse().find(h=>h.kind==="song");
+    refillBag(last ? last.ref.id : null);
+  }
+  return S.bag.shift();
+}
+
+/* DJ intros: rotate languages; prefer an intro made for this station, else a general one. */
+function pickIntro(){
+  const intros = S.manifest.intros || [];
+  if (!intros.length) return null;
+  const langs = (S.manifest.intro_languages||[]).map(l=>l.lang);
+  for (let tries=0; tries<langs.length*2+2; tries++){
+    const lang = langs[S.langIdx % langs.length];
+    S.langIdx++;
+    let c = intros.filter(i=>i.lang===lang && i.station===S.station);
+    if (!c.length) c = intros.filter(i=>i.lang===lang && i.station==="all");
+    if (!c.length) continue;
+    let pick = c[Math.floor(Math.random()*c.length)];
+    if (c.length>1 && pick.id===S.lastIntroId) pick = c[(c.indexOf(pick)+1)%c.length];
+    S.lastIntroId = pick.id;
+    return pick;
+  }
+  return intros[0];
+}
+function scheduleIntroGap(){
+  const mn = settings().intro_every_min || 2, mx = settings().intro_every_max || 3;
+  S.nextIntroAfter = mn + Math.floor(Math.random()*(mx-mn+1));
+}
+
+/* Plan what comes after the current item (shown in Up Next). */
+function planNext(){
+  if (S.current && S.current.kind==="song" && S.playedSinceIntro >= S.nextIntroAfter){
+    const intro = pickIntro();
+    if (intro){ S.upcoming = {kind:"intro", ref:intro}; return; }
+  }
+  S.upcoming = {kind:"song", ref: drawSong()};
+}
+function peekAfter(item){
+  // what follows the upcoming item, for the Up Next list
+  if (!item) return null;
+  if (item.kind==="intro") return S.bag.length ? S.bag[0] : null;
+  return null;
+}
+
+/* ---------------- playback ---------------- */
+function loadDeck(i, item){
+  const d = decks[i];
+  d.src = item.ref.file;
+  d.load();
+}
+function startItem(item, fadeIn){
+  const i = active;
+  loadDeck(i, item);
+  setGain(i, fadeIn ? 0 : 1, 0, 0);
+  const p = decks[i].play();
+  if (p && p.catch) p.catch(err => { $("status").textContent = "Couldn't start audio: " + err.message; });
+  if (fadeIn) setGain(i, 1, 0, 1.2);
+  S.current = Object.assign({}, item, {deck:i});
+  S.paused = false;
+  onItemStarted(S.current);
+}
+
+function onItemStarted(cur){
+  if (cur.kind==="song"){
+    S.playedSinceIntro++;
+    S.history.push({kind:"song", ref:cur.ref});
+    logEvent("song_start", {id:cur.ref.id, title:cur.ref.title, station:S.station, deck:cur.deck});
+  } else {
+    S.playedSinceIntro = 0;
+    scheduleIntroGap();
+    S.history.push({kind:"intro", ref:cur.ref});
+    logEvent("intro_start", {id:cur.ref.id, lang:cur.ref.lang, language:cur.ref.language, station:S.station, deck:cur.deck});
+  }
+  planNext();
+  renderNow();
+  renderUpNext();
+  updateMediaSession();
+}
+
+function crossfadeToNext(reason){
+  if (S.transitioning || !S.current || !S.upcoming) return;
+  S.transitioning = true;
+  const from = active, to = 1-active;
+  const next = S.upcoming;
+  const xf = reason==="skip" ? 1.0 : (S.current.kind==="intro" || next.kind==="intro" ? Math.min(2, settings().crossfade_seconds||XFADE_DEFAULT) : (settings().crossfade_seconds||XFADE_DEFAULT));
+  loadDeck(to, next);
+  setGain(to, 0, 0, 0);
+  const p = decks[to].play();
+  const go = () => {
+    setGain(to, 1, 0, xf);
+    setGain(from, 0, 0, xf);
+    logEvent("crossfade", {from: S.current.ref.id, to: next.ref.id, toKind: next.kind, seconds: xf, reason: reason||"end"});
+    active = to;
+    S.current = Object.assign({}, next, {deck:to});
+    onItemStarted(S.current);
+    setTimeout(()=>{
+      decks[from].pause();
+      S.transitioning = false;
+    }, xf*1000 + 60);
+  };
+  if (p && p.then) p.then(go).catch(err=>{ S.transitioning=false; $("status").textContent="Couldn't play next item: "+err.message; });
+  else go();
+}
+
+function tick(){
+  if (S.started && S.current && !S.paused){
+    const d = decks[S.current.deck];
+    if (isFinite(d.duration) && d.duration>0){
+      const left = d.duration - d.currentTime;
+      const xf = (S.current.kind==="intro" || (S.upcoming && S.upcoming.kind==="intro")) ? Math.min(2, settings().crossfade_seconds||XFADE_DEFAULT) : (settings().crossfade_seconds||XFADE_DEFAULT);
+      if (left <= xf && !S.transitioning) crossfadeToNext("end");
+      $("fill").style.width = (100*d.currentTime/d.duration).toFixed(2)+"%";
+      $("tCur").textContent = fmt(d.currentTime);
+      $("tDur").textContent = fmt(d.duration);
+      if ("mediaSession" in navigator && navigator.mediaSession.setPositionState && d.duration>0){
+        try{ navigator.mediaSession.setPositionState({duration:d.duration, position:Math.min(d.currentTime,d.duration), playbackRate:d.playbackRate||1}); }catch(e){}
+      }
+    }
+  }
+  requestAnimationFrame(tick);
+}
+decks.forEach((d,i)=> d.addEventListener("ended", ()=>{
+  if (S.current && S.current.deck===i && !S.transitioning) crossfadeToNext("ended");
+}));
+
+async function play(){
+  ensureAudioGraph();
+  if (ctx && ctx.state==="suspended") { try{ await ctx.resume(); }catch(e){} }
+  if (!S.started){
+    S.started = true;
+    refillBag(null);
+    scheduleIntroGap();
+    // open the station with a DJ intro, like a real radio
+    const intro = pickIntro();
+    const first = intro ? {kind:"intro", ref:intro} : {kind:"song", ref:drawSong()};
+    active = 0;
+    startItem(first, true);
+  } else if (S.paused){
+    const p = decks[S.current.deck].play();
+    if (p && p.catch) p.catch(()=>{});
+    if (S.transitioning) { const o = 1-S.current.deck; }
+    S.paused = false;
+    logEvent("resume", {});
+  }
+  renderControls();
+}
+function pause(){
+  decks.forEach(d=>d.pause());
+  S.paused = true;
+  logEvent("pause", {});
+  renderControls();
+}
+function toggle(){ if (!S.started || S.paused) play(); else pause(); }
+
+function next(){
+  if (!S.started){ play(); return; }
+  if (S.paused){ S.paused=false; decks[S.current.deck].play().catch(()=>{}); }
+  if (S.transitioning) return;
+  crossfadeToNext("skip");
+  renderControls();
+}
+function prev(){
+  if (!S.started) return;
+  const songs = S.history.filter(h=>h.kind==="song");
+  if (songs.length < 2){ decks[S.current.deck].currentTime = 0; return; }
+  // go back to the previous song
+  if (S.current.kind==="song") songs.pop();
+  const target = songs[songs.length-1];
+  // put the current song back at the front of the bag if it was a song
+  if (S.current.kind==="song") S.bag.unshift(S.current.ref);
+  S.upcoming = {kind:"song", ref: target.ref};
+  if (S.paused){ S.paused=false; }
+  crossfadeToNext("prev");
+}
+
+function selectStation(id){
+  if (id===S.station) return;
+  S.station = id;
+  logEvent("station", {station:id});
+  renderStations();
+  S.bag = [];
+  if (S.started){
+    refillBag(S.current && S.current.kind==="song" ? S.current.ref.id : null);
+    S.playedSinceIntro = 0;
+    const intro = pickIntro();
+    S.upcoming = intro ? {kind:"intro", ref:intro} : {kind:"song", ref:drawSong()};
+    if (S.paused){ S.paused=false; decks[S.current.deck].play().catch(()=>{}); }
+    if (!S.transitioning) crossfadeToNext("station");
+    renderControls();
+  } else {
+    renderUpNext();
+  }
+}
+
+/* ---------------- rendering ---------------- */
+function renderStations(){
+  const nav = $("stations");
+  nav.innerHTML = "";
+  S.manifest.stations.forEach(st=>{
+    const b = document.createElement("button");
+    b.className = "station";
+    b.dataset.station = st.id;
+    b.setAttribute("aria-pressed", st.id===S.station ? "true":"false");
+    const n = st.id==="all" ? S.manifest.tracks.length : stationTracks(st.id).length;
+    b.innerHTML = (st.emoji? st.emoji+" ":"") + st.name + "<small>"+n+" song"+(n===1?"":"s")+"</small>";
+    b.addEventListener("click", ()=>selectStation(st.id));
+    nav.appendChild(b);
+  });
+  const info = stationInfo(S.station);
+  $("stationDesc").textContent = info.desc || "";
+  $("vizBadge").textContent = "JJVallea99 Radio · " + info.name;
+}
+function renderNow(){
+  const cur = S.current;
+  if (!cur) return;
+  const chips = $("npChips");
+  chips.innerHTML = "";
+  if (cur.kind==="song"){
+    $("npLabel").textContent = "Now Playing · " + stationInfo(S.station).name;
+    $("npTitle").textContent = cur.ref.title;
+    $("npArtist").textContent = cur.ref.artist || "JJVallea99";
+    $("npBlurb").textContent = cur.ref.blurb || cur.ref.lyrics || "";
+    (cur.ref.stations||[]).forEach(s=>{ const c=document.createElement("span"); c.className="chip"; c.textContent=stationInfo(s).name; chips.appendChild(c); });
+  } else {
+    $("npLabel").textContent = "DJ Intro · " + stationInfo(S.station).name;
+    $("npTitle").textContent = "Station ID · " + cur.ref.language;
+    $("npArtist").textContent = "JJVallea99 Radio DJ";
+    $("npBlurb").textContent = "“" + cur.ref.text + "”";
+    const c=document.createElement("span"); c.className="chip lang"; c.textContent=cur.ref.language; chips.appendChild(c);
+  }
+  document.title = (cur.kind==="song" ? cur.ref.title : "DJ intro ("+cur.ref.language+")") + " · JJVallea99 Radio";
+}
+function renderUpNext(){
+  const ul = $("upList");
+  ul.innerHTML = "";
+  const items = [];
+  if (!S.started){
+    // preview: nothing drawn yet
+    ul.innerHTML = "<li><span class='n'>·</span> Press play to start the " + stationInfo(S.station).name + " shuffle.</li>";
+    return;
+  }
+  if (S.upcoming) items.push(S.upcoming);
+  // look ahead into the bag without consuming it
+  const bagCopy = S.bag.slice();
+  let since = S.playedSinceIntro;
+  let guard = 0;
+  while (items.length < 4 && guard++ < 10){
+    const last = items[items.length-1];
+    if (last.kind==="song"){
+      since++;
+      if (since >= S.nextIntroAfter && (S.manifest.intros||[]).length){ items.push({kind:"intro", ref:null}); continue; }
+    } else { since = 0; }
+    const t = bagCopy.length ? bagCopy.shift() : null;
+    if (!t) { items.push({kind:"more", ref:null}); break; }
+    items.push({kind:"song", ref:t});
+  }
+  items.forEach((it, idx)=>{
+    const li = document.createElement("li");
+    const n = document.createElement("span"); n.className="n"; n.textContent = (idx+1)+".";
+    li.appendChild(n);
+    const txt = document.createElement("span");
+    const sub = document.createElement("span"); sub.className="sub";
+    if (it.kind==="intro"){
+      li.className="intro";
+      txt.textContent = "🎙 DJ intro" + (it.ref ? " · " + it.ref.language : " · next language");
+      sub.textContent = "station ID";
+    } else if (it.kind==="more"){
+      txt.textContent = "…then a fresh shuffle of " + stationInfo(S.station).name;
+    } else {
+      txt.textContent = it.ref.title;
+      sub.textContent = fmt(it.ref.duration);
+    }
+    li.appendChild(txt); li.appendChild(sub);
+    ul.appendChild(li);
+  });
+}
+function renderControls(){
+  const playing = S.started && !S.paused;
+  $("playBtn").textContent = playing ? "❚❚" : "▶";
+  $("playBtn").classList.toggle("playing", playing);
+  $("playBtn").setAttribute("aria-label", playing ? "Pause" : "Play");
+  $("liveTxt").textContent = playing ? "ON AIR" : (S.started ? "PAUSED" : "READY");
+  if ("mediaSession" in navigator) navigator.mediaSession.playbackState = playing ? "playing" : "paused";
+}
+
+/* ---------------- Media Session ---------------- */
+function updateMediaSession(){
+  if (!("mediaSession" in navigator) || !S.current) return;
+  const cur = S.current;
+  try{
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: cur.kind==="song" ? cur.ref.title : "DJ intro · " + cur.ref.language,
+      artist: "JJVallea99",
+      album: "JJVallea99 Radio · " + stationInfo(S.station).name,
+      artwork: window.JJR_ARTWORK ? [{src: window.JJR_ARTWORK, sizes:"512x512", type:"image/png"}] : []
+    });
+  }catch(e){}
+}
+function setupMediaSession(){
+  if (!("mediaSession" in navigator)) return;
+  const h = (a,f)=>{ try{ navigator.mediaSession.setActionHandler(a,f); }catch(e){} };
+  h("play", ()=>play());
+  h("pause", ()=>pause());
+  h("nexttrack", ()=>next());
+  h("previoustrack", ()=>prev());
+  h("stop", ()=>pause());
+}
+
+/* ---------------- visualizer: rotating lattice / cosmic ring ---------------- */
+const viz = $("viz"), vx = viz.getContext("2d");
+let rot = 0, energy = 0, bass = 0;
+function sizeCanvas(c){
+  const r = c.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio||1, 2);
+  if (c.width !== Math.round(r.width*dpr) || c.height !== Math.round(r.height*dpr)){
+    c.width = Math.round(r.width*dpr); c.height = Math.round(r.height*dpr);
+  }
+  return dpr;
+}
+function drawViz(){
+  const dpr = sizeCanvas(viz);
+  const W = viz.width/dpr, H = viz.height/dpr;
+  vx.setTransform(dpr,0,0,dpr,0,0);
+  vx.clearRect(0,0,W,H);
+  const cx = W/2, cy = H/2, R = Math.min(W,H)*0.30;
+  let spec = null;
+  if (analyser && S.started && !S.paused){
+    analyser.getByteFrequencyData(freq);
+    analyser.getByteTimeDomainData(wave);
+    spec = freq;
+    let sum=0, b=0; const n = freq.length;
+    for (let i=0;i<n;i++){ sum += freq[i]; if (i < n*0.08) b += freq[i]; }
+    energy = energy*0.8 + (sum/n/255)*0.2;
+    bass = bass*0.75 + (b/(n*0.08)/255)*0.25;
+  } else {
+    energy *= 0.95; bass *= 0.95;
+  }
+  const playing = S.started && !S.paused;
+  rot += 0.0025 + energy*0.02;
+
+  // glow core
+  const core = vx.createRadialGradient(cx,cy,0,cx,cy,R*(1.1+bass*0.5));
+  core.addColorStop(0, "rgba(255,200,87,"+(0.25+bass*0.45)+")");
+  core.addColorStop(0.45, "rgba(62,230,255,"+(0.12+energy*0.35)+")");
+  core.addColorStop(1, "rgba(0,0,0,0)");
+  vx.fillStyle = core; vx.beginPath(); vx.arc(cx,cy,R*1.7,0,Math.PI*2); vx.fill();
+
+  // spectrum ring
+  const bars = 96;
+  vx.save(); vx.translate(cx,cy); vx.rotate(rot*0.6);
+  for (let i=0;i<bars;i++){
+    const a = (i/bars)*Math.PI*2;
+    let v = 0.06;
+    if (spec){ const k = Math.floor(Math.pow(i/bars,1.6) * spec.length*0.55); v = spec[k]/255; }
+    else v = 0.06 + 0.03*Math.sin(performance.now()/600 + i*0.4);
+    const r0 = R*1.12, r1 = r0 + 6 + v*R*0.55;
+    const hueMix = i/bars;
+    vx.strokeStyle = hueMix<0.5 ? "rgba(62,230,255,"+(0.45+v*0.55)+")" : "rgba(255,200,87,"+(0.45+v*0.55)+")";
+    vx.lineWidth = Math.max(1.5, R*0.018);
+    vx.shadowBlur = 8 + v*16; vx.shadowColor = hueMix<0.5 ? "#3ee6ff" : "#ffc857";
+    vx.beginPath();
+    vx.moveTo(Math.cos(a)*r0, Math.sin(a)*r0);
+    vx.lineTo(Math.cos(a)*r1, Math.sin(a)*r1);
+    vx.stroke();
+  }
+  vx.restore();
+  vx.shadowBlur = 0;
+
+  // rotating lattice: rings of nodes connected to neighbours, pulsing with the music
+  const rings = [ {r:R*0.42, n:6, dir:1}, {r:R*0.72, n:12, dir:-1}, {r:R*0.98, n:18, dir:1} ];
+  const pts = rings.map((rg, ri)=>{
+    const arr=[];
+    for (let k=0;k<rg.n;k++){
+      const a = rg.dir*rot*(1+ri*0.35) + (k/rg.n)*Math.PI*2;
+      let v = 0;
+      if (spec){ v = spec[Math.floor((ri*rg.n+k) * 3) % Math.floor(spec.length*0.6)]/255; }
+      const rr = rg.r*(1 + v*0.08);
+      arr.push({x:cx+Math.cos(a)*rr, y:cy+Math.sin(a)*rr, v});
+    }
+    return arr;
+  });
+  vx.lineWidth = 1;
+  for (let ri=0; ri<pts.length; ri++){
+    const ring = pts[ri];
+    for (let k=0;k<ring.length;k++){
+      const p = ring[k], q = ring[(k+1)%ring.length];
+      vx.strokeStyle = "rgba(62,230,255,"+(0.18+p.v*0.6)+")";
+      vx.beginPath(); vx.moveTo(p.x,p.y); vx.lineTo(q.x,q.y); vx.stroke();
+      if (ri>0){
+        const inner = pts[ri-1];
+        const m = inner[Math.floor(k*inner.length/ring.length)];
+        vx.strokeStyle = "rgba(255,200,87,"+(0.12+p.v*0.55)+")";
+        vx.beginPath(); vx.moveTo(p.x,p.y); vx.lineTo(m.x,m.y); vx.stroke();
+        const m2 = inner[(Math.floor(k*inner.length/ring.length)+1)%inner.length];
+        vx.strokeStyle = "rgba(62,230,255,"+(0.06+p.v*0.3)+")";
+        vx.beginPath(); vx.moveTo(p.x,p.y); vx.lineTo(m2.x,m2.y); vx.stroke();
+      }
+    }
+  }
+  pts.forEach((ring,ri)=> ring.forEach(p=>{
+    const rad = 1.8 + p.v*4.5 + (ri===0?1:0);
+    vx.fillStyle = ri===1 ? "#ffc857" : "#bff6ff";
+    vx.shadowBlur = 6 + p.v*18; vx.shadowColor = ri===1 ? "#ffc857" : "#3ee6ff";
+    vx.beginPath(); vx.arc(p.x,p.y,rad,0,Math.PI*2); vx.fill();
+  }));
+  vx.shadowBlur = 0;
+
+  // waveform circle in the middle
+  if (wave && playing){
+    vx.beginPath();
+    const N = 128;
+    for (let i=0;i<=N;i++){
+      const a = (i/N)*Math.PI*2 - rot;
+      const s = (wave[Math.floor(i*wave.length/N)]-128)/128;
+      const rr = R*0.26 + s*R*0.16;
+      const x = cx+Math.cos(a)*rr, y = cy+Math.sin(a)*rr;
+      if (i===0) vx.moveTo(x,y); else vx.lineTo(x,y);
+    }
+    vx.closePath();
+    vx.strokeStyle = "rgba(255,255,255,.75)"; vx.lineWidth = 1.4;
+    vx.shadowBlur = 10; vx.shadowColor = "#fff";
+    vx.stroke(); vx.shadowBlur=0;
+  }
+
+  // centre label
+  vx.fillStyle = "rgba(255,255,255,.92)";
+  vx.font = "700 "+Math.round(R*0.13)+"px system-ui, sans-serif";
+  vx.textAlign="center"; vx.textBaseline="middle";
+  vx.shadowBlur = 12; vx.shadowColor = "#3ee6ff";
+  vx.fillText("JJV99", cx, cy);
+  vx.shadowBlur = 0;
+
+  requestAnimationFrame(drawViz);
+}
+
+/* background stars */
+const stars = $("stars"), sx = stars.getContext("2d");
+let starPts = [];
+function initStars(){
+  stars.width = innerWidth; stars.height = innerHeight;
+  starPts = Array.from({length: Math.round(innerWidth*innerHeight/6000)}, ()=>({x:Math.random()*stars.width, y:Math.random()*stars.height, r:Math.random()*1.4+0.2, p:Math.random()*Math.PI*2}));
+}
+function drawStars(){
+  sx.clearRect(0,0,stars.width,stars.height);
+  const t = performance.now()/1000;
+  starPts.forEach(s=>{
+    sx.globalAlpha = 0.35 + 0.45*Math.sin(t*0.8 + s.p)**2;
+    sx.fillStyle = s.p > 5 ? "#ffc857" : "#cfefff";
+    sx.beginPath(); sx.arc(s.x,s.y,s.r,0,Math.PI*2); sx.fill();
+  });
+  sx.globalAlpha = 1;
+  requestAnimationFrame(drawStars);
+}
+
+/* ---------------- wiring ---------------- */
+$("playBtn").addEventListener("click", toggle);
+$("nextBtn").addEventListener("click", next);
+$("prevBtn").addEventListener("click", prev);
+$("vol").addEventListener("input", e=>{
+  const v = parseFloat(e.target.value);
+  if (master) master.gain.value = v; else decks.forEach(d=>d.volume=v);
+});
+$("support").addEventListener("click", e=>{ e.preventDefault(); $("status").textContent = "The support shop is coming soon."; });
+$("bar").addEventListener("click", e=>{
+  if (!S.started) return;
+  const d = decks[S.current.deck];
+  if (!isFinite(d.duration)) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  d.currentTime = Math.max(0, Math.min(1, (e.clientX-r.left)/r.width)) * d.duration;
+});
+document.addEventListener("keydown", e=>{
+  if (e.target && /input|textarea/i.test(e.target.tagName)) return;
+  if (e.code==="Space"){ e.preventDefault(); toggle(); }
+  if (e.code==="ArrowRight" && e.shiftKey) next();
+});
+window.addEventListener("resize", initStars);
+
+async function boot(){
+  try{
+    const res = await fetch("stations.json", {cache:"no-cache"});
+    if (!res.ok) throw new Error("HTTP "+res.status);
+    S.manifest = await res.json();
+  }catch(err){
+    $("status").textContent = "Could not load stations.json (" + err.message + "). Open this page through a web server, not as a file.";
+    console.error(err);
+    return;
+  }
+  if (S.manifest.spotify) $("spotify").href = S.manifest.spotify;
+  renderStations();
+  renderUpNext();
+  setupMediaSession();
+  logEvent("loaded", {tracks:S.manifest.tracks.length, intros:(S.manifest.intros||[]).length});
+  S.ready = true;
+}
+initStars(); drawStars(); drawViz(); requestAnimationFrame(tick);
+boot();
+
+/* debug/testing hook */
+window.JJR = {
+  state: S,
+  decks,
+  get active(){ return active; },
+  play, pause, next, prev, selectStation,
+  gains: () => gains.map(g => g ? g.gain.value : null),
+  audioGraph: () => !!ctx,
+  currentTime: () => S.current ? decks[S.current.deck].currentTime : 0,
+  seekToEnd: (secs) => { if (S.current){ const d=decks[S.current.deck]; d.currentTime = Math.max(0, d.duration - (secs||6)); } },
+  stationTrackIds: (id) => stationTracks(id||S.station).map(t=>t.id)
+};
+})();
+</script>
+</body>
+</html>

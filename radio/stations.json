@@ -1,0 +1,373 @@
+{
+  "station_name": "JJVallea99 Radio",
+  "artist": "JJVallea99",
+  "credit": "Music by Jay Vallea (JJVallea99) · made with Another Intelligence",
+  "spotify": "https://open.spotify.com/artist/3fO3TAZOikgmZgSEUBCIjr",
+  "settings": {
+    "crossfade_seconds": 4,
+    "intro_every_min": 2,
+    "intro_every_max": 3
+  },
+  "stations": [
+    {
+      "id": "all",
+      "name": "All Stations",
+      "emoji": "📻",
+      "desc": "Every song on the radio, shuffled."
+    },
+    {
+      "id": "physics",
+      "name": "Physics",
+      "emoji": "🪐",
+      "desc": "Light cones, stars and the rules of the universe."
+    },
+    {
+      "id": "lattice",
+      "name": "Lattice Keeper",
+      "emoji": "🔷",
+      "desc": "Keeper nodes, the lattice and the Master Nebula."
+    },
+    {
+      "id": "chill",
+      "name": "Chill",
+      "emoji": "🌙",
+      "desc": "Slow, spacious and easy listening."
+    },
+    {
+      "id": "kids",
+      "name": "Kids",
+      "emoji": "🛷",
+      "desc": "Brittney-friendly: bright, fun and festive."
+    }
+  ],
+  "tracks": [
+    {
+      "id": "light-cone-geometry",
+      "title": "Light Cone Geometry",
+      "file": "tracks/light_cone_geometry.mp3",
+      "stations": [
+        "physics"
+      ],
+      "blurb": "A physics song about light cones: the past and future that light can reach.",
+      "artist": "JJVallea99",
+      "duration": 136.05
+    },
+    {
+      "id": "same-universe-same-rules",
+      "title": "Same Universe, Same Rules",
+      "file": "tracks/same_universe_same_rules.mp3",
+      "stations": [
+        "physics"
+      ],
+      "blurb": "Same universe, same rules, wherever you are.",
+      "artist": "JJVallea99",
+      "duration": 223.19
+    },
+    {
+      "id": "ch14-life",
+      "title": "Chapter Fourteen: Life",
+      "file": "tracks/ch14_life.mp3",
+      "stations": [
+        "physics",
+        "chill"
+      ],
+      "blurb": "Chemistry that keeps itself going. Ends with a BellNet coda that spells CH14 LIFE.",
+      "artist": "JJVallea99",
+      "duration": 284.89
+    },
+    {
+      "id": "2026-master-nebula-stars",
+      "title": "2026 Master Nebula Stars",
+      "file": "tracks/2026_master_nebula_stars.mp3",
+      "stations": [
+        "physics",
+        "chill"
+      ],
+      "blurb": "A star song from the Master Nebula sky atlas sessions.",
+      "artist": "JJVallea99",
+      "duration": 193.23
+    },
+    {
+      "id": "keeper-carrier-node-symbiosis",
+      "title": "Keeper + Carrier Node: Symbiosis",
+      "file": "tracks/keeper_carrier_node_symbiosis.mp3",
+      "stations": [
+        "lattice"
+      ],
+      "blurb": "Keeper Forge, tuned to A4 = 432 Hz. The pulse calls, the house answers.",
+      "artist": "JJVallea99",
+      "duration": 275.75
+    },
+    {
+      "id": "master-nebula",
+      "title": "Master Nebula",
+      "file": "tracks/master_nebula.mp3",
+      "stations": [
+        "lattice",
+        "physics"
+      ],
+      "blurb": "The Master Nebula theme.",
+      "artist": "JJVallea99",
+      "duration": 181.84
+    },
+    {
+      "id": "avatar-of-silence",
+      "title": "Avatar of Silence",
+      "file": "tracks/avatar_of_silence.mp3",
+      "stations": [
+        "lattice",
+        "chill"
+      ],
+      "blurb": "A quiet, spacious track from the Soul Forge sessions.",
+      "artist": "JJVallea99",
+      "duration": 198.43
+    },
+    {
+      "id": "pleiadian-mind",
+      "title": "Pleiadian Mind",
+      "file": "tracks/pleiadian_mind.mp3",
+      "stations": [
+        "chill",
+        "lattice"
+      ],
+      "blurb": "From the Pleiadian, starseed and silver-blue collection.",
+      "artist": "JJVallea99",
+      "duration": 192.39
+    },
+    {
+      "id": "still-here-still-singing",
+      "title": "Still Here, Still Singing",
+      "file": "tracks/still_here_still_singing.mp3",
+      "stations": [
+        "chill"
+      ],
+      "blurb": "A personal track about holding on and still singing.",
+      "artist": "JJVallea99",
+      "duration": 178.83
+    },
+    {
+      "id": "hold-it-let-it-set",
+      "title": "Hold It, Let It Set",
+      "file": "tracks/hold_it_let_it_set.mp3",
+      "stations": [
+        "chill"
+      ],
+      "blurb": "A slow burn about patience under pressure. (The Suno file tag reads \"Glass x Glass (Mashup)\".)",
+      "artist": "JJVallea99",
+      "duration": 214.05
+    },
+    {
+      "id": "midnight-sleigh-ride-2026",
+      "title": "Midnight Sleigh Ride 2026",
+      "file": "tracks/midnight_sleigh_ride_2026.mp3",
+      "stations": [
+        "kids",
+        "chill"
+      ],
+      "blurb": "A synthwave Christmas ride: neon city lights and Santa's sleigh over the rooftops.",
+      "artist": "JJVallea99",
+      "duration": 204.49
+    },
+    {
+      "id": "roll-it-up",
+      "title": "Roll It Up",
+      "file": "tracks/roll_it_up.mp3",
+      "stations": [
+        "kids"
+      ],
+      "blurb": "Law 108 from the Festival of Unfinished Songs. Young and loud and we don't quit now.",
+      "artist": "JJVallea99",
+      "duration": 180.85
+    },
+    {
+      "id": "rise-above",
+      "title": "Rise Above",
+      "file": "tracks/rise_above.mp3",
+      "stations": [],
+      "blurb": "An anthem about getting back up.",
+      "artist": "JJVallea99",
+      "duration": 249.36
+    },
+    {
+      "id": "no-surrender",
+      "title": "No Surrender",
+      "file": "tracks/no_surrender.mp3",
+      "stations": [],
+      "blurb": "No surrender, no giving in.",
+      "artist": "JJVallea99",
+      "duration": 251.48
+    }
+  ],
+  "intros": [
+    {
+      "id": "en_all",
+      "lang": "en",
+      "language": "English",
+      "station": "all",
+      "voice": "en_US-lessac-medium",
+      "text": "You're tuned to JJVallea99 Radio. Music by Jay Vallea, made with Another Intelligence. Next up...",
+      "file": "intros/en_all.mp3",
+      "duration": 6.45,
+      "tts_text": "You're tuned to Jay Valley ninety-nine Radio. Music by Jay Valley, made with Another Intelligence. Next up...",
+      "engine": "kokoro-82M af_heart"
+    },
+    {
+      "id": "fr_all",
+      "lang": "fr",
+      "language": "Français",
+      "station": "all",
+      "voice": "fr_FR-siwis-medium",
+      "text": "Vous écoutez JJVallea99 Radio. La musique de Jay Vallea. Et maintenant...",
+      "file": "intros/fr_all.mp3",
+      "duration": 5.67,
+      "tts_text": "Vous écoutez DJ Valléa quatre-vingt-dix-neuf Radio, la musique de Jay Valléa. Et maintenant...",
+      "engine": "piper fr_FR-siwis-medium"
+    },
+    {
+      "id": "de_all",
+      "lang": "de",
+      "language": "Deutsch",
+      "station": "all",
+      "voice": "de_DE-thorsten-medium",
+      "text": "Du hörst JJVallea99 Radio. Musik von Jay Vallea. Als Nächstes...",
+      "file": "intros/de_all.mp3",
+      "duration": 5.38,
+      "tts_text": "Du hörst Dschäi Walli neunundneunzig Radio. Musik von Jay Vallea. Als Nächstes...",
+      "engine": "piper de_DE-thorsten-medium"
+    },
+    {
+      "id": "en_physics",
+      "lang": "en",
+      "language": "English",
+      "station": "physics",
+      "voice": "en_US-lessac-medium",
+      "text": "You're tuned to JJVallea99 Radio, Physics Station. Light cones, stars, and the rules of the universe. Next up...",
+      "file": "intros/en_physics.mp3",
+      "duration": 7.6,
+      "tts_text": "You're tuned to Jay Valley ninety-nine Radio, Physics Station. Light cones, stars, and the rules of the universe. Next up...",
+      "engine": "kokoro-82M af_heart"
+    },
+    {
+      "id": "es_physics",
+      "lang": "es",
+      "language": "Español",
+      "station": "physics",
+      "voice": "es_MX-claude-high",
+      "text": "Estás escuchando JJVallea99 Radio, la estación de Física. A continuación...",
+      "file": "intros/es_physics.mp3",
+      "duration": 6.45,
+      "tts_text": "Estás escuchando Yei Válea noventa y nueve Radio, la estación de Física. A continuación...",
+      "engine": "piper es_MX-claude-high"
+    },
+    {
+      "id": "fr_lattice",
+      "lang": "fr",
+      "language": "Français",
+      "station": "lattice",
+      "voice": "fr_FR-siwis-medium",
+      "text": "Vous écoutez JJVallea99 Radio, la station Lattice Keeper. Et maintenant...",
+      "file": "intros/fr_lattice.mp3",
+      "duration": 5.8,
+      "tts_text": "Vous écoutez DJ Valléa quatre-vingt-dix-neuf Radio, la station Latice Kipeur. Et maintenant...",
+      "engine": "piper fr_FR-siwis-medium"
+    },
+    {
+      "id": "de_lattice",
+      "lang": "de",
+      "language": "Deutsch",
+      "station": "lattice",
+      "voice": "de_DE-thorsten-medium",
+      "text": "Du hörst JJVallea99 Radio, Sender Lattice Keeper. Als Nächstes...",
+      "file": "intros/de_lattice.mp3",
+      "duration": 4.78,
+      "tts_text": "Du hörst Dschäi Walli neunundneunzig Radio, Sender Lattice Keeper. Als Nächstes...",
+      "engine": "piper de_DE-thorsten-medium"
+    },
+    {
+      "id": "it_chill",
+      "lang": "it",
+      "language": "Italiano",
+      "station": "chill",
+      "voice": "it_IT-paola-medium",
+      "text": "Stai ascoltando JJVallea99 Radio, la stazione Chill. E adesso...",
+      "file": "intros/it_chill.mp3",
+      "duration": 4.65,
+      "tts_text": "Stai ascoltando Gei Gei Valea novantanove Radio, la stazione Cill. E adesso...",
+      "engine": "piper it_IT-paola-medium"
+    },
+    {
+      "id": "es_chill",
+      "lang": "es",
+      "language": "Español",
+      "station": "chill",
+      "voice": "es_MX-claude-high",
+      "text": "Estás escuchando JJVallea99 Radio, la estación Chill. Relájate y disfruta. A continuación...",
+      "file": "intros/es_chill.mp3",
+      "duration": 8.46,
+      "tts_text": "Estás escuchando Yei Válea noventa y nueve Radio, la estación Chil. Relájate y disfruta. A continuación...",
+      "engine": "piper es_MX-claude-high"
+    },
+    {
+      "id": "en_kids",
+      "lang": "en",
+      "language": "English",
+      "station": "kids",
+      "voice": "en_US-lessac-medium",
+      "text": "You're tuned to JJVallea99 Radio, the Kids Station. Sit back and enjoy the ride. Next up...",
+      "file": "intros/en_kids.mp3",
+      "duration": 6.19,
+      "tts_text": "You're tuned to Jay Valley ninety-nine Radio, the Kids Station. Sit back and enjoy the ride. Next up...",
+      "engine": "kokoro-82M af_heart"
+    },
+    {
+      "id": "fr_kids",
+      "lang": "fr",
+      "language": "Français",
+      "station": "kids",
+      "voice": "fr_FR-siwis-medium",
+      "text": "Vous écoutez JJVallea99 Radio, la station des enfants. Et maintenant...",
+      "file": "intros/fr_kids.mp3",
+      "duration": 5.59,
+      "tts_text": "Vous écoutez DJ Valléa quatre-vingt-dix-neuf Radio, la station des enfants. Et maintenant...",
+      "engine": "piper fr_FR-siwis-medium"
+    },
+    {
+      "id": "pt_kids",
+      "lang": "pt",
+      "language": "Português",
+      "station": "kids",
+      "voice": "pt_BR-faber-medium",
+      "text": "Você está ouvindo JJVallea99 Rádio, a estação Kids. A seguir...",
+      "file": "intros/pt_kids.mp3",
+      "duration": 5.2,
+      "tts_text": "Você está ouvindo DJ Valea noventa e nove Rádio, a estação Kids. A seguir...",
+      "engine": "piper pt_BR-faber-medium"
+    }
+  ],
+  "intro_languages": [
+    {
+      "lang": "en",
+      "language": "English"
+    },
+    {
+      "lang": "fr",
+      "language": "Français"
+    },
+    {
+      "lang": "es",
+      "language": "Español"
+    },
+    {
+      "lang": "de",
+      "language": "Deutsch"
+    },
+    {
+      "lang": "it",
+      "language": "Italiano"
+    },
+    {
+      "lang": "pt",
+      "language": "Português"
+    }
+  ]
+}
